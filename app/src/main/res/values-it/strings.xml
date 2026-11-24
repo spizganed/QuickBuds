@@ -865,4 +865,6 @@
     <string name="sc_color_white">Bianco</string>
     <string name="settings_engine_title">Nuovo motore</string>
     <string name="settings_engine_sub">Il nuovo motore controlla gli auricolari. Disattivalo se qualcosa funziona peggio; l\'app userà quello vecchio. Vale dalla prossima connessione. Gli auricolari Soundcore lo usano sempre.</string>
+    <string name="sc_find_sub">Riproduci un suono su un auricolare</string>
+    <string name="sc_find_hint">Il telefono riproduce un bip sull’auricolare scelto. Togli prima gli auricolari.</string>
 </resources>

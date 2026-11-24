@@ -865,4 +865,6 @@
     <string name="sc_color_white">সাদা</string>
     <string name="settings_engine_title">নতুন ইঞ্জিন</string>
     <string name="settings_engine_sub">নতুন ইঞ্জিন ইয়ারবাড চালায়। কিছু খারাপ কাজ করলে এটি বন্ধ করুন; অ্যাপ তখন পুরোনোটি ব্যবহার করে। পরের সংযোগে প্রযোজ্য। Soundcore ইয়ারবাড সবসময় এটি ব্যবহার করে।</string>
+    <string name="sc_find_sub">একটি ইয়ারবাডে শব্দ বাজান</string>
+    <string name="sc_find_hint">আপনার বেছে নেওয়া ইয়ারবাডে ফোন বিপ শব্দ বাজায়। আগে ইয়ারবাড খুলে নিন।</string>
 </resources>
