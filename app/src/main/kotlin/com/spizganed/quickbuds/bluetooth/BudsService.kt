@@ -44,7 +44,7 @@ class BudsService : Service(), BudsConnectionManager.Listener {
         Log.d("BudsConn", msg)
     }
 
-    /** Sleep, wake, park and connect choices also go to the report log: they explain a gap in the battery levels (issue #47). */
+    /** Sleep, wake, park, connect choices and the shown battery levels also go to the report log: they explain a gap in the battery levels (issue #47). */
     private fun svcLog(msg: String) {
         Log.d("BudsConn", msg)
         PacketLogger.log(msg)
@@ -616,7 +616,7 @@ class BudsService : Service(), BudsConnectionManager.Listener {
         left: Int?, case: Int?, right: Int?,
         chargingLeft: Boolean, chargingCase: Boolean, chargingRight: Boolean
     ) {
-        statusLog("[SVC] Battery: L=$left C=$case R=$right " +
+        svcLog("[SVC] Battery: L=$left C=$case R=$right " +
                 "(chg: $chargingLeft/$chargingCase/$chargingRight)")
         val clear = clearMissingBattery(this)
         WidgetStateStore.update(this) { st ->

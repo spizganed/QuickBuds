@@ -595,7 +595,7 @@ class BudsConnectionManager(private val context: Context) {
         handler.post { listeners.forEach { it.onConnected(true) } }
         rust?.let { r ->
             val device = audioDevice ?: lastDevice
-            val case = caseKey(device?.address)?.let { featurePrefs().getInt(it, -1) }?.takeIf { it > 0 }
+            val case = savedCaseLevel(device?.address)
             rustLast = null
             r.settings(context, com.spizganed.quickbuds.protocol.RustShadow.eqJson(equalizer.stateFor(device?.address)), case)
             log("Ready for commands. The Rust engine runs the init sequence.")
@@ -621,7 +621,7 @@ class BudsConnectionManager(private val context: Context) {
      */
     private fun shadowLinkUp(device: BluetoothDevice?) {
         addListener(com.spizganed.quickbuds.protocol.RustShadow.recorder)
-        val case = caseKey(device?.address ?: lastDevice?.address)?.let { featurePrefs().getInt(it, -1) }?.takeIf { it > 0 }
+        val case = savedCaseLevel(device?.address ?: lastDevice?.address)
         com.spizganed.quickbuds.protocol.RustShadow.connected(context, deviceName(device ?: lastDevice) ?: "", case,
             equalizer.stateFor(device?.address))
         handler.removeCallbacks(shadowInitCheck)
@@ -1296,7 +1296,8 @@ class BudsConnectionManager(private val context: Context) {
      */
     fun modelPicked() {
         rust?.let { r ->
-            r.settings(context, null, null)
+            // The driver takes the whole settings set: without the saved case level, a closed case showed 0 or none.
+            r.settings(context, null, savedCaseLevel(lastDevice?.address))
             r.command("modelPicked")
             handler.post { listeners.forEach { it.onCapabilities() } }
             return
@@ -2147,6 +2148,9 @@ class BudsConnectionManager(private val context: Context) {
     }
 
     private fun caseKey() = caseKey(lastDevice?.address)
+
+    /** The last real case level of the buds at [address], or null. */
+    private fun savedCaseLevel(address: String?) = caseKey(address)?.let { featurePrefs().getInt(it, -1) }?.takeIf { it > 0 }
     private fun caseKey(address: String?) = address?.let { "lastCaseLevel_$it" }
 
     private fun emitBattery() {
