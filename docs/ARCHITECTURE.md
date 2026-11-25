@@ -145,8 +145,11 @@ waits for the first report after the reconnect.
 
 A click on the tray icon opens the quick panel (`desktop-tauri/src/tray.rs`, `main.rs`). On Linux a layer-shell
 compositor pins it to a screen corner. App settings › Panel corner picks the corner, or Automatic: the half of the
-screen with the click point the tray host sent. A host that sends no point (0, 0, or a right click) gets the bottom
-right. Why the setting: some tray hosts never send a point, and the bar can sit on any edge (issues #46, report #232).
+screen with the click point the tray host sent. On Linux, a host that sends no point (0, 0, or a right click before
+any left click) gets the top right. On Wayland only the bar knows where the icon is: an app cannot read the pointer
+or the bar edge. The hosts that send `Activate(0, 0)` are the Quickshell bars (Noctalia, DankMaterialShell), and their
+bar is at the top by default. KDE, GNOME and Waybar send the point. Why the setting: a bar can sit on any edge
+(issue #46, report #232).
 Each click goes to the log as `TRAY CLICK` with the point or "no position".
 
 ### A crash report

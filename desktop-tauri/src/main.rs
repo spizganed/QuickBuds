@@ -218,18 +218,26 @@ pub fn tray_click(x: f64, y: f64) {
     *TRAY_AT.lock().unwrap() = at;
 }
 
-/// The panel's corner as (left, top). App settings › Panel corner wins; Automatic takes the half of the screen with the
-/// tray click. With no click point, the bottom right. Some tray hosts send no point, so the setting exists (report #232).
+/// The panel's corner as (left, top) for App settings › Panel corner ([corner]). Automatic takes the half of the
+/// screen with the tray click.
 fn panel_corner(p: &WebviewWindow) -> (bool, bool) {
-    match load_settings()["panel_corner"].as_u64() {
-        Some(1) => return (true, true),
-        Some(2) => return (false, true),
-        Some(3) => return (true, false),
-        Some(4) => return (false, false),
-        _ => {}
+    let half = TRAY_AT.lock().unwrap().and_then(|(x, y)| corner_at(p, x, y));
+    corner(load_settings()["panel_corner"].as_u64(), half)
+}
+
+/// The corner as (left, top). `setting`: 1 top left, 2 top right, 3 bottom left, 4 bottom right, else Automatic.
+/// `half`: the screen half of the tray click, when the host sent a point.
+/// With no point, Linux takes the top right. On Wayland only the bar knows where the icon is, and the hosts that send
+/// `Activate(0, 0)` are the Quickshell bars (Noctalia, DankMaterialShell). Their bar is at the top by default
+/// (report #232). KDE, GNOME and Waybar send the point. Windows always sends the point; its taskbar is at the bottom.
+fn corner(setting: Option<u64>, half: Option<(bool, bool)>) -> (bool, bool) {
+    match setting {
+        Some(1) => (true, true),
+        Some(2) => (false, true),
+        Some(3) => (true, false),
+        Some(4) => (false, false),
+        _ => half.unwrap_or((false, cfg!(target_os = "linux"))),
     }
-    let Some((x, y)) = *TRAY_AT.lock().unwrap() else { return (false, false) };
-    corner_at(p, x, y).unwrap_or((false, false))
 }
 
 /// The SNI host sends the click in logical pixels, as GDK counts them.
@@ -444,4 +452,27 @@ fn main() {
         // Closing the last window leaves the app in the tray; the Quit item exits with a code.
         if let RunEvent::ExitRequested { code: None, api, .. } = e { api.prevent_exit(); }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::corner;
+
+    #[test]
+    fn the_setting_wins_over_the_click() {
+        assert_eq!(corner(Some(1), Some((false, false))), (true, true));
+        assert_eq!(corner(Some(4), Some((true, true))), (false, false));
+    }
+
+    #[test]
+    fn automatic_takes_the_click_half() {
+        assert_eq!(corner(Some(0), Some((true, false))), (true, false));
+        assert_eq!(corner(None, Some((false, true))), (false, true));
+    }
+
+    #[test]
+    fn no_point_opens_at_the_top_right_on_linux() {
+        assert_eq!(corner(None, None), (false, cfg!(target_os = "linux")));
+        assert_eq!(corner(Some(0), None), (false, cfg!(target_os = "linux")));
+    }
 }
