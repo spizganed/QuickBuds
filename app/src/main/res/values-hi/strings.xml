@@ -659,6 +659,8 @@
     <string name="setup_tiles_title">क्विक सेटिंग्स टाइल</string>
     <string name="setup_tiles_body">क्विक पैनल में QuickBuds टाइल जोड़ें। एक टैप सेटिंग बदलता है। कोई भी मोड चुनने के लिए नॉइज़ कंट्रोल दबाकर रखें।</string>
     <string name="setup_tiles_old">दो बार नीचे स्वाइप करें, पेंसिल पर टैप करें, फिर QuickBuds टाइल पैनल में खींचें।</string>
+    <string name="setup_tiles_added">जोड़ा गया</string>
+    <string name="setup_tiles_remove">टाइल हटाने के लिए दो बार नीचे स्वाइप करें, पेंसिल पर टैप करें, फिर टाइल को पैनल से बाहर खींचें।</string>
     <!-- Soundcore screens (SoundcoreSettingsActivity and the other Soundcore screens). -->
     <string name="sc_transparency_title">ट्रांसपेरेंसी मोड</string>
     <string name="sc_transparency_full">पूरी ट्रांसपेरेंसी</string>

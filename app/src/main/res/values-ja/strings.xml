@@ -657,6 +657,8 @@
     <string name="setup_tiles_title">クイック設定タイル</string>
     <string name="setup_tiles_body">クイックパネルに QuickBuds のタイルを追加します。タップで設定を切り替えます。ノイズコントロールを長押しすると任意のモードを選べます。</string>
     <string name="setup_tiles_old">2回下にスワイプし、鉛筆をタップして、QuickBuds のタイルをパネルにドラッグします。</string>
+    <string name="setup_tiles_added">追加済み</string>
+    <string name="setup_tiles_remove">タイルを削除するには、2回下にスワイプし、鉛筆をタップして、タイルをパネルの外にドラッグします。</string>
     <!-- Soundcore screens (SoundcoreSettingsActivity and the other Soundcore screens). -->
     <string name="sc_transparency_title">外音取り込みモード</string>
     <string name="sc_transparency_full">完全な外音取り込み</string>

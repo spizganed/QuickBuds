@@ -462,35 +462,10 @@ class SetupActivity : Activity() {
         })
     }
 
-    /**
-     * The Quick Settings tiles. Android 13+ adds one with a system prompt ("Add"); older versions only through
-     * the panel's edit mode, which the text explains.
-     */
+    /** The Quick Settings tiles: the same block as Settings › Widgets ([TileRows]). */
     private fun tiles() {
         heading(R.string.setup_tiles_title, R.string.setup_tiles_body)
-        val canAdd = Build.VERSION.SDK_INT >= 33
-        if (!canAdd) body.addView(TextView(this).apply {
-            setText(R.string.setup_tiles_old)
-            textSize = 14f
-            setTextColor(p.textSecondary)
-            setPadding(dp(4f), 0, dp(4f), dp(12f))
-        })
-        fun row(icon: Int, name: Int, service: Class<*>) = SettingRowFactory.build(this, icon, name, 0, null,
-            value = if (canAdd) pillButton(R.string.setup_widgets_add) { addTile(service, name, icon) } else null)
-        body.addView(SettingRowFactory.card(this).apply {
-            addView(row(R.drawable.ic_mode_anc_medium, R.string.anc_section, com.spizganed.quickbuds.widget.NoiseTileService::class.java))
-            addView(row(R.drawable.ic_bolt, R.string.row_game_title, com.spizganed.quickbuds.widget.LowLatencyTileService::class.java))
-            addView(row(R.drawable.ic_anc, R.string.row_wind_noise_title, com.spizganed.quickbuds.widget.WindTileService::class.java))
-            addView(row(R.drawable.ic_devices, R.string.row_dual_title, com.spizganed.quickbuds.widget.DualTileService::class.java))
-            addView(row(R.drawable.ic_stat_buds, R.string.widget_open_app, com.spizganed.quickbuds.widget.OpenAppTileService::class.java))
-        })
-    }
-
-    @android.annotation.TargetApi(33)
-    private fun addTile(service: Class<*>, name: Int, icon: Int) {
-        getSystemService(android.app.StatusBarManager::class.java).requestAddTileService(
-            ComponentName(this, service), getString(name), android.graphics.drawable.Icon.createWithResource(this, icon),
-            mainExecutor) { }
+        TileRows.addTo(this, body)
     }
 
     /** What the two feedback tools in Settings do. Nothing is sent from here. */

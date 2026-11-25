@@ -659,6 +659,8 @@
     <string name="setup_tiles_title">快捷设置图块</string>
     <string name="setup_tiles_body">将 QuickBuds 图块添加到快捷面板。点按即可切换设置。长按降噪控制可选择任意模式。</string>
     <string name="setup_tiles_old">下滑两次，点按铅笔图标，然后将 QuickBuds 图块拖入面板。</string>
+    <string name="setup_tiles_added">已添加</string>
+    <string name="setup_tiles_remove">要移除图块，请下滑两次，点按铅笔图标，然后将图块拖出面板。</string>
     <!-- Soundcore screens (SoundcoreSettingsActivity and the other Soundcore screens). -->
     <string name="sc_transparency_title">通透模式</string>
     <string name="sc_transparency_full">完全通透</string>

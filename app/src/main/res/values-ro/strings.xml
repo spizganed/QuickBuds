@@ -657,6 +657,8 @@
     <string name="setup_tiles_title">Plăci Setări rapide</string>
     <string name="setup_tiles_body">Adaugă plăcile QuickBuds în panoul rapid. O atingere schimbă setarea. Ține apăsat Controlul zgomotului pentru a alege un mod.</string>
     <string name="setup_tiles_old">Glisează în jos de două ori, atinge creionul, apoi trage plăcile QuickBuds în panou.</string>
+    <string name="setup_tiles_added">Adăugat</string>
+    <string name="setup_tiles_remove">Pentru a elimina o placă, glisează în jos de două ori, atinge creionul, apoi trage placa în afara panoului.</string>
     <!-- Soundcore screens (SoundcoreSettingsActivity and the other Soundcore screens). -->
     <string name="sc_transparency_title">Mod transparență</string>
     <string name="sc_transparency_full">Transparență completă</string>

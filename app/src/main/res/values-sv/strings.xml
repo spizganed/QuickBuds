@@ -657,6 +657,8 @@
     <string name="setup_tiles_title">Rutor i Snabbinställningar</string>
     <string name="setup_tiles_body">Lägg till QuickBuds-rutor i snabbpanelen. Ett tryck växlar inställningen. Håll ned Brusreglering för att välja ett läge.</string>
     <string name="setup_tiles_old">Svep nedåt två gånger, tryck på pennan och dra QuickBuds-rutorna till panelen.</string>
+    <string name="setup_tiles_added">Tillagd</string>
+    <string name="setup_tiles_remove">Ta bort en ruta: svep nedåt två gånger, tryck på pennan och dra rutan ut ur panelen.</string>
     <!-- Soundcore screens (SoundcoreSettingsActivity and the other Soundcore screens). -->
     <string name="sc_transparency_title">Transparensläge</string>
     <string name="sc_transparency_full">Full transparens</string>

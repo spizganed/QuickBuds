@@ -657,6 +657,8 @@
     <string name="setup_tiles_title">Riquadri Impostazioni rapide</string>
     <string name="setup_tiles_body">Aggiungi i riquadri QuickBuds al pannello rapido. Un tocco cambia l’impostazione. Tieni premuto Controllo rumore per scegliere una modalità.</string>
     <string name="setup_tiles_old">Scorri due volte verso il basso, tocca la matita e trascina i riquadri QuickBuds nel pannello.</string>
+    <string name="setup_tiles_added">Aggiunto</string>
+    <string name="setup_tiles_remove">Per rimuovere un riquadro, scorri due volte verso il basso, tocca la matita e trascina il riquadro fuori dal pannello.</string>
     <!-- Soundcore screens (SoundcoreSettingsActivity and the other Soundcore screens). -->
     <string name="sc_transparency_title">Modalità trasparenza</string>
     <string name="sc_transparency_full">Trasparenza totale</string>

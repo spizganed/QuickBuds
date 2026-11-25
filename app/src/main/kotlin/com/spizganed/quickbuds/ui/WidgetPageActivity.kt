@@ -16,7 +16,7 @@ import com.spizganed.quickbuds.widget.NoiseCycleActivity
 import com.spizganed.quickbuds.widget.NoiseCycleWidgetProvider
 
 /**
- * Settings › Widgets: add a widget to the home screen (as in Setup), the settings of each placed widget (the same
+ * Settings › Widgets: add a widget to the home screen (as in Setup), add a Quick Settings tile ([TileRows]), the settings of each placed widget (the same
  * screen as the launcher's long press), and the modes of the tile and the widget button. The style is on the Theme
  * page: it sets the app and the widgets.
  */
@@ -51,6 +51,8 @@ class WidgetPageActivity : Activity() {
             val dp = { v: Float -> ThemeRes.dp(this@WidgetPageActivity, v) }
             setPadding(dp(4f), dp(8f), 0, dp(4f))
         })
+        root.addView(SettingRowFactory.sectionLabel(this, R.string.setup_tiles_title))
+        TileRows.addTo(this, root)
         placed(manager)?.let {
             root.addView(SettingRowFactory.sectionLabel(this, R.string.widget_placed_section))
             root.addView(it)

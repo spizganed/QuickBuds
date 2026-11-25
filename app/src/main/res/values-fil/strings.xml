@@ -657,6 +657,8 @@
     <string name="setup_tiles_title">Mga tile ng Quick Settings</string>
     <string name="setup_tiles_body">Magdagdag ng mga tile ng QuickBuds sa quick panel. Binabago ng isang tap ang setting. Pindutin nang matagal ang Noise control para pumili ng mode.</string>
     <string name="setup_tiles_old">Mag-swipe pababa nang dalawang beses, i-tap ang lapis, at i-drag ang mga tile ng QuickBuds sa panel.</string>
+    <string name="setup_tiles_added">Naidagdag</string>
+    <string name="setup_tiles_remove">Para mag-alis ng tile, mag-swipe pababa nang dalawang beses, i-tap ang lapis, at i-drag ang tile palabas ng panel.</string>
     <!-- Soundcore screens (SoundcoreSettingsActivity and the other Soundcore screens). -->
     <string name="sc_transparency_title">Transparency mode</string>
     <string name="sc_transparency_full">Buong transparency</string>

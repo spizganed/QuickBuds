@@ -657,6 +657,8 @@
     <string name="setup_tiles_title">দ্রুত সেটিংস টাইল</string>
     <string name="setup_tiles_body">দ্রুত প্যানেলে QuickBuds টাইল যোগ করুন। একটি ট্যাপ সেটিং বদলায়। যেকোনো মোড বেছে নিতে নয়েজ কন্ট্রোল চেপে ধরুন।</string>
     <string name="setup_tiles_old">দুবার নিচে সোয়াইপ করুন, পেন্সিলে ট্যাপ করুন, তারপর QuickBuds টাইল প্যানেলে টেনে আনুন।</string>
+    <string name="setup_tiles_added">যোগ করা হয়েছে</string>
+    <string name="setup_tiles_remove">টাইল সরাতে দুবার নিচে সোয়াইপ করুন, পেন্সিলে ট্যাপ করুন, তারপর টাইলটি প্যানেলের বাইরে টেনে আনুন।</string>
     <!-- Soundcore screens (SoundcoreSettingsActivity and the other Soundcore screens). -->
     <string name="sc_transparency_title">ট্রান্সপারেন্সি মোড</string>
     <string name="sc_transparency_full">সম্পূর্ণ ট্রান্সপারেন্সি</string>

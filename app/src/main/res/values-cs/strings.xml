@@ -657,6 +657,8 @@
     <string name="setup_tiles_title">Dlaždice rychlého nastavení</string>
     <string name="setup_tiles_body">Přidejte dlaždice QuickBuds do rychlého panelu. Klepnutí přepne nastavení. Podržením Ovládání hluku vyberete libovolný režim.</string>
     <string name="setup_tiles_old">Dvakrát přejeďte dolů, klepněte na tužku a přetáhněte dlaždice QuickBuds do panelu.</string>
+    <string name="setup_tiles_added">Přidáno</string>
+    <string name="setup_tiles_remove">Dlaždici odeberete takto: dvakrát přejeďte dolů, klepněte na tužku a přetáhněte dlaždici z panelu.</string>
     <!-- Soundcore screens (SoundcoreSettingsActivity and the other Soundcore screens). -->
     <string name="sc_transparency_title">Režim průchodnosti</string>
     <string name="sc_transparency_full">Plná průchodnost</string>

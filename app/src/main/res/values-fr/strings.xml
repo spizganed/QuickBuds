@@ -657,6 +657,8 @@
     <string name="setup_tiles_title">Vignettes des réglages rapides</string>
     <string name="setup_tiles_body">Ajoutez les vignettes QuickBuds au panneau rapide. Un appui change le réglage. Maintenez Contrôle du bruit pour choisir un mode.</string>
     <string name="setup_tiles_old">Balayez deux fois vers le bas, touchez le crayon, puis faites glisser les vignettes QuickBuds dans le panneau.</string>
+    <string name="setup_tiles_added">Ajoutée</string>
+    <string name="setup_tiles_remove">Pour retirer une vignette, balayez deux fois vers le bas, touchez le crayon, puis faites glisser la vignette hors du panneau.</string>
     <!-- Soundcore screens (SoundcoreSettingsActivity and the other Soundcore screens). -->
     <string name="sc_transparency_title">Mode transparence</string>
     <string name="sc_transparency_full">Transparence totale</string>

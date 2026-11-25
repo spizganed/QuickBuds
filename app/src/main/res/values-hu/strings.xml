@@ -657,6 +657,8 @@
     <string name="setup_tiles_title">Gyorsbeállítás csempék</string>
     <string name="setup_tiles_body">Add hozzá a QuickBuds csempéket a gyorspanelhez. Egy koppintás átkapcsolja a beállítást. Tartsd nyomva a Zajszabályzást bármely mód kiválasztásához.</string>
     <string name="setup_tiles_old">Húzz le kétszer, koppints a ceruzára, majd húzd a QuickBuds csempéket a panelre.</string>
+    <string name="setup_tiles_added">Hozzáadva</string>
+    <string name="setup_tiles_remove">Csempe eltávolításához húzz le kétszer, koppints a ceruzára, majd húzd ki a csempét a panelből.</string>
     <!-- Soundcore screens (SoundcoreSettingsActivity and the other Soundcore screens). -->
     <string name="sc_transparency_title">Átlátszó mód</string>
     <string name="sc_transparency_full">Teljes átlátszóság</string>

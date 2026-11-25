@@ -657,6 +657,8 @@
     <string name="setup_tiles_title">Πλακίδια Γρήγορων ρυθμίσεων</string>
     <string name="setup_tiles_body">Προσθέστε πλακίδια QuickBuds στο γρήγορο πάνελ. Ένα πάτημα αλλάζει τη ρύθμιση. Κρατήστε τον Έλεγχο θορύβου για να επιλέξετε λειτουργία.</string>
     <string name="setup_tiles_old">Σύρετε δύο φορές προς τα κάτω, πατήστε το μολύβι και σύρετε τα πλακίδια QuickBuds στο πάνελ.</string>
+    <string name="setup_tiles_added">Προστέθηκε</string>
+    <string name="setup_tiles_remove">Για να αφαιρέσετε ένα πλακίδιο, σύρετε δύο φορές προς τα κάτω, πατήστε το μολύβι και σύρετε το πλακίδιο έξω από το πάνελ.</string>
     <!-- Soundcore screens (SoundcoreSettingsActivity and the other Soundcore screens). -->
     <string name="sc_transparency_title">Λειτουργία διαφάνειας</string>
     <string name="sc_transparency_full">Πλήρης διαφάνεια</string>

@@ -659,6 +659,8 @@
     <string name="setup_tiles_title">ไทล์การตั้งค่าด่วน</string>
     <string name="setup_tiles_body">เพิ่มไทล์ QuickBuds ในแผงด่วน แตะเพื่อสลับการตั้งค่า กดค้างที่การควบคุมเสียงรบกวนเพื่อเลือกโหมด</string>
     <string name="setup_tiles_old">ปัดลงสองครั้ง แตะดินสอ แล้วลากไทล์ QuickBuds ไปที่แผง</string>
+    <string name="setup_tiles_added">เพิ่มแล้ว</string>
+    <string name="setup_tiles_remove">หากต้องการลบไทล์ ให้ปัดลงสองครั้ง แตะดินสอ แล้วลากไทล์ออกจากแผง</string>
     <!-- Soundcore screens (SoundcoreSettingsActivity and the other Soundcore screens). -->
     <string name="sc_transparency_title">โหมดโปร่งใส</string>
     <string name="sc_transparency_full">โปร่งใสเต็มที่</string>

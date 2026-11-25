@@ -659,6 +659,8 @@
     <string name="setup_tiles_title">Ô Cài đặt nhanh</string>
     <string name="setup_tiles_body">Thêm ô QuickBuds vào bảng nhanh. Chạm để chuyển cài đặt. Giữ Kiểm soát tiếng ồn để chọn chế độ bất kỳ.</string>
     <string name="setup_tiles_old">Vuốt xuống hai lần, chạm vào bút chì, rồi kéo các ô QuickBuds vào bảng.</string>
+    <string name="setup_tiles_added">Đã thêm</string>
+    <string name="setup_tiles_remove">Để xóa một ô, vuốt xuống hai lần, chạm vào bút chì, rồi kéo ô ra khỏi bảng.</string>
     <!-- Soundcore screens (SoundcoreSettingsActivity and the other Soundcore screens). -->
     <string name="sc_transparency_title">Chế độ xuyên âm</string>
     <string name="sc_transparency_full">Xuyên âm hoàn toàn</string>

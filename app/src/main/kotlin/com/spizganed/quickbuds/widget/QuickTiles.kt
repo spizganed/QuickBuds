@@ -19,12 +19,13 @@ import com.spizganed.quickbuds.ui.ThemeRes
  * A QuickBuds Quick Settings tile. While the shade shows it, it repaints on every change of the widget state
  * or the buds' switches, so a change from a gesture, the app or the widget shows at once.
  */
-abstract class LiveTileService : TileService() {
+abstract class LiveTileService : TrackedTileService() {
     abstract fun paint(tile: Tile)
 
     private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> repaint() }
 
     override fun onStartListening() {
+        super.onStartListening()
         WidgetStateStore.prefs(this).registerOnSharedPreferenceChangeListener(listener)
         settings(this).registerOnSharedPreferenceChangeListener(listener)
         repaint()
@@ -51,7 +52,7 @@ abstract class LiveTileService : TileService() {
         /** Asks the system to repaint the tiles that are not listening now. */
         fun refresh(c: Context) {
             for (cls in listOf(NoiseTileService::class.java, LowLatencyTileService::class.java, WindTileService::class.java, DualTileService::class.java)) {
-                runCatching { requestListeningState(c, ComponentName(c, cls)) }
+                runCatching { TileService.requestListeningState(c, ComponentName(c, cls)) }
             }
         }
     }
@@ -134,9 +135,10 @@ class DualTileService : SwitchTileService(R.string.row_dual_title, R.drawable.ic
 }
 
 /** Opens QuickBuds. */
-class OpenAppTileService : TileService() {
+class OpenAppTileService : TrackedTileService() {
 
     override fun onStartListening() {
+        super.onStartListening()
         val tile = qsTile ?: return
         tile.label = getString(R.string.widget_open_app)
         tile.icon = Icon.createWithResource(this, R.drawable.ic_stat_buds)

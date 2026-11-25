@@ -657,6 +657,8 @@
     <string name="setup_tiles_title">Hızlı Ayarlar kutucukları</string>
     <string name="setup_tiles_body">QuickBuds kutucuklarını hızlı panele ekleyin. Bir dokunuş ayarı değiştirir. Bir mod seçmek için Gürültü kontrolüne basılı tutun.</string>
     <string name="setup_tiles_old">İki kez aşağı kaydırın, kaleme dokunun ve QuickBuds kutucuklarını panele sürükleyin.</string>
+    <string name="setup_tiles_added">Eklendi</string>
+    <string name="setup_tiles_remove">Bir kutucuğu kaldırmak için iki kez aşağı kaydırın, kaleme dokunun ve kutucuğu panelin dışına sürükleyin.</string>
     <!-- Soundcore screens (SoundcoreSettingsActivity and the other Soundcore screens). -->
     <string name="sc_transparency_title">Şeffaflık modu</string>
     <string name="sc_transparency_full">Tam şeffaflık</string>

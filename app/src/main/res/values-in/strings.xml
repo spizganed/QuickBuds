@@ -659,6 +659,8 @@
     <string name="setup_tiles_title">Ubin Setelan Cepat</string>
     <string name="setup_tiles_body">Tambahkan ubin QuickBuds ke panel cepat. Satu ketukan mengubah setelan. Tahan Kontrol bising untuk memilih mode apa pun.</string>
     <string name="setup_tiles_old">Geser ke bawah dua kali, ketuk pensil, lalu seret ubin QuickBuds ke panel.</string>
+    <string name="setup_tiles_added">Ditambahkan</string>
+    <string name="setup_tiles_remove">Untuk menghapus ubin, geser ke bawah dua kali, ketuk pensil, lalu seret ubin keluar dari panel.</string>
     <!-- Soundcore screens (SoundcoreSettingsActivity and the other Soundcore screens). -->
     <string name="sc_transparency_title">Mode transparansi</string>
     <string name="sc_transparency_full">Transparansi penuh</string>

@@ -657,6 +657,8 @@
     <string name="setup_tiles_title">Mosaicos de Ajustes rápidos</string>
     <string name="setup_tiles_body">Añade mosaicos de QuickBuds al panel rápido. Un toque cambia el ajuste. Mantén pulsado Control de ruido para elegir cualquier modo.</string>
     <string name="setup_tiles_old">Desliza hacia abajo dos veces, toca el lápiz y arrastra los mosaicos de QuickBuds al panel.</string>
+    <string name="setup_tiles_added">Añadido</string>
+    <string name="setup_tiles_remove">Para quitar un mosaico, desliza hacia abajo dos veces, toca el lápiz y arrastra el mosaico fuera del panel.</string>
     <!-- Soundcore screens (SoundcoreSettingsActivity and the other Soundcore screens). -->
     <string name="sc_transparency_title">Modo de transparencia</string>
     <string name="sc_transparency_full">Transparencia total</string>

@@ -657,6 +657,8 @@
     <string name="setup_tiles_title">Kafelki Szybkich ustawień</string>
     <string name="setup_tiles_body">Dodaj kafelki QuickBuds do szybkiego panelu. Dotknięcie przełącza ustawienie. Przytrzymaj Kontrolę szumów, aby wybrać tryb.</string>
     <string name="setup_tiles_old">Przesuń dwa razy w dół, dotknij ołówka i przeciągnij kafelki QuickBuds na panel.</string>
+    <string name="setup_tiles_added">Dodano</string>
+    <string name="setup_tiles_remove">Aby usunąć kafelek, przesuń dwa razy w dół, dotknij ołówka i przeciągnij kafelek poza panel.</string>
     <!-- Soundcore screens (SoundcoreSettingsActivity and the other Soundcore screens). -->
     <string name="sc_transparency_title">Tryb przezroczystości</string>
     <string name="sc_transparency_full">Pełna przezroczystość</string>

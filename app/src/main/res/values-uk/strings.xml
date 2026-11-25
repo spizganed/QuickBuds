@@ -657,6 +657,8 @@
     <string name="setup_tiles_title">Плитки швидких налаштувань</string>
     <string name="setup_tiles_body">Додайте плитки QuickBuds на швидку панель. Дотик перемикає налаштування. Утримуйте «Шумозаглушення», щоб вибрати режим.</string>
     <string name="setup_tiles_old">Проведіть вниз двічі, торкніться олівця й перетягніть плитки QuickBuds на панель.</string>
+    <string name="setup_tiles_added">Додано</string>
+    <string name="setup_tiles_remove">Щоб видалити плитку, проведіть вниз двічі, торкніться олівця й перетягніть плитку за межі панелі.</string>
     <!-- Soundcore screens (SoundcoreSettingsActivity and the other Soundcore screens). -->
     <string name="sc_transparency_title">Режим прозорості</string>
     <string name="sc_transparency_full">Повна прозорість</string>

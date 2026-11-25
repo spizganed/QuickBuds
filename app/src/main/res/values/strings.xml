@@ -750,6 +750,8 @@
     <string name="setup_tiles_title">Quick Settings tiles</string>
     <string name="setup_tiles_body">Add QuickBuds tiles to the quick panel. A tap switches the setting. Hold Noise control to pick any mode.</string>
     <string name="setup_tiles_old">Swipe down twice, tap the pencil, then drag the QuickBuds tiles into the panel.</string>
+    <string name="setup_tiles_added">Added</string>
+    <string name="setup_tiles_remove">To remove a tile, swipe down twice, tap the pencil, then drag the tile out of the panel.</string>
     <!-- Soundcore screens (SoundcoreSettingsActivity and the other Soundcore screens). -->
     <string name="sc_eq_signature" translatable="false">Soundcore Signature</string>
     <string name="sc_hz" translatable="false">%d Hz</string>

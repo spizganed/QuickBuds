@@ -657,6 +657,8 @@
     <string name="setup_tiles_title">Jubin Tetapan Pantas</string>
     <string name="setup_tiles_body">Tambah jubin QuickBuds pada panel pantas. Satu ketikan menukar tetapan. Tahan Kawalan bunyi untuk memilih mana-mana mod.</string>
     <string name="setup_tiles_old">Leret ke bawah dua kali, ketik pensel, kemudian seret jubin QuickBuds ke panel.</string>
+    <string name="setup_tiles_added">Ditambah</string>
+    <string name="setup_tiles_remove">Untuk membuang jubin, leret ke bawah dua kali, ketik pensel, kemudian seret jubin keluar dari panel.</string>
     <!-- Soundcore screens (SoundcoreSettingsActivity and the other Soundcore screens). -->
     <string name="sc_transparency_title">Mod ketelusan</string>
     <string name="sc_transparency_full">Ketelusan penuh</string>

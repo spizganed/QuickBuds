@@ -657,6 +657,8 @@
     <string name="setup_tiles_title">Snelle-instellingentegels</string>
     <string name="setup_tiles_body">Voeg QuickBuds-tegels toe aan het snelle paneel. Een tik schakelt de instelling. Houd Ruisregeling ingedrukt om een modus te kiezen.</string>
     <string name="setup_tiles_old">Veeg twee keer omlaag, tik op het potlood en sleep de QuickBuds-tegels naar het paneel.</string>
+    <string name="setup_tiles_added">Toegevoegd</string>
+    <string name="setup_tiles_remove">Om een tegel te verwijderen: veeg twee keer omlaag, tik op het potlood en sleep de tegel uit het paneel.</string>
     <!-- Soundcore screens (SoundcoreSettingsActivity and the other Soundcore screens). -->
     <string name="sc_transparency_title">Transparantiemodus</string>
     <string name="sc_transparency_full">Volledige transparantie</string>
