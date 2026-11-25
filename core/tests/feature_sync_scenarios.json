@@ -1,5 +1,5 @@
 {
- "about": "One rule for every setting that writes to and reads from the buds. Events: tap{key,writes[[id,value]],confirm,restarts}, ack{seq,status}, report{values,seq,push} (seq set = a reply to OUR read; push true = an event the buds sent on their own; neither = any other read reply, which only updates values), tick, disconnect, reconnect. Output tokens, in order: busy:<key>:on|off, send:<id>:<value>:s<seq>, read:s<seq>, changed:<id>:<value>, toast:<key>:refused_missing|refused_now|not_changed|no_answer. The engine numbers every send and every read from s1 within a scenario. confirm: read (our read reply decides), push (the first real push for the key decides; a read reply never does; a push of the wanted value before the ack confirms at the ack), ack (the ack decides). Timeouts: 3000 ms per wait step (ack, then reply or push); 15000 ms after the last ack of a write with restarts. One operation at a time; the others wait in a queue. docs/FEATURE-SYNC.md has the rules.",
+ "about": "One rule for every setting that writes to and reads from the buds. Events: tap{key,writes[[id,value]],confirm,restarts}, ack{seq,status}, report{values,seq,push} (seq set = a reply to OUR read; push true = an event the buds sent on their own; neither = any other read reply, which only updates values), tick, disconnect, reconnect. Output tokens, in order: busy:<key>:on|off, send:<id>:<value>:s<seq>, read:s<seq>, changed:<id>:<value>, toast:<key>:refused_missing|refused_now|not_changed|no_answer. The engine numbers every send and every read from s1 within a scenario. confirm: read (our read reply decides), push (the first real push for the key decides; a read reply never does, except the reply to the one read the engine sends when no push came in 3000 ms; a push of the wanted value before the ack confirms at the ack), ack (the ack decides). Timeouts: 3000 ms per wait step (ack, then reply or push); 15000 ms after the last ack of a write with restarts. One operation at a time; the others wait in a queue. docs/FEATURE-SYNC.md has the rules.",
  "scenarios": [
   {
    "name": "read-confirmed: the value moves once, at our own read reply",
@@ -235,7 +235,7 @@
    ]
   },
   {
-   "name": "push-confirmed: no push in 3 s after the ack gives one toast",
+   "name": "push-confirmed: no push in 3 s after the ack sends one read, and its reply confirms (realme Buds Wireless 5 ANC, report 237)",
    "init": {
     "6": 0
    },
@@ -272,6 +272,127 @@
     {
      "ev": "tick",
      "now": 3060,
+     "expect": [
+      "read:s2"
+     ]
+    },
+    {
+     "ev": "report",
+     "values": {
+      "6": 1
+     },
+     "seq": 2,
+     "push": false,
+     "now": 3150,
+     "expect": [
+      "changed:6:1",
+      "busy:6:off"
+     ]
+    },
+    {
+     "ev": "tick",
+     "now": 9000,
+     "expect": []
+    }
+   ]
+  },
+  {
+   "name": "push-confirmed: no push, and the read reply shows the old value: one toast",
+   "init": {
+    "6": 0
+   },
+   "events": [
+    {
+     "ev": "tap",
+     "key": 6,
+     "writes": [
+      [
+       6,
+       1
+      ]
+     ],
+     "confirm": "push",
+     "restarts": false,
+     "now": 0,
+     "expect": [
+      "busy:6:on",
+      "send:6:1:s1"
+     ]
+    },
+    {
+     "ev": "ack",
+     "seq": 1,
+     "status": 0,
+     "now": 60,
+     "expect": []
+    },
+    {
+     "ev": "tick",
+     "now": 3060,
+     "expect": [
+      "read:s2"
+     ]
+    },
+    {
+     "ev": "report",
+     "values": {
+      "6": 0
+     },
+     "seq": 2,
+     "push": false,
+     "now": 3150,
+     "expect": [
+      "toast:6:not_changed",
+      "busy:6:off"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "push-confirmed: no push and no read reply gives one toast",
+   "init": {
+    "6": 0
+   },
+   "events": [
+    {
+     "ev": "tap",
+     "key": 6,
+     "writes": [
+      [
+       6,
+       1
+      ]
+     ],
+     "confirm": "push",
+     "restarts": false,
+     "now": 0,
+     "expect": [
+      "busy:6:on",
+      "send:6:1:s1"
+     ]
+    },
+    {
+     "ev": "ack",
+     "seq": 1,
+     "status": 0,
+     "now": 60,
+     "expect": []
+    },
+    {
+     "ev": "tick",
+     "now": 3060,
+     "expect": [
+      "read:s2"
+     ]
+    },
+    {
+     "ev": "tick",
+     "now": 6059,
+     "expect": []
+    },
+    {
+     "ev": "tick",
+     "now": 6060,
      "expect": [
       "toast:6:no_answer",
       "busy:6:off"

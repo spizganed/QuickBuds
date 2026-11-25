@@ -248,8 +248,9 @@ impl FeatureSync {
             return out;
         }
         // A restarts write, and the link never dropped: these buds did not restart (realme Buds T500 Pro, report 128).
-        // One read decides.
-        if a.phase == Phase::Restart && !a.dropped {
+        // No push came: some buds apply the write and do not push (realme Buds Wireless 5 ANC, report 237).
+        // In both cases, one read decides.
+        if (a.phase == Phase::Restart && !a.dropped) || a.phase == Phase::Push {
             a.read_seq = self.next();
             a.phase = Phase::Reply;
             a.deadline = now + WAIT_MS;

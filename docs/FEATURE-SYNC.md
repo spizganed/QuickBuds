@@ -14,9 +14,9 @@
 - The engine sends the writes one after the other. The next write goes out when the buds ack the previous write with status 0. Hi-Res on is `[(3D audio, 0), (Hi-Res, 1)]`.
 - `confirm` sets how the app confirms the write:
   - `read`: after the last ack, the engine sends ONE status read with its own sequence byte. The reply to this read decides. This is the default for every on/off feature that the buds list in their status reply.
-  - `push`: after the last ack, the engine waits for the buds' push for that setting. Game mode and ANC mode have pushes (`OPPO-PROTOCOL.md` section 10). Spatial type pushes `0x0510` (OPPO-PROTOCOL.md section 18). Use it where the buds apply late, however late. The buds can also report the new value BEFORE the ack. That fast push already confirms the write. The engine then ends the operation at the ack, because a second push does not come.
+  - `push`: after the last ack, the engine waits for the buds' push for that setting. Game mode and ANC mode have pushes (`OPPO-PROTOCOL.md` section 10). Spatial type pushes `0x0510` (OPPO-PROTOCOL.md section 18). Use it where the buds apply late, however late. If no push comes in 3 s after the ack, the engine sends ONE status read, and the reply decides. Some buds apply the write and never push (realme Buds Wireless 5 ANC, report #237). The buds can also report the new value BEFORE the ack. That fast push already confirms the write. The engine then ends the operation at the ack, because a second push does not come.
   - `ack`: the ack decides. Use it only for a setting that the buds cannot report. The control moves when the ack arrives.
-  - A model may override the game-mode confirmation with `"gameConfirm":"read"` in `models.json`. Use it when the buds apply the write and never push (realme Buds T310, reports #16 and #73; realme Buds T100 on Windows 11, the push never came in 3 s after an ok ack). The status reply then confirms the write.
+  - A model may override the game-mode confirmation with `"gameConfirm":"read"` in `models.json`. The app then reads at once and does not wait 3 s for the push. Use it when the buds apply the write and never push (realme Buds T310, reports #16 and #73; realme Buds T100 on Windows 11, the push never came in 3 s after an ok ack). The status reply then confirms the write.
   - A model with `"seqless":1` answers with its own sequence byte, not ours (realme Buds T100, report #100). The app then pairs a reply with the newest outstanding request.
 - `restarts`: the write restarts the link (Hi-Res, power saving, codec). The wait ends with the first report after the reconnect.
 
@@ -42,7 +42,7 @@ Rules:
    - 3c. A read reply that is not ours is never a push. It only updates values. A device showed this on 2026-10-24: a connect-time read ended a game-mode wait with a false toast.
    - 3d. A confirming report ends the operation. The engine sends `busy(key, off)`.
    - 3e. The engine sends one `not_changed` toast if the setting's value is not the one that we wrote.
-4. `tick(now)`: a wait step that reaches 3000 ms ends the operation with the `no_answer` toast. The step is the ack of a write, then the reply or the push. After the ack of a `restarts` write, the limit is 15000 ms. If the link did not drop in that time, the buds did not restart: the engine sends one read, and that reply decides (realme Buds T500 Pro, report 128). If the link dropped and did not come back, the toast is `no_answer`.
+4. `tick(now)`: a wait step that reaches 3000 ms ends the operation with the `no_answer` toast. One exception is the push wait: the engine sends one read, and the reply decides. The step is the ack of a write, then the reply or the push. After the ack of a `restarts` write, the limit is 15000 ms. If the link did not drop in that time, the buds did not restart: the engine sends one read, and that reply decides (realme Buds T500 Pro, report 128). If the link dropped and did not come back, the toast is `no_answer`.
 5. When an operation ends, the next operation in the queue starts.
 6. `disconnect`: the active operation ends with the `no_answer` toast. One exception is a `restarts` write that was acked: it waits for the reconnect. Queued operations that sent nothing end silently with `busy off`.
 7. The engine keeps values across a disconnect. The UI shows its neutral, dimmed state while disconnected.
@@ -87,7 +87,7 @@ The file `core/tests/feature_sync_scenarios.json` is the contract. It holds 29 s
 3. Push confirmation (game mode): the value moves at the push, however late.
 4. Push confirmation: a push of the wanted value before the ack confirms at the ack. A second push does not come.
 5. Push confirmation: a push with the old value is a refusal.
-6. Push confirmation: no push in 3 s after the ack gives one toast.
+6. Push confirmation: no push in 3 s after the ack. The engine sends one read, and its reply decides. No reply in 3 s gives one toast.
 7. Push confirmation: a status-read reply that is not a push does not confirm. It only updates values.
 8. Ack confirmation (the buds can report nothing): the value moves at the ack.
 9. Refused, status 1 (the buds lack the switch): the value never moves.

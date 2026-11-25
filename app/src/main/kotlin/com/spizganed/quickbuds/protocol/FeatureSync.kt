@@ -140,8 +140,9 @@ class FeatureSync {
         val a = active ?: return emptyList()
         if (now < a.deadline) return emptyList()
         // A restarts write, and the link never dropped: these buds did not restart (realme Buds T500 Pro, report 128).
-        // One read decides.
-        if (a.phase == Phase.RESTART && !a.dropped) {
+        // No push came: some buds apply the write and do not push (realme Buds Wireless 5 ANC, report 237).
+        // In both cases, one read decides.
+        if ((a.phase == Phase.RESTART && !a.dropped) || a.phase == Phase.PUSH) {
             a.readSeq = nextSeq++
             a.phase = Phase.REPLY
             a.deadline = now + WAIT_MS

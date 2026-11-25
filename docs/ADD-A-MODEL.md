@@ -18,7 +18,7 @@ Each earbud model is one line in `app/src/main/assets/models.json`. The app and 
 | `windMode` | Show the wind noise switch (feature `0x1A`). |
 | `windFirmware` | The lowest firmware with the wind switch, for example `"1.1.0.100"`. Older firmware hides the row. |
 | `noFind` | `1`: hide Find my earbuds. The buds ack the command and play no tone (realme Buds T200 Lite, T200x). |
-| `gameConfirm` | `read`: the buds apply the low latency write and never push. The app reads the state back. |
+| `gameConfirm` | `read`: the buds apply the low latency write and never push. The app reads the state back at once. Without it, the app reads after 3 s with no push. |
 | `seqless` | `1`: the buds answer with their own sequence byte, not ours (realme Buds T100). |
 | `ancModes`, `gestures`, `eqPresets`, `codecs` | Noise modes, gesture options, equalizer presets and codecs. Copy them from a model of the same family. |
 
