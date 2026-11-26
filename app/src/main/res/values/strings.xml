@@ -416,7 +416,7 @@
     <string name="settings_update_sub">Installed %1$s</string>
     <string name="settings_about_title">About</string>
     <string name="settings_about_sub">Version, licenses, GitHub</string>
-    <string name="about_tagline">Control OnePlus, OPPO and realme earbuds directly over Bluetooth. An alternative to HeyMelody and realme Link.</string>
+    <string name="about_tagline">Control OnePlus, OPPO, realme and Soundcore earbuds directly over Bluetooth. An alternative to HeyMelody and realme Link.</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_kofi" translatable="false">Ko-fi</string>
     <string name="about_kofi_desc">Support on Ko-fi</string>
@@ -514,7 +514,7 @@
     <string name="model_auto">Automatic</string>
     <string name="model_detected">Detected: %1$s</string>
     <string name="model_not_detected">Not detected yet</string>
-    <string name="no_buds_paired">No paired OPPO, OnePlus or realme buds found. Pair them in Bluetooth settings first.</string>
+    <string name="no_buds_paired">No paired OPPO, OnePlus, realme or Soundcore buds found. Pair them in Bluetooth settings first.</string>
     <!-- Hearing profile (HeyMelody's "Golden Sound", renamed: not our trademark) and the earbud fit test ([VENDOR] wording where HeyMelody has it) -->
     <string name="row_golden_title">Hearing profile</string>
     <string name="row_golden_sub">Sound tuned to your hearing test</string>
@@ -615,7 +615,7 @@
     <string name="problem_sending">Sending…</string>
     <string name="problem_sent">Feedback sent. Thank you!</string>
     <string name="problem_failed">Could not send the feedback. Check the internet connection and try again.</string>
-    <string name="problem_unsupported">QuickBuds supports OnePlus, OPPO and realme earbuds only. Pick your model from the list.</string>
+    <string name="problem_unsupported">QuickBuds supports OnePlus, OPPO, realme and Soundcore earbuds only. Pick your model from the list.</string>
     <string name="problem_supported_list">See all supported earbuds</string>
     <string name="problem_log_empty">The log is empty: your buds did not connect yet. Connect your buds first, then send your feedback.</string>
     <string name="problem_capture_hint">A feature does not work or is missing? The app log is not enough. Open a GitHub issue with a Bluetooth snoop log of HeyMelody or realme Link and a screen recording.</string>

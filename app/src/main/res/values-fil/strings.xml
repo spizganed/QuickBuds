@@ -333,7 +333,7 @@
     <string name="settings_update_sub">Naka-install ang %1$s</string>
     <string name="settings_about_title">Tungkol dito</string>
     <string name="settings_about_sub">Bersyon, mga lisensya, GitHub</string>
-    <string name="about_tagline">Kontrolin ang OnePlus, OPPO at realme earbuds nang direkta sa Bluetooth. Alternatibo sa HeyMelody at realme Link.</string>
+    <string name="about_tagline">Kontrolin ang OnePlus, OPPO, realme at Soundcore earbuds nang direkta sa Bluetooth. Alternatibo sa HeyMelody at realme Link.</string>
     <string name="about_version">Bersyon %1$s</string>
     <string name="about_kofi_desc">Suportahan sa Ko-fi</string>
     <string name="about_github_desc">Source code sa GitHub</string>
@@ -407,7 +407,7 @@
     <string name="model_auto">Awtomatiko</string>
     <string name="model_detected">Natukoy: %1$s</string>
     <string name="model_not_detected">Hindi pa natutukoy</string>
-    <string name="no_buds_paired">Walang nakapares na OPPO, OnePlus o realme buds. I-pair muna sila sa Bluetooth settings.</string>
+    <string name="no_buds_paired">Walang nakapares na OPPO, OnePlus, realme o Soundcore buds. I-pair muna sila sa Bluetooth settings.</string>
     <!-- Hearing profile (HeyMelody's "Golden Sound", renamed: not our trademark) and the earbud fit test ([VENDOR] wording where HeyMelody has it) -->
     <string name="row_golden_title">Hearing profile</string>
     <string name="row_golden_sub">Tunog na inayon sa iyong hearing test</string>
@@ -508,7 +508,7 @@
     <string name="problem_sending">Ipinapadala…</string>
     <string name="problem_sent">Naipadala ang feedback. Salamat!</string>
     <string name="problem_failed">Hindi naipadala ang feedback. Tingnan ang koneksyon sa internet at subukan ulit.</string>
-    <string name="problem_unsupported">Sinusuportahan lang ng QuickBuds ang earbuds ng OnePlus, OPPO at realme. Piliin ang iyong modelo mula sa listahan.</string>
+    <string name="problem_unsupported">Sinusuportahan lang ng QuickBuds ang earbuds ng OnePlus, OPPO, realme at Soundcore. Piliin ang iyong modelo mula sa listahan.</string>
     <string name="problem_supported_list">Tingnan ang lahat ng suportadong earbuds</string>
     <string name="problem_log_empty">Walang laman ang log: hindi pa nakakonekta ang iyong earbuds. Ikonekta muna ang earbuds, saka ipadala ang feedback.</string>
     <string name="problem_capture_hint">May feature na hindi gumagana o wala? Hindi sapat ang log ng app. Magbukas ng GitHub issue na may Bluetooth snoop log ng HeyMelody o realme Link at screen recording.</string>

@@ -333,7 +333,7 @@
     <string name="settings_update_sub">Instalată %1$s</string>
     <string name="settings_about_title">Despre</string>
     <string name="settings_about_sub">Versiune, licențe, GitHub</string>
-    <string name="about_tagline">Controlează căștile OnePlus, OPPO și realme direct prin Bluetooth. O alternativă la HeyMelody și realme Link.</string>
+    <string name="about_tagline">Controlează căștile OnePlus, OPPO, realme și Soundcore direct prin Bluetooth. O alternativă la HeyMelody și realme Link.</string>
     <string name="about_version">Versiunea %1$s</string>
     <string name="about_kofi_desc">Susține pe Ko-fi</string>
     <string name="about_github_desc">Cod sursă pe GitHub</string>
@@ -407,7 +407,7 @@
     <string name="model_auto">Automat</string>
     <string name="model_detected">Detectat: %1$s</string>
     <string name="model_not_detected">Nedetectat încă</string>
-    <string name="no_buds_paired">Nu s-au găsit căști OPPO, OnePlus sau realme asociate. Asociază-le mai întâi din setările Bluetooth.</string>
+    <string name="no_buds_paired">Nu s-au găsit căști OPPO, OnePlus, realme sau Soundcore asociate. Asociază-le mai întâi din setările Bluetooth.</string>
     <!-- Hearing profile (HeyMelody's "Golden Sound", renamed: not our trademark) and the earbud fit test ([VENDOR] wording where HeyMelody has it) -->
     <string name="row_golden_title">Profil auditiv</string>
     <string name="row_golden_sub">Sunet reglat după testul tău de auz</string>
@@ -508,7 +508,7 @@
     <string name="problem_sending">Se trimite…</string>
     <string name="problem_sent">Feedback trimis. Mulțumim!</string>
     <string name="problem_failed">Feedbackul nu a putut fi trimis. Verifică conexiunea la internet și încearcă din nou.</string>
-    <string name="problem_unsupported">QuickBuds acceptă doar căștile OnePlus, OPPO și realme. Alege modelul tău din listă.</string>
+    <string name="problem_unsupported">QuickBuds acceptă doar căștile OnePlus, OPPO, realme și Soundcore. Alege modelul tău din listă.</string>
     <string name="problem_supported_list">Vezi toate căștile acceptate</string>
     <string name="problem_log_empty">Jurnalul e gol: căștile nu s-au conectat încă. Conectează-le mai întâi, apoi trimite feedback.</string>
     <string name="problem_capture_hint">O funcție nu merge sau lipsește? Jurnalul aplicației nu ajunge. Deschide un issue pe GitHub cu un jurnal snoop Bluetooth din HeyMelody sau realme Link și o înregistrare a ecranului.</string>

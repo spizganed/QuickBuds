@@ -333,7 +333,7 @@
     <string name="settings_update_sub">Installerad %1$s</string>
     <string name="settings_about_title">Om</string>
     <string name="settings_about_sub">Version, licenser, GitHub</string>
-    <string name="about_tagline">Styr hörlurar från OnePlus, OPPO och realme direkt via Bluetooth. Ett alternativ till HeyMelody och realme Link.</string>
+    <string name="about_tagline">Styr hörlurar från OnePlus, OPPO, realme och Soundcore direkt via Bluetooth. Ett alternativ till HeyMelody och realme Link.</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_kofi_desc">Stöd på Ko-fi</string>
     <string name="about_github_desc">Källkod på GitHub</string>
@@ -407,7 +407,7 @@
     <string name="model_auto">Automatiskt</string>
     <string name="model_detected">Identifierad: %1$s</string>
     <string name="model_not_detected">Inte identifierad än</string>
-    <string name="no_buds_paired">Inga parkopplade OPPO-, OnePlus- eller realme-lurar hittades. Parkoppla dem först i Bluetooth-inställningarna.</string>
+    <string name="no_buds_paired">Inga parkopplade OPPO-, OnePlus-, realme- eller Soundcore-lurar hittades. Parkoppla dem först i Bluetooth-inställningarna.</string>
     <!-- Hearing profile (HeyMelody's "Golden Sound", renamed: not our trademark) and the earbud fit test ([VENDOR] wording where HeyMelody has it) -->
     <string name="row_golden_title">Hörselprofil</string>
     <string name="row_golden_sub">Ljud anpassat efter ditt hörseltest</string>
@@ -508,7 +508,7 @@
     <string name="problem_sending">Skickar…</string>
     <string name="problem_sent">Feedback skickad. Tack!</string>
     <string name="problem_failed">Det gick inte att skicka feedbacken. Kontrollera internetanslutningen och försök igen.</string>
-    <string name="problem_unsupported">QuickBuds stöder bara hörlurar från OnePlus, OPPO och realme. Välj din modell i listan.</string>
+    <string name="problem_unsupported">QuickBuds stöder bara hörlurar från OnePlus, OPPO, realme och Soundcore. Välj din modell i listan.</string>
     <string name="problem_supported_list">Se alla hörlurar som stöds</string>
     <string name="problem_log_empty">Loggen är tom: dina hörlurar har inte anslutit än. Anslut dem först och skicka sedan din feedback.</string>
     <string name="problem_capture_hint">Fungerar en funktion inte eller saknas den? Appens logg räcker inte. Öppna ett GitHub-issue med en Bluetooth-snooplogg från HeyMelody eller realme Link och en skärminspelning.</string>

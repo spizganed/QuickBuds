@@ -333,7 +333,7 @@
     <string name="settings_update_sub">Installata %1$s</string>
     <string name="settings_about_title">Informazioni</string>
     <string name="settings_about_sub">Versione, licenze, GitHub</string>
-    <string name="about_tagline">Controlla gli auricolari OnePlus, OPPO e realme direttamente via Bluetooth. Un\'alternativa a HeyMelody e realme Link.</string>
+    <string name="about_tagline">Controlla gli auricolari OnePlus, OPPO, realme e Soundcore direttamente via Bluetooth. Un\'alternativa a HeyMelody e realme Link.</string>
     <string name="about_version">Versione %1$s</string>
     <string name="about_kofi_desc">Sostieni su Ko-fi</string>
     <string name="about_github_desc">Codice sorgente su GitHub</string>
@@ -407,7 +407,7 @@
     <string name="model_auto">Automatico</string>
     <string name="model_detected">Rilevato: %1$s</string>
     <string name="model_not_detected">Non ancora rilevato</string>
-    <string name="no_buds_paired">Nessun auricolare OPPO, OnePlus o realme associato. Associali prima nelle impostazioni Bluetooth.</string>
+    <string name="no_buds_paired">Nessun auricolare OPPO, OnePlus, realme o Soundcore associato. Associali prima nelle impostazioni Bluetooth.</string>
     <!-- Hearing profile (HeyMelody's "Golden Sound", renamed: not our trademark) and the earbud fit test ([VENDOR] wording where HeyMelody has it) -->
     <string name="row_golden_title">Profilo uditivo</string>
     <string name="row_golden_sub">Suono regolato sul tuo test dell\'udito</string>
@@ -508,7 +508,7 @@
     <string name="problem_sending">Invio…</string>
     <string name="problem_sent">Feedback inviato. Grazie!</string>
     <string name="problem_failed">Impossibile inviare il feedback. Controlla la connessione a internet e riprova.</string>
-    <string name="problem_unsupported">QuickBuds supporta solo auricolari OnePlus, OPPO e realme. Scegli il tuo modello dall\'elenco.</string>
+    <string name="problem_unsupported">QuickBuds supporta solo auricolari OnePlus, OPPO, realme e Soundcore. Scegli il tuo modello dall\'elenco.</string>
     <string name="problem_supported_list">Vedi tutti gli auricolari supportati</string>
     <string name="problem_log_empty">Il registro è vuoto: i tuoi auricolari non si sono ancora connessi. Connettili prima, poi invia il feedback.</string>
     <string name="problem_capture_hint">Una funzione non va o manca? Il log dell\'app non basta. Apri una issue su GitHub con un log snoop Bluetooth di HeyMelody o realme Link e una registrazione dello schermo.</string>

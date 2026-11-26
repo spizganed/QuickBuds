@@ -333,7 +333,7 @@
     <string name="settings_update_sub">Geïnstalleerd: %1$s</string>
     <string name="settings_about_title">Over</string>
     <string name="settings_about_sub">Versie, licenties, GitHub</string>
-    <string name="about_tagline">Bedien oordopjes van OnePlus, OPPO en realme rechtstreeks via Bluetooth. Een alternatief voor HeyMelody en realme Link.</string>
+    <string name="about_tagline">Bedien oordopjes van OnePlus, OPPO, realme en Soundcore rechtstreeks via Bluetooth. Een alternatief voor HeyMelody en realme Link.</string>
     <string name="about_version">Versie %1$s</string>
     <string name="about_kofi_desc">Steunen op Ko-fi</string>
     <string name="about_github_desc">Broncode op GitHub</string>
@@ -407,7 +407,7 @@
     <string name="model_auto">Automatisch</string>
     <string name="model_detected">Herkend: %1$s</string>
     <string name="model_not_detected">Nog niet herkend</string>
-    <string name="no_buds_paired">Geen gekoppelde OPPO-, OnePlus- of realme-oordopjes gevonden. Koppel ze eerst in de Bluetooth-instellingen.</string>
+    <string name="no_buds_paired">Geen gekoppelde OPPO-, OnePlus-, realme- of Soundcore-oordopjes gevonden. Koppel ze eerst in de Bluetooth-instellingen.</string>
     <!-- Hearing profile (HeyMelody's "Golden Sound", renamed: not our trademark) and the earbud fit test ([VENDOR] wording where HeyMelody has it) -->
     <string name="row_golden_title">Gehoorprofiel</string>
     <string name="row_golden_sub">Geluid afgestemd op je gehoortest</string>
@@ -508,7 +508,7 @@
     <string name="problem_sending">Versturen…</string>
     <string name="problem_sent">Feedback verzonden. Bedankt!</string>
     <string name="problem_failed">De feedback kon niet worden verzonden. Controleer de internetverbinding en probeer het opnieuw.</string>
-    <string name="problem_unsupported">QuickBuds ondersteunt alleen oordopjes van OnePlus, OPPO en realme. Kies je model uit de lijst.</string>
+    <string name="problem_unsupported">QuickBuds ondersteunt alleen oordopjes van OnePlus, OPPO, realme en Soundcore. Kies je model uit de lijst.</string>
     <string name="problem_supported_list">Bekijk alle ondersteunde oordopjes</string>
     <string name="problem_log_empty">Het logboek is leeg: je oordopjes zijn nog niet verbonden. Verbind ze eerst en stuur dan je feedback.</string>
     <string name="problem_capture_hint">Werkt een functie niet of ontbreekt hij? Het app-log is niet genoeg. Open een GitHub-issue met een Bluetooth-snooplog van HeyMelody of realme Link en een schermopname.</string>

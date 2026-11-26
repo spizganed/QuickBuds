@@ -333,7 +333,7 @@
     <string name="settings_update_sub">Установлена %1$s</string>
     <string name="settings_about_title">О приложении</string>
     <string name="settings_about_sub">Версия, лицензии, GitHub</string>
-    <string name="about_tagline">Управляйте наушниками OnePlus, OPPO и realme напрямую по Bluetooth. Альтернатива HeyMelody и realme Link.</string>
+    <string name="about_tagline">Управляйте наушниками OnePlus, OPPO, realme и Soundcore напрямую по Bluetooth. Альтернатива HeyMelody и realme Link.</string>
     <string name="about_version">Версия %1$s</string>
     <string name="about_kofi_desc">Поддержать на Ko-fi</string>
     <string name="about_github_desc">Исходный код на GitHub</string>
@@ -407,7 +407,7 @@
     <string name="model_auto">Автоматически</string>
     <string name="model_detected">Определено: %1$s</string>
     <string name="model_not_detected">Пока не определено</string>
-    <string name="no_buds_paired">Сопряжённые наушники OPPO, OnePlus или realme не найдены. Сначала выполните сопряжение в настройках Bluetooth.</string>
+    <string name="no_buds_paired">Сопряжённые наушники OPPO, OnePlus, realme или Soundcore не найдены. Сначала выполните сопряжение в настройках Bluetooth.</string>
     <!-- Hearing profile (HeyMelody's "Golden Sound", renamed: not our trademark) and the earbud fit test ([VENDOR] wording where HeyMelody has it) -->
     <string name="row_golden_title">Профиль слуха</string>
     <string name="row_golden_sub">Звук, настроенный по тесту слуха</string>
@@ -508,7 +508,7 @@
     <string name="problem_sending">Отправка…</string>
     <string name="problem_sent">Отзыв отправлен. Спасибо!</string>
     <string name="problem_failed">Не удалось отправить отзыв. Проверьте подключение к интернету и повторите попытку.</string>
-    <string name="problem_unsupported">QuickBuds поддерживает только наушники OnePlus, OPPO и realme. Выберите свою модель из списка.</string>
+    <string name="problem_unsupported">QuickBuds поддерживает только наушники OnePlus, OPPO, realme и Soundcore. Выберите свою модель из списка.</string>
     <string name="problem_supported_list">Все поддерживаемые наушники</string>
     <string name="problem_log_empty">Журнал пуст: наушники ещё не подключались. Сначала подключите их, затем отправьте отзыв.</string>
     <string name="problem_capture_hint">Функция не работает или её нет? Лога приложения недостаточно. Создайте issue на GitHub с Bluetooth snoop-логом из HeyMelody или realme Link и записью экрана.</string>

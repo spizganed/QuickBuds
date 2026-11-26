@@ -333,7 +333,7 @@
     <string name="settings_update_sub">已安装 %1$s</string>
     <string name="settings_about_title">关于</string>
     <string name="settings_about_sub">版本、许可证、GitHub</string>
-    <string name="about_tagline">直接通过蓝牙控制一加、OPPO 和 realme 耳机。HeyMelody 和 realme Link 的替代品。</string>
+    <string name="about_tagline">直接通过蓝牙控制一加、OPPO、realme 和 Soundcore 耳机。HeyMelody 和 realme Link 的替代品。</string>
     <string name="about_version">版本 %1$s</string>
     <string name="about_kofi_desc">在 Ko-fi 上支持</string>
     <string name="about_github_desc">GitHub 上的源代码</string>
@@ -409,7 +409,7 @@
     <string name="model_auto">自动</string>
     <string name="model_detected">已识别：%1$s</string>
     <string name="model_not_detected">尚未识别</string>
-    <string name="no_buds_paired">未找到已配对的 OPPO、OnePlus 或 realme 耳机。请先在蓝牙设置中配对。</string>
+    <string name="no_buds_paired">未找到已配对的 OPPO、OnePlus、realme 或 Soundcore 耳机。请先在蓝牙设置中配对。</string>
     <!-- Hearing profile (HeyMelody's "Golden Sound", renamed: not our trademark) and the earbud fit test ([VENDOR] wording where HeyMelody has it) -->
     <string name="row_golden_title">听力配置</string>
     <string name="row_golden_sub">根据你的听力测试调校声音</string>
@@ -510,7 +510,7 @@
     <string name="problem_sending">正在发送…</string>
     <string name="problem_sent">反馈已发送。谢谢！</string>
     <string name="problem_failed">无法发送反馈。请检查网络连接后重试。</string>
-    <string name="problem_unsupported">QuickBuds 仅支持 OnePlus、OPPO 和 realme 耳机。请从列表中选择你的型号。</string>
+    <string name="problem_unsupported">QuickBuds 仅支持 OnePlus、OPPO、realme 和 Soundcore 耳机。请从列表中选择你的型号。</string>
     <string name="problem_supported_list">查看所有支持的耳机</string>
     <string name="problem_log_empty">日志为空：你的耳机还没有连接。请先连接耳机，再发送反馈。</string>
     <string name="problem_capture_hint">功能无效或缺失？仅靠应用日志不够。请在 GitHub 提交 issue，附上 HeyMelody 或 realme Link 的蓝牙 HCI snoop 日志和屏幕录像。</string>

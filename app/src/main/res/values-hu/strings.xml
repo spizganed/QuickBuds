@@ -333,7 +333,7 @@
     <string name="settings_update_sub">Telepítve: %1$s</string>
     <string name="settings_about_title">Névjegy</string>
     <string name="settings_about_sub">Verzió, licencek, GitHub</string>
-    <string name="about_tagline">Vezérelje OnePlus, OPPO és realme fülhallgatóit közvetlenül Bluetooth-on. Alternatíva a HeyMelody és a realme Link helyett.</string>
+    <string name="about_tagline">Vezérelje OnePlus, OPPO, realme és Soundcore fülhallgatóit közvetlenül Bluetooth-on. Alternatíva a HeyMelody és a realme Link helyett.</string>
     <string name="about_version">Verzió: %1$s</string>
     <string name="about_kofi_desc">Támogatás a Ko-fin</string>
     <string name="about_github_desc">Forráskód a GitHubon</string>
@@ -407,7 +407,7 @@
     <string name="model_auto">Automatikus</string>
     <string name="model_detected">Felismerve: %1$s</string>
     <string name="model_not_detected">Még nincs felismerve</string>
-    <string name="no_buds_paired">Nem található párosított OPPO, OnePlus vagy realme fülhallgató. Először párosítsd a Bluetooth-beállításokban.</string>
+    <string name="no_buds_paired">Nem található párosított OPPO, OnePlus, realme vagy Soundcore fülhallgató. Először párosítsd a Bluetooth-beállításokban.</string>
     <!-- Hearing profile (HeyMelody's "Golden Sound", renamed: not our trademark) and the earbud fit test ([VENDOR] wording where HeyMelody has it) -->
     <string name="row_golden_title">Hallásprofil</string>
     <string name="row_golden_sub">A hallásteszthez hangolt hang</string>
@@ -508,7 +508,7 @@
     <string name="problem_sending">Küldés…</string>
     <string name="problem_sent">A visszajelzés elment. Köszönjük!</string>
     <string name="problem_failed">A visszajelzést nem sikerült elküldeni. Ellenőrizd az internetkapcsolatot, és próbáld újra.</string>
-    <string name="problem_unsupported">A QuickBuds csak OnePlus, OPPO és realme fülhallgatókat támogat. Válaszd ki a modelledet a listából.</string>
+    <string name="problem_unsupported">A QuickBuds csak OnePlus, OPPO, realme és Soundcore fülhallgatókat támogat. Válaszd ki a modelledet a listából.</string>
     <string name="problem_supported_list">Az összes támogatott fülhallgató</string>
     <string name="problem_log_empty">A napló üres: a fülhallgatód még nem csatlakozott. Előbb csatlakoztasd, utána küldd el a visszajelzést.</string>
     <string name="problem_capture_hint">Egy funkció nem működik vagy hiányzik? Az alkalmazás naplója nem elég. Nyiss egy GitHub issue-t a HeyMelody vagy a realme Link Bluetooth snoop naplójával és egy képernyőfelvétellel.</string>

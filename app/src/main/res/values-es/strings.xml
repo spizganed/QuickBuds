@@ -333,7 +333,7 @@
     <string name="settings_update_sub">Instalada %1$s</string>
     <string name="settings_about_title">Acerca de</string>
     <string name="settings_about_sub">Versión, licencias, GitHub</string>
-    <string name="about_tagline">Controla auriculares OnePlus, OPPO y realme directamente por Bluetooth. Una alternativa a HeyMelody y realme Link.</string>
+    <string name="about_tagline">Controla auriculares OnePlus, OPPO, realme y Soundcore directamente por Bluetooth. Una alternativa a HeyMelody y realme Link.</string>
     <string name="about_version">Versión %1$s</string>
     <string name="about_kofi_desc">Apoyar en Ko-fi</string>
     <string name="about_github_desc">Código fuente en GitHub</string>
@@ -407,7 +407,7 @@
     <string name="model_auto">Automático</string>
     <string name="model_detected">Detectado: %1$s</string>
     <string name="model_not_detected">Aún no detectado</string>
-    <string name="no_buds_paired">No se encontraron auriculares OPPO, OnePlus o realme emparejados. Emparéjalos primero en los ajustes de Bluetooth.</string>
+    <string name="no_buds_paired">No se encontraron auriculares OPPO, OnePlus, realme o Soundcore emparejados. Emparéjalos primero en los ajustes de Bluetooth.</string>
     <!-- Hearing profile (HeyMelody's "Golden Sound", renamed: not our trademark) and the earbud fit test ([VENDOR] wording where HeyMelody has it) -->
     <string name="row_golden_title">Perfil auditivo</string>
     <string name="row_golden_sub">Sonido ajustado a tu prueba de audición</string>
@@ -508,7 +508,7 @@
     <string name="problem_sending">Enviando…</string>
     <string name="problem_sent">Comentarios enviados. ¡Gracias!</string>
     <string name="problem_failed">No se pudieron enviar los comentarios. Revisa la conexión a internet e inténtalo de nuevo.</string>
-    <string name="problem_unsupported">QuickBuds solo es compatible con auriculares OnePlus, OPPO y realme. Elige tu modelo de la lista.</string>
+    <string name="problem_unsupported">QuickBuds solo es compatible con auriculares OnePlus, OPPO, realme y Soundcore. Elige tu modelo de la lista.</string>
     <string name="problem_supported_list">Ver todos los auriculares compatibles</string>
     <string name="problem_log_empty">El registro está vacío: tus auriculares aún no se han conectado. Conéctalos primero y luego envía tus comentarios.</string>
     <string name="problem_capture_hint">¿Una función no va o falta? El registro de la app no basta. Abre un issue en GitHub con un registro snoop de Bluetooth de HeyMelody o realme Link y una grabación de pantalla.</string>

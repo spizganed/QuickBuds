@@ -333,7 +333,7 @@
     <string name="settings_update_sub">Đã cài %1$s</string>
     <string name="settings_about_title">Giới thiệu</string>
     <string name="settings_about_sub">Phiên bản, giấy phép, GitHub</string>
-    <string name="about_tagline">Điều khiển tai nghe OnePlus, OPPO và realme trực tiếp qua Bluetooth. Một lựa chọn thay thế cho HeyMelody và realme Link.</string>
+    <string name="about_tagline">Điều khiển tai nghe OnePlus, OPPO, realme và Soundcore trực tiếp qua Bluetooth. Một lựa chọn thay thế cho HeyMelody và realme Link.</string>
     <string name="about_version">Phiên bản %1$s</string>
     <string name="about_kofi_desc">Ủng hộ trên Ko-fi</string>
     <string name="about_github_desc">Mã nguồn trên GitHub</string>
@@ -409,7 +409,7 @@
     <string name="model_auto">Tự động</string>
     <string name="model_detected">Đã nhận diện: %1$s</string>
     <string name="model_not_detected">Chưa nhận diện</string>
-    <string name="no_buds_paired">Không tìm thấy tai nghe OPPO, OnePlus hoặc realme đã ghép nối. Hãy ghép nối trong cài đặt Bluetooth trước.</string>
+    <string name="no_buds_paired">Không tìm thấy tai nghe OPPO, OnePlus, realme hoặc Soundcore đã ghép nối. Hãy ghép nối trong cài đặt Bluetooth trước.</string>
     <!-- Hearing profile (HeyMelody's "Golden Sound", renamed: not our trademark) and the earbud fit test ([VENDOR] wording where HeyMelody has it) -->
     <string name="row_golden_title">Hồ sơ thính lực</string>
     <string name="row_golden_sub">Âm thanh điều chỉnh theo bài kiểm tra thính lực của bạn</string>
@@ -510,7 +510,7 @@
     <string name="problem_sending">Đang gửi…</string>
     <string name="problem_sent">Đã gửi phản hồi. Cảm ơn bạn!</string>
     <string name="problem_failed">Không thể gửi phản hồi. Hãy kiểm tra kết nối internet rồi thử lại.</string>
-    <string name="problem_unsupported">QuickBuds chỉ hỗ trợ tai nghe OnePlus, OPPO và realme. Hãy chọn mẫu của bạn trong danh sách.</string>
+    <string name="problem_unsupported">QuickBuds chỉ hỗ trợ tai nghe OnePlus, OPPO, realme và Soundcore. Hãy chọn mẫu của bạn trong danh sách.</string>
     <string name="problem_supported_list">Xem tất cả tai nghe được hỗ trợ</string>
     <string name="problem_log_empty">Nhật ký trống: tai nghe của bạn chưa kết nối. Hãy kết nối tai nghe trước, rồi gửi phản hồi.</string>
     <string name="problem_capture_hint">Một tính năng không chạy hoặc bị thiếu? Nhật ký ứng dụng là chưa đủ. Hãy mở issue trên GitHub kèm nhật ký snoop Bluetooth của HeyMelody hoặc realme Link và một video quay màn hình.</string>

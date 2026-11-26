@@ -333,7 +333,7 @@
     <string name="settings_update_sub">Nainstalováno %1$s</string>
     <string name="settings_about_title">O aplikaci</string>
     <string name="settings_about_sub">Verze, licence, GitHub</string>
-    <string name="about_tagline">Ovládejte sluchátka OnePlus, OPPO a realme přímo přes Bluetooth. Alternativa k HeyMelody a realme Link.</string>
+    <string name="about_tagline">Ovládejte sluchátka OnePlus, OPPO, realme a Soundcore přímo přes Bluetooth. Alternativa k HeyMelody a realme Link.</string>
     <string name="about_version">Verze %1$s</string>
     <string name="about_kofi_desc">Podpořit na Ko-fi</string>
     <string name="about_github_desc">Zdrojový kód na GitHubu</string>
@@ -407,7 +407,7 @@
     <string name="model_auto">Automaticky</string>
     <string name="model_detected">Rozpoznáno: %1$s</string>
     <string name="model_not_detected">Zatím nerozpoznáno</string>
-    <string name="no_buds_paired">Nebyla nalezena žádná spárovaná sluchátka OPPO, OnePlus ani realme. Nejprve je spárujte v nastavení Bluetooth.</string>
+    <string name="no_buds_paired">Nebyla nalezena žádná spárovaná sluchátka OPPO, OnePlus, realme ani Soundcore. Nejprve je spárujte v nastavení Bluetooth.</string>
     <!-- Hearing profile (HeyMelody's "Golden Sound", renamed: not our trademark) and the earbud fit test ([VENDOR] wording where HeyMelody has it) -->
     <string name="row_golden_title">Sluchový profil</string>
     <string name="row_golden_sub">Zvuk vyladěný podle testu sluchu</string>
@@ -508,7 +508,7 @@
     <string name="problem_sending">Odesílání…</string>
     <string name="problem_sent">Zpětná vazba odeslána. Děkujeme!</string>
     <string name="problem_failed">Zpětnou vazbu se nepodařilo odeslat. Zkontrolujte připojení k internetu a zkuste to znovu.</string>
-    <string name="problem_unsupported">QuickBuds podporuje pouze sluchátka OnePlus, OPPO a realme. Vyberte svůj model ze seznamu.</string>
+    <string name="problem_unsupported">QuickBuds podporuje pouze sluchátka OnePlus, OPPO, realme a Soundcore. Vyberte svůj model ze seznamu.</string>
     <string name="problem_supported_list">Zobrazit všechna podporovaná sluchátka</string>
     <string name="problem_log_empty">Protokol je prázdný: sluchátka se zatím nepřipojila. Nejdřív sluchátka připojte, pak pošlete zpětnou vazbu.</string>
     <string name="problem_capture_hint">Funkce nefunguje nebo chybí? Log aplikace nestačí. Založte issue na GitHubu s Bluetooth snoop logem z HeyMelody nebo realme Link a se záznamem obrazovky.</string>

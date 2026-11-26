@@ -333,7 +333,7 @@
     <string name="settings_update_sub">Yüklü: %1$s</string>
     <string name="settings_about_title">Hakkında</string>
     <string name="settings_about_sub">Sürüm, lisanslar, GitHub</string>
-    <string name="about_tagline">OnePlus, OPPO ve realme kulaklıkları doğrudan Bluetooth ile kontrol edin. HeyMelody ve realme Link için bir alternatif.</string>
+    <string name="about_tagline">OnePlus, OPPO, realme ve Soundcore kulaklıkları doğrudan Bluetooth ile kontrol edin. HeyMelody ve realme Link için bir alternatif.</string>
     <string name="about_version">Sürüm %1$s</string>
     <string name="about_kofi_desc">Ko-fi\'da destekle</string>
     <string name="about_github_desc">GitHub\'da kaynak kodu</string>
@@ -407,7 +407,7 @@
     <string name="model_auto">Otomatik</string>
     <string name="model_detected">Algılandı: %1$s</string>
     <string name="model_not_detected">Henüz algılanmadı</string>
-    <string name="no_buds_paired">Eşlenmiş OPPO, OnePlus veya realme kulaklık bulunamadı. Önce Bluetooth ayarlarından eşleyin.</string>
+    <string name="no_buds_paired">Eşlenmiş OPPO, OnePlus, realme veya Soundcore kulaklık bulunamadı. Önce Bluetooth ayarlarından eşleyin.</string>
     <!-- Hearing profile (HeyMelody's "Golden Sound", renamed: not our trademark) and the earbud fit test ([VENDOR] wording where HeyMelody has it) -->
     <string name="row_golden_title">İşitme profili</string>
     <string name="row_golden_sub">İşitme testinize göre ayarlanan ses</string>
@@ -508,7 +508,7 @@
     <string name="problem_sending">Gönderiliyor…</string>
     <string name="problem_sent">Geri bildirim gönderildi. Teşekkürler!</string>
     <string name="problem_failed">Geri bildirim gönderilemedi. İnternet bağlantısını kontrol edip tekrar dene.</string>
-    <string name="problem_unsupported">QuickBuds yalnızca OnePlus, OPPO ve realme kulaklıkları destekler. Listeden modelinizi seçin.</string>
+    <string name="problem_unsupported">QuickBuds yalnızca OnePlus, OPPO, realme ve Soundcore kulaklıkları destekler. Listeden modelinizi seçin.</string>
     <string name="problem_supported_list">Desteklenen tüm kulaklıkları gör</string>
     <string name="problem_log_empty">Kayıt boş: kulaklıkların henüz bağlanmadı. Önce kulaklıkları bağla, sonra geri bildirimini gönder.</string>
     <string name="problem_capture_hint">Bir özellik çalışmıyor ya da eksik mi? Uygulama günlüğü yetmez. HeyMelody veya realme Link\'in Bluetooth snoop günlüğü ve bir ekran kaydıyla GitHub\'da bir issue açın.</string>

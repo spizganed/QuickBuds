@@ -333,7 +333,7 @@
     <string name="settings_update_sub">Dipasang %1$s</string>
     <string name="settings_about_title">Perihal</string>
     <string name="settings_about_sub">Versi, lesen, GitHub</string>
-    <string name="about_tagline">Kawal fon telinga OnePlus, OPPO dan realme terus melalui Bluetooth. Alternatif kepada HeyMelody dan realme Link.</string>
+    <string name="about_tagline">Kawal fon telinga OnePlus, OPPO, realme dan Soundcore terus melalui Bluetooth. Alternatif kepada HeyMelody dan realme Link.</string>
     <string name="about_version">Versi %1$s</string>
     <string name="about_kofi_desc">Sokong di Ko-fi</string>
     <string name="about_github_desc">Kod sumber di GitHub</string>
@@ -407,7 +407,7 @@
     <string name="model_auto">Automatik</string>
     <string name="model_detected">Dikesan: %1$s</string>
     <string name="model_not_detected">Belum dikesan</string>
-    <string name="no_buds_paired">Tiada earbud OPPO, OnePlus atau realme yang dipasangkan. Pasangkan dahulu dalam tetapan Bluetooth.</string>
+    <string name="no_buds_paired">Tiada earbud OPPO, OnePlus, realme atau Soundcore yang dipasangkan. Pasangkan dahulu dalam tetapan Bluetooth.</string>
     <!-- Hearing profile (HeyMelody's "Golden Sound", renamed: not our trademark) and the earbud fit test ([VENDOR] wording where HeyMelody has it) -->
     <string name="row_golden_title">Profil pendengaran</string>
     <string name="row_golden_sub">Bunyi ditala mengikut ujian pendengaran anda</string>
@@ -508,7 +508,7 @@
     <string name="problem_sending">Menghantar…</string>
     <string name="problem_sent">Maklum balas dihantar. Terima kasih!</string>
     <string name="problem_failed">Maklum balas tidak dapat dihantar. Semak sambungan internet dan cuba lagi.</string>
-    <string name="problem_unsupported">QuickBuds hanya menyokong earbud OnePlus, OPPO dan realme. Pilih model anda daripada senarai.</string>
+    <string name="problem_unsupported">QuickBuds hanya menyokong earbud OnePlus, OPPO, realme dan Soundcore. Pilih model anda daripada senarai.</string>
     <string name="problem_supported_list">Lihat semua earbud yang disokong</string>
     <string name="problem_log_empty">Log kosong: fon telinga anda belum bersambung. Sambungkan fon telinga dahulu, kemudian hantar maklum balas.</string>
     <string name="problem_capture_hint">Ciri tidak berfungsi atau tiada? Log apl tidak mencukupi. Buka isu GitHub dengan log snoop Bluetooth daripada HeyMelody atau realme Link dan rakaman skrin.</string>

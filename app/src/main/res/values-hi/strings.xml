@@ -333,7 +333,7 @@
     <string name="settings_update_sub">%1$s इंस्टॉल है</string>
     <string name="settings_about_title">परिचय</string>
     <string name="settings_about_sub">संस्करण, लाइसेंस, GitHub</string>
-    <string name="about_tagline">OnePlus, OPPO और realme ईयरबड्स को सीधे ब्लूटूथ से नियंत्रित करें। HeyMelody और realme Link का विकल्प।</string>
+    <string name="about_tagline">OnePlus, OPPO, realme और Soundcore ईयरबड्स को सीधे ब्लूटूथ से नियंत्रित करें। HeyMelody और realme Link का विकल्प।</string>
     <string name="about_version">संस्करण %1$s</string>
     <string name="about_kofi_desc">Ko-fi पर सहयोग करें</string>
     <string name="about_github_desc">GitHub पर सोर्स कोड</string>
@@ -409,7 +409,7 @@
     <string name="model_auto">स्वचालित</string>
     <string name="model_detected">पहचाना गया: %1$s</string>
     <string name="model_not_detected">अभी पहचाना नहीं गया</string>
-    <string name="no_buds_paired">कोई पेयर किए गए OPPO, OnePlus या realme बड्स नहीं मिले। पहले ब्लूटूथ सेटिंग्स में पेयर करें।</string>
+    <string name="no_buds_paired">कोई पेयर किए गए OPPO, OnePlus, realme या Soundcore बड्स नहीं मिले। पहले ब्लूटूथ सेटिंग्स में पेयर करें।</string>
     <!-- Hearing profile (HeyMelody's "Golden Sound", renamed: not our trademark) and the earbud fit test ([VENDOR] wording where HeyMelody has it) -->
     <string name="row_golden_title">सुनने की प्रोफ़ाइल</string>
     <string name="row_golden_sub">आपके हियरिंग टेस्ट के अनुसार ट्यून की गई ध्वनि</string>
@@ -510,7 +510,7 @@
     <string name="problem_sending">भेजा जा रहा है…</string>
     <string name="problem_sent">फ़ीडबैक भेज दिया गया। धन्यवाद!</string>
     <string name="problem_failed">फ़ीडबैक नहीं भेजा जा सका। इंटरनेट कनेक्शन जाँचें और फिर कोशिश करें।</string>
-    <string name="problem_unsupported">QuickBuds केवल OnePlus, OPPO और realme ईयरबड्स को सपोर्ट करता है। सूची से अपना मॉडल चुनें।</string>
+    <string name="problem_unsupported">QuickBuds केवल OnePlus, OPPO, realme और Soundcore ईयरबड्स को सपोर्ट करता है। सूची से अपना मॉडल चुनें।</string>
     <string name="problem_supported_list">सभी सपोर्टेड ईयरबड्स देखें</string>
     <string name="problem_log_empty">लॉग खाली है: आपके बड्स अभी जुड़े नहीं। पहले बड्स जोड़ें, फिर अपना फ़ीडबैक भेजें।</string>
     <string name="problem_capture_hint">कोई फ़ीचर काम नहीं करता या नहीं है? ऐप का लॉग काफ़ी नहीं है। HeyMelody या realme Link के Bluetooth snoop log और स्क्रीन रिकॉर्डिंग के साथ GitHub issue खोलें।</string>

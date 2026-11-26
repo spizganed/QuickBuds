@@ -333,7 +333,7 @@
     <string name="settings_update_sub">ติดตั้ง %1$s แล้ว</string>
     <string name="settings_about_title">เกี่ยวกับ</string>
     <string name="settings_about_sub">เวอร์ชัน สัญญาอนุญาต GitHub</string>
-    <string name="about_tagline">ควบคุมหูฟัง OnePlus, OPPO และ realme ผ่านบลูทูธโดยตรง ทางเลือกแทน HeyMelody และ realme Link</string>
+    <string name="about_tagline">ควบคุมหูฟัง OnePlus, OPPO, realme และ Soundcore ผ่านบลูทูธโดยตรง ทางเลือกแทน HeyMelody และ realme Link</string>
     <string name="about_version">เวอร์ชัน %1$s</string>
     <string name="about_kofi_desc">สนับสนุนบน Ko-fi</string>
     <string name="about_github_desc">ซอร์สโค้ดบน GitHub</string>
@@ -409,7 +409,7 @@
     <string name="model_auto">อัตโนมัติ</string>
     <string name="model_detected">ตรวจพบ: %1$s</string>
     <string name="model_not_detected">ยังไม่พบ</string>
-    <string name="no_buds_paired">ไม่พบหูฟัง OPPO, OnePlus หรือ realme ที่จับคู่ไว้ โปรดจับคู่ในการตั้งค่าบลูทูธก่อน</string>
+    <string name="no_buds_paired">ไม่พบหูฟัง OPPO, OnePlus, realme หรือ Soundcore ที่จับคู่ไว้ โปรดจับคู่ในการตั้งค่าบลูทูธก่อน</string>
     <!-- Hearing profile (HeyMelody's "Golden Sound", renamed: not our trademark) and the earbud fit test ([VENDOR] wording where HeyMelody has it) -->
     <string name="row_golden_title">โปรไฟล์การได้ยิน</string>
     <string name="row_golden_sub">เสียงที่ปรับตามผลทดสอบการได้ยินของคุณ</string>
@@ -510,7 +510,7 @@
     <string name="problem_sending">กำลังส่ง…</string>
     <string name="problem_sent">ส่งความคิดเห็นแล้ว ขอบคุณ</string>
     <string name="problem_failed">ส่งความคิดเห็นไม่ได้ ตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วลองอีกครั้ง</string>
-    <string name="problem_unsupported">QuickBuds รองรับเฉพาะหูฟัง OnePlus, OPPO และ realme เลือกรุ่นของคุณจากรายการ</string>
+    <string name="problem_unsupported">QuickBuds รองรับเฉพาะหูฟัง OnePlus, OPPO, realme และ Soundcore เลือกรุ่นของคุณจากรายการ</string>
     <string name="problem_supported_list">ดูหูฟังที่รองรับทั้งหมด</string>
     <string name="problem_log_empty">บันทึกว่างเปล่า: หูฟังยังไม่เชื่อมต่อ เชื่อมต่อหูฟังก่อน แล้วค่อยส่งความคิดเห็น</string>
     <string name="problem_capture_hint">ฟีเจอร์ไม่ทำงานหรือไม่มี? บันทึกของแอปไม่เพียงพอ เปิด issue ใน GitHub พร้อม Bluetooth snoop log ของ HeyMelody หรือ realme Link และวิดีโอบันทึกหน้าจอ</string>
