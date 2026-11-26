@@ -70,6 +70,15 @@ pub fn start(app: &AppHandle) {
 
 fn feat(s: &Snapshot, id: u8) -> bool { s.features.contains(&(id, 1)) }
 
+/// A failed setting as the phone's toast says it: "Low latency: the earbuds did not answer". The engine sets only
+/// low latency and Hi-Res on the desktop.
+fn notice_text(s: &Snapshot, key: u8, kind: buds_core::feature_sync::ToastKind) -> String {
+    let name = if key == home_logic::game_id(s) { crate::tr("row_game_title") }
+        else if key == FEATURE_HIRES { crate::tr("row_hires_title") }
+        else { format!("0x{key:02X}") };
+    crate::tr(&format!("feature_{}", kind.name())).replace("%1$s", &name)
+}
+
 fn mac(m: &[u8; 6]) -> String { m.iter().map(|b| format!("{b:02X}")).collect::<Vec<_>>().join(":") }
 
 fn snapshot_json(s: &Snapshot) -> Value {
@@ -93,6 +102,9 @@ fn snapshot_json(s: &Snapshot) -> Value {
         "anc": s.anc,
         "levels": levels,
         "lowLatency": s.low_latency,
+        // The engine is applying a tap (the switch holds the tapped value), and its last failure in words.
+        "busy": { "ll": s.busy.contains(&home_logic::game_id(s)), "hq": s.busy.contains(&FEATURE_HIRES) },
+        "notice": s.notice.map(|n| json!({ "seq": n.seq, "text": notice_text(s, n.key, n.kind) })),
         // The switches' state, and which of them the buds offer.
         "sw": {
             "hq": feat(s, FEATURE_HIRES),
