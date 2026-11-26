@@ -84,7 +84,7 @@ The first protocol hints came from [OppoPodsManager](https://github.com/Zhaoyi-y
 or the vendor apps, studied for interoperability only. The PC app uses [Tauri](https://tauri.app) and
 [tray-icon](https://github.com/tauri-apps/tray-icon). Fonts: [Doto](https://github.com/oliverlalan/Doto) and
 [Google Sans Flex](https://github.com/googlefonts/googlesans-flex) (SIL Open Font License 1.1).
-The Soundcore support is a port of [OpenSCQ30](https://github.com/Oppzippy/OpenSCQ30) by Kyle Scheuing (GPL-3.0).
+The Soundcore support is a port of [OpenSCQ30](https://github.com/Oppzippy/OpenSCQ30) by Kyle Scheuing (GPL-3.0). [lyyako](https://github.com/lyyako) tested it on the Space A40.
 
 ## License
 
