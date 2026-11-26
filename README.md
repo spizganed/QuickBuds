@@ -2,7 +2,7 @@
 
 # QuickBuds
 
-**An alternative to HeyMelody and realme Link for your OnePlus, OPPO and realme earbuds.**
+**An alternative to HeyMelody and realme Link for your OnePlus, OPPO and realme earbuds. Also controls Soundcore earbuds on Android.**
 
 Android · Windows · Linux
 
@@ -19,6 +19,7 @@ Android · Windows · Linux
 </div>
 
 QuickBuds is an open-source app for OnePlus, OPPO and realme earbuds. It replaces HeyMelody and realme Link.
+On Android, it also controls 40 Soundcore earbuds and headphones.
 It shows only the controls your model has. The phone has home screen widgets and Quick Settings tiles.
 The PC has a tray icon. It is a hobby project. You can support it on [Ko-fi](https://ko-fi.com/spizganed).
 
