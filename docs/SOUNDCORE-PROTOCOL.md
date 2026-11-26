@@ -233,7 +233,7 @@ absent channel with a 0 `[OPENSCQ30]`.
 Android: the home rows (noise control, low latency = gaming mode, high-quality audio = LDAC, equalizer, dual
 connection, earbud settings) show when the model has the key, and four screens: `SoundcoreSettingsActivity`,
 `SoundcoreButtonsActivity`, `SoundcoreEqActivity`, `SoundcoreDualActivity`. The screens build their rows from the
-lists, so they hold no model table. Dev tools › Soundcore demo shows each model's recorded state without buds.
+lists, so they hold no model table.
 The desktop app does not connect to Soundcore buds yet.
 
 ### Find device, fit test, HearID test

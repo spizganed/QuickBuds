@@ -122,18 +122,7 @@ class DevToolsActivity : Activity() {
             startService(Intent(this, BudsService::class.java).setAction(BudsService.ACTION_FORCE_DISCONNECT))
             showInLog("disconnect requested (FORCE_DISCONNECT)")
         })
-        actions.addView(action(R.drawable.ic_info, "FP probe") {
-            com.spizganed.quickbuds.bluetooth.FastPairProbe.run()
-            showInLog("Fast Pair stream probe started")
-        })
         root.addView(actions, spaced(dp(12f)))
-
-        // Soundcore demo: a recorded state packet fills the Soundcore screens, so they can be checked without buds.
-        // A real connect replaces it. Writes go nowhere: there is no link.
-        root.addView(SettingRowFactory.card(this).apply {
-            addView(SettingRowFactory.build(this@DevToolsActivity, R.drawable.ic_info, R.string.dev_soundcore_demo_title,
-                R.string.dev_soundcore_demo_sub, SettingRowFactory.buildChevron(this@DevToolsActivity)) { soundcoreDemo() })
-        }, spaced(dp(12f)))
 
         logText = TextView(this).apply {
             setTextIsSelectable(true)
@@ -385,23 +374,5 @@ class DevToolsActivity : Activity() {
         }
         File(dir, name).writeText(content)
         return "${dir.absolutePath}/$name"
-    }
-
-    private fun soundcoreDemo() {
-        val sc = com.spizganed.quickbuds.protocol.Soundcore
-        // Every Soundcore model of models.json; the core has a recorded state for most of them.
-        val options = listOf("Off" to null) + com.spizganed.quickbuds.protocol.ModelCatalog.soundcore(this)
-            .distinctBy { it.first }.map { (id, name) -> "$name ($id)" to id }
-        BottomSheetDialog(this).title(getString(R.string.dev_soundcore_demo_title))
-            .items(options.map { (label, model) ->
-                BottomSheetDialog.Item(label, model == null && !sc.active(this)) {
-                    if (model == null) { sc.setActive(this, false); showInLog("Soundcore demo off"); return@Item }
-                    val st = com.spizganed.quickbuds.protocol.RustDriver.soundcoreDemo(model)
-                        ?: return@Item showInLog("Soundcore demo: no recorded state for $model, or the native library is missing")
-                    sc.save(this, st)
-                    sc.setActive(this, true)
-                    showInLog("Soundcore demo: $label. Open the home screen.")
-                }
-            }).show()
     }
 }

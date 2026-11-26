@@ -923,36 +923,12 @@ impl Driver {
     }
 }
 
-/// The recorded state packets of the Dev tools demo, by model id: the OpenSCQ30 device fakers
-/// ([`super::demo::FAKERS`]) and a recorded Liberty 5 (OpenSCQ30 issue 226).
+/// A recorded Liberty 5 state packet (OpenSCQ30 issue 226). Its faker packet is shorter than a real one.
+#[cfg(test)]
 pub const LIBERTY_5: &str = "00010808000030332E393030332E39303339353746343944384143323033333430302E303002000078787878787878787878FFFFFFFFFFFFFFFFFFFF0001918273778B938F960000918273778B938F9600000000000000918273778B938F960000918273778B938F96000000000A66663233FFFF4444330050000000000033010100010102005A0000010000FF01000001010001FFFFFF03FFFF";
 
+#[cfg(test)]
 fn unhex(t: &str) -> Vec<u8> { (0..t.len() / 2).filter_map(|i| u8::from_str_radix(t.get(i * 2..i * 2 + 2)?, 16).ok()).collect() }
-
-/// The demo models: (model id, Bluetooth name, state packet in hex). One per model the driver reads.
-pub fn demos() -> Vec<(String, &'static str, &'static str)> {
-    let mut out: Vec<(String, &'static str, &'static str)> = super::demo::FAKERS.iter().filter_map(|&(_, name, hex)| {
-        let mut d = Driver::new();
-        let _ = d.connected(0, name.into());
-        d.state(&unhex(hex)).then(|| (d.common.model_id.clone().unwrap_or_default(), name, hex))
-    }).collect();
-    // The Liberty 5 faker packet is shorter than a real one: the recorded packet replaces it.
-    out.retain(|x| x.0 != "A3957");
-    out.push(("A3957".into(), "Soundcore Liberty 5", LIBERTY_5));
-    out.sort();
-    out
-}
-
-/// A driver that holds a recorded state: its `state_json` is what the buds would give. No link.
-pub fn demo(model: &str) -> Option<Driver> {
-    let (_, name, hex) = demos().into_iter().find(|d| d.0 == model)?;
-    let mut d = Driver::new();
-    let _ = d.connected(0, name.into());
-    d.state(&unhex(hex)).then_some(())?;
-    d.retry_at = None;
-    d.out.clear();
-    Some(d)
-}
 
 #[cfg(test)]
 mod tests {
@@ -996,7 +972,6 @@ mod tests {
             assert!(s["name"].is_string(), "{file}: no state");
             assert!(d.common().battery[0].is_some(), "{file}: no battery");
         }
-        assert!(demos().len() >= 30);
     }
 
     #[test]
@@ -1309,12 +1284,6 @@ mod tests {
         assert_eq!(s["devices"], json!([{"mac": "01:02:03:04:05:06", "name": "Phone", "connected": true},
             {"mac": "09:09:09:09:09:09", "name": "PC", "connected": false}]));
         assert_eq!(sent(&d.command(8, Cmd::Device("connect".into(), "09:09:09:09:09:09".into()))), [encode([0x0B, 0x82], &[9; 6], true)]);
-    }
-
-    #[test]
-    fn demo_gives_the_recorded_state() {
-        assert_eq!(mode(&demo("A3957").unwrap().state_json(), "ancLevel"), 5);
-        assert!(demo("A9999").is_none());
     }
 
     #[test]
