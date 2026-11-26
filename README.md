@@ -47,6 +47,7 @@ QuickBuds knows all 140 models of the HeyMelody and realme Link lists. Owners co
 It works on any Android phone, not only on OnePlus, OPPO and realme phones.
 The full list: [MODELS.md](./docs/MODELS.md).
 QuickBuds also controls 40 Soundcore earbuds and headphones on Android ([SOUNDCORE-PROTOCOL.md](./docs/SOUNDCORE-PROTOCOL.md)).
+The next brands and their open source projects: [BRANDS-PLANS.md](./docs/BRANDS-PLANS.md).
 
 ## Features
 
