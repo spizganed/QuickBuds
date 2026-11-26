@@ -407,6 +407,7 @@
     <string name="model_auto">Αυτόματα</string>
     <string name="model_detected">Εντοπίστηκε: %1$s</string>
     <string name="model_not_detected">Δεν εντοπίστηκε ακόμη</string>
+    <string name="model_soundcore_auto">Το QuickBuds βρίσκει μόνο του το μοντέλο Soundcore.</string>
     <string name="no_buds_paired">Δεν βρέθηκαν συζευγμένα ακουστικά OPPO, OnePlus, realme ή Soundcore. Κάντε πρώτα σύζευξη στις ρυθμίσεις Bluetooth.</string>
     <!-- Hearing profile (HeyMelody's "Golden Sound", renamed: not our trademark) and the earbud fit test ([VENDOR] wording where HeyMelody has it) -->
     <string name="row_golden_title">Προφίλ ακοής</string>

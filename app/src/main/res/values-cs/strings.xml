@@ -407,6 +407,7 @@
     <string name="model_auto">Automaticky</string>
     <string name="model_detected">Rozpoznáno: %1$s</string>
     <string name="model_not_detected">Zatím nerozpoznáno</string>
+    <string name="model_soundcore_auto">QuickBuds najde model Soundcore sám.</string>
     <string name="no_buds_paired">Nebyla nalezena žádná spárovaná sluchátka OPPO, OnePlus, realme ani Soundcore. Nejprve je spárujte v nastavení Bluetooth.</string>
     <!-- Hearing profile (HeyMelody's "Golden Sound", renamed: not our trademark) and the earbud fit test ([VENDOR] wording where HeyMelody has it) -->
     <string name="row_golden_title">Sluchový profil</string>

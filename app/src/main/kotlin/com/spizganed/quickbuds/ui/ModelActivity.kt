@@ -17,7 +17,7 @@ import com.spizganed.quickbuds.widget.WidgetStateStore
 /**
  * The model list, opened from the header button before the connect pill: Automatic (what
  * [ModelCatalog] detects) and every model HeyMelody's list has, by brand (realme and its DIZO
- * included). A pick overrides detection until Automatic is picked again or
+ * included), then the Soundcore models as a list without a pick. A pick overrides detection until Automatic is picked again or
  * other buds connect. The rows are built once and only recoloured, so the selection outline slides
  * ([SelectionSlider]).
  */
@@ -75,6 +75,16 @@ class ModelActivity : Activity() {
             }
             root.addView(card)
         }
+
+        // Soundcore buds give their model in the state packet, so these rows only list the models: no pick.
+        root.addView(SettingRowFactory.sectionLabel(this, R.string.model_brand_soundcore))
+        val sc = SettingRowFactory.splitList(this)
+        SettingRowFactory.addSplit(sc, SettingRowFactory.build(this, 0, R.string.model_soundcore_auto, 0, null))
+        for ((_, name) in ModelCatalog.soundcore(this).sortedBy { it.second.lowercase() })
+            SettingRowFactory.addSplit(sc, SettingRowFactory.build(this, 0, 0, 0, null).apply {
+                findViewWithTag<TextView>(SettingRowFactory.TITLE_TAG).text = name
+            })
+        root.addView(sc)
 
         setContentView(ScrollView(this).apply {
             setBackgroundColor(ThemeRes.palette(this@ModelActivity).background)

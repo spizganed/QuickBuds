@@ -407,6 +407,7 @@
     <string name="model_auto">Awtomatiko</string>
     <string name="model_detected">Natukoy: %1$s</string>
     <string name="model_not_detected">Hindi pa natutukoy</string>
+    <string name="model_soundcore_auto">Kusang nahahanap ng QuickBuds ang modelo ng Soundcore.</string>
     <string name="no_buds_paired">Walang nakapares na OPPO, OnePlus, realme o Soundcore buds. I-pair muna sila sa Bluetooth settings.</string>
     <!-- Hearing profile (HeyMelody's "Golden Sound", renamed: not our trademark) and the earbud fit test ([VENDOR] wording where HeyMelody has it) -->
     <string name="row_golden_title">Hearing profile</string>

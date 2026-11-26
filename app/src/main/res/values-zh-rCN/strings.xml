@@ -409,6 +409,7 @@
     <string name="model_auto">自动</string>
     <string name="model_detected">已识别：%1$s</string>
     <string name="model_not_detected">尚未识别</string>
+    <string name="model_soundcore_auto">QuickBuds 会自动识别 Soundcore 型号。</string>
     <string name="no_buds_paired">未找到已配对的 OPPO、OnePlus、realme 或 Soundcore 耳机。请先在蓝牙设置中配对。</string>
     <!-- Hearing profile (HeyMelody's "Golden Sound", renamed: not our trademark) and the earbud fit test ([VENDOR] wording where HeyMelody has it) -->
     <string name="row_golden_title">听力配置</string>

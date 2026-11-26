@@ -407,6 +407,7 @@
     <string name="model_auto">Automático</string>
     <string name="model_detected">Detetado: %1$s</string>
     <string name="model_not_detected">Ainda não detetado</string>
+    <string name="model_soundcore_auto">O QuickBuds deteta o modelo Soundcore sozinho.</string>
     <string name="no_buds_paired">Nenhum fone OPPO, OnePlus, realme ou Soundcore emparelhado. Emparelhe-os primeiro nas configurações de Bluetooth.</string>
     <!-- Hearing profile (HeyMelody's "Golden Sound", renamed: not our trademark) and the earbud fit test ([VENDOR] wording where HeyMelody has it) -->
     <string name="row_golden_title">Perfil auditivo</string>

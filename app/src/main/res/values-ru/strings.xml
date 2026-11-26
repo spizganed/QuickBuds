@@ -407,6 +407,7 @@
     <string name="model_auto">Автоматически</string>
     <string name="model_detected">Определено: %1$s</string>
     <string name="model_not_detected">Пока не определено</string>
+    <string name="model_soundcore_auto">QuickBuds сам определяет модель Soundcore.</string>
     <string name="no_buds_paired">Сопряжённые наушники OPPO, OnePlus, realme или Soundcore не найдены. Сначала выполните сопряжение в настройках Bluetooth.</string>
     <!-- Hearing profile (HeyMelody's "Golden Sound", renamed: not our trademark) and the earbud fit test ([VENDOR] wording where HeyMelody has it) -->
     <string name="row_golden_title">Профиль слуха</string>

@@ -409,6 +409,7 @@
     <string name="model_auto">อัตโนมัติ</string>
     <string name="model_detected">ตรวจพบ: %1$s</string>
     <string name="model_not_detected">ยังไม่พบ</string>
+    <string name="model_soundcore_auto">QuickBuds ตรวจหารุ่น Soundcore ได้เอง</string>
     <string name="no_buds_paired">ไม่พบหูฟัง OPPO, OnePlus, realme หรือ Soundcore ที่จับคู่ไว้ โปรดจับคู่ในการตั้งค่าบลูทูธก่อน</string>
     <!-- Hearing profile (HeyMelody's "Golden Sound", renamed: not our trademark) and the earbud fit test ([VENDOR] wording where HeyMelody has it) -->
     <string name="row_golden_title">โปรไฟล์การได้ยิน</string>

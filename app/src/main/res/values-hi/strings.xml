@@ -409,6 +409,7 @@
     <string name="model_auto">स्वचालित</string>
     <string name="model_detected">पहचाना गया: %1$s</string>
     <string name="model_not_detected">अभी पहचाना नहीं गया</string>
+    <string name="model_soundcore_auto">QuickBuds Soundcore मॉडल खुद पहचान लेता है।</string>
     <string name="no_buds_paired">कोई पेयर किए गए OPPO, OnePlus, realme या Soundcore बड्स नहीं मिले। पहले ब्लूटूथ सेटिंग्स में पेयर करें।</string>
     <!-- Hearing profile (HeyMelody's "Golden Sound", renamed: not our trademark) and the earbud fit test ([VENDOR] wording where HeyMelody has it) -->
     <string name="row_golden_title">सुनने की प्रोफ़ाइल</string>
