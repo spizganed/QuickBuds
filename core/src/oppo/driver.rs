@@ -54,6 +54,14 @@ pub enum Cmd {
     /// Game equalizer (feature `21`): the switch, then the state the phone's app watcher sends. The desktop
     /// has no app detection, so a switch that is on means a game app is open.
     GameEq(bool),
+    /// `0x0420 01 <state>` only: the phone's app watcher saw a game app come (true) or go.
+    GameEqState(bool),
+    /// `0x0407`: volume enhancer, write only.
+    VolumeEnhancer(bool),
+    /// `0x0114`: the codec again; the phone can switch codec after the connect.
+    CodecRead,
+    /// `0x0132`: the preferred device again.
+    PreferredRead,
     /// `0x0422`: 0 off, 1 fixed, 2 head tracking, then the read-back.
     SpatialType(u8),
     /// `0x041A` codec and Hi-Res; the buds restart and the link comes back by itself.
@@ -996,6 +1004,10 @@ impl Driver {
                 vec![Step::Emit, tx(cmd::spatial(t)), Step::Wait(400), tx(cmd::spatial_read())]
             }
             Cmd::Codec(c, hires) => vec![tx(cmd::codec(c, hires))],
+            Cmd::GameEqState(on) => vec![tx(cmd::game_eq(on))],
+            Cmd::VolumeEnhancer(on) => vec![tx(cmd::volume_enhancer(on))],
+            Cmd::CodecRead => if self.s.caps.supports(CMD_QUERY_CODEC) { vec![tx(cmd::codec_read())] } else { vec![] },
+            Cmd::PreferredRead => if self.s.caps.supports(CMD_QUERY_PREFERRED) { vec![tx(cmd::preferred_read())] } else { vec![] },
             Cmd::HeadMotion(t) => {
                 self.s.head_motion = Some(t);
                 vec![Step::Emit, tx(cmd::head_gesture(t)), Step::Wait(400), tx(cmd::head_gesture_read())]

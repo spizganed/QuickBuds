@@ -163,6 +163,8 @@ pub fn game_sound_read() -> Frame { (0x012B, vec![]) }
 pub fn game_sound(kind: u8) -> Frame { (0x0423, vec![kind, 1]) }
 /// `0x0420 01 <state>`: a game app is in the foreground. Applies only while feature `21` is on.
 pub fn game_eq(in_game: bool) -> Frame { (0x0420, vec![1, in_game as u8]) }
+/// `0x0407 <01|00>`: volume enhancer. The buds report it in no read.
+pub fn volume_enhancer(on: bool) -> Frame { (0x0407, vec![on as u8]) }
 /// The codecs in a mask, as the app offers them: LHDC (7) is dropped when LHDC V5 (8) is offered too.
 pub fn codecs_of(mask: u16) -> Vec<u8> {
     let all: Vec<u8> = (1..=8).filter(|c| mask & (1 << (c - 1)) != 0).collect();

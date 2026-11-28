@@ -9,6 +9,7 @@
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::Mutex;
 
+use buds_core::cmd;
 use buds_core::model::Wear;
 use buds_core::soundcore::driver as sc;
 use buds_core::oppo::driver::{Cmd, Driver, Effect, EqSaved, Settings, Status};
@@ -339,7 +340,33 @@ fn command(v: &Value) -> Option<Cmd> {
         "onCall" => Cmd::OnCall(u("button")?, u("act")?, u("fn")?),
         "hearing" => Cmd::Hearing(v["frames"].as_array()?.iter()
             .filter_map(|f| Some((f[0].as_u64()? as u16, unhex(f[1].as_str()?)))).collect()),
+        "golden" => Cmd::Hearing(v["ops"].as_array()?.iter().map(golden_op).collect::<Option<Vec<_>>>()?.concat()),
         "batteryRead" => Cmd::BatteryRead,
+        "gameEqState" => Cmd::GameEqState(b("inGame")?),
+        "volumeEnhancer" => Cmd::VolumeEnhancer(b("on")?),
+        "codecRead" => Cmd::CodecRead,
+        "preferredRead" => Cmd::PreferredRead,
+        _ => return None,
+    })
+}
+
+/// One Golden Sound step of the `golden` command (OPPO-PROTOCOL.md section 20), as the frames it sends.
+/// `values`: the 12 hearing values; `scan`: ear-scan data in hex.
+fn golden_op(o: &Value) -> Option<Vec<cmd::Frame>> {
+    let id = || o["id"].as_u64().map(|x| x as u32);
+    let values = || -> Option<[i8; 12]> {
+        o["values"].as_array()?.iter().map(|x| x.as_i64().map(|v| v as i8)).collect::<Option<Vec<_>>>()?.try_into().ok()
+    };
+    let scan = || unhex(o["scan"].as_str().unwrap_or(""));
+    Some(match o["op"].as_str()? {
+        "readActive" => vec![cmd::golden_record_read(), cmd::golden_scan_read()],
+        "earScan" => vec![cmd::ear_scan(o["on"].as_bool()?, id()?)],
+        "hearingTest" => vec![cmd::hearing_test(o["on"].as_bool()?)],
+        "tone" => vec![cmd::tone_stop(), cmd::tone(o["side"].as_u64()? as u8, o["freq"].as_u64()? as u8, o["value"].as_i64()? as i8)],
+        "toneStop" => vec![cmd::tone_stop()],
+        "filter" => vec![cmd::golden_filter(id()?, &values()?)],
+        "scanFilter" => vec![cmd::golden_scan_filter(id()?, &scan())],
+        "apply" => cmd::golden_apply(id()?, o["name"].as_str()?, &values()?, &scan(), o["desc"].as_u64().unwrap_or(0) as u8),
         _ => return None,
     })
 }
@@ -527,10 +554,41 @@ mod tests {
         assert!(ok(r#"{"c":"features","list":[[17,true],[12,false]]}"#));
         assert!(ok(r#"{"c":"preferred","mac":null}"#));
         assert!(ok(r#"{"c":"connectDevice","mac":"AA:BB:CC:DD:EE:FF","on":true}"#));
-        assert!(ok(r#"{"c":"hearing","frames":[[1037,"0102"]]}"#));
+        assert!(ok(r#"{"c":"golden","ops":[{"op":"hearingTest","on":true}]}"#));
+        assert!(ok(r#"{"c":"gameEqState","inGame":true}"#));
+        assert!(ok(r#"{"c":"volumeEnhancer","on":false}"#));
+        assert!(ok(r#"{"c":"codecRead"}"#));
+        assert!(ok(r#"{"c":"preferredRead"}"#));
+        assert!(!ok(r#"{"c":"golden","ops":[{"op":"nope"}]}"#));
         assert!(ok(r#"{"c":"eqSave","preset":{"id":1,"name":"A","freqs":[100],"gains":[2],"tag":[250,6]}}"#));
         assert!(!ok(r#"{"c":"anc"}"#));
         assert!(!ok(r#"{"c":"nope"}"#));
+    }
+
+    fn golden(ops: &str) -> Vec<(u16, Vec<u8>)> {
+        match command(&serde_json::from_str(&format!(r#"{{"c":"golden","ops":{ops}}}"#)).unwrap()) {
+            Some(Cmd::Hearing(f)) => f,
+            _ => panic!("no golden frames"),
+        }
+    }
+
+    /// The same payloads as the former Kotlin builders (OPPO-PROTOCOL.md section 20).
+    #[test]
+    fn golden_ops_build_the_section_20_frames() {
+        assert_eq!(golden(r#"[{"op":"earScan","on":true,"id":258}]"#), vec![(0x040D, vec![4, 1, 0, 0, 1, 2])]);
+        assert_eq!(golden(r#"[{"op":"hearingTest","on":false}]"#), vec![(0x040D, vec![2, 0])]);
+        assert_eq!(golden(r#"[{"op":"tone","side":2,"freq":3,"value":-5}]"#), vec![(0x040E, vec![4]), (0x040E, vec![3, 1, 2, 3, 0xFB])]);
+        assert_eq!(golden(r#"[{"op":"readActive"}]"#), vec![(0x0115, vec![]), (0x011E, vec![])]);
+        assert_eq!(golden(r#"[{"op":"scanFilter","id":1,"scan":"0A0B"}]"#), vec![(0x011F, vec![2, 0, 0x0A, 0x0B, 0, 0, 0, 1])]);
+        let values = "[1,2,3,4,5,6,7,8,9,10,11,12]";
+        let f = golden(&format!(r#"[{{"op":"filter","id":1,"values":{values}}}]"#));
+        assert_eq!(f[0].1[..7], [0x0C, 1, 1, 1, 1, 2, 2]);
+        assert_eq!(f[0].1[34..], [2, 6, 12, 0, 0, 0, 1]);
+        let a = golden(&format!(r#"[{{"op":"apply","id":1,"name":"A","values":{values},"scan":"0A","desc":7}}]"#));
+        assert_eq!(a.iter().map(|x| x.0).collect::<Vec<_>>(), [0x0411, 0x040E, 0x0415, 0x0403]);
+        assert_eq!(a[0].1, [1, 1, 1, 0, 7]);
+        assert_eq!(a[2].1, [3, 1, 0, 0x0A, 0, 0, 0, 1]);
+        assert_eq!(a[3].1, [0x0B, 1]);
     }
 
     #[test]
