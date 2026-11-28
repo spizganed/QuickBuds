@@ -24,24 +24,17 @@ behind a JNI call on Android, and every brand gets a driver of this shape (docs/
 The driver runs one UI command at a time. Commands that arrive during a command's waits go in one batch, and only
 the last of several quick EQ picks is sent (`core/src/oppo/eq_logic.rs`).
 
-The Android app runs its own Kotlin copy of the rules (`app/.../protocol/`: `Wire.kt`, `Commands.kt`, `Messages.kt`,
-`FeatureSync.kt`). A protocol change updates both copies and OPPO-PROTOCOL.md.
-The app also carries the core as a native library (`core-jni/`, `libbuds_core_jni.so`) in shadow mode
-(`protocol/RustShadow.kt`). The read thread gives the core the same bytes as the Kotlin layer. The core's frames go
-nowhere. 2 s after the last bytes, the app compares the core's shared state (`core/src/model.rs`) with its own:
-the shared state, the EQ, the switch values, the gestures, the devices and every other value the Kotlin layer keeps.
-A new difference goes to the log as one `RUST DIFF:` line. 10 s after the link comes up, the app also compares the
-commands of the init sequence: the core's would-be frames against its own (`RUST TX DIFF:`).
-Why: 90 % of the users are on Android, and the Kotlin layer knows more than the core. The report logs show each gap
-on real buds before the core takes over, and users see no change. A panic in the core is caught in the bridge.
-Driver mode (the default; Settings › New engine turns it off, read on each connect): the core drives the link
-(`protocol/RustDriver.kt`). `BudsConnectionManager` stays the shell: it owns the socket, gives the core the bytes and
-the UI commands (JSON), writes the core's frames and maps the core's state JSON to its fields and listeners
-(`applyRust`). All core calls run on one thread. The core reads the battery every 5 min, reads it on the lid-close
-push, and gives find phone as an effect. Shadow mode is off while driver mode runs.
-Why a switch: the Kotlin layer stays as the fallback while beta users test the core on their buds.
-The connect picks the brand first (`ConnectPolicy.brand`: the service list, then the name). Soundcore buds always
-run in driver mode, with the Soundcore driver (`core/src/soundcore/driver.rs`), because no Kotlin copy exists.
+The Android app has no protocol code of its own. It carries the core as a native library (`core-jni/`,
+`libbuds_core_jni.so`), and the core drives every link (`protocol/RustDriver.kt`). `BudsConnectionManager` is the
+shell: it owns the socket, gives the core the bytes and the UI commands (JSON), writes the core's frames and maps the
+core's state JSON to its fields and listeners (`applyRust`). All core calls run on one thread. The core reads the
+battery every 5 min and on the lid-close push. Its effects ask the shell to ring the phone (find phone), to skip the
+reconnect after a lid close (`lidClose`), and to read the case level from the BLE advertisement (`caseUnknown`).
+Without the native library the app does not connect, so a phone build without the NDK cannot talk to buds.
+Why one engine: a protocol fix goes into the core once and reaches Android and the desktop. A panic in the core is
+caught in the bridge.
+The connect picks the brand first (`ConnectPolicy.brand`: the service list, then the name). Soundcore buds
+use the Soundcore driver (`core/src/soundcore/driver.rs`).
 The connect saves the brand (`protocol/Soundcore.kt`). On a Soundcore link, `ModelCatalog.current` is null, and
 `Rows`, `AncModes`, reports and the model test read the Soundcore state instead. The Soundcore driver keeps the raw
 state packet and gives every setting as one JSON object (`state_json`, the `sc` key of the bridge state).
@@ -53,7 +46,7 @@ model keep each model to about 20 lines, and a test parses every recorded packet
 and write with `soundcoreSet` (bridge command `sc`). Wire format: docs/SOUNDCORE-PROTOCOL.md.
 The desktop app calls the core directly (`desktop-tauri/src/main.rs` re-exports `cmd`, `msg`, `wire` and the OPPO model data in `core/src/oppo/`).
 
-Both apps decode a frame in one place. Android: `Decode.decode`, then `BudsConnectionManager.apply`. Desktop: `buds_core::msg::decode`, mapped to the session's `Event` in `core/src/oppo/protocol.rs`.
+Both apps decode a frame in one place: `buds_core::msg::decode`, mapped to the driver's `Event` in `core/src/oppo/protocol.rs`. The Dev tools log shows the core's text for each frame (`protocol/LogDecoder.kt`); a frame without that text is one the core does not decode.
 
 One setting does not go to the buds. Buds whose bitmap lacks `0xEF03` cannot make 3D audio; the phone does.
 `app/.../bluetooth/PhoneSpatial.kt` reads the Android `Spatializer` and writes an OPLUS audio parameter. Only OPPO,
@@ -191,7 +184,7 @@ The user can turn the count off in Settings.
 
 ## Rules that keep the parts in step
 
-- A protocol change updates `core/`, the Kotlin copy and OPPO-PROTOCOL.md together.
+- A protocol change updates `core/` (`cmd.rs`, `msg.rs`) and OPPO-PROTOCOL.md together. The Android app has no copy.
 - Docs change in the same commit as the code.
 - Which rows show, and which ids `0x010D` asks, is one rule set: `protocol/RowRules.kt` and its port
   `core/src/oppo/row_rules.rs`. Every screen, widget and tile asks it. Both run `testdata/row_fixtures.json`.

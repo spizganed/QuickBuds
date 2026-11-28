@@ -65,50 +65,6 @@ object GoldenSound {
 
     fun delete(c: Context, uid: Int) = save(c, records(c).filter { it.uid != uid })
 
-    /** `0x8115`: `00 03 0c <12 x side freq value> <uid> <name>` -> uid, name, values. Null if no record. */
-    fun parseActive(payload: ByteArray): Triple<Int, String, IntArray>? {
-        if (payload.size < 3 || payload[0].toInt() != 0) return null
-        val count = payload[2].toInt() and 0xFF
-        val end = 3 + count * 3
-        if (count != 12 || payload.size < end + 4) return null
-        val values = IntArray(12)
-        for (i in 0 until 12) {
-            val side = payload[3 + i * 3].toInt()
-            val freq = payload[4 + i * 3].toInt()
-            if (side !in 1..2 || freq !in 1..6) return null
-            values[(side - 1) * 6 + freq - 1] = payload[5 + i * 3].toInt()
-        }
-        return Triple(int32(payload, end), String(payload, end + 4, payload.size - end - 4, Charsets.UTF_8), values)
-    }
-
-    /** `<action> <length little-endian> <data> <uid>` (event `0x0E` after its id, `0x811E` after its status). */
-    fun parseScan(p: ByteArray, from: Int): Pair<Int, ByteArray>? {
-        if (p.size < from + 3) return null
-        val len = OpoProtocol.u16(p, from + 1)
-        val start = from + 3
-        if (len == 0 || p.size < start + len + 4) return null
-        return int32(p, start + len) to p.copyOfRange(start, start + len)
-    }
-
-    /**
-     * Filter replies, both ears in one packet (type `04`), floats little-endian:
-     * `0x8116` `00 <uid> 04 <count LE> <packet> <enhance type> <floats>` (`[VENDOR]` `FreqDataCache`),
-     * `0x811F` `00 <uid> 04 <sample rate LE> <count LE> <packet> <floats>` (`[CAPTURE]`: 44100, 72 floats).
-     * First half left, second right. Returns sample rate (44100 when not given, as HeyMelody), left, right.
-     */
-    fun parseCurves(p: ByteArray, scan: Boolean): Triple<Int, FloatArray, FloatArray>? {
-        if (p.size < 11 || p[5].toInt() != 4) return null
-        val le = { i: Int -> OpoProtocol.u16(p, i) }
-        val fs = if (scan) le(6) else 44100
-        val count = if (scan) le(8) else le(6)
-        val start = if (scan) 11 else 10
-        if (count == 0 || count % 12 != 0 || p.size < start + count * 4) return null
-        val f = FloatArray(count) { java.lang.Float.intBitsToFloat(
-            OpoProtocol.u16(p, start + it * 4) or
-            ((p[start + it * 4 + 2].toInt() and 0xFF) shl 16) or ((p[start + it * 4 + 3].toInt() and 0xFF) shl 24)) }
-        return Triple(fs, f.copyOfRange(0, count / 2), f.copyOfRange(count / 2, count))
-    }
-
     /** HeyMelody's radar axes (Hz), in its order, and each one's scale in dB. `[VENDOR]`. */
     val AXES = intArrayOf(80, 10000, 4800, 2400, 1200, 250)
     private val AXIS_SCALE = floatArrayOf(7.5f, 15f, 15f, 12.5f, 12.5f, 7.5f)
@@ -136,8 +92,4 @@ object GoldenSound {
         maxOf(2f, (-Math.abs(db) * 10 / AXIS_SCALE[i] + 10).toFloat())
     }
 
-    fun uidAt(p: ByteArray, i: Int) = int32(p, i)
-
-    private fun int32(p: ByteArray, i: Int) = ((p[i].toInt() and 0xFF) shl 24) or ((p[i + 1].toInt() and 0xFF) shl 16) or
-        ((p[i + 2].toInt() and 0xFF) shl 8) or (p[i + 3].toInt() and 0xFF)
 }

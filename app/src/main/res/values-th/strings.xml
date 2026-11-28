@@ -866,8 +866,6 @@
     <string name="sc_color_blue">น้ำเงิน</string>
     <string name="sc_color_purple">ม่วง</string>
     <string name="sc_color_white">ขาว</string>
-    <string name="settings_engine_title">เอนจินใหม่</string>
-    <string name="settings_engine_sub">เอนจินใหม่ควบคุมหูฟัง ปิดหากมีบางอย่างทำงานแย่ลง แอปจะใช้เอนจินเดิม มีผลเมื่อเชื่อมต่อครั้งถัดไป หูฟัง Soundcore ใช้เอนจินนี้เสมอ</string>
     <string name="sc_find_sub">เล่นเสียงที่หูฟัง</string>
     <string name="sc_find_hint">โทรศัพท์จะเล่นเสียงบี๊บที่หูฟังข้างที่คุณเลือก ถอดหูฟังออกก่อน เสียงบี๊บจะดังขึ้นทุกวินาที</string>
     <string name="sc_find_both">ทั้งสองข้าง</string>

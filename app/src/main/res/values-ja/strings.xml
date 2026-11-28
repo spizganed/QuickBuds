@@ -864,8 +864,6 @@
     <string name="sc_color_blue">青</string>
     <string name="sc_color_purple">紫</string>
     <string name="sc_color_white">白</string>
-    <string name="settings_engine_title">新しいエンジン</string>
-    <string name="settings_engine_sub">新しいエンジンがイヤホンを制御します。動作が悪くなった場合はオフにすると、以前のエンジンを使います。次の接続から適用されます。Soundcoreのイヤホンは常にこれを使います。</string>
     <string name="sc_find_sub">イヤホンで音を鳴らす</string>
     <string name="sc_find_hint">選んだイヤホンでスマートフォンがビープ音を鳴らします。先にイヤホンを外してください。ビープ音は1秒ごとに大きくなります。</string>
     <string name="sc_find_both">両方</string>

@@ -155,7 +155,7 @@ AA  <TotalLen>  <Slice> 00  <Fsn>  <part of Cmd/Seq/PayLen/Payload>
 - `Slice` bit 3 (`0x08`) adds 2 bytes after the payload, probably a check value `[FIRMWARE]` (Buds 4). QuickBuds never sets it.
 - One write at a time. Wait for the write to finish (5 s limit) and pause a model-specific interval between slices.
 
-**Code:** `protocol/Wire.kt`, `core/src/wire.rs`.
+**Code:** `core/src/wire.rs`.
 
 ---
 
@@ -177,7 +177,7 @@ The sender picks `Seq`. The reply repeats it `[CAPTURE]`. QuickBuds uses these r
 - A refused `0x0403` write carries a non-zero status. `01` means the buds lack the id. `02` or any other value means they refuse it now (section 16). The buds refuse a `0x0404` write with `0E` when no bud is in an ear (section 14).
 - The app matches a reply on `(Seq, Cmd & 0x7FFF)` `[VENDOR]`.
 
-**Code:** `protocol/Protocol.kt` (the sequence counter and the envelope), `protocol/Replies.kt`; `core/src/wire.rs`.
+**Code:** `core/src/wire.rs` (the sequence counter and the envelope).
 
 ---
 
@@ -284,7 +284,7 @@ Bits 35, 64, 67 and 68 enable `0x0419`, `0x0136`, `0x0433`, `0x0432`, `0x0135`, 
 QuickBuds never sends these, because their payloads are unknown. HeyMelody sends nothing else, and
 QuickBuds sends nothing else either `[VENDOR]`.
 
-**Code:** `core/src/msg.rs` (`Bitmap`); `protocol/Messages.kt` (`Bitmap`). `core/tests/bitmap_table.json` checks both tables.
+**Code:** `core/src/msg.rs` (`Bitmap`); `core/tests/bitmap_table.json` checks both tables.
 
 ---
 
@@ -326,7 +326,7 @@ Was: a keep-alive poll. Is: none. No stale link seen `[TESTED]`.
 
 Per-model product id and bitmap rules are in sections 21.1 and 21.2.
 
-**Code:** `protocol/Commands.kt`, `protocol/Capabilities.kt`, `protocol/ModelCatalog.kt`; `core/src/cmd.rs`.
+**Code:** `protocol/Capabilities.kt`, `protocol/ModelCatalog.kt`; `core/src/cmd.rs`.
 
 ---
 
@@ -383,8 +383,7 @@ Details in the sections cited. `—` = empty payload.
 | `0x0135` | Voice-assistant config | — → `00 <bits>`: bit 0 type 0, bit 1 type 1, bit 2 type 2 (highest set bit wins), bit 7 the in-ear music mute flag | 22 |
 | `0x0136` | LE / BR link switch state | — → `00 <bits>`: bit 0 state, bit 1 owner, bit 2 reset | 22 |
 
-**Code:** `protocol/Commands.kt` and the topic decoders (`protocol/Battery.kt`, `Anc.kt`, `Eq.kt`,
-`Gestures.kt`, `GoldenSound.kt`); `core/src/cmd.rs`, `core/src/msg.rs`.
+**Code:** `core/src/cmd.rs`, `core/src/msg.rs`.
 
 ---
 
@@ -402,7 +401,7 @@ Details in the sections cited. `—` = empty payload.
 - The app asks for `01 02 03`. It adds `04` when the bitmap has `0x0405`, `08` when it has `0x040D`, and `0B` when it has `0x0412`. It keeps only the codes the buds offered `[VENDOR]`.
 - The `0x8205` ack is `01 <count>` then `<code> 00` per code `[GUESS]`. The vendor app reads none of it. The reply ends the setup.
 
-**Code:** `protocol/Commands.kt`, `protocol/Protocol.kt`; `core/src/cmd.rs`.
+**Code:** `protocol/Protocol.kt`; `core/src/cmd.rs`.
 
 ---
 
@@ -465,9 +464,9 @@ Details in the sections cited. `—` = empty payload.
 
 - A write reply is `0x84xx`. Status `00` means accepted. Read the state back.
 - `0x0401` is the gesture write `[CAPTURE]`. Its reply is `0x8401 00`. `0x0402` gets no reply at all. A wrong command number fails silently (section 15).
-- Writes that QuickBuds does not send have no builder in `protocol/Commands.kt`. Their layouts are in section 22.
+- Writes that QuickBuds does not send have no builder in `core/src/cmd.rs`. Their layouts are in section 22.
 
-**Code:** `protocol/Commands.kt`, `protocol/HearingCommands.kt`; `core/src/cmd.rs`.
+**Code:** `core/src/cmd.rs`.
 
 ---
 
@@ -519,8 +518,7 @@ model that reports the new game-mode state only here confirms the write (reports
 
 Per-model push rules are in section 21.9 and the sections it names.
 
-**Code:** `protocol/Battery.kt`, `protocol/Anc.kt`, `protocol/GameMode.kt`, `protocol/Gestures.kt`,
-`protocol/FeaturePush.kt`; `core/src/msg.rs`.
+**Code:** `core/src/msg.rs`.
 
 ---
 
@@ -550,7 +548,7 @@ Every answer repeats the request's `Seq` and sets bit 15 of its command.
 - realme Link reads `0x0502 <action>` as a request from the buds `[VENDOR]`: `05` ring the phone, `06` stop the ring. The ring is the default ringtone on the alarm stream at one step below full volume, with vibration. realme Buds T200 Lite sent `0x0502 06` 23 times in report #189 `[CAPTURE]`; its meaning there is not proven.
 - QuickBuds acts on `0x0502` only for a model with the `findPhone` flag. It plays the same ring and stops it on `06`, on the notification's Stop action or after 30 s. It sends no answer.
 
-**Code:** `protocol/Replies.kt`; `core/src/msg.rs`.
+**Code:** `core/src/msg.rs`.
 
 ---
 
@@ -567,7 +565,7 @@ Bitmap bit 56. One message carries many queries `[CAPTURE]`: HeyMelody sends one
 - HeyMelody's `0x010D` id list for the Buds 4 is `05 04 0B 11 18 06 1B 1D 1C` `[VENDOR]`. The buds answered `00 08 05 00 04 00 0B 01 11 01 18 01 06 00 1B 00 1D 01` (no `1C`). It does not ask for `17`, `0C`, `09` or `30`-`3B`.
 - QuickBuds sends its own list. A model without bit 56 takes the queries one by one.
 
-**Code:** `protocol/Replies.kt`; `core/src/msg.rs`.
+**Code:** `core/src/msg.rs`.
 
 ---
 
@@ -729,7 +727,7 @@ setting. Clearing `fn` to `00` does not stop the cycle `[CAPTURE]`.
 
 Per-model tree shapes, realme levels and counts are in section 21.3.
 
-**Code:** `protocol/Anc.kt`, `protocol/AncModes.kt`, `protocol/Commands.kt`; `core/src/msg.rs`,
+**Code:** `protocol/Anc.kt`, `protocol/AncModes.kt`, `core/src/msg.rs`,
 `core/src/cmd.rs`.
 
 ---
@@ -803,7 +801,7 @@ act) pair, excluding only `btn 06`. It never hardcodes a button group or a count
 
 Per-model gesture menus, options and hold rules are in section 21.4.
 
-**Code:** `protocol/Gestures.kt`, `protocol/Commands.kt`; `core/src/msg.rs`, `core/src/cmd.rs`.
+**Code:** `protocol/Gestures.kt`, `core/src/msg.rs`, `core/src/cmd.rs`.
 
 ---
 
@@ -925,8 +923,7 @@ leaves out an id that the buds do not have.
 
 Per-model switch lists and flags are in section 21.5.
 
-**Code:** `protocol/Feature.kt`, `protocol/FeatureSync.kt`, `protocol/FeaturePush.kt`,
-`protocol/RowRules.kt`; `core/src/feature_sync.rs`; `core/src/oppo/row_rules.rs`.
+**Code:** `protocol/Feature.kt`, `protocol/RowRules.kt`; `core/src/feature_sync.rs`; `core/src/oppo/row_rules.rs`.
 
 ---
 
@@ -963,7 +960,7 @@ push 0x0508 FB 05 <level> <band>              one band changed
 
 Per-model preset lists are in section 21.6.
 
-**Code:** `protocol/Eq.kt`, `protocol/Commands.kt`; `core/src/cmd.rs`, `core/src/msg.rs`.
+**Code:** `protocol/Eq.kt`, `core/src/cmd.rs`, `core/src/msg.rs`.
 
 ---
 
@@ -1002,7 +999,7 @@ Per-model preset lists are in section 21.6.
 
 Per-model codecs, spatial and Hi-Res rules are in section 21.7.
 
-**Code:** `protocol/Commands.kt`; `core/src/cmd.rs`.
+**Code:** `core/src/cmd.rs`.
 
 ---
 
@@ -1025,7 +1022,7 @@ The entry layout is `[CAPTURE]`.
 
 Per-model dual rules are in section 21.11.
 
-**Code:** `protocol/Commands.kt`; `core/src/cmd.rs`, `core/src/msg.rs`.
+**Code:** `core/src/cmd.rs`, `core/src/msg.rs`.
 
 ---
 
@@ -1082,7 +1079,7 @@ the dialog closes.
 
 Per-model Golden Sound, fit-test and personalised ANC rules are in section 21.10.
 
-**Code:** `protocol/GoldenSound.kt`, `protocol/HearingCommands.kt`; `core/src/cmd.rs`.
+**Code:** `protocol/GoldenSound.kt`, `core/src/cmd.rs`.
 
 ---
 
@@ -1290,17 +1287,13 @@ The writes are `0x0408`, `0x0414`, `0x0419`, `0x041D`, `0x041F`, `0x042B`, `0x04
 
 | Line | Meaning |
 |---|---|
-| `RX:` / `TX[...]:` | Raw hex |
-| `BTN EVT:` | `F1` push (section 15) |
-| `ANC EVT:` / `GAME EVT:` | ANC / game mode push |
-| `WEAR EVT:` / `WEAR QRY:` | Wear push / reply |
-| `KEYFN:` | Gesture table, grouped per `dev/btn` |
-| `FEATURES:` | `0x810D` reply |
-| `UNATTR RX:` | A frame we do not decode |
-| `ancFlush=` | Whether an ANC write just went out |
+| `TX: <hex> (<text>)` | A frame the core sent, with the core's text for it |
+| `RX: <hex> (<text>)` | A frame from the buds, with the core's text for it |
+| `RX: <hex>` (no text) | A frame the core does not decode. **Usually the point of a capture.** The model test lists these commands as `unknownRx` |
+| `NOTE: (<text>)` | A step of the core, for example `battery on lid close` |
+| `KEYFN DIFF:` | The gesture table against the last one read |
 
-- The gesture table prints in three places, all ending `RAW=[...]`: the `RX:` line, `KEYFN:`, and `LogDecoder`.
-- **`UNATTR RX` never shows `0x0204`** (`noteUnattributed()` excludes it). An undecoded push prints nothing there. Dev tools' decoder does show it (`Unknown active report`, in amber). Change the exclusion first if a capture needs these.
+Dev tools shows a frame without core text in amber.
 
 **Code:** `protocol/LogDecoder.kt`, `protocol/SimpleLog.kt`.
 
@@ -1315,4 +1308,4 @@ The writes are `0x0408`, `0x0414`, `0x0419`, `0x041D`, `0x041F`, `0x042B`, `0x04
 - Switch `05`: HeyMelody never uses its value.
 - Other models' ANC bits, gesture writes and `[VENDOR]` features: unverified until an owner reads a write back.
 
-**Code:** `protocol/Commands.kt` (hold mask, level form), `protocol/Anc.kt`, `protocol/Gestures.kt`; `core/src/msg.rs`.
+**Code:** `protocol/Anc.kt`, `protocol/Gestures.kt`; `core/src/msg.rs`.

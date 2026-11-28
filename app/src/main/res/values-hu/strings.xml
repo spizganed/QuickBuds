@@ -864,8 +864,6 @@
     <string name="sc_color_blue">Kék</string>
     <string name="sc_color_purple">Lila</string>
     <string name="sc_color_white">Fehér</string>
-    <string name="settings_engine_title">Új motor</string>
-    <string name="settings_engine_sub">Az új motor vezérli a fülhallgatót. Kapcsolja ki, ha valami rosszabbul működik; az alkalmazás ekkor a régit használja. A következő csatlakozáskor lép életbe. A Soundcore fülhallgatók mindig ezt használják.</string>
     <string name="sc_find_sub">Hang lejátszása a fülhallgatókon</string>
     <string name="sc_find_hint">A telefon sípolást játszik le a választott fülhallgatón. Előbb vegye ki a fülhallgatókat. A sípolás másodpercenként hangosabb lesz.</string>
     <string name="sc_find_both">Mindkettő</string>

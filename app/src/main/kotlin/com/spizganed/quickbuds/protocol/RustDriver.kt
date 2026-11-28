@@ -13,8 +13,7 @@ import org.json.JSONObject
  * ([com.spizganed.quickbuds.bluetooth.BudsConnectionManager]) owns the socket and the UI; this class feeds the
  * driver and runs its effects. All driver calls run on one thread, in order.
  *
- * On by default ([DEFAULT]); Settings › New engine turns it off. Off, the Kotlin layer drives the buds and
- * [RustShadow] compares.
+ * It is the only engine: without the native library, the app does not connect.
  */
 class RustDriver(private val shell: Shell) {
 
@@ -28,6 +27,10 @@ class RustDriver(private val shell: Shell) {
         fun ready()
         fun findPhone(ring: Boolean)
         fun hearing(event: JSONObject)
+        /** The lid closes: the link drops next, and no reconnect follows. */
+        fun lidClose()
+        /** The link gave no case level: read one from the BLE advertisement ([caseStandIn]). */
+        fun caseUnknown()
     }
 
     private val thread = HandlerThread("rust-driver").apply { start() }
@@ -67,6 +70,8 @@ class RustDriver(private val shell: Shell) {
                 e.has("ready") -> shell.ready()
                 e.has("findPhone") -> shell.findPhone(e.getBoolean("findPhone"))
                 e.has("hearing") -> shell.hearing(e.getJSONObject("hearing"))
+                e.has("lidClose") -> shell.lidClose()
+                e.has("caseUnknown") -> shell.caseUnknown()
             }
         }
         if (changed) nativeState(handle)?.let { st -> runCatching { JSONObject(st) }.getOrNull()?.let(shell::state) }
@@ -108,15 +113,7 @@ class RustDriver(private val shell: Shell) {
     companion object {
         private val loaded: Boolean = try { System.loadLibrary("buds_core_jni"); true } catch (_: Throwable) { false }
 
-        /** Settings › New engine. The next connect reads it. */
-        const val PREF = "devRustEngine"
-        /** The core drives the buds unless Settings turns it off; the Kotlin layer is the fallback. */
-        const val DEFAULT = true
-
-        fun enabled(c: Context): Boolean =
-            loaded && c.getSharedPreferences(ThemeRes.PREFS_NAME, Context.MODE_PRIVATE).getBoolean(PREF, DEFAULT)
-
-        /** The native library loaded: Soundcore buds, which only the core drives, can connect. */
+        /** The native library loaded: without it, the app cannot talk to buds. */
         val libraryLoaded: Boolean get() = loaded
 
         fun unhex(t: String): ByteArray = ByteArray(t.length / 2) { t.substring(it * 2, it * 2 + 2).toInt(16).toByte() }

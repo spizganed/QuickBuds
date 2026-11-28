@@ -73,7 +73,7 @@ class EqSnapshotTest {
         val state = EqState.forLink(snapshot, "AA:BB:CC:DD:EE:FF")
         assertEquals(1, state.custom.size)
 
-        val empty = state.withList(emptyList())
+        val empty = state.copy(custom = emptyList())
         assertTrue(empty.custom.isEmpty())
         assertEquals(3, empty.current)
         assertEquals(2, empty.bassWave)
@@ -82,7 +82,7 @@ class EqSnapshotTest {
     @Test fun replyListReplacesTheSnapshotList() {
         val snapshot = EqSnapshot("AA:BB:CC:DD:EE:FF", 3, 2, listOf(preset(3, "Rock", listOf(0, 0, 0))))
         val reply = listOf(preset(7, "Jazz", listOf(2, 2, 2)))
-        val state = EqState.forLink(snapshot, "AA:BB:CC:DD:EE:FF").withList(reply)
+        val state = EqState.forLink(snapshot, "AA:BB:CC:DD:EE:FF").copy(custom = reply)
         assertEquals(1, state.custom.size)
         assertEquals(7, state.custom[0].id)
     }

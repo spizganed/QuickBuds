@@ -864,8 +864,6 @@
     <string name="sc_color_blue">Синій</string>
     <string name="sc_color_purple">Фіолетовий</string>
     <string name="sc_color_white">Білий</string>
-    <string name="settings_engine_title">Новий рушій</string>
-    <string name="settings_engine_sub">Новий рушій керує навушниками. Вимкніть його, якщо щось працює гірше; тоді застосунок використає старий. Діє з наступного підключення. Навушники Soundcore завжди його використовують.</string>
     <string name="sc_find_sub">Сигнал на навушниках</string>
     <string name="sc_find_hint">Телефон відтворює сигнал на вибраному навушнику. Спершу вийміть навушники з вух. Сигнал стає гучнішим щосекунди.</string>
     <string name="sc_find_both">Обидва</string>

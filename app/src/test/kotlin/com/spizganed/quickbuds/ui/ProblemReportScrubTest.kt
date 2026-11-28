@@ -8,7 +8,7 @@ import org.junit.Test
 
 /**
  * The report scrub: a frame that carries device addresses and names keeps only its header
- * (OPPO-PROTOCOL.md §19). The header comes from [OpoProtocol.buildPacket], so the test uses the bytes the
+ * (OPPO-PROTOCOL.md §19). The header comes from [com.spizganed.quickbuds.testFrame], so the test uses the bytes the
  * logger writes: `AA <len LEB128> ... 00 <cmd LE> <seq> <payload len LE>`. The payload starts after the header,
  * at byte 9 for a one-byte length and byte 10 for a two-byte length.
  */
@@ -16,11 +16,11 @@ class ProblemReportScrubTest {
 
     /** One packet-log line as `PacketLogger` holds it: time, two spaces, then the RX line. */
     private fun line(cmd: Int, payload: ByteArray): String =
-        "12:00:00.000  RX: " + OpoProtocol.bytesToHex(OpoProtocol.buildPacket(cmd, 0x11, payload))
+        "12:00:00.000  RX: " + OpoProtocol.bytesToHex(com.spizganed.quickbuds.testFrame(cmd, 0x11, payload))
 
     /** The real header of the frame: `AA`, the LEB128 length, `00 00`, cmd, seq and payload length. */
     private fun header(cmd: Int, payload: ByteArray): String {
-        val frame = OpoProtocol.buildPacket(cmd, 0x11, payload)
+        val frame = com.spizganed.quickbuds.testFrame(cmd, 0x11, payload)
         val head = if (frame[1].toInt() and 0x80 == 0) 9 else 10
         return OpoProtocol.bytesToHex(frame.take(head).toByteArray())
     }

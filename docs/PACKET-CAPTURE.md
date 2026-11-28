@@ -40,12 +40,11 @@ adb logcat -d -s QuickBuds-Packets:D   # instant, but other apps can rotate it o
 
 | Line | What it is |
 |---|---|
-| `TX[...]: AA ..` | A command the app sent. |
-| `RX: AA ..` | A frame the buds sent. The Detailed view decodes it. `RX[batch]` is one answer from a batch reply. |
-| `UNATTR RX:` | A frame the app does not decode, with its payload head. **Usually the point of a capture.** |
-| `BTN EVT:` | A gesture on the buds (the `0xF1` family): side, button, action. |
+| `TX: AA .. (text)` | A command the app sent, with the core's text for it. |
+| `RX: AA .. (text)` | A frame the buds sent, with the core's text for it. |
+| `RX: AA ..` with no text | A frame the core does not decode. **Usually the point of a capture.** |
 | `KEYFN DIFF:` | What changed in the gesture table between two reads. |
-| `FEATURE REFUSED:` | The buds refused a switch write. Status 1: the buds lack the switch. Status 2: they have it and will not take it now, for example high-quality audio without an LDAC or LHDC link. The line shows the setting key, the reason and the codec. An old-path line also shows the status and the offered codecs. |
+| `FEATURE REFUSED:` | The buds refused a switch write. Status 1: the buds lack the switch. Status 2: they have it and will not take it now, for example high-quality audio without an LDAC or LHDC link. The line shows the setting key, the reason and the codec. |
 
 **A silent log does not prove that no frame exists.** Was: a filter hid the ANC push, and the team believed
 "ANC raises no event" for weeks. Is: check the HCI log when the app's log is silent.

@@ -27,19 +27,6 @@ class AncModes private constructor(
     /** The ANC levels these buds have, low to high. */
     val levels: List<String> = LEVELS.filter { it in set }
     val isEmpty get() = set.isEmpty()
-    /** The level (not Smart) whose SET bit this is. */
-    fun levelForBit(bit: Int): String? = LEVELS.firstOrNull { it != SMART && set[it] == bit }
-
-    /**
-     * The mode a `0x810C` / `0x0204` value reports, or null if the model has no such bit. A plain
-     * "noise cancelling" bit names no level: [currentLevel] if these buds have it, else their first.
-     */
-    fun modeForRaw(raw: Int, currentLevel: String? = null): String? {
-        if (raw <= 0) return null
-        val mode = report[Integer.numberOfTrailingZeros(raw)] ?: return null
-        if (mode != NC) return mode
-        return currentLevel?.takeIf { it in levels } ?: levels.firstOrNull()
-    }
 
     companion object {
         const val OFF = "Off"

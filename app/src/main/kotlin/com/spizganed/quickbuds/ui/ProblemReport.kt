@@ -7,7 +7,6 @@ import android.provider.Settings
 import com.spizganed.quickbuds.bluetooth.PacketLogger
 import com.spizganed.quickbuds.protocol.Capabilities
 import com.spizganed.quickbuds.protocol.ModelCatalog
-import com.spizganed.quickbuds.protocol.OppoPacketFramer
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
@@ -90,11 +89,17 @@ object ProblemReport {
         return if (at < 0) line else line.substring(0, at) + "DEVICES: [device names removed]"
     }
 
+    /** The size of a frame's length field: 7 bits in each byte, the high bit set while more follow (OPPO-PROTOCOL.md §2). */
+    private fun lengthBytes(frame: List<Int>): Int? {
+        for (i in 1 until minOf(frame.size, 4)) if (frame[i] and 0x80 == 0) return i
+        return null
+    }
+
     internal fun dropDeviceBytes(line: String): String {
         val at = line.indexOf(": AA ")
         if (at < 0) return line
         val b = line.substring(at + 2).split(' ').mapNotNull { it.toIntOrNull(16) }
-        val lenBytes = OppoPacketFramer.readLength(ByteArray(b.size) { b[it].toByte() })?.second ?: return line
+        val lenBytes = lengthBytes(b) ?: return line
         val head = 8 + lenBytes
         if (b.size <= head) return line
         val cmd = b[head - 5] or (b[head - 4] shl 8)

@@ -103,15 +103,11 @@ object ModelTest {
         .put("marks", JSONObject(marks))
         .put("unknownRx", JSONArray(unknownRx.sorted().map { "0x%04X".format(it) }))
 
-    /**
-     * The command ids of the `UNATTR RX:` lines in [log]: frames the app does not decode. The line is written by
-     * `BudsConnectionManager.noteUnattributed`; this only reads it back.
-     */
+    /** The commands of the RX lines in [log] that the core did not decode ([LogDecoder.unknownCommand]). */
     fun unknownRx(log: String): Set<Int> = log.lineSequence()
-        .mapNotNull { UNATTR.find(it)?.groupValues?.get(1)?.toInt(16) }
+        .filter { it.contains("  RX: ") }
+        .mapNotNull { com.spizganed.quickbuds.protocol.LogDecoder.unknownCommand(it) }
         .toSet()
-
-    private val UNATTR = Regex("UNATTR RX: cmd=0x([0-9A-Fa-f]{4})")
 
     /** The row key of a feature key, where the two differ. A feature without a row (battery) is absent. */
     private val ROW_KEY = mapOf(

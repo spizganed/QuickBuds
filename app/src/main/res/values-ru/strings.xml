@@ -864,8 +864,6 @@
     <string name="sc_color_blue">Синий</string>
     <string name="sc_color_purple">Фиолетовый</string>
     <string name="sc_color_white">Белый</string>
-    <string name="settings_engine_title">Новый движок</string>
-    <string name="settings_engine_sub">Новый движок управляет наушниками. Выключите его, если что-то работает хуже; тогда приложение использует старый. Действует со следующего подключения. Наушники Soundcore используют его всегда.</string>
     <string name="sc_find_sub">Сигнал на наушниках</string>
     <string name="sc_find_hint">Телефон воспроизводит сигнал на выбранном наушнике. Сначала выньте наушники из ушей. Сигнал становится громче каждую секунду.</string>
     <string name="sc_find_both">Оба</string>

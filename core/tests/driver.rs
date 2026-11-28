@@ -146,8 +146,23 @@ fn the_all_zero_wear_push_reads_the_battery() {
     // 0x0204 subType 02: 3 parts, all 0 (lid closed).
     let e = d.on_bytes(end + 1, 0, &build_packet(0x0204, 1, &[2, 3, 1, 0, 2, 0, 3, 0]));
     assert_eq!(sent(&e), [0x0106]);
+    assert!(e.iter().any(|e| matches!(e, Effect::LidClose)));
     let e = d.on_bytes(end + 2, 0, &build_packet(0x0204, 2, &[2, 3, 1, 3, 2, 3, 3, 4]));
     assert!(sent(&e).is_empty());
+    assert!(!e.iter().any(|e| matches!(e, Effect::LidClose)));
+}
+
+/// Case level 0 or no case cell: the shell is asked for a level from outside the link (the BLE advertisement).
+#[test]
+fn a_battery_report_without_a_case_level_asks_for_one() {
+    let unknown = |cells: &[u8]| {
+        let mut d = Driver::new(Settings::default());
+        let end = init(&mut d);
+        d.on_bytes(end + 1, 0, &build_packet(0x8106, 0xF0, cells)).into_iter().any(|e| matches!(e, Effect::CaseUnknown))
+    };
+    assert!(unknown(&[0, 3, 1, 0x46, 2, 0x46, 3, 0]));
+    assert!(unknown(&[0, 2, 1, 0x46, 2, 0x46]));
+    assert!(!unknown(&[0, 3, 1, 0x46, 2, 0x46, 3, 0x32]));
 }
 
 #[test]

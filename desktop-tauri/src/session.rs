@@ -172,7 +172,7 @@ impl Conn<'_> {
                 // Buds that named their model are remembered, renamed or not.
                 Effect::Ready => if driver.snapshot().model.is_some() { remember(addr) },
                 // The desktop has no ringer: the driver's NOTE line is the record.
-                Effect::FindPhone(_) => {}
+                Effect::FindPhone(_) | Effect::LidClose | Effect::CaseUnknown => {}
             }
         }
         if changed { emit(driver.snapshot().clone()); }

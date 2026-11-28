@@ -28,8 +28,6 @@ class ModelProfile(val json: JSONObject?) {
     val statusQuery: String? get() = json?.optString("statusQuery")?.takeIf { it.isNotBlank() }
     /** The game-mode id a capture proved, or null. */
     val gameId: Int? get() = json?.optInt("gameId")?.takeIf { it > 0 }
-    /** The buds never push game mode: a status read confirms it. */
-    val gameConfirmRead get() = json?.optString("gameConfirm") == "read"
     /** Acks come back with another seq than the write. */
     val seqless get() = flag("seqless")
 

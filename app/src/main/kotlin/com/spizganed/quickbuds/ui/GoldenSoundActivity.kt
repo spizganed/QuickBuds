@@ -19,8 +19,7 @@ import com.spizganed.quickbuds.protocol.GoldenSound
 import com.spizganed.quickbuds.protocol.ModelCatalog
 import com.spizganed.quickbuds.protocol.OpoProtocol
 import com.spizganed.quickbuds.protocol.Feature
-import com.spizganed.quickbuds.protocol.Commands
-import com.spizganed.quickbuds.protocol.HearingCommands
+import com.spizganed.quickbuds.protocol.GoldenOps
 
 /**
  * Golden Sound (OPPO-PROTOCOL.md §20): the on/off switch, the profiles kept on this phone (a tap applies
@@ -49,7 +48,7 @@ class GoldenSoundActivity : Activity(), BudsConnectionManager.Listener {
             manager = (service as BudsService.LocalBinder).getService().manager
             manager?.addListener(this@GoldenSoundActivity)
             manager?.featureStates?.let { onFeatureStates(it) }
-            manager?.golden(HearingCommands.queryGoldenActive(), HearingCommands.queryGoldenActiveScan())
+            manager?.golden(GoldenOps.readActive())
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
@@ -117,8 +116,8 @@ class GoldenSoundActivity : Activity(), BudsConnectionManager.Listener {
         val r = GoldenSound.records(this).firstOrNull { it.uid == activeUid } ?: return
         if (hearingCurves.containsKey(r.uid)) { paintRadar(); return }
         manager?.golden(*listOfNotNull(
-            HearingCommands.hearingFilter(r.uid, r.values),
-            if (r.scan.isNotEmpty()) HearingCommands.earScanFilter(r.uid, r.scan) else null
+            GoldenOps.filter(r.uid, r.values),
+            if (r.scan.isNotEmpty()) GoldenOps.scanFilter(r.uid, r.scan) else null
         ).toTypedArray())
     }
 
@@ -156,12 +155,7 @@ class GoldenSoundActivity : Activity(), BudsConnectionManager.Listener {
 
     /** Applies a record as HeyMelody does: description id, record, ear scan, then the switch on. */
     private fun apply(r: GoldenSound.Record) {
-        manager?.golden(*listOfNotNull(
-            if (r.descId > 0) HearingCommands.hearingRestore(r.descId) else null,
-            HearingCommands.hearingRecord(r.uid, r.name, r.values),
-            if (r.scan.isNotEmpty()) HearingCommands.earScanData(r.uid, r.scan) else null,
-            Commands.feature(Feature.GOLDEN_SOUND, true)
-        ).toTypedArray())
+        manager?.golden(GoldenOps.apply(r.uid, r.name, r.values, r.scan, r.descId))
         activeUid = r.uid
         paintList()
         paintRadar()

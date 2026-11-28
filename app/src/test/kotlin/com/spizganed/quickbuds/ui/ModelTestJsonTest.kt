@@ -69,12 +69,13 @@ class ModelTestJsonTest {
         assertEquals(0, j.getJSONArray("unknownRx").length())
     }
 
-    @Test fun unknownRxComesFromTheUnattributedLogLines() {
+    @Test fun unknownRxComesFromTheRxLinesWithoutCoreText() {
         val log = """
-            12:00:00.100  RX: AA 00 00 00 23 81 00 00 00
-            12:00:00.100  UNATTR RX: cmd=0x8123 len=2 head=[00 00] ancFlush=no
-            12:00:00.200  UNATTR RX: cmd=0x8123 len=2 head=[01 00] ancFlush=no
-            12:00:00.300  UNATTR RX: cmd=0x8400 len=1 head=[00] ancFlush=no
+            12:00:00.100  RX: AA 09 00 00 23 81 01 02 00 00 00
+            12:00:00.200  RX: AA 09 00 00 23 81 02 02 00 01 00
+            12:00:00.300  RX: AA 08 00 00 00 84 03 01 00 00
+            12:00:00.350  RX: AA 07 00 00 06 81 F0 00 00 (Battery L=70%)
+            12:00:00.360  TX: AA 07 00 00 22 01 04 00 00
             12:00:00.400  MODEL TEST: start, OnePlus Buds 4
         """.trimIndent()
         assertEquals(setOf(0x8123, 0x8400), ModelTest.unknownRx(log))

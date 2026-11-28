@@ -214,7 +214,6 @@ class EqActivity : Activity(), BudsConnectionManager.Listener {
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
             manager = (service as BudsService.LocalBinder).getService().manager
             manager?.addListener(this@EqActivity)
-            manager?.refreshEq()
             manager?.requestFullStatus()   // BassWave on/off lives in the 0x810D reply
             render()
         }
@@ -582,7 +581,6 @@ class EqActivity : Activity(), BudsConnectionManager.Listener {
         if (!on) sub.setText(R.string.eq_basswave_sub)
     }
     override fun onConnected(connected: Boolean) {
-        if (connected) manager?.refreshEq()
         render()
     }
     override fun onBattery(

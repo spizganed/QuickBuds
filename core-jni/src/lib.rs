@@ -1,6 +1,5 @@
-//! The JNI bridge for the Android app (`protocol/RustShadow.kt`). Shadow mode: the app feeds the OPPO driver the
-//! same bytes the Kotlin layer reads and compares the two states. The driver's frames go nowhere; the bridge keeps
-//! the commands of its init sequence, so the app can compare them with its own.
+//! The JNI bridge for the Android app (`protocol/RustDriver.kt`): the core drives every link. The app gives the
+//! driver the bytes and the UI commands; the driver gives back effects and its state as JSON.
 //! Each call catches a panic, so a core bug shows as a log line, never as a crash.
 
 // The state JSON is one large `json!` literal.
@@ -14,51 +13,10 @@ use buds_core::model::Wear;
 use buds_core::soundcore::driver as sc;
 use buds_core::oppo::driver::{Cmd, Driver, Effect, EqSaved, Settings, Status};
 use buds_core::types::{HearingEv, Preset};
-use buds_core::types::{cmd_of, payload_of};
 use jni::objects::{JByteArray, JObject, JString};
 use jni::sys::{jboolean, jint, jlong, jstring};
 use jni::JNIEnv;
 use serde_json::{json, Map, Value};
-
-struct Shadow {
-    driver: Driver,
-    /// The commands the driver would send from the connect to the end of its init sequence.
-    init_sent: Vec<u16>,
-    ready: bool,
-}
-
-impl Shadow {
-    fn take(&mut self, effects: Vec<Effect>) {
-        for e in effects {
-            match e {
-                Effect::Send(p) if !self.ready => self.init_sent.extend(commands(&p)),
-                Effect::Ready => self.ready = true,
-                _ => {}
-            }
-        }
-    }
-}
-
-/// The command of a frame, or the commands inside a `0x012F` batch: `<count>`, then `<cmd LE> <len LE> <payload>`.
-fn commands(p: &[u8]) -> Vec<u16> {
-    let cmd = cmd_of(p);
-    if cmd != 0x012F { return vec![cmd]; }
-    let pl = payload_of(p);
-    let mut out = Vec::new();
-    let mut i = 1;
-    while i + 4 <= pl.len() {
-        out.push(u16::from_le_bytes([pl[i], pl[i + 1]]));
-        i += 4 + u16::from_le_bytes([pl[i + 2], pl[i + 3]]) as usize;
-    }
-    out
-}
-
-fn with<R>(h: jlong, f: impl FnOnce(&mut Shadow) -> R) -> Option<R> {
-    if h == 0 { return None; }
-    // SAFETY: `h` comes from `nativeNew` and the app never frees it.
-    let m = unsafe { &*(h as *const Mutex<Shadow>) };
-    catch_unwind(AssertUnwindSafe(|| f(&mut m.lock().unwrap_or_else(|e| e.into_inner())))).ok()
-}
 
 fn text(env: &mut JNIEnv, s: &JString) -> Option<String> {
     if s.is_null() { return None; }
@@ -106,107 +64,12 @@ fn eq_saved(text: &str) -> Option<EqSaved> {
 
 fn mac(m: &[u8; 6]) -> String { m.iter().map(|b| format!("{b:02X}")).collect::<Vec<_>>().join(":") }
 
-#[no_mangle]
-pub extern "system" fn Java_com_spizganed_quickbuds_protocol_RustShadow_nativeNew(_env: JNIEnv, _this: JObject) -> jlong {
-    let s = Shadow { driver: Driver::new(Settings::default()), init_sent: Vec::new(), ready: false };
-    Box::into_raw(Box::new(Mutex::new(s))) as jlong
-}
-
-#[no_mangle]
-#[allow(clippy::too_many_arguments)]
-pub extern "system" fn Java_com_spizganed_quickbuds_protocol_RustShadow_nativeConnected(
-    mut env: JNIEnv, _this: JObject, h: jlong, now: jlong, name: JString, product: JString, manual: JString,
-    clear_battery: jboolean, phone_spatial: jboolean, case_level: jint, eq: JString,
-) {
-    let settings = Settings {
-        product_id: text(&mut env, &product),
-        model_manual: text(&mut env, &manual),
-        clear_battery: clear_battery != 0,
-        phone_spatial: phone_spatial != 0,
-        case_level: u8::try_from(case_level).ok().filter(|&l| l > 0),
-        // The app reads the EQ when its screen opens.
-        eq_on_connect: false,
-        eq_saved: text(&mut env, &eq).and_then(|t| eq_saved(&t)),
-    };
-    let name = text(&mut env, &name).unwrap_or_default();
-    with(h, |s| {
-        s.init_sent.clear();
-        s.ready = false;
-        s.driver.set_settings(settings);
-        let e = s.driver.connected(now as u64, name);
-        s.take(e);
-    });
-}
-
-#[no_mangle]
-pub extern "system" fn Java_com_spizganed_quickbuds_protocol_RustShadow_nativeBytes(
-    env: JNIEnv, _this: JObject, h: jlong, now: jlong, unix: jlong, data: JByteArray,
-) {
-    let Ok(bytes) = env.convert_byte_array(&data) else { return };
-    with(h, |s| { let e = s.driver.on_bytes(now as u64, unix as u32, &bytes); s.take(e); });
-}
-
-#[no_mangle]
-pub extern "system" fn Java_com_spizganed_quickbuds_protocol_RustShadow_nativeDisconnected(
-    _env: JNIEnv, _this: JObject, h: jlong, now: jlong,
-) {
-    with(h, |s| { let e = s.driver.disconnected(now as u64); s.take(e); });
-}
-
-/// A case level the app read from the BLE advertisement.
-#[no_mangle]
-pub extern "system" fn Java_com_spizganed_quickbuds_protocol_RustShadow_nativeCaseStandIn(
-    _env: JNIEnv, _this: JObject, h: jlong, now: jlong, level: jint, charging: jboolean,
-) {
-    let Ok(level) = u8::try_from(level) else { return };
-    with(h, |s| { let e = s.driver.case_stand_in(now as u64, level, charging != 0); s.take(e); });
-}
-
-/// The clock: runs the steps that are due. Returns the time of the next call, or -1 for none.
-#[no_mangle]
-pub extern "system" fn Java_com_spizganed_quickbuds_protocol_RustShadow_nativeTick(
-    _env: JNIEnv, _this: JObject, h: jlong, now: jlong,
-) -> jlong {
-    with(h, |s| {
-        let e = s.driver.tick(now as u64);
-        s.take(e);
-        s.driver.next_wake().map_or(-1, |t| t as jlong)
-    }).unwrap_or(-1)
-}
-
-/// The commands of the driver's init sequence, as hex ids (`0100,0103,…`), and `+` at the end once it is done.
-#[no_mangle]
-pub extern "system" fn Java_com_spizganed_quickbuds_protocol_RustShadow_nativeInitSent(
-    mut env: JNIEnv, _this: JObject, h: jlong, now: jlong,
-) -> jstring {
-    let t = with(h, |s| {
-        let e = s.driver.tick(now as u64);
-        s.take(e);
-        let ids: Vec<String> = s.init_sent.iter().map(|c| format!("{c:04X}")).collect();
-        format!("{}{}", ids.join(","), if s.ready { "+" } else { "" })
-    });
-    out(&mut env, t)
-}
-
-/// The state as JSON. Shared state (`core/src/model.rs`): `connected`, `battery` (left, right, case; -1 unknown),
-/// `wear` (`ear`, `out`, `case`, `?`), `noise`, `lowLatency`, `features`. OPPO state the Kotlin layer keeps: `eq`,
-/// `eqCustom` (`id:name:gains`), `bass`, `switches` (`0x810D` values by id), `tap` (level, default), `alert`,
-/// `devices` (`mac|name|connected|this`), `preferred`, `firmware`, `spatialType`, `gameSound`, `gameSounds`,
-/// `smart`, `head`, `codec`, `codecs`, `holdMasks` (type to mask), `keyfn` (`dev:button:act:fn`), `fit`
-/// (left, right), `pnc` (kind, value), `busy`. Null when the core failed.
-#[no_mangle]
-pub extern "system" fn Java_com_spizganed_quickbuds_protocol_RustShadow_nativeCommon(
-    mut env: JNIEnv, _this: JObject, h: jlong, now: jlong,
-) -> jstring {
-    let state = with(h, |sh| {
-        let e = sh.driver.tick(now as u64);
-        sh.take(e);
-        state_json(&sh.driver)
-    });
-    out(&mut env, state)
-}
-
-/// The driver's state as JSON (see `nativeCommon`).
+/// The driver's state as JSON. Shared state (`core/src/model.rs`): `connected`, `battery` (left, right, case; -1
+/// unknown), `wear` (`ear`, `out`, `case`, `?`), `noise`, `lowLatency`, `features`. OPPO state: `eq`, `eqCustom`
+/// (`id:name:gains`), `bass`, `switches` (`0x810D` values by id), `tap` (level, default), `alert`, `devices`
+/// (`mac|name|connected|this`), `preferred`, `firmware`, `spatialType`, `gameSound`, `gameSounds`, `smart`, `head`,
+/// `codec`, `codecs`, `holdMasks` (type to mask), `keyfn` (`dev:button:act:fn`), `fit` (left, right), `pnc`
+/// (kind, value), `busy`.
 fn state_json(d: &Driver) -> String {
     let c = d.common();
     let s = d.snapshot();
@@ -247,7 +110,6 @@ fn state_json(d: &Driver) -> String {
         "fit": (s.fit.2 > 0).then_some([s.fit.0, s.fit.1]),
         "pnc": (s.pnc.2 > 0).then_some([s.pnc.0, s.pnc.1]),
         "busy": s.busy,
-        // Driver mode only: what the Kotlin listeners need beyond the shadow compare.
         "status": match s.status { Status::Off => 0, Status::Connecting => 1, Status::On => 2 },
         "charging": s.battery.map(|b| b.is_some_and(|x| x.1)),
         "wearRaw": s.wear.map(|w| w.map_or(-1, i32::from)),
@@ -264,7 +126,7 @@ fn state_json(d: &Driver) -> String {
     }).to_string()
 }
 
-// ---- Driver mode (`protocol/RustDriver.kt`): the core drives the link. ----
+// ---- The driver (`protocol/RustDriver.kt`). ----
 
 fn hex(b: &[u8]) -> String { b.iter().map(|x| format!("{x:02X}")).collect() }
 
@@ -286,6 +148,8 @@ fn effects_json(effects: Vec<Effect>) -> String {
         Effect::Save(k, v) => json!({ "save": k, "value": v }),
         Effect::Ready => json!({ "ready": true }),
         Effect::FindPhone(on) => json!({ "findPhone": on }),
+        Effect::LidClose => json!({ "lidClose": true }),
+        Effect::CaseUnknown => json!({ "caseUnknown": true }),
         Effect::Hearing(h) => json!({ "hearing": match h {
             HearingEv::Status(kind, st) => json!({ "t": "status", "kind": kind, "status": st }),
             HearingEv::Refused(st) => json!({ "t": "refused", "status": st }),
@@ -338,8 +202,6 @@ fn command(v: &Value) -> Option<Cmd> {
         "gesture" => Cmd::Gesture(u("dev")?, u("act")?, u("fn")?),
         "holdModes" => Cmd::HoldModes(v["mask"].as_u64()? as u32, u("type")?),
         "onCall" => Cmd::OnCall(u("button")?, u("act")?, u("fn")?),
-        "hearing" => Cmd::Hearing(v["frames"].as_array()?.iter()
-            .filter_map(|f| Some((f[0].as_u64()? as u16, unhex(f[1].as_str()?)))).collect()),
         "golden" => Cmd::Hearing(v["ops"].as_array()?.iter().map(golden_op).collect::<Option<Vec<_>>>()?.concat()),
         "batteryRead" => Cmd::BatteryRead,
         "gameEqState" => Cmd::GameEqState(b("inGame")?),

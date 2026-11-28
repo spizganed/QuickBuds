@@ -24,9 +24,6 @@ object Capabilities {
     private const val KEY_FEATURES = "lastFeatureStates"
     private const val KEY_FIRMWARE = "firmwareVersion"
 
-    /** `0x8100` payload `00 <bitmap>` -> the commands it enables, or null if malformed. The table is [Bitmap]'s. */
-    fun parse(payload: ByteArray): Set<Int>? = Bitmap.parse(payload)?.commands
-
     /**
      * `0x8103` payload `00 <id, 3 bytes LE>` -> "065414". `[CAPTURE]` Buds 4 answers `00 14 54 06`;
      * `[OSS]` OppoPods `ProductIdParser` reads it the same way. Colour variants are
@@ -50,7 +47,7 @@ object Capabilities {
         return changed
     }
 
-    /** The last firmware version read, as HeyMelody shows it ([Msg.Firmware.version]). */
+    /** The last firmware version read, as HeyMelody shows it (the core reads `0x8105`). */
     fun firmware(context: Context): String? = prefs(context).getString(KEY_FIRMWARE, null)
 
     fun saveFirmware(context: Context, version: String) = prefs(context).edit().putString(KEY_FIRMWARE, version).apply()

@@ -80,8 +80,6 @@ data class EqState(
     val custom: List<EqCodec.Preset> = emptyList(),
     val bassBands: List<Int?> = NO_BANDS
 ) {
-    /** The `0x8122` reply always wins, also when it is an empty list. */
-    fun withList(reply: List<EqCodec.Preset>) = copy(custom = reply)
 
     companion object {
         /** The state a link starts from: the snapshot only when its MAC matches the device that connects. */

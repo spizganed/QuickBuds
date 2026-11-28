@@ -258,6 +258,10 @@ pub enum Effect {
     Ready,
     /// Find phone (realme, model flag `findPhone`): true rings the phone, false stops it.
     FindPhone(bool),
+    /// The all-zero wear push came: the lid closes and the link drops next. The shell does not reconnect then.
+    LidClose,
+    /// The link gave no case level, or 0: the shell can read one outside the link ([`Driver::case_stand_in`]).
+    CaseUnknown,
 }
 
 /// One entry of the step queue.
@@ -752,6 +756,7 @@ impl Driver {
                 if zero(1) && zero(2) && zero(3) {
                     self.note("battery on lid close".into());
                     self.send(CMD_QUERY_BATTERY, None, &[]);
+                    self.out.push(Effect::LidClose);
                 }
             }
         }
@@ -830,6 +835,7 @@ impl Driver {
                 let case_cell = v.iter().find(|c| c.0 == 3).map(|c| c.1);
                 if case_cell.is_some() || clear { self.link_case = case_cell; }
                 self.case_hidden = clear && case_cell.is_none();
+                if matches!(self.link_case, None | Some(0)) && !self.case_hidden { self.out.push(Effect::CaseUnknown); }
                 for (i, level, charging) in v {
                     if !(1..=3).contains(&i) { continue; }
                     // Level 0 is "not known" (a closed case). The case then shows its last real level.

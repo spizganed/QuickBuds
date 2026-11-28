@@ -65,23 +65,17 @@ Assumption to check on a real device: the buds answer in order. A late reply to 
 - Every failure writes a log line (`FEATURE REFUSED`, `FEATURE NOT CHANGED`, `FEATURE NO ANSWER`). The line has the setting key, the reason and the codec. The reports then show which model needs a data override.
 
 ## Where it lives
-- Android engine: `app/src/main/kotlin/com/spizganed/quickbuds/protocol/FeatureSync.kt`. `BudsConnectionManager` owns it. The service shares one engine with the app, the widget and the notification.
-- Android enabled feature ids: `app/src/main/kotlin/com/spizganed/quickbuds/protocol/FeatureSyncConfig.kt`.
-- Desktop engine: `core/src/feature_sync.rs`. Same names, same states.
-- Tests: both engines run `core/tests/feature_sync_scenarios.json`. A change of the rule changes that file first.
+- The engine: `core/src/feature_sync.rs`. The core's driver owns it on Android and on the desktop. On Android the
+  service shares one engine with the app, the widget and the notification.
+- Tests: `core/tests/feature_sync_scenarios.json`. A change of the rule changes that file first.
 
 ## Removed when it works
-- `notePending`
-- `withPending`
-- `PENDING_MS`
-- every `Thread.sleep(VERIFY_DELAY_MS)` after a write
-- the game-mode special wait
 - `setSwitchQuiet`
 - the `syncingFeatures` flags outside the engine's listener
 - `audioAfterRestart` as a flag (it becomes `restarts`)
 
 ## Scenarios
-The file `core/tests/feature_sync_scenarios.json` is the contract. It holds 29 scenarios, and both engines must pass all of them.
+The file `core/tests/feature_sync_scenarios.json` is the contract. It holds 29 scenarios, and the core must pass all of them.
 1. Read confirmation: the value moves once, at our own read reply.
 2. Read confirmation: the buds accept the write but report the old value. Nothing moves and the app shows one toast.
 3. Push confirmation (game mode): the value moves at the push, however late.
