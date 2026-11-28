@@ -112,10 +112,36 @@ jobs:
           path: desktop-tauri/dist/*
           retention-days: 14
 
+  windows-installer:
+    # The per-user Windows installer (packaging/windows/quickbuds.iss) around the program of the desktop job.
+    if: ${{ !inputs.appimage_only }}
+    needs: [desktop]
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          name: desktop
+          path: desktop
+      - name: Installer
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          $ver = (Select-String -Path desktop-tauri/Cargo.toml -Pattern '^version = "(.*)"').Matches[0].Groups[1].Value
+          Expand-Archive "desktop/QuickBuds$ver-windows-x64.zip" -DestinationPath exe
+          New-Item -ItemType Directory out | Out-Null
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$ver" "/DSourceExe=$PWD\exe\quickbuds.exe" "/DOutDir=$PWD\out" packaging\windows\quickbuds.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: windows-installer
+          path: out/*
+          retention-days: 14
+
   checksums:
     # One SHA256SUMS for the whole release: the updater and the Linux installer verify against it.
-    needs: [android, desktop]
-    if: ${{ always() && needs.desktop.result == 'success' && (inputs.appimage_only || needs.android.result == 'success') }}
+    needs: [android, desktop, windows-installer]
+    if: ${{ always() && needs.desktop.result == 'success' && (inputs.appimage_only || (needs.android.result == 'success' && needs.windows-installer.result == 'success')) }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6

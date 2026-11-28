@@ -14,9 +14,14 @@ pub const PAGE: &str = "https://github.com/spizganed/QuickBuds/releases/latest";
 /// The AppImage this process runs from: its runtime sets `APPIMAGE` to the file's path.
 fn appimage() -> Option<PathBuf> { if cfg!(windows) { None } else { std::env::var_os("APPIMAGE").map(PathBuf::from) } }
 
-/// The release file this build updates from.
+/// The release file this build updates from: an installed Windows copy takes the installer, a portable one the zip.
 fn asset() -> &'static str {
-    if cfg!(windows) { "-windows-x64.zip" } else { "-linux-x64.AppImage" }
+    if installed() { "-windows-x64-setup.exe" } else if cfg!(windows) { "-windows-x64.zip" } else { "-linux-x64.AppImage" }
+}
+
+/// Windows: the installer (packaging/windows/quickbuds.iss) put this copy in place. Its uninstaller sits beside it.
+fn installed() -> bool {
+    cfg!(windows) && exe().and_then(|e| e.parent().map(|d| d.join("unins000.exe").is_file())).unwrap_or(false)
 }
 
 pub struct Release { pub version: String, pub url: String, pub sums: Option<String>, pub notes: String }
@@ -223,6 +228,15 @@ pub fn install(r: &Release, progress: &dyn Fn(u64, u64)) -> Result<(), String> {
     let tmp = dir.join(".quickbuds-update");
     let _ = std::fs::remove_dir_all(&tmp);
     std::fs::create_dir_all(&tmp).map_err(|e| e.to_string())?;
+    if installed() {
+        // The installer replaces the program, keeps the uninstall entry at the new version, and starts the new app.
+        let setup = tmp.join("setup.exe");
+        download(&r.url, &setup, progress)?;
+        verify(&setup, &r.url, &sums)?;
+        quiet(setup.to_str().ok_or("path")?).args(["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"])
+            .spawn().map_err(|e| e.to_string())?;
+        return Ok(());
+    }
     let new = if appimage().is_some() {
         let new = tmp.join("QuickBuds.AppImage");
         download(&r.url, &new, progress)?;

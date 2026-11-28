@@ -33,3 +33,8 @@ podman, on the current system. With `QB_APPIMAGE_ONLY=1` it builds the AppImage 
 `cargo tauri build --bundles appimage` makes the AppImage. It has WebKitGTK inside, so the AppImage needs no distro
 packages. The AppImage updates itself: the updater replaces the file in `$APPIMAGE`.
 From the phone, `gh workflow run Build -f appimage_only=true` builds the AppImage only.
+
+The Windows installer `QuickBuds<version>-windows-x64-setup.exe` comes only from the Build workflow. Its
+`windows-installer` job compiles `packaging/windows/quickbuds.iss` with Inno Setup 6 on a Windows runner, around the
+`quickbuds.exe` of the zip. The installer is per user (`%LOCALAPPDATA%\Programs\QuickBuds`) and needs no
+administrator rights. The `AppId` in the script must not change: with it, a new installer updates the installed copy.

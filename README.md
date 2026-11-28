@@ -28,7 +28,7 @@ The PC has a tray icon. It is a hobby project. You can support it on [Ko-fi](htt
 Pair your earbuds in the system's Bluetooth settings first. QuickBuds connects to paired earbuds. It does not pair them.
 
 - **Android 8 or later:** install `QuickBuds<version>.apk` from the [latest release](https://github.com/spizganed/QuickBuds/releases/latest). Allow the Bluetooth permission when the app asks.
-- **Windows 10 or 11:** unzip `QuickBuds<version>-windows-x64.zip` from the [latest release](https://github.com/spizganed/QuickBuds/releases/latest) and run `quickbuds.exe`. It needs no installer.
+- **Windows 10 or 11:** run `winget install spizganed.QuickBuds`, or run `QuickBuds<version>-windows-x64-setup.exe` from the [latest release](https://github.com/spizganed/QuickBuds/releases/latest). The installer needs no administrator rights and adds QuickBuds to the Start menu. For a portable copy, unzip `QuickBuds<version>-windows-x64.zip` and run `quickbuds.exe`.
 - **Linux (x64, any distribution):** run this command. It needs `curl` and no administrator rights. Without BlueZ (the Bluetooth service), it asks to install it.
 
   ```sh

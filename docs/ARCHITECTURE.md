@@ -176,8 +176,10 @@ The user can turn the count off in Settings.
    It stores the last good answer in KV, and writes KV only when the release changes.
 3. If the Worker fails, the app asks GitHub directly.
 4. Android needs the `.apk` asset in the release. It downloads the file and opens the system installer through a FileProvider. The user confirms.
-5. Desktop picks the file for its system (`-windows-x64.zip` or `-linux-x64.AppImage`),
-   checks `SHA256SUMS` and replaces its own program. On Linux only an AppImage replaces itself. A Linux build that is
+5. Desktop picks the file for its system and checks `SHA256SUMS`. An installed Windows copy (`unins000.exe` beside
+   the program) runs `-windows-x64-setup.exe` with `/VERYSILENT`: the installer replaces the program, updates the
+   uninstall entry and starts the new version. A portable Windows copy (`-windows-x64.zip`) and the Linux AppImage
+   (`-linux-x64.AppImage`) replace their own program. On Linux only an AppImage replaces itself. A Linux build that is
    not an AppImage, or a program in a folder it cannot write to, opens the release page instead.
 6. Beta channel (switch "Beta versions", default off). A beta is a GitHub pre-release with a tag like
    `v6.4.0-beta.1`. With the switch on, the app asks the GitHub release list and takes the highest version,
