@@ -314,6 +314,8 @@ impl AncModes {
     /// The mode names, in the model's order.
     pub fn names(&self) -> Vec<String> { self.set.iter().map(|(n, _)| n.clone()).collect() }
     pub fn bit(&self, mode: &str) -> Option<u8> { self.set.iter().find(|(n, _)| n == mode).map(|x| x.1) }
+    /// The mode name of a SET bit, for the packet log.
+    pub fn name_of_bit(&self, bit: u8) -> Option<&str> { self.set.iter().find(|(_, b)| *b == bit).map(|x| x.0.as_str()) }
     pub fn levels(&self) -> Vec<&'static str> { LEVELS.into_iter().filter(|l| self.supports(l)).collect() }
     /// The level (not Smart) whose SET bit this is.
     pub fn level_for_bit(&self, bit: u8) -> Option<&'static str> { LEVELS[..3].iter().copied().find(|l| self.bit(l) == Some(bit)) }
@@ -622,7 +624,46 @@ pub fn game_on(pl: &[u8], product: Option<&str>) -> Option<bool> {
     pl.get(at).map(|&b| b != 0)
 }
 
-/// The packet log's Human line for a decoded packet (the phone's `LogDecoder`, shortened).
+/// The name of a `0x0403` / `0x810D` switch id in the packet log (OPPO-PROTOCOL.md section 16).
+pub fn feature_name(id: u8) -> Option<&'static str> {
+    Some(match id {
+        0x04 => "Auto play/pause", 0x05 => "Id 05", 0x06 => "Low latency", 0x07 => "Party mode", 0x08 => "Auto-answer",
+        0x09 => "Vocal enhancement", 0x0B => "Hearing profile", 0x0C => "Personalised ANC", 0x0F => "Zen mode",
+        0x11 => "Dual connection", 0x13 => "Sound record", 0x16 => "Lost reminder", 0x17 => "Power saving",
+        0x18 => "High-quality audio", 0x1A => "Wind noise reduction", 0x1B => "3D audio", 0x1C => "Smart volume",
+        0x1D => "Bass boost", 0x1E => "Log collection", 0x21 => "Game equalizer", 0x26 => "Find phone",
+        0x27 => "Game sound effects", 0x28 => "Low latency (main)", 0x30 => "Adaptive volume", 0x31 => "Adaptive ear",
+        0x32 => "Conversation awareness", 0x35 => "Hold for volume", 0x36 => "Virtual bass", 0x37 => "Swift Pair",
+        0x38 => "Hearing optimisation", 0x3A => "Pause when asleep", 0x3B => "Head gestures",
+        _ => return None,
+    })
+}
+
+/// `<name> on|off|<value>` for each switch; an id without a name keeps its hex id.
+fn switches(f: &[(u8, u8)]) -> String {
+    f.iter().map(|&(id, v)| {
+        let name = feature_name(id).map_or(format!("{id:02X}"), String::from);
+        match v { 0 => format!("{name} off"), 1 => format!("{name} on"), v => format!("{name}={v}") }
+    }).collect::<Vec<_>>().join(", ")
+}
+
+/// A gesture table entry: `L hold = ANC cycle` (OPPO-PROTOCOL.md section 15).
+fn gesture(e: &[u8; 4]) -> String {
+    let dev = match e[0] { 1 => "L", 2 => "R", 4 => "Both", _ => "?" };
+    let act = match e[2] { 1 => "tap", 2 => "double tap", 3 => "triple tap", 4 => "hold", 5 => "slide", 6 => "long hold", _ => "act" };
+    let call = if e[1] == 6 { " (call)" } else { "" };
+    let f = match e[3] {
+        0x00 => "none", 0x01 => "play/pause", 0x02 => "listening music", 0x03 => "voice assistant", 0x05 => "previous",
+        0x06 => "next", 0x07 => "volume", 0x08 => "ANC cycle", 0x09 => "favourite music", 0x0A => "switch track",
+        0x0B => "volume up", 0x0C => "volume down", 0x0D => "switch devices", 0x11 => "low latency", 0x12 => "zen mode",
+        0x16 => "collect music", 0x19 => "AI summary", 0x1A | 0x1B => "AI translation", 0x1C => "decline call",
+        0x1D => "answer/end call", 0x20 => "spy tap",
+        f => return format!("{dev} {act}{call} = fn {f:02X}"),
+    };
+    format!("{dev} {act}{call} = {f}")
+}
+
+/// The packet log's Human line for a decoded packet.
 pub fn describe(e: &Event) -> String {
     let side = |i: u8| ["?", "L", "R", "Case"][(i as usize).min(3)];
     match e {
@@ -635,8 +676,10 @@ pub fn describe(e: &Event) -> String {
         Event::Caps(_) => "Supported commands".into(),
         Event::ProductId(id) => format!("Product id {id}"),
         Event::Battery(v) => format!("Battery {}", v.iter().map(|(i, l, c)| format!("{}={l}%{}", side(*i), if *c { "+" } else { "" })).collect::<Vec<_>>().join(" ")),
-        Event::Wear(v) => format!("Wear {}", v.iter().map(|(i, st)| format!("{}={}", side(*i), match st { 3 | 7 => "EAR", 4 => "CASE", 1 | 5 => "OUT", _ => "?" })).collect::<Vec<_>>().join(" ")),
-        Event::AncRaw(raw) => format!("ANC report 0x{raw:X}"),
+        // OPPO-PROTOCOL.md section 13: 0 is in the case with the lid closed.
+        Event::Wear(v) => format!("Wear {}", v.iter().map(|(i, st)| format!("{}={}", side(*i), match st {
+            3 | 7 => "EAR", 4 => "CASE", 1 | 5 => "OUT", 0 => "CASE (lid closed)", _ => "?" })).collect::<Vec<_>>().join(" ")),
+        Event::AncRaw(raw) => format!("ANC mode bit {} (0x{raw:X})", raw.trailing_zeros()),
         Event::SmartLevel(m) => format!("Smart level mask 0x{m:X}"),
         Event::GameMode(pl) => format!("Low latency push {}", hex(pl)),
         Event::AlertVolume(l) => format!("Alert volume {l}"),
@@ -661,24 +704,35 @@ pub fn describe(e: &Event) -> String {
             HearingEv::Active(u, n, v) => format!("Hearing profile {u:08X} \"{n}\" {v:?}"),
             HearingEv::ActiveScan(u, d) => format!("Hearing profile ear scan {u:08X}, {} bytes", d.len()),
         },
-        Event::KeyFunctions(t) => format!("Gestures {}", t.iter().map(|e| format!("{:02X}/{:02X}/{:02X}={:02X}", e[0], e[1], e[2], e[3])).collect::<Vec<_>>().join(" ")),
+        Event::KeyFunctions(t) => format!("Gestures: {}", t.iter().map(gesture).collect::<Vec<_>>().join(", ")),
         Event::HoldMask(k, m) => format!("Hold cycle ({k}) 0x{m:04X}"),
         Event::Preferred(m) => format!("Preferred device {}", m.map_or("automatic".into(), |m| hex(&m))),
-        Event::Features(f) => format!("Status {}", f.iter().map(|(id, v)| format!("{id:02X}={v}")).collect::<Vec<_>>().join(" ")),
-        Event::FeaturePush(f) => format!("Switch push {}", f.iter().map(|(id, v)| format!("{id:02X}={v}")).collect::<Vec<_>>().join(" ")),
+        Event::Features(f) => format!("Status: {}", switches(f)),
+        Event::FeaturePush(f) => format!("Switch push: {}", switches(f)),
     }
 }
 
 /// The packet log's line for a frame we send: its name, with the value for the common writes.
 pub fn describe_tx(cmd: u16, p: &[u8]) -> Option<String> {
+    // Our answers to the buds' requests (OPPO-PROTOCOL.md section 11).
+    match (cmd, p) {
+        (0x8500, _) => return Some("Time answer".into()),
+        (0x850C, _) => return Some("App list answer".into()),
+        (0x851C, _) => return Some("App capabilities answer".into()),
+        (0x851D, _) => return Some("Phone spatial mode answer".into()),
+        (0x8204, [_, t, ..]) => return Some(format!("Answer to push {t:02X}")),
+        _ => {}
+    }
     let name = cmd_name(cmd)?;
     Some(match (cmd, p) {
-        (CMD_SET_FEATURE, [id, v, ..]) => format!("{name} {id:02X} {}", if *v == 1 { "on" } else { "off" }),
+        (CMD_SET_FEATURE, [id, v, ..]) => format!("{name}: {}", switches(&[(*id, *v)])),
         // `01 01 <bit>`: which mode bit; `02 <type> <mask>`: the hold's cycle.
         (CMD_SET_ANC, [1, 1, bits @ ..]) => format!("{name} bit {}", bits.iter().rev().fold(0u32, |v, &b| v << 8 | b as u32).trailing_zeros()),
         (CMD_SET_ANC, [2, t, mask @ ..]) => format!("Set hold cycle ({t}) 0x{:04X}", mask.iter().rev().fold(0u32, |v, &b| v << 8 | b as u32)),
         (CMD_SET_EQ | CMD_SET_ALERT_VOLUME | CMD_SET_TAP_LEVEL, [v, ..]) => format!("{name} {v}"),
         (CMD_BATCH, [n, ..]) => format!("{name}, {n} queries"),
+        (CMD_REGISTER_ONE, [id, ..]) => format!("{name} {id:02X}"),
+        (0x0407, [v, ..]) => format!("{name} {}", if *v == 1 { "on" } else { "off" }),
         (CMD_FIND_BUDS | CMD_FIT_TEST, [v, ..]) => format!("{name} {}", if *v == 1 { "start" } else { "stop" }),
         _ => name.into(),
     })
@@ -695,9 +749,39 @@ pub fn describe_other(p: &[u8]) -> Option<String> {
             match pl.first() { Some(0) => format!("{name}: ok"), Some(s) => format!("{name}: FAILED (status {s})"), None => format!("{name}: ack") }
         }
         0x8205 => "Notifications registered".into(),
+        0x8201 => match pl { [0, ids @ ..] => format!("Notification registered {}", hex(ids)), [s, ..] => format!("Register notification: FAILED (status {s})"), [] => "Notification registered".into() },
+        0x812F => "Batch reply".into(),
+        // `03 02 <kind> <mask>`: a hold-cycle write raises the new cycle mask (OPPO-PROTOCOL.md section 14).
+        EVT_PUSH if pl.starts_with(&[3, 2]) && pl.len() >= 4 => format!("Hold cycle push ({}) {}", pl[2], hex(&pl[3..])),
+        // `FB 05 <level>` without the band byte: one bass level (OPPO-PROTOCOL.md section 17).
+        0x0508 if pl.len() == 3 => format!("Bass level push {}", pl[2] as i8),
+        // `<count> (<bud> <u32 LE>)...`. The vendor app reads no field of it (OPPO-PROTOCOL.md section 10).
+        0x050E => format!("Push 050E, not read by the vendor app: {}", pl.get(1..).unwrap_or(&[]).chunks(5)
+            .filter(|c| c.len() == 5).map(|c| format!("{}={}", ["?", "L", "R", "Case"][(c[0] as usize).min(3)],
+                u32::from_le_bytes([c[1], c[2], c[3], c[4]]))).collect::<Vec<_>>().join(" ")),
+        // `<flags>`: bits 0-1 both set = on; bits 4-5 a level (OPPO-PROTOCOL.md section 10).
+        0x0517 => match pl.first() { Some(f) => format!("Smart link state {}, level {}", if f & 3 == 3 { "on" } else { "off" }, (f >> 4) & 3), None => "Smart link state".into() },
+        // Hearing profile replies whose layout the decoder does not read (report 230: a 352-byte ear scan record).
+        0x8115 | 0x811E | 0x8116 | 0x811F if pl.first() == Some(&0) && pl.len() > 2 =>
+            format!("Hearing profile reply {:04X}, {} bytes, layout not read", cmd, pl.len()),
+        // A query reply that the decoder does not read: a refusal or no data.
+        0x8100..=0x81FF if pl.len() <= 2 || pl.first().is_some_and(|&st| st != 0) => {
+            let name = cmd_name(cmd & 0x7FFF).map_or(format!("Reply 0x{cmd:04X}"), |n| format!("{n} reply"));
+            match pl { [0] | [] => format!("{name}: no data"), [0, ..] => format!("{name}: {}", hex(&pl[1..])),
+                [s, ..] => format!("{name}: FAILED (status {s})") }
+        }
         REQ_TIME => "Time request".into(),
         0x8500 => "Time reply".into(),
-        0x0501 => "Bud state".into(),
+        0x0501 => "Bud state (camera state in HeyMelody)".into(),
+        // Requests from the buds (OPPO-PROTOCOL.md section 11); the driver answers them.
+        0x050C => "App list request".into(),
+        0x051C => "App capabilities request".into(),
+        0x051D => "Phone spatial mode request".into(),
+        REQ_FIND_PHONE => match pl.first() { Some(5) => "Find phone: ring".into(), Some(6) => "Find phone: stop".into(),
+            _ => format!("Find phone / camera request {}", hex(pl)) },
+        // Push types the app reads no field of, named by what the vendor app calls them (section 10).
+        EVT_PUSH if pl.first().is_some_and(|t| PUSH_NAMES.iter().any(|n| n.0 == *t)) =>
+            PUSH_NAMES.iter().find(|n| Some(&n.0) == pl.first()).map(|n| n.1.to_string())?,
         // Replies named by what the vendor app calls them; the payload is not decoded, so the hex follows.
         0x8101 => "Remote MTU".into(), 0x8102 => "Vendor ID".into(), 0x8107 => "Upgrade capability".into(),
         0x810B => "Earbuds colour ID".into(), 0x8117 => "Earphone identity".into(), 0x8118 => "Ear restore data".into(),
@@ -713,6 +797,13 @@ pub fn describe_other(p: &[u8]) -> Option<String> {
     })
 }
 
+/// `0x0204` push types the app does not decode, by the vendor app's name.
+const PUSH_NAMES: [(u8, &str); 7] = [
+    (0xF2, "Connected-devices request"), (0xF4, "Diagnostic JSON request"), (0x0A, "Zen mode switch state"),
+    (0x0D, "Related-device info"), (0xF6, "Head-motion try result"), (0xF7, "Voice-assistant control type"),
+    (0xF8, "LE/BR link switch state"),
+];
+
 /// The packet log's name for a command we send.
 pub fn cmd_name(cmd: u16) -> Option<&'static str> {
     Some(match cmd {
@@ -725,6 +816,8 @@ pub fn cmd_name(cmd: u16) -> Option<&'static str> {
         CMD_QUERY_STATUS => "Query status",
         CMD_QUERY_BROADCAST => "Query supported commands",
         CMD_REGISTER_NOTIFY => "Register notifications",
+        CMD_REGISTER_ONE => "Register notification",
+        0x0407 => "Set volume enhancer",
         CMD_SET_FEATURE => "Set feature",
         CMD_SET_ANC => "Set ANC",
         CMD_FIND_BUDS => "Find earbuds",

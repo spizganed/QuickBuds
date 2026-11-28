@@ -543,7 +543,13 @@ impl Driver {
             if self.feature_writes.len() > 16 { self.feature_writes.clear(); }
             self.feature_writes.insert(seq, payload[0]);
         }
-        self.out.push(Effect::Log { dir: "TX", bytes: p.clone(), human: describe_tx(cmd, payload) });
+        let mut human = describe_tx(cmd, payload);
+        // A mode write names the model's mode for its bit.
+        if let (CMD_SET_ANC, [1, 1, bits @ ..]) = (cmd, payload) {
+            let bit = bits.iter().rev().fold(0u32, |v, &b| v << 8 | b as u32).trailing_zeros() as u8;
+            if let Some(name) = self.s.modes.name_of_bit(bit) { human = Some(format!("Set ANC {name} (bit {bit})")); }
+        }
+        self.out.push(Effect::Log { dir: "TX", bytes: p.clone(), human });
         self.out.push(Effect::Send(p));
     }
 
@@ -720,7 +726,14 @@ impl Driver {
     fn frame(&mut self, p: &[u8], unix: u32) -> bool {
         let mut changed = false;
         let e = decode(p);
-        let human = e.as_ref().map(describe).or_else(|| describe_other(p));
+        let human = match &e {
+            // The model's mode name for a mode report, and the state of a low-latency push.
+            Some(Event::AncRaw(raw)) => self.s.modes.mode_for_raw(*raw, self.level.as_deref())
+                .map(|m| format!("ANC {m} (bit {})", raw.trailing_zeros())),
+            Some(Event::GameMode(pl)) => game_on(pl, self.settings.product_id.as_deref())
+                .map(|on| format!("Low latency push: {}", if on { "on" } else { "off" })),
+            _ => None,
+        }.or_else(|| e.as_ref().map(describe)).or_else(|| describe_other(p));
         // Some buds drop the link a few seconds after an unanswered request (issue #2: the time request).
         let answer = answer_for(p, unix).map(|a| (a, seq_of(p)));
         // A refused ANC write (status 14 with no bud in an ear): read the real mode back (OPPO-PROTOCOL.md section 14).

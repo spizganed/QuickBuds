@@ -515,6 +515,15 @@ pair on OPPO Enco Buds3 Pro `[CAPTURE]`. The app feeds the pairs to the sync eng
 model that reports the new game-mode state only here confirms the write (reports #63 and #73).
 
 `0x0504 <id>` reports that the EQ changed. `0x0510 <type>` reports that the spatial type changed. `0x0506` (custom EQ list) and `0x0508` (one bass band) report EQ edits (section 17) `[CAPTURE]`.
+`0x0508 FB 05 <level>` without the band byte reports one bass level (reports #15 and #150) `[CAPTURE]`.
+
+`0x050E <count> (<part> <u32 LE>)...` comes from 13 models in the reports, for the left (`01`) and the right
+(`02`) bud. HeyMelody reads no field of it. The meaning of the value is unknown `[CAPTURE]` `[VENDOR]`.
+
+`0x0517 <flags>` is a link mode state: bits 0 and 1 both set mean on, bits 4 and 5 give a level (report #83:
+`0B`) `[VENDOR]`.
+
+A hold-cycle write raises push `03 02 <kind> <mask>` (section 14).
 
 Per-model push rules are in section 21.9 and the sections it names.
 

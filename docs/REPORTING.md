@@ -39,3 +39,11 @@ apps cannot make it either.
 4. Open a [Missing feature issue](https://github.com/spizganed/QuickBuds/issues/new?template=missing-feature.yml) and attach the log and the recording.
 
 All steps: [Send a snoop log for a missing feature](./PACKET-CAPTURE.md#send-a-snoop-log-for-a-missing-feature).
+
+## Read an old report log with the current decoder
+
+`cargo run --example decode_log < report.log` in `core/` decodes every TX and RX line of a report log again with
+the current core. It prints the core's text for each frame, or `UNKNOWN`, and at the end the commands without text.
+Both log forms work: the old `TX[label]: AA ..` and the current `RX: AA .. (text)`. Use it to find decoder gaps
+across many reports: a command that shows as `UNKNOWN` in several logs needs a name in `core/src/oppo/types.rs`.
+

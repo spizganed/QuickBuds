@@ -40,8 +40,8 @@ object SimpleLog {
     }
 
     /**
-     * A packet line: a write (`0x04xx`) the app sent, a refused write, the battery, or a frame the core does not
-     * decode. Reads and the other replies are plumbing.
+     * A packet line: a write (`0x04xx`) the app sent, a refused write, the battery, a mode or switch the buds report,
+     * or a frame the core does not decode. Reads and the other replies are plumbing.
      */
     private fun packet(msg: String): Entry? {
         val d = LogDecoder.decode("  $msg")
@@ -54,7 +54,8 @@ object SimpleLog {
                 Entry("The buds sent something QuickBuds does not understand (see Detailed)", Kind.PROBLEM)
             d.direction == LogDecoder.Direction.TX -> if (cmd and 0xFF00 == 0x0400) Entry(d.description, Kind.SENT) else null
             "FAILED" in d.description -> Entry(d.description, Kind.PROBLEM)
-            d.description.startsWith("Battery") -> Entry(d.description, Kind.RECEIVED)
+            listOf("Battery", "ANC ", "Low latency push", "Switch push", "Find phone").any { d.description.startsWith(it) } ->
+                Entry(d.description, Kind.RECEIVED)
             else -> null
         }
     }
