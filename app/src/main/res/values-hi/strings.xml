@@ -869,4 +869,9 @@
     <string name="sc_find_sub">ईयरबड्स पर आवाज़ बजाएँ</string>
     <string name="sc_find_hint">फ़ोन आपके चुने ईयरबड पर बीप बजाता है। पहले ईयरबड्स निकाल लें। बीप हर सेकंड तेज़ होती है।</string>
     <string name="sc_find_both">दोनों</string>
+    <string name="sc_hearid_prepare">किसी शांत जगह पर जाएँ, सारा ऑडियो रोकें और दोनों ईयरबड्स पहनें। हर कान में 9 टोन बजेंगी। हर बार बताएँ कि आप सुन रहे हैं या नहीं।</string>
+    <string name="sc_hearid_step">टोन %1$d / %2$d। क्या आप सुन रहे हैं?</string>
+    <string name="sc_hearid_yes">सुन रहा हूँ</string>
+    <string name="sc_hearid_no">नहीं सुन रहा</string>
+    <string name="sc_hearid_vary">1 kHz के दोनों नतीजे बहुत अलग हैं। किसी शांत जगह पर फिर से कोशिश करें।</string>
 </resources>

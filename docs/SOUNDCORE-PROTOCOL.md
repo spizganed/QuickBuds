@@ -241,13 +241,22 @@ The desktop app does not connect to Soundcore buds yet.
 A Soundcore app capture of the A3936 (2026-11-24) shows these flows `[CAPTURE]`:
 
 - Find device sends no command. The phone plays the sound over A2DP, on the left or the right channel.
-  `SoundcoreFindSheet` does the same with a beep at the media volume.
+  `SoundcoreFindSheet` does the same: left, right or both, louder each second, at the full media volume.
 - Fit test: `09 01` with no body. The phone sets the volume to 0x5F and plays a test sound. After 10 s the buds
   answer `09 01` with 14 bytes; all 0 came with "Excellent seal" on both sides. Not ported.
 - HearID test: `03 83 01` turns the test mode on, and the buds switch ANC on (`06 01` push). The phone sets the
   volume to 0x7F and plays the tones over A2DP. `03 87` writes the result, the buds go back to their mode,
-  and `03 83 00` ends the test mode. The app's `03 87` has 1 in the byte after the age. The time is a
-  big-endian Unix time. Not ported.
+  and `03 83 00` ends the test mode. The time is a big-endian Unix time.
+- The result write (`hearId`, `set_hearid` in the driver): the HearID block is on (1), the HearID bands and the
+  custom bands are the gains of each ear (bands 9 and 10 are 0), the type is 0. The equalizer part keeps the
+  current bands, with bands 9 and 10 at 0 and -6 dB. The DRC bands are `apply_drc` of each ear's HearID bands,
+  with bands 9 and 10 at -1.2 and -12 dB. A test checks the whole body against the capture.
+- The Soundcore app's test `[VENDOR]`: tones at 1, 2, 4, 3, 8, 6, 1 (again), 0.5 and 0.25 kHz; each starts at
+  40 dB; heard = 10 dB down, not heard = 5 dB up, in -10 to 90 dB; a level heard twice is the threshold; two 1 kHz
+  results 15 dB or more apart fail the test. The app makes the tone; its level scale is not known.
+- `SoundcoreHearIdSheet` runs those steps with its own tone scale (`SoundcoreHearId.amplitude`). Each band gets
+  half its distance to the best threshold of both ears (0 to +12 dB, 0.5 dB steps), on a log-frequency line from the
+  test frequencies to the 8 equalizer bands. The result is relative, so the tone scale cancels out.
 - The app reads `05 01` on the fit test page (116 bytes back). Its meaning is unknown.
 
 ### Groups

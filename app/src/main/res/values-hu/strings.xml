@@ -867,4 +867,9 @@
     <string name="sc_find_sub">Hang lejátszása a fülhallgatókon</string>
     <string name="sc_find_hint">A telefon sípolást játszik le a választott fülhallgatón. Előbb vegye ki a fülhallgatókat. A sípolás másodpercenként hangosabb lesz.</string>
     <string name="sc_find_both">Mindkettő</string>
+    <string name="sc_hearid_prepare">Keressen csendes helyet, állítsa le a lejátszást, és tegye be mindkét fülhallgatót. Mindkét fül 9 hangot hall. Minden alkalommal válaszoljon, hogy hallja-e.</string>
+    <string name="sc_hearid_step">%1$d. hang / %2$d. Hallja?</string>
+    <string name="sc_hearid_yes">Hallom</string>
+    <string name="sc_hearid_no">Nem hallom</string>
+    <string name="sc_hearid_vary">A két 1 kHz-es eredmény túl eltérő. Próbálja újra csendesebb helyen.</string>
 </resources>

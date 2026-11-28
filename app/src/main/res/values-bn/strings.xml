@@ -867,4 +867,9 @@
     <string name="sc_find_sub">ইয়ারবাডে শব্দ বাজান</string>
     <string name="sc_find_hint">আপনার বেছে নেওয়া ইয়ারবাডে ফোন বিপ শব্দ বাজায়। আগে ইয়ারবাড খুলে নিন। বিপ শব্দ প্রতি সেকেন্ডে জোরে হয়।</string>
     <string name="sc_find_both">দুটোই</string>
+    <string name="sc_hearid_prepare">একটি শান্ত জায়গায় যান, সব অডিও থামান এবং দুটি ইয়ারবাডই পরুন। প্রতিটি কানে ৯টি টোন বাজবে। প্রতিবার বলুন আপনি শুনছেন কি না।</string>
+    <string name="sc_hearid_step">টোন %1$d / %2$d। আপনি কি শুনছেন?</string>
+    <string name="sc_hearid_yes">শুনছি</string>
+    <string name="sc_hearid_no">শুনছি না</string>
+    <string name="sc_hearid_vary">১ kHz-এর দুটি ফল অনেক আলাদা। আরও শান্ত জায়গায় আবার চেষ্টা করুন।</string>
 </resources>

@@ -867,4 +867,9 @@
     <string name="sc_find_sub">Riproduci un suono sugli auricolari</string>
     <string name="sc_find_hint">Il telefono riproduce un bip sull’auricolare scelto. Togli prima gli auricolari. Il bip diventa più forte ogni secondo.</string>
     <string name="sc_find_both">Entrambi</string>
+    <string name="sc_hearid_prepare">Trova un posto tranquillo, metti in pausa l’audio e indossa entrambi gli auricolari. Ogni orecchio sente 9 toni. Rispondi ogni volta se lo senti.</string>
+    <string name="sc_hearid_step">Tono %1$d di %2$d. Lo senti?</string>
+    <string name="sc_hearid_yes">Lo sento</string>
+    <string name="sc_hearid_no">Non lo sento</string>
+    <string name="sc_hearid_vary">I due risultati a 1 kHz sono troppo diversi. Riprova in un posto più tranquillo.</string>
 </resources>

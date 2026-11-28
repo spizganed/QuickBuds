@@ -867,4 +867,9 @@
     <string name="sc_find_sub">Reproducir un tono en los auriculares</string>
     <string name="sc_find_hint">El teléfono reproduce un pitido en el auricular que elijas. Quítate primero los auriculares. El pitido sube de volumen cada segundo.</string>
     <string name="sc_find_both">Ambos</string>
+    <string name="sc_hearid_prepare">Busca un lugar tranquilo, pausa el audio y ponte los dos auriculares. Cada oído oye 9 tonos. Responde cada vez si lo oyes.</string>
+    <string name="sc_hearid_step">Tono %1$d de %2$d. ¿Lo oyes?</string>
+    <string name="sc_hearid_yes">Lo oigo</string>
+    <string name="sc_hearid_no">No lo oigo</string>
+    <string name="sc_hearid_vary">Los dos resultados de 1 kHz difieren demasiado. Inténtalo de nuevo en un lugar más tranquilo.</string>
 </resources>

@@ -869,4 +869,9 @@
     <string name="sc_find_sub">在耳机上播放提示音</string>
     <string name="sc_find_hint">手机会在你选择的耳机上播放提示音。请先取下耳机。提示音每秒变大。</string>
     <string name="sc_find_both">两侧</string>
+    <string name="sc_hearid_prepare">请找一个安静的地方，暂停所有音频并戴好两只耳机。每只耳朵会听到 9 个音。每次请回答是否听到。</string>
+    <string name="sc_hearid_step">第 %1$d 个音，共 %2$d 个。你听到了吗？</string>
+    <string name="sc_hearid_yes">听到了</string>
+    <string name="sc_hearid_no">没听到</string>
+    <string name="sc_hearid_vary">两次 1 kHz 的结果相差太大。请在更安静的地方重试。</string>
 </resources>

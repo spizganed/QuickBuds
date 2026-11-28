@@ -867,4 +867,9 @@
     <string name="sc_find_sub">Αναπαραγωγή ήχου στα ακουστικά</string>
     <string name="sc_find_hint">Το τηλέφωνο παίζει ένα μπιπ στο ακουστικό που επιλέγετε. Βγάλτε πρώτα τα ακουστικά. Το μπιπ δυναμώνει κάθε δευτερόλεπτο.</string>
     <string name="sc_find_both">Και τα δύο</string>
+    <string name="sc_hearid_prepare">Βρείτε ένα ήσυχο μέρος, σταματήστε κάθε ήχο και βάλτε και τα δύο ακουστικά. Κάθε αυτί ακούει 9 τόνους. Απαντήστε κάθε φορά αν τον ακούτε.</string>
+    <string name="sc_hearid_step">Τόνος %1$d από %2$d. Τον ακούτε;</string>
+    <string name="sc_hearid_yes">Τον ακούω</string>
+    <string name="sc_hearid_no">Δεν τον ακούω</string>
+    <string name="sc_hearid_vary">Τα δύο αποτελέσματα στα 1 kHz διαφέρουν πολύ. Δοκιμάστε ξανά σε πιο ήσυχο μέρος.</string>
 </resources>

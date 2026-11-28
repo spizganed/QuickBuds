@@ -867,4 +867,9 @@
     <string name="sc_find_sub">Reproduzir um som nos auriculares</string>
     <string name="sc_find_hint">O telemóvel reproduz um bip no auricular escolhido. Retire primeiro os auriculares. O bip fica mais alto a cada segundo.</string>
     <string name="sc_find_both">Ambos</string>
+    <string name="sc_hearid_prepare">Procure um local silencioso, pause qualquer áudio e coloque os dois auriculares. Cada ouvido ouve 9 tons. Responda de cada vez se o ouve.</string>
+    <string name="sc_hearid_step">Tom %1$d de %2$d. Ouve-o?</string>
+    <string name="sc_hearid_yes">Ouço</string>
+    <string name="sc_hearid_no">Não ouço</string>
+    <string name="sc_hearid_vary">Os dois resultados de 1 kHz diferem demasiado. Tente novamente num local mais silencioso.</string>
 </resources>

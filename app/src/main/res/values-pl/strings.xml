@@ -867,4 +867,9 @@
     <string name="sc_find_sub">Odtwórz dźwięk w słuchawkach</string>
     <string name="sc_find_hint">Telefon odtwarza sygnał w wybranej słuchawce. Najpierw wyjmij słuchawki z uszu. Sygnał co sekundę staje się głośniejszy.</string>
     <string name="sc_find_both">Obie</string>
+    <string name="sc_hearid_prepare">Znajdź ciche miejsce, wstrzymaj dźwięk i włóż obie słuchawki. Każde ucho usłyszy 9 tonów. Za każdym razem odpowiedz, czy go słyszysz.</string>
+    <string name="sc_hearid_step">Ton %1$d z %2$d. Słyszysz go?</string>
+    <string name="sc_hearid_yes">Słyszę</string>
+    <string name="sc_hearid_no">Nie słyszę</string>
+    <string name="sc_hearid_vary">Dwa wyniki dla 1 kHz za bardzo się różnią. Spróbuj ponownie w cichszym miejscu.</string>
 </resources>

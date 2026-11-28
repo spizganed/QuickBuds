@@ -867,4 +867,9 @@
     <string name="sc_find_sub">Přehrát tón na sluchátkách</string>
     <string name="sc_find_hint">Telefon přehraje pípání na zvoleném sluchátku. Nejdřív sluchátka vyndejte z uší. Pípání každou sekundu zesílí.</string>
     <string name="sc_find_both">Obě</string>
+    <string name="sc_hearid_prepare">Najděte tiché místo, pozastavte přehrávání a vložte obě sluchátka. Každé ucho uslyší 9 tónů. Pokaždé odpovězte, zda tón slyšíte.</string>
+    <string name="sc_hearid_step">Tón %1$d z %2$d. Slyšíte ho?</string>
+    <string name="sc_hearid_yes">Slyším</string>
+    <string name="sc_hearid_no">Neslyším</string>
+    <string name="sc_hearid_vary">Dva výsledky pro 1 kHz se příliš liší. Zkuste to znovu na tišším místě.</string>
 </resources>

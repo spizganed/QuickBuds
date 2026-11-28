@@ -867,4 +867,9 @@
     <string name="sc_find_sub">Spela en ton i hörlurarna</string>
     <string name="sc_find_hint">Telefonen spelar ett pip i den hörlur du väljer. Ta ut hörlurarna först. Pipet blir starkare varje sekund.</string>
     <string name="sc_find_both">Båda</string>
+    <string name="sc_hearid_prepare">Hitta en tyst plats, pausa allt ljud och sätt i båda hörlurarna. Varje öra hör 9 toner. Svara varje gång om du hör tonen.</string>
+    <string name="sc_hearid_step">Ton %1$d av %2$d. Hör du den?</string>
+    <string name="sc_hearid_yes">Jag hör den</string>
+    <string name="sc_hearid_no">Jag hör den inte</string>
+    <string name="sc_hearid_vary">De två resultaten vid 1 kHz skiljer sig för mycket. Försök igen på en tystare plats.</string>
 </resources>

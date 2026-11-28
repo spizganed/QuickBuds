@@ -867,4 +867,9 @@
     <string name="sc_find_sub">Magpatugtog ng tono sa earbuds</string>
     <string name="sc_find_hint">Ang phone ay nagpapatugtog ng beep sa earbud na pipiliin mo. Alisin muna ang earbuds. Lumalakas ang beep bawat segundo.</string>
     <string name="sc_find_both">Pareho</string>
+    <string name="sc_hearid_prepare">Pumunta sa tahimik na lugar, ihinto ang anumang audio at isuot ang dalawang earbud. Bawat tainga ay makakarinig ng 9 na tono. Sagutin sa bawat isa kung naririnig mo ito.</string>
+    <string name="sc_hearid_step">Tono %1$d sa %2$d. Naririnig mo ba?</string>
+    <string name="sc_hearid_yes">Naririnig ko</string>
+    <string name="sc_hearid_no">Hindi ko naririnig</string>
+    <string name="sc_hearid_vary">Masyadong magkaiba ang dalawang resulta sa 1 kHz. Subukan ulit sa mas tahimik na lugar.</string>
 </resources>

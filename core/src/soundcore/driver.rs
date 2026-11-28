@@ -80,6 +80,8 @@ pub struct Driver {
     retry_at: Option<u64>,
     /// The D1301 sleep timer (`15 03`): on, minutes (i16 LE), a byte the write keeps, seconds left (i32 LE).
     timer: Option<[u8; 8]>,
+    /// The next equalizer write keeps HearID on (a HearID result), else it turns HearID off so the bands apply.
+    keep_hearid: bool,
     out: Vec<Effect>,
 }
 
@@ -609,12 +611,55 @@ impl Driver {
         self.send(cmd, &body);
     }
 
-    /// The `03 86` / `03 87` equalizer writes. HearID goes off, so the bands apply.
+    /// A HearID result: `{"left": [8], "right": [8], "time": <unix s>}`, each band a gain in tenths of a dB. The
+    /// HearID block gets the bands of each ear (bands 9 and 10 are 0, as the A3936 capture), the time, type 0 and
+    /// the same custom bands; then the equalizer write sends it with HearID on (`03 87`).
+    fn set_hearid(&mut self, v: &Value) {
+        let Some(e) = self.model.and_then(|m| m.eq) else { return self.note("hearId: no equalizer".into()) };
+        let Some(h) = e.hid else { return self.note("hearId: this model has no HearID block".into()) };
+        let Some((ho, _)) = self.field("hearId") else { return self.note("hearId: no HearID field".into()) };
+        let ear = |k: &str| v[k].as_array().filter(|a| a.len() == 8)
+            .and_then(|a| a.iter().map(|x| x.as_i64().map(|y| (y as i16).clamp(EQ_MIN, EQ_MAX))).collect::<Option<Vec<_>>>());
+        let (Some(l), Some(r)) = (ear("left"), ear("right")) else { return self.note(format!("hearId {v} needs 8 bands per ear")) };
+        let Some(time) = v["time"].as_u64().map(|t| t as u32) else { return self.note("hearId needs a time".into()) };
+        let channel = |g: &[i16]| (0..e.bands).map(|i| if i < 8 { Self::eq_byte(e.whole_db, g[i]) } else { 0 }).collect::<Vec<u8>>();
+        let mut bands = channel(&l);
+        if h.n >= 2 * e.bands { bands.extend(channel(&r)); }
+        bands.resize(h.n, 0);
+        self.state[ho] = 1;
+        self.state[ho + h.bands..ho + h.bands + h.n].copy_from_slice(&bands);
+        self.state[ho + h.time..ho + h.time + 4].copy_from_slice(&time.to_be_bytes());
+        if let Some(k) = h.kind { self.state[ho + k] = 0; }
+        if let Some(c) = h.custom { self.state[ho + c..ho + c + h.n].copy_from_slice(&bands); }
+        // A HearID profile has a gender and an age; 0xFF there means none, and the write would turn HearID off.
+        for key in ["gender", "age"] {
+            if let Some((at, _)) = self.field(key) { if self.state[at] == 0xFF { self.state[at] = 0; } }
+        }
+        // The A3936 capture: the equalizer part keeps the current bands with bands 9 and 10 at 0 and -6 dB, and the
+        // DRC bands come from each ear's HearID bands, with bands 9 and 10 at -1.2 and -12 dB.
+        let shown = self.eq_bands();
+        let eq: Vec<u8> = (0..e.bands).map(|i| Self::eq_byte(e.whole_db, match i { 0..=7 => shown[i], 8 => 0, _ => -60 })).collect();
+        let drc_of = |g: &[i16]| -> Vec<u8> {
+            let all: Vec<i16> = (0..e.bands).map(|i| if i < 8 { g[i] } else { 0 }).collect();
+            apply_drc(&all).iter().enumerate()
+                .map(|(i, &x)| Self::eq_byte(e.whole_db, match i { 0..=7 => x, 8 => -12, _ => -120 })).collect()
+        };
+        let channels = e.channels;
+        let eq_all: Vec<u8> = (0..channels).flat_map(|_| eq.clone()).collect();
+        let drc = drc_of(&l);
+        let drc_all: Vec<u8> = (0..channels).flat_map(|c| if c == 0 { drc.clone() } else { drc_of(&r) }).collect();
+        let id = self.eq_preset();
+        self.keep_hearid = true;
+        self.set_eq_hearid(e.write, h, id, &eq, &eq_all, &drc, &drc_all);
+        self.keep_hearid = false;
+    }
+
+    /// The `03 86` / `03 87` equalizer writes. HearID goes off, so the bands apply, except for a HearID result.
     #[allow(clippy::too_many_arguments)]
     fn set_eq_hearid(&mut self, w: EqW, h: Hid, id: u16, bytes: &[u8], eq_all: &[u8], drc: &[u8], drc_all: &[u8]) {
         let Some(e) = self.model.and_then(|m| m.eq) else { return };
         let Some((ho, _)) = self.field("hearId") else { return self.note("eq: no HearID field".into()) };
-        self.state[ho] = 0;
+        self.state[ho] = self.keep_hearid as u8;
         let s = &self.state;
         let raw = |at: usize, n: usize| s[ho + at..ho + at + n].to_vec();
         let genre: Vec<u8> = match h.genre { Some((g, 1)) => vec![s[ho + g], 0], Some((g, _)) => raw(g, 2), None => vec![0, 0] };
@@ -755,6 +800,9 @@ impl Driver {
             }
             "button" => self.set_button(v),
             "eq" => self.set_eq(v),
+            // `03 83 <01|00>`: the HearID test mode; the buds switch noise control off for the test (capture A3936).
+            "hearIdTest" if m.eq.is_some_and(|e| e.hid.is_some()) => self.send([0x03, 0x83], &[v.as_bool().unwrap_or(false) as u8]),
+            "hearId" => self.set_hearid(v),
             _ => self.note(format!("setting {key} = {v} unknown")),
         }
     }
@@ -850,6 +898,15 @@ impl Driver {
             o.insert("eqRange".into(), if e.whole_db { json!([-120, 120]) } else { json!([EQ_MIN, EQ_MAX]) });
             o.insert("eqStep".into(), json!(if e.whole_db { 10 } else { 1 }));
             o.insert("eqCustom".into(), json!(e.custom));
+            // HearID: the block's on byte and the 8 shown bands of each ear (tenths of a dB); null bands are 0xFF.
+            if let (Some(h), Some((ho, _))) = (e.hid, self.field("hearId")) {
+                let ear = |c: usize| -> Value {
+                    let at = ho + h.bands + c * e.bands;
+                    if c * e.bands >= h.n || self.byte(at) == 0xFF { return Value::Null }
+                    json!((0..8).map(|i| self.eq_value(e.whole_db, self.byte(at + i))).collect::<Vec<_>>())
+                };
+                o.insert("hearId".into(), json!({"on": self.byte(ho) == 1, "left": ear(0), "right": ear(1)}));
+            }
         }
         if !m.buttons.is_empty() {
             let mut list = Vec::new();
@@ -1203,6 +1260,26 @@ mod tests {
         assert_eq!(body.len(), 2 + 2 + 20 + 3 + 20 + 4 + 1 + 20 + 20);
         assert_eq!(a.state_json()["eqPreset"], 1);
     }
+
+    /// The A3936 capture (2026-11-24, `local/logs`): the Soundcore app's HearID result write after the test.
+    #[test]
+    fn hearid_result_matches_the_a3936_capture() {
+        let mut a = driver(a3936());
+        set(&mut a, "eq", json!({"preset": 16}));
+        let g = [30, 30, 60, 60, 0, 0, 60, 60];
+        let s = set(&mut a, "hearId", json!({"left": g, "right": g, "time": 0x6B05FAA6u32}));
+        let want = "1000 0000 b48c64648c9696a0783c b48c64648c9696a0783c 00 00 00 9696b4b47878b4b40000 9696b4b47878b4b40000 \
+            6b05faa6 00 9696b4b47878b4b40000 9696b4b47878b4b40000 7b787c7e76767f7d6c00 7b787c7e76767f7d6c00";
+        let want: Vec<u8> = want.split_whitespace().collect::<String>().as_bytes().chunks(2)
+            .map(|c| u8::from_str_radix(std::str::from_utf8(c).unwrap(), 16).unwrap()).collect();
+        assert_eq!(&s[0][5..7], &[0x03, 0x87]);
+        assert_eq!(hex(&s[0][9..s[0].len() - 1]), hex(&want));
+        assert_eq!(a.state_json()["hearId"], json!({"on": true, "left": g, "right": g}));
+        let t = set(&mut a, "hearIdTest", json!(true));
+        assert_eq!(&t[0][5..], &[0x03, 0x83, 0x0B, 0x00, 0x01, t[0][10]]);
+    }
+
+    fn hex(b: &[u8]) -> String { b.iter().map(|x| format!("{x:02x}")).collect() }
 
     #[test]
     fn plain_and_drc_eq_match_openscq30() {

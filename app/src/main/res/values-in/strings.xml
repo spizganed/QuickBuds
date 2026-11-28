@@ -869,4 +869,9 @@
     <string name="sc_find_sub">Putar nada di earbud</string>
     <string name="sc_find_hint">Ponsel memutar bunyi bip di earbud yang Anda pilih. Lepaskan earbud terlebih dahulu. Bunyi bip makin keras setiap detik.</string>
     <string name="sc_find_both">Keduanya</string>
+    <string name="sc_hearid_prepare">Cari tempat yang tenang, jeda semua audio, dan pakai kedua earbud. Setiap telinga mendengar 9 nada. Jawab setiap kali apakah Anda mendengarnya.</string>
+    <string name="sc_hearid_step">Nada %1$d dari %2$d. Anda mendengarnya?</string>
+    <string name="sc_hearid_yes">Saya dengar</string>
+    <string name="sc_hearid_no">Saya tidak dengar</string>
+    <string name="sc_hearid_vary">Dua hasil 1 kHz terlalu berbeda. Coba lagi di tempat yang lebih tenang.</string>
 </resources>

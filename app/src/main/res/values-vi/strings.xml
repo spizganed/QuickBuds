@@ -869,4 +869,9 @@
     <string name="sc_find_sub">Phát âm thanh trên tai nghe</string>
     <string name="sc_find_hint">Điện thoại phát tiếng bíp trên bên tai nghe bạn chọn. Hãy tháo tai nghe ra trước. Tiếng bíp to dần sau mỗi giây.</string>
     <string name="sc_find_both">Cả hai</string>
+    <string name="sc_hearid_prepare">Tìm nơi yên tĩnh, tạm dừng mọi âm thanh và đeo cả hai tai nghe. Mỗi tai nghe 9 âm. Mỗi lần hãy trả lời bạn có nghe thấy không.</string>
+    <string name="sc_hearid_step">Âm %1$d trên %2$d. Bạn có nghe thấy không?</string>
+    <string name="sc_hearid_yes">Tôi nghe thấy</string>
+    <string name="sc_hearid_no">Tôi không nghe thấy</string>
+    <string name="sc_hearid_vary">Hai kết quả 1 kHz khác nhau quá nhiều. Hãy thử lại ở nơi yên tĩnh hơn.</string>
 </resources>

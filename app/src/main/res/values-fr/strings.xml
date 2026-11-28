@@ -867,4 +867,9 @@
     <string name="sc_find_sub">Émettre un son sur les écouteurs</string>
     <string name="sc_find_hint">Le téléphone émet un bip sur l’écouteur choisi. Retirez d’abord les écouteurs. Le bip devient plus fort chaque seconde.</string>
     <string name="sc_find_both">Les deux</string>
+    <string name="sc_hearid_prepare">Trouvez un endroit calme, mettez l’audio en pause et portez les deux écouteurs. Chaque oreille entend 9 sons. Répondez à chaque fois si vous l’entendez.</string>
+    <string name="sc_hearid_step">Son %1$d sur %2$d. L’entendez-vous ?</string>
+    <string name="sc_hearid_yes">Je l’entends</string>
+    <string name="sc_hearid_no">Je ne l’entends pas</string>
+    <string name="sc_hearid_vary">Les deux résultats à 1 kHz sont trop différents. Réessayez dans un endroit plus calme.</string>
 </resources>

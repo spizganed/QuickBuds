@@ -867,4 +867,9 @@
     <string name="sc_find_sub">Mainkan nada pada fon telinga</string>
     <string name="sc_find_hint">Telefon memainkan bunyi bip pada fon telinga yang anda pilih. Tanggalkan fon telinga dahulu. Bunyi bip makin kuat setiap saat.</string>
     <string name="sc_find_both">Kedua-dua</string>
+    <string name="sc_hearid_prepare">Cari tempat yang senyap, jeda semua audio dan pakai kedua-dua fon telinga. Setiap telinga mendengar 9 nada. Jawab setiap kali sama ada anda mendengarnya.</string>
+    <string name="sc_hearid_step">Nada %1$d daripada %2$d. Adakah anda mendengarnya?</string>
+    <string name="sc_hearid_yes">Saya dengar</string>
+    <string name="sc_hearid_no">Saya tidak dengar</string>
+    <string name="sc_hearid_vary">Dua keputusan 1 kHz terlalu berbeza. Cuba lagi di tempat yang lebih senyap.</string>
 </resources>

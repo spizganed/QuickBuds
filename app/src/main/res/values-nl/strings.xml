@@ -867,4 +867,9 @@
     <string name="sc_find_sub">Toon afspelen op de oordopjes</string>
     <string name="sc_find_hint">De telefoon speelt een piep af op het gekozen oordopje. Haal de oordopjes eerst uit je oren. De piep wordt elke seconde luider.</string>
     <string name="sc_find_both">Beide</string>
+    <string name="sc_hearid_prepare">Zoek een rustige plek, pauzeer alle audio en doe beide oordopjes in. Elk oor hoort 9 tonen. Antwoord telkens of je de toon hoort.</string>
+    <string name="sc_hearid_step">Toon %1$d van %2$d. Hoor je hem?</string>
+    <string name="sc_hearid_yes">Ik hoor hem</string>
+    <string name="sc_hearid_no">Ik hoor hem niet</string>
+    <string name="sc_hearid_vary">De twee resultaten bij 1 kHz verschillen te veel. Probeer het opnieuw op een rustigere plek.</string>
 </resources>

@@ -869,4 +869,9 @@
     <string name="sc_find_sub">在耳機上播放提示音</string>
     <string name="sc_find_hint">手機會在你選擇的耳機上播放提示音。請先取下耳機。提示音每秒變大。</string>
     <string name="sc_find_both">兩側</string>
+    <string name="sc_hearid_prepare">請找一個安靜的地方，暫停所有音訊並戴好兩隻耳機。每隻耳朵會聽到 9 個音。每次請回答是否聽到。</string>
+    <string name="sc_hearid_step">第 %1$d 個音，共 %2$d 個。你聽到了嗎？</string>
+    <string name="sc_hearid_yes">聽到了</string>
+    <string name="sc_hearid_no">沒聽到</string>
+    <string name="sc_hearid_vary">兩次 1 kHz 的結果相差太大。請在更安靜的地方重試。</string>
 </resources>

@@ -869,4 +869,9 @@
     <string name="sc_find_sub">เล่นเสียงที่หูฟัง</string>
     <string name="sc_find_hint">โทรศัพท์จะเล่นเสียงบี๊บที่หูฟังข้างที่คุณเลือก ถอดหูฟังออกก่อน เสียงบี๊บจะดังขึ้นทุกวินาที</string>
     <string name="sc_find_both">ทั้งสองข้าง</string>
+    <string name="sc_hearid_prepare">หาที่เงียบ หยุดเสียงทั้งหมด แล้วใส่หูฟังทั้งสองข้าง แต่ละหูจะได้ยิน 9 เสียง ตอบทุกครั้งว่าคุณได้ยินหรือไม่</string>
+    <string name="sc_hearid_step">เสียงที่ %1$d จาก %2$d คุณได้ยินไหม</string>
+    <string name="sc_hearid_yes">ได้ยิน</string>
+    <string name="sc_hearid_no">ไม่ได้ยิน</string>
+    <string name="sc_hearid_vary">ผลลัพธ์ 1 kHz ทั้งสองต่างกันมากเกินไป ลองใหม่ในที่ที่เงียบกว่านี้</string>
 </resources>

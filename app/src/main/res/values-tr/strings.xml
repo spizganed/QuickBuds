@@ -867,4 +867,9 @@
     <string name="sc_find_sub">Kulaklıklarda ses çal</string>
     <string name="sc_find_hint">Telefon seçtiğiniz kulaklıkta bip sesi çalar. Önce kulaklıkları çıkarın. Bip sesi her saniye yükselir.</string>
     <string name="sc_find_both">İkisi de</string>
+    <string name="sc_hearid_prepare">Sessiz bir yer bulun, sesi duraklatın ve iki kulaklığı da takın. Her kulak 9 ton duyar. Her seferinde duyup duymadığınızı yanıtlayın.</string>
+    <string name="sc_hearid_step">Ton %1$d / %2$d. Duyuyor musunuz?</string>
+    <string name="sc_hearid_yes">Duyuyorum</string>
+    <string name="sc_hearid_no">Duymuyorum</string>
+    <string name="sc_hearid_vary">İki 1 kHz sonucu birbirinden çok farklı. Daha sessiz bir yerde tekrar deneyin.</string>
 </resources>

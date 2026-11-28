@@ -867,4 +867,9 @@
     <string name="sc_find_sub">イヤホンで音を鳴らす</string>
     <string name="sc_find_hint">選んだイヤホンでスマートフォンがビープ音を鳴らします。先にイヤホンを外してください。ビープ音は1秒ごとに大きくなります。</string>
     <string name="sc_find_both">両方</string>
+    <string name="sc_hearid_prepare">静かな場所で、再生を止めて、両方のイヤホンを装着してください。各耳で9つの音が鳴ります。聞こえたかどうかを毎回答えてください。</string>
+    <string name="sc_hearid_step">音 %1$d / %2$d。聞こえますか？</string>
+    <string name="sc_hearid_yes">聞こえる</string>
+    <string name="sc_hearid_no">聞こえない</string>
+    <string name="sc_hearid_vary">1 kHz の2つの結果の差が大きすぎます。もっと静かな場所でやり直してください。</string>
 </resources>

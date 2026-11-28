@@ -867,4 +867,9 @@
     <string name="sc_find_sub">Сигнал на наушниках</string>
     <string name="sc_find_hint">Телефон воспроизводит сигнал на выбранном наушнике. Сначала выньте наушники из ушей. Сигнал становится громче каждую секунду.</string>
     <string name="sc_find_both">Оба</string>
+    <string name="sc_hearid_prepare">Найдите тихое место, остановите воспроизведение и вставьте оба наушника. Каждое ухо услышит 9 тонов. Каждый раз отвечайте, слышите ли вы тон.</string>
+    <string name="sc_hearid_step">Тон %1$d из %2$d. Вы его слышите?</string>
+    <string name="sc_hearid_yes">Слышу</string>
+    <string name="sc_hearid_no">Не слышу</string>
+    <string name="sc_hearid_vary">Два результата для 1 кГц слишком разные. Повторите в более тихом месте.</string>
 </resources>

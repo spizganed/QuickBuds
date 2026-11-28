@@ -965,4 +965,9 @@
     <string name="sc_find_sub">Play a tone on the earbuds</string>
     <string name="sc_find_hint">The phone plays a beep on the earbud you pick. Take the earbuds out first. The beep gets louder each second.</string>
     <string name="sc_find_both">Both</string>
+    <string name="sc_hearid_prepare">Find a quiet place, pause any audio and put both earbuds in. Each ear hears 9 tones. Answer each time if you hear it.</string>
+    <string name="sc_hearid_step">Tone %1$d of %2$d. Do you hear it?</string>
+    <string name="sc_hearid_yes">I hear it</string>
+    <string name="sc_hearid_no">I don\'t hear it</string>
+    <string name="sc_hearid_vary">The two 1 kHz results differ too much. Try again in a quieter place.</string>
 </resources>

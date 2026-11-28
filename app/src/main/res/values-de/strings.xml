@@ -867,4 +867,9 @@
     <string name="sc_find_sub">Ton auf den Earbuds abspielen</string>
     <string name="sc_find_hint">Das Telefon spielt einen Piepton auf dem gewählten Earbud. Nimm die Earbuds vorher heraus. Der Piepton wird jede Sekunde lauter.</string>
     <string name="sc_find_both">Beide</string>
+    <string name="sc_hearid_prepare">Such dir einen ruhigen Ort, pausiere jede Wiedergabe und setze beide Earbuds ein. Jedes Ohr hört 9 Töne. Antworte jedes Mal, ob du ihn hörst.</string>
+    <string name="sc_hearid_step">Ton %1$d von %2$d. Hörst du ihn?</string>
+    <string name="sc_hearid_yes">Ich höre ihn</string>
+    <string name="sc_hearid_no">Ich höre ihn nicht</string>
+    <string name="sc_hearid_vary">Die zwei Ergebnisse bei 1 kHz weichen zu stark ab. Versuche es an einem ruhigeren Ort.</string>
 </resources>
