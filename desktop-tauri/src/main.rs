@@ -30,7 +30,7 @@ pub use buds_core::{cmd, msg, profile, protocol, types, wire};
 pub mod icons { include!(concat!(env!("OUT_DIR"), "/icons.rs")); }
 pub mod strings { include!(concat!(env!("OUT_DIR"), "/strings.rs")); }
 
-use tauri::{AppHandle, Manager, PhysicalPosition, RunEvent, WebviewWindow, WebviewWindowBuilder, WindowEvent};
+use tauri::{AppHandle, Manager, PhysicalPosition, RunEvent, WebviewWindow, WebviewWindowBuilder, WindowEvent, ActivationPolicy, tray::{TrayIconBuilder, TrayIconEvent, MouseButton, MouseButtonState}};
 
 // ---- helpers `session` expects at the crate root (the same as in `desktop`) ----
 
@@ -433,6 +433,9 @@ fn main() {
             modeltest::init(app.handle());
             link::start(app.handle());
             std::thread::spawn(app::ping);
+        // Hide Dock icon on macOS (accessory app) so the app lives only in the menu bar.
+        #[cfg(target_os = "macos")]
+        app.set_activation_policy(tauri::ActivationPolicy::Accessory);
 
             // Windows and macOS: the icon opens the panel on a left or a right click. Linux has `tray.rs`.
             #[cfg(any(windows, target_os = "macos"))]
