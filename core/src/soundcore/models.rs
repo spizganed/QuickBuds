@@ -644,10 +644,18 @@ pub struct Model {
     pub groups: &'static [Group],
     /// The D1301 sleep timer: asked with `15 03`, written with `15 85`.
     pub timer: bool,
+    /// Reads after the state packet, for values the state lacks (OpenSCQ30 sends them on connect): [`READ_LDAC`],
+    /// [`READ_FIRMWARE`].
+    pub reads: &'static [[u8; 2]],
 }
 
+/// `01 7F`: the LDAC byte of a model whose state has none.
+pub const READ_LDAC: [u8; 2] = [0x01, 0x7F];
+/// `01 05`: the firmware versions and the serial number of a model whose state has none.
+pub const READ_FIRMWARE: [u8; 2] = [0x01, 0x05];
+
 const fn model(ids: &'static [&'static str], names: &'static [&'static str], fields: &'static [Fd], battery: (Bat, Scale)) -> Model {
-    Model { ids, names, fields, battery, case: None, eq: None, buttons: &[], modes: None, cycle: Cycle::No, auto_off: &[], sets: &[], dual: false, groups: &[], timer: false }
+    Model { ids, names, fields, battery, case: None, eq: None, buttons: &[], modes: None, cycle: Cycle::No, auto_off: &[], sets: &[], dual: false, groups: &[], timer: false, reads: &[] }
 }
 
 const SINGLE5: (Bat, Scale) = (Bat::Single, S5);
@@ -689,6 +697,7 @@ pub const MODELS: &[Model] = &[
         modes: Some(V1_ANC),
         auto_off: HALF_HOURS,
         sets: &[TOUCH],
+        reads: &[READ_FIRMWARE],
         ..model(&["3031"], &["Soundcore Vortex"],
             &[f("tws", 2), f("battery", 4), f("eq", eq(2, 8)), skip(12), f("modes", 4), skip(1), f("touchTone", 1), f("autoOff", 2)], DUAL5)
     },
@@ -783,12 +792,14 @@ pub const MODELS: &[Model] = &[
         eq: Some(Eq { whole_db: true, preset_only: true, ..eqs(2, 8, &presets::A3909, EqW::Plain) }),
         buttons: &[btns(&[press("double", 0, En::No, Act::One, A_A3909, Off::No), press("long", 1, En::No, Act::One, A_A3909, Off::No)],
             &[(0, 0), (1, 0), (0, 1), (1, 1)], false)],
+        reads: &[READ_FIRMWARE],
         ..model(&["3909"], &["Soundcore Liberty 2 Pro"],
             &[f("tws", 2), f("battery", 4), f("eq", 2), f("gender", 1), f("age", 1), f("hearId", hid_basic(16).len), f("buttons", 4)], DUAL5)
     },
     Model {
         eq: Some(eqh(2, 8, &presets::COMMON, EqW::HearId { force: false }, hid_basic(16))),
         buttons: &[COMMON_BUTTONS],
+        reads: &[READ_FIRMWARE],
         ..model(&["3926"], &["Soundcore Life Dot 2S"],
             &[f("tws", 2), f("battery", 4), f("eq", eq(2, 8)), f("gender", 1), f("age", 1), f("hearId", hid_basic(16).len), f("buttons", 12)], DUAL5)
     },
@@ -800,6 +811,7 @@ pub const MODELS: &[Model] = &[
             press("single", 2, En::One, Act::One, A_NO_MODES, Off::No),
         ], ..COMMON_BUTTONS }],
         modes: Some(V1_A3930),
+        reads: &[READ_FIRMWARE],
         ..model(&["3930"], &["Soundcore Liberty 2 Pro+"],
             &[f("tws", 2), f("battery", 4), f("eq", eq(2, 8)), f("gender", 1), f("age", 1), f("hearId", hid_mid(16).len), f("buttons", 12),
               f("modes", 4), skip(1), o("", 2)], DUAL5)
@@ -814,6 +826,7 @@ pub const MODELS: &[Model] = &[
         modes: Some(V1_FULL),
         auto_off: ALL_DURATIONS,
         sets: &[TOUCH],
+        reads: &[READ_FIRMWARE],
         ..model(&["3931", "3935"], &["Soundcore Life Dot 2 NC", "Soundcore Life A2 NC"],
             &[f("tws", 2), f("battery", 4), f("eq", eq(2, 8)), f("buttons", 12), f("modes", 4), skip(1), f("touchTone", 1), f("autoOff", 2)], DUAL5)
     },
@@ -884,8 +897,9 @@ pub const MODELS: &[Model] = &[
         modes: Some(A3947_MODES),
         cycle: Cycle::Bits,
         auto_off: TENS,
-        sets: &[LEAK, GAMING_10, TOUCH, SURROUND, AUTO_PLAY, WEARING_TONE, TOUCH_LOCK, LOW_BATTERY],
+        sets: &[LDAC, LEAK, GAMING_10, TOUCH, SURROUND, AUTO_PLAY, WEARING_TONE, TOUCH_LOCK, LOW_BATTERY],
         dual: true,
+        reads: &[READ_LDAC],
         ..model(&["3947"], &["Soundcore Liberty 4 NC"],
             &[f("tws", 2), f("battery", 4), f("fw", 10), f("serial", 16), skip(5), f("eq", eq(2, 10)), skip(1), f("hearId", HID_A3947.len),
               skip(1), f("buttons", 16), f("cycle", 1), f("modes", 7), skip(6), f("case", 1), skip(1), f("leak", 1), skip(1), f("gaming", 1),
@@ -920,8 +934,8 @@ pub const MODELS: &[Model] = &[
         eq: Some(eqh(2, 8, &presets::COMMON, EqW::HearId { force: false }, hid_mid(16))),
         buttons: &[COMMON_BUTTONS],
         modes: Some(V1_CUSTOM),
-        // OpenSCQ30 lists LDAC for the A3951, but its state packet has no LDAC byte to read.
-        sets: &[TOUCH, WEAR],
+        sets: &[LDAC, TOUCH, WEAR],
+        reads: &[READ_LDAC, READ_FIRMWARE],
         ..model(&["3951"], &["Soundcore Liberty Air 2 Pro"],
             &[f("tws", 2), f("battery", 4), f("eq", eq(2, 8)), f("gender", 1), f("age", 1), f("hearId", hid_mid(16).len), f("buttons", 12),
               f("modes", 4), skip(1), f("wearDetection", 1), f("touchTone", 1), o("", 2), o("", 2)], DUAL5)
@@ -1177,7 +1191,9 @@ mod tests {
     fn every_setting_has_its_field() {
         for m in MODELS {
             for s in m.sets {
-                assert!(m.fields.iter().any(|f| f.key == s.key), "A{} {}", m.ids[0], s.key);
+                // LDAC can come from its own read instead of the state.
+                let read = s.key == "ldac" && m.reads.contains(&READ_LDAC);
+                assert!(read || m.fields.iter().any(|f| f.key == s.key), "A{} {}", m.ids[0], s.key);
             }
             if m.dual { assert!(m.fields.iter().any(|f| f.key == "dual"), "A{} dual", m.ids[0]); }
             if !m.auto_off.is_empty() { assert!(m.fields.iter().any(|f| f.key == "autoOff"), "A{} autoOff", m.ids[0]); }

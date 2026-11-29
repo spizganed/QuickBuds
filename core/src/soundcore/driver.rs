@@ -80,6 +80,8 @@ pub struct Driver {
     retry_at: Option<u64>,
     /// The D1301 sleep timer (`15 03`): on, minutes (i16 LE), a byte the write keeps, seconds left (i32 LE).
     timer: Option<[u8; 8]>,
+    /// The LDAC byte of a model that reads it with `01 7F` ([`models::READ_LDAC`]): its state has none.
+    ldac: Option<u8>,
     /// The next equalizer write keeps HearID on (a HearID result), else it turns HearID off so the bands apply.
     keep_hearid: bool,
     out: Vec<Effect>,
@@ -240,7 +242,9 @@ impl Driver {
     }
 
     fn byte(&self, at: usize) -> u8 { self.state.get(at).copied().unwrap_or(0) }
-    fn key_byte(&self, key: &str) -> Option<u8> { self.field(key).map(|(at, _)| self.byte(at)) }
+    fn key_byte(&self, key: &str) -> Option<u8> {
+        self.field(key).map(|(at, _)| self.byte(at)).or(if key == "ldac" { self.ldac } else { None })
+    }
 
     /// One packet. True when the state changed.
     fn packet(&mut self, p: Packet) -> bool {
@@ -269,8 +273,15 @@ impl Driver {
             // Pushes of one switch: gaming mode, LDAC, voice prompt.
             ([0x01, 0x11], 1) | ([0x01, 0x7F], 1) | ([0x01, 0x10], 1) => {
                 let key = match p.cmd[1] { 0x11 => "gaming", 0x7F => "ldac", _ => "voicePrompt" };
-                let Some((at, _)) = self.field(key) else { return false };
-                self.state[at] = p.body[0];
+                match self.field(key) {
+                    Some((at, _)) => self.state[at] = p.body[0],
+                    // The answer to `01 7F` on a model whose state has no LDAC byte.
+                    None if key == "ldac" && m.reads.contains(&models::READ_LDAC) => {
+                        self.ldac = Some(p.body[0]);
+                        self.common.features.insert("hires");
+                    }
+                    None => return false,
+                }
                 self.refresh();
                 return true;
             }
@@ -340,7 +351,7 @@ impl Driver {
                 .iter().filter(|(v, _)| f.values.contains(v)).map(|(_, k)| k.to_string()).collect()
         });
         self.common.noise_modes = noise;
-        let has = |k: &str| m.sets.iter().any(|s| s.key == k) && self.field(k).is_some();
+        let has = |k: &str| m.sets.iter().any(|s| s.key == k) && self.key_byte(k).is_some();
         let mut f: std::collections::BTreeSet<&'static str> = Default::default();
         if !self.common.noise_modes.is_empty() { f.insert("anc"); }
         if has("gaming") { f.insert("game"); }
@@ -357,6 +368,8 @@ impl Driver {
         self.refresh();
         if m.dual && self.key_byte("dual").is_some_and(|d| d != 0) { self.send([0x0B, 0x01], &[]); }
         if m.timer { self.send([0x15, 0x03], &[]); }
+        // A state packet can come again (a button reset): the reads go once per link.
+        if !self.ready { for &r in m.reads { self.send(r, &[]); } }
         if !self.ready {
             self.ready = true;
             self.out.push(Effect::Ready);
@@ -742,14 +755,15 @@ impl Driver {
             return match value { Some(x) => self.set_mode(key, x), None => self.note(format!("{key} = {v} not a value")) };
         }
         if let Some(s) = m.sets.iter().find(|s| s.key == key) {
-            let Some((at, _)) = self.field(key) else { return self.note(format!("{key}: absent from this state")) };
+            let at = self.field(key).map(|(at, _)| at);
+            if at.is_none() && !(key == "ldac" && self.ldac.is_some()) { return self.note(format!("{key}: absent from this state")) }
             let value = match (s.kind, v.as_bool(), v.as_u64()) {
                 (Kind::Switch, Some(on), _) => on as u8,
                 (Kind::Inverted, Some(on), _) => !on as u8,
                 (Kind::Choice(vals), _, Some(x)) if vals.contains(&(x as u8)) => x as u8,
                 _ => return self.note(format!("{key} = {v} not offered")),
             };
-            self.state[at] = value;
+            match at { Some(at) => self.state[at] = value, None => self.ldac = Some(value) }
             self.send(s.cmd, &[value]);
             self.refresh();
             return;
@@ -1280,6 +1294,26 @@ mod tests {
     }
 
     fn hex(b: &[u8]) -> String { b.iter().map(|x| format!("{x:02x}")).collect() }
+
+    /// OpenSCQ30 `a3951.rs`: after the state the driver asks `01 7F` (LDAC) and `01 05` (firmware, serial).
+    #[test]
+    fn a3951_reads_ldac_and_firmware_after_the_state() {
+        let f = super::super::demo::FAKERS.iter().find(|f| f.0 == "a3951").unwrap();
+        let mut d = Driver::new();
+        d.connected(0, f.1.into());
+        let e = d.on_bytes(5, &inbound(msg::REQUEST_STATE, &unhex(f.2)));
+        let cmds: Vec<[u8; 2]> = sent(&e).iter().map(|b| [b[5], b[6]]).collect();
+        assert_eq!(cmds, vec![models::READ_LDAC, models::READ_FIRMWARE]);
+        assert!(d.state_json().get("ldac").is_none());
+        d.on_bytes(6, &inbound(models::READ_LDAC, &[1]));
+        assert_eq!(d.state_json()["ldac"], true);
+        assert!(d.common().features.contains("hires"));
+        let w = set(&mut d, "ldac", json!(false));
+        assert_eq!(&w[0][5..10], &[0x01, 0xFF, 0x0B, 0x00, 0x00]);
+        assert_eq!(d.state_json()["ldac"], false);
+        // A second state packet (after a button reset) asks nothing again.
+        assert!(sent(&d.on_bytes(7, &inbound(msg::REQUEST_STATE, &unhex(f.2)))).is_empty());
+    }
 
     #[test]
     fn plain_and_drc_eq_match_openscq30() {

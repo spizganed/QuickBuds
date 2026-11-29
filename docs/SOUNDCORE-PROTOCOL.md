@@ -40,6 +40,10 @@ D1202C, D1301, D1402. The names are in `app/src/main/assets/models.json` (`sound
   `3936`. The tables of the models without a serial in their state (A3031, A3909, A3926, A3930, A3931, A3951)
   match the Bluetooth name instead. No match, or a packet shorter than the table: a `NOTE` log line and no state.
 - Dual connection on: the driver asks for the device list (`0b 01`).
+- After the first state packet, the models without a firmware or serial field in their state ask `01 05` (A3031, A3909,
+  A3926, A3930, A3931, A3951). The A3947 and A3951 ask `01 7F`: their state has no LDAC byte `[OPENSCQ30]`.
+- Desktop (`desktop-tauri/src/bt.rs`): the brand comes from the cached service list (BlueZ, Windows) or the name.
+  The connect reads the SDP records of the buds and takes the vendor service, else plain SPP.
 - Android saves the brand only when the driver knows the model (its `Ready`); an OPPO link clears it.
   A Soundcore device counts as the buds for the auto-connect only with the name of a known model.
 
