@@ -24,6 +24,8 @@ class NotificationSettingsActivity : Activity() {
         val rows = mutableListOf<android.view.View>(
             backgroundRow(prefs),
             toggle(R.string.settings_full_notif_title, R.string.settings_full_notif_sub, BudsService.PREF_FULL_NOTIFICATION, true),
+            SettingRowFactory.build(this, R.drawable.ic_warning, R.string.lowbat_title, R.string.lowbat_main_sub,
+                SettingRowFactory.buildChevron(this)) { startActivity(android.content.Intent(this, LowBatteryActivity::class.java)) },
             toggle(R.string.settings_lock_notif_title, R.string.settings_lock_notif_sub, BudsService.PREF_LOCK_NOTIFICATION, false),
             SettingRowFactory.build(this, R.drawable.ic_mode_transparency, R.string.notif_buttons_title, R.string.notif_buttons_sub,
                 SettingRowFactory.buildChevron(this)) {

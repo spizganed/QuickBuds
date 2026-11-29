@@ -166,6 +166,11 @@
             android:screenOrientation="portrait" />
 
         <activity
+            android:name=".ui.LowBatteryActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
             android:name=".ui.WidgetPageActivity"
             android:exported="false"
             android:screenOrientation="portrait" />

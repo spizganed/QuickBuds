@@ -874,4 +874,21 @@
     <string name="sc_hearid_yes">Tôi nghe thấy</string>
     <string name="sc_hearid_no">Tôi không nghe thấy</string>
     <string name="sc_hearid_vary">Hai kết quả 1 kHz khác nhau quá nhiều. Hãy thử lại ở nơi yên tĩnh hơn.</string>
+    <string name="lowbat_title">Cảnh báo pin yếu</string>
+    <string name="lowbat_main_sub">Cảnh báo một lần khi tai nghe hoặc hộp sạc yếu</string>
+    <string name="lowbat_buds">Mức pin tai nghe</string>
+    <string name="lowbat_buds_sub">Cảnh báo khi tai nghe yếu hơn đạt mức này</string>
+    <string name="lowbat_case">Mức pin hộp sạc</string>
+    <string name="lowbat_case_sub">Cảnh báo khi hộp sạc đạt mức này</string>
+    <string name="lowbat_notif">Thông báo</string>
+    <string name="lowbat_notif_sub">Hiện tin nhắn khi mức pin thấp</string>
+    <string name="lowbat_sound">Âm thanh</string>
+    <string name="lowbat_sound_sub">Phát âm thanh qua tai nghe</string>
+    <string name="lowbat_tone">Âm thanh cảnh báo</string>
+    <string name="lowbat_default_tone">Âm mặc định</string>
+    <string name="lowbat_play">Phát</string>
+    <string name="lowbat_choose">Chọn tệp âm thanh</string>
+    <string name="lowbat_reset">Dùng âm mặc định</string>
+    <string name="lowbat_msg_buds">Pin tai nghe yếu: %1$d %%</string>
+    <string name="lowbat_msg_case">Pin hộp sạc yếu: %1$d %%</string>
 </resources>

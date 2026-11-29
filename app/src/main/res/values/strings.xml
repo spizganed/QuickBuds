@@ -970,4 +970,21 @@
     <string name="sc_hearid_yes">I hear it</string>
     <string name="sc_hearid_no">I don\'t hear it</string>
     <string name="sc_hearid_vary">The two 1 kHz results differ too much. Try again in a quieter place.</string>
+    <string name="lowbat_title">Low battery warning</string>
+    <string name="lowbat_main_sub">Warn once when the earbuds or the case run low</string>
+    <string name="lowbat_buds">Earbuds level</string>
+    <string name="lowbat_buds_sub">Warn when the lower earbud reaches this level</string>
+    <string name="lowbat_case">Case level</string>
+    <string name="lowbat_case_sub">Warn when the case reaches this level</string>
+    <string name="lowbat_notif">Notification</string>
+    <string name="lowbat_notif_sub">Show a message when a level is low</string>
+    <string name="lowbat_sound">Sound</string>
+    <string name="lowbat_sound_sub">Play a sound through the earbuds</string>
+    <string name="lowbat_tone">Warning sound</string>
+    <string name="lowbat_default_tone">Default tone</string>
+    <string name="lowbat_play">Play</string>
+    <string name="lowbat_choose">Choose audio file</string>
+    <string name="lowbat_reset">Use default tone</string>
+    <string name="lowbat_msg_buds">Earbuds battery low: %1$d %%</string>
+    <string name="lowbat_msg_case">Case battery low: %1$d %%</string>
 </resources>

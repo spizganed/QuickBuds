@@ -872,4 +872,21 @@
     <string name="sc_hearid_yes">Τον ακούω</string>
     <string name="sc_hearid_no">Δεν τον ακούω</string>
     <string name="sc_hearid_vary">Τα δύο αποτελέσματα στα 1 kHz διαφέρουν πολύ. Δοκιμάστε ξανά σε πιο ήσυχο μέρος.</string>
+    <string name="lowbat_title">Προειδοποίηση χαμηλής μπαταρίας</string>
+    <string name="lowbat_main_sub">Μία προειδοποίηση όταν τα ακουστικά ή η θήκη χαμηλώνουν</string>
+    <string name="lowbat_buds">Επίπεδο ακουστικών</string>
+    <string name="lowbat_buds_sub">Προειδοποίηση όταν το πιο άδειο ακουστικό φτάσει σε αυτό το επίπεδο</string>
+    <string name="lowbat_case">Επίπεδο θήκης</string>
+    <string name="lowbat_case_sub">Προειδοποίηση όταν η θήκη φτάσει σε αυτό το επίπεδο</string>
+    <string name="lowbat_notif">Ειδοποίηση</string>
+    <string name="lowbat_notif_sub">Εμφάνιση μηνύματος όταν ένα επίπεδο είναι χαμηλό</string>
+    <string name="lowbat_sound">Ήχος</string>
+    <string name="lowbat_sound_sub">Αναπαραγωγή ήχου μέσα από τα ακουστικά</string>
+    <string name="lowbat_tone">Ήχος προειδοποίησης</string>
+    <string name="lowbat_default_tone">Προεπιλεγμένος ήχος</string>
+    <string name="lowbat_play">Αναπαραγωγή</string>
+    <string name="lowbat_choose">Επιλογή αρχείου ήχου</string>
+    <string name="lowbat_reset">Χρήση προεπιλεγμένου ήχου</string>
+    <string name="lowbat_msg_buds">Χαμηλή μπαταρία ακουστικών: %1$d %%</string>
+    <string name="lowbat_msg_case">Χαμηλή μπαταρία θήκης: %1$d %%</string>
 </resources>

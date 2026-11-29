@@ -872,4 +872,21 @@
     <string name="sc_hearid_yes">Ouço</string>
     <string name="sc_hearid_no">Não ouço</string>
     <string name="sc_hearid_vary">Os dois resultados de 1 kHz diferem demasiado. Tente novamente num local mais silencioso.</string>
+    <string name="lowbat_title">Aviso de bateria fraca</string>
+    <string name="lowbat_main_sub">Avisar uma vez quando os fones ou o estojo estiverem fracos</string>
+    <string name="lowbat_buds">Nível dos fones</string>
+    <string name="lowbat_buds_sub">Avisar quando o fone com menos carga atingir este nível</string>
+    <string name="lowbat_case">Nível do estojo</string>
+    <string name="lowbat_case_sub">Avisar quando o estojo atingir este nível</string>
+    <string name="lowbat_notif">Notificação</string>
+    <string name="lowbat_notif_sub">Mostrar uma mensagem quando um nível estiver baixo</string>
+    <string name="lowbat_sound">Som</string>
+    <string name="lowbat_sound_sub">Tocar um som pelos fones</string>
+    <string name="lowbat_tone">Som de aviso</string>
+    <string name="lowbat_default_tone">Tom padrão</string>
+    <string name="lowbat_play">Reproduzir</string>
+    <string name="lowbat_choose">Escolher arquivo de áudio</string>
+    <string name="lowbat_reset">Usar o tom padrão</string>
+    <string name="lowbat_msg_buds">Bateria dos fones fraca: %1$d %%</string>
+    <string name="lowbat_msg_case">Bateria do estojo fraca: %1$d %%</string>
 </resources>

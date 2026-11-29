@@ -872,4 +872,21 @@
     <string name="sc_hearid_yes">Słyszę</string>
     <string name="sc_hearid_no">Nie słyszę</string>
     <string name="sc_hearid_vary">Dwa wyniki dla 1 kHz za bardzo się różnią. Spróbuj ponownie w cichszym miejscu.</string>
+    <string name="lowbat_title">Ostrzeżenie o niskiej baterii</string>
+    <string name="lowbat_main_sub">Ostrzegaj raz, gdy słuchawki lub etui się rozładowują</string>
+    <string name="lowbat_buds">Poziom słuchawek</string>
+    <string name="lowbat_buds_sub">Ostrzegaj, gdy słabsza słuchawka osiągnie ten poziom</string>
+    <string name="lowbat_case">Poziom etui</string>
+    <string name="lowbat_case_sub">Ostrzegaj, gdy etui osiągnie ten poziom</string>
+    <string name="lowbat_notif">Powiadomienie</string>
+    <string name="lowbat_notif_sub">Pokaż wiadomość, gdy poziom jest niski</string>
+    <string name="lowbat_sound">Dźwięk</string>
+    <string name="lowbat_sound_sub">Odtwórz dźwięk przez słuchawki</string>
+    <string name="lowbat_tone">Dźwięk ostrzeżenia</string>
+    <string name="lowbat_default_tone">Ton domyślny</string>
+    <string name="lowbat_play">Odtwórz</string>
+    <string name="lowbat_choose">Wybierz plik audio</string>
+    <string name="lowbat_reset">Użyj tonu domyślnego</string>
+    <string name="lowbat_msg_buds">Niski poziom baterii słuchawek: %1$d %%</string>
+    <string name="lowbat_msg_case">Niski poziom baterii etui: %1$d %%</string>
 </resources>

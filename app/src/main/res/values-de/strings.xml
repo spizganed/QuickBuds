@@ -872,4 +872,21 @@
     <string name="sc_hearid_yes">Ich höre ihn</string>
     <string name="sc_hearid_no">Ich höre ihn nicht</string>
     <string name="sc_hearid_vary">Die zwei Ergebnisse bei 1 kHz weichen zu stark ab. Versuche es an einem ruhigeren Ort.</string>
+    <string name="lowbat_title">Warnung bei niedrigem Akku</string>
+    <string name="lowbat_main_sub">Einmal warnen, wenn Ohrhörer oder Ladecase niedrig sind</string>
+    <string name="lowbat_buds">Stufe der Ohrhörer</string>
+    <string name="lowbat_buds_sub">Warnen, wenn der schwächere Ohrhörer diese Stufe erreicht</string>
+    <string name="lowbat_case">Stufe des Ladecases</string>
+    <string name="lowbat_case_sub">Warnen, wenn das Ladecase diese Stufe erreicht</string>
+    <string name="lowbat_notif">Benachrichtigung</string>
+    <string name="lowbat_notif_sub">Eine Meldung zeigen, wenn ein Akkustand niedrig ist</string>
+    <string name="lowbat_sound">Ton</string>
+    <string name="lowbat_sound_sub">Einen Ton über die Ohrhörer abspielen</string>
+    <string name="lowbat_tone">Warnton</string>
+    <string name="lowbat_default_tone">Standardton</string>
+    <string name="lowbat_play">Abspielen</string>
+    <string name="lowbat_choose">Audiodatei wählen</string>
+    <string name="lowbat_reset">Standardton verwenden</string>
+    <string name="lowbat_msg_buds">Akku der Ohrhörer niedrig: %1$d %%</string>
+    <string name="lowbat_msg_case">Akku des Ladecases niedrig: %1$d %%</string>
 </resources>

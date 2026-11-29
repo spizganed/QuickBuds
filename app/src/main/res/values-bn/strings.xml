@@ -872,4 +872,21 @@
     <string name="sc_hearid_yes">শুনছি</string>
     <string name="sc_hearid_no">শুনছি না</string>
     <string name="sc_hearid_vary">১ kHz-এর দুটি ফল অনেক আলাদা। আরও শান্ত জায়গায় আবার চেষ্টা করুন।</string>
+    <string name="lowbat_title">কম ব্যাটারির সতর্কতা</string>
+    <string name="lowbat_main_sub">ইয়ারবাড বা কেসের চার্জ কমলে একবার সতর্ক করুন</string>
+    <string name="lowbat_buds">ইয়ারবাডের স্তর</string>
+    <string name="lowbat_buds_sub">কম চার্জের ইয়ারবাড এই স্তরে পৌঁছালে সতর্ক করুন</string>
+    <string name="lowbat_case">কেসের স্তর</string>
+    <string name="lowbat_case_sub">কেস এই স্তরে পৌঁছালে সতর্ক করুন</string>
+    <string name="lowbat_notif">নোটিফিকেশন</string>
+    <string name="lowbat_notif_sub">স্তর কম হলে একটি বার্তা দেখান</string>
+    <string name="lowbat_sound">শব্দ</string>
+    <string name="lowbat_sound_sub">ইয়ারবাডের মাধ্যমে একটি শব্দ বাজান</string>
+    <string name="lowbat_tone">সতর্কতার শব্দ</string>
+    <string name="lowbat_default_tone">ডিফল্ট টোন</string>
+    <string name="lowbat_play">চালান</string>
+    <string name="lowbat_choose">অডিও ফাইল বেছে নিন</string>
+    <string name="lowbat_reset">ডিফল্ট টোন ব্যবহার করুন</string>
+    <string name="lowbat_msg_buds">ইয়ারবাডের ব্যাটারি কম: %1$d %%</string>
+    <string name="lowbat_msg_case">কেসের ব্যাটারি কম: %1$d %%</string>
 </resources>

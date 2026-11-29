@@ -872,4 +872,21 @@
     <string name="sc_hearid_yes">Hallom</string>
     <string name="sc_hearid_no">Nem hallom</string>
     <string name="sc_hearid_vary">A két 1 kHz-es eredmény túl eltérő. Próbálja újra csendesebb helyen.</string>
+    <string name="lowbat_title">Alacsony akkumulátor figyelmeztetés</string>
+    <string name="lowbat_main_sub">Egyszer figyelmeztet, ha a fülhallgató vagy a tok töltöttsége alacsony</string>
+    <string name="lowbat_buds">Fülhallgató szintje</string>
+    <string name="lowbat_buds_sub">Figyelmeztet, ha a gyengébb fülhallgató eléri ezt a szintet</string>
+    <string name="lowbat_case">Tok szintje</string>
+    <string name="lowbat_case_sub">Figyelmeztet, ha a tok eléri ezt a szintet</string>
+    <string name="lowbat_notif">Értesítés</string>
+    <string name="lowbat_notif_sub">Üzenet megjelenítése, ha egy szint alacsony</string>
+    <string name="lowbat_sound">Hang</string>
+    <string name="lowbat_sound_sub">Hang lejátszása a fülhallgatón</string>
+    <string name="lowbat_tone">Figyelmeztető hang</string>
+    <string name="lowbat_default_tone">Alapértelmezett hang</string>
+    <string name="lowbat_play">Lejátszás</string>
+    <string name="lowbat_choose">Hangfájl kiválasztása</string>
+    <string name="lowbat_reset">Alapértelmezett hang használata</string>
+    <string name="lowbat_msg_buds">Alacsony a fülhallgató töltöttsége: %1$d %%</string>
+    <string name="lowbat_msg_case">Alacsony a tok töltöttsége: %1$d %%</string>
 </resources>

@@ -872,4 +872,21 @@
     <string name="sc_hearid_yes">Saya dengar</string>
     <string name="sc_hearid_no">Saya tidak dengar</string>
     <string name="sc_hearid_vary">Dua keputusan 1 kHz terlalu berbeza. Cuba lagi di tempat yang lebih senyap.</string>
+    <string name="lowbat_title">Amaran bateri rendah</string>
+    <string name="lowbat_main_sub">Beri amaran sekali apabila fon telinga atau bekas hampir habis</string>
+    <string name="lowbat_buds">Tahap fon telinga</string>
+    <string name="lowbat_buds_sub">Beri amaran apabila fon telinga yang lebih rendah mencapai tahap ini</string>
+    <string name="lowbat_case">Tahap bekas</string>
+    <string name="lowbat_case_sub">Beri amaran apabila bekas mencapai tahap ini</string>
+    <string name="lowbat_notif">Pemberitahuan</string>
+    <string name="lowbat_notif_sub">Tunjukkan mesej apabila tahap rendah</string>
+    <string name="lowbat_sound">Bunyi</string>
+    <string name="lowbat_sound_sub">Mainkan bunyi melalui fon telinga</string>
+    <string name="lowbat_tone">Bunyi amaran</string>
+    <string name="lowbat_default_tone">Nada lalai</string>
+    <string name="lowbat_play">Main</string>
+    <string name="lowbat_choose">Pilih fail audio</string>
+    <string name="lowbat_reset">Guna nada lalai</string>
+    <string name="lowbat_msg_buds">Bateri fon telinga rendah: %1$d %%</string>
+    <string name="lowbat_msg_case">Bateri bekas rendah: %1$d %%</string>
 </resources>

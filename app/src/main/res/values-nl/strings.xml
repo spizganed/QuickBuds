@@ -872,4 +872,21 @@
     <string name="sc_hearid_yes">Ik hoor hem</string>
     <string name="sc_hearid_no">Ik hoor hem niet</string>
     <string name="sc_hearid_vary">De twee resultaten bij 1 kHz verschillen te veel. Probeer het opnieuw op een rustigere plek.</string>
+    <string name="lowbat_title">Waarschuwing lage batterij</string>
+    <string name="lowbat_main_sub">Eén keer waarschuwen als de oordopjes of de case bijna leeg zijn</string>
+    <string name="lowbat_buds">Niveau oordopjes</string>
+    <string name="lowbat_buds_sub">Waarschuw als het zwakste oordopje dit niveau bereikt</string>
+    <string name="lowbat_case">Niveau case</string>
+    <string name="lowbat_case_sub">Waarschuw als de case dit niveau bereikt</string>
+    <string name="lowbat_notif">Melding</string>
+    <string name="lowbat_notif_sub">Een bericht tonen als een niveau laag is</string>
+    <string name="lowbat_sound">Geluid</string>
+    <string name="lowbat_sound_sub">Een geluid afspelen via de oordopjes</string>
+    <string name="lowbat_tone">Waarschuwingsgeluid</string>
+    <string name="lowbat_default_tone">Standaardtoon</string>
+    <string name="lowbat_play">Afspelen</string>
+    <string name="lowbat_choose">Audiobestand kiezen</string>
+    <string name="lowbat_reset">Standaardtoon gebruiken</string>
+    <string name="lowbat_msg_buds">Batterij oordopjes laag: %1$d %%</string>
+    <string name="lowbat_msg_case">Batterij case laag: %1$d %%</string>
 </resources>

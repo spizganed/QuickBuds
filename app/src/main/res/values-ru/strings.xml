@@ -872,4 +872,21 @@
     <string name="sc_hearid_yes">Слышу</string>
     <string name="sc_hearid_no">Не слышу</string>
     <string name="sc_hearid_vary">Два результата для 1 кГц слишком разные. Повторите в более тихом месте.</string>
+    <string name="lowbat_title">Предупреждение о низком заряде</string>
+    <string name="lowbat_main_sub">Один раз предупреждать, когда заряд наушников или кейса низкий</string>
+    <string name="lowbat_buds">Уровень наушников</string>
+    <string name="lowbat_buds_sub">Предупреждать, когда менее заряженный наушник достигнет этого уровня</string>
+    <string name="lowbat_case">Уровень кейса</string>
+    <string name="lowbat_case_sub">Предупреждать, когда кейс достигнет этого уровня</string>
+    <string name="lowbat_notif">Уведомление</string>
+    <string name="lowbat_notif_sub">Показывать сообщение при низком уровне</string>
+    <string name="lowbat_sound">Звук</string>
+    <string name="lowbat_sound_sub">Воспроизводить звук в наушниках</string>
+    <string name="lowbat_tone">Звук предупреждения</string>
+    <string name="lowbat_default_tone">Тон по умолчанию</string>
+    <string name="lowbat_play">Воспроизвести</string>
+    <string name="lowbat_choose">Выбрать аудиофайл</string>
+    <string name="lowbat_reset">Использовать тон по умолчанию</string>
+    <string name="lowbat_msg_buds">Низкий заряд наушников: %1$d %%</string>
+    <string name="lowbat_msg_case">Низкий заряд кейса: %1$d %%</string>
 </resources>

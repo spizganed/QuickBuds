@@ -113,6 +113,10 @@ The buds are the only source of truth. The app is a remote control.
    `BudsService` (notification, chip), the activities, the widgets and the tiles.
    The Android manager reads the battery again every 5 min while the link is up, and when the lid closes.
    Some buds push no case change (issue #47). The desktop does not do this yet.
+   Every brand reports levels to `BudsService.onBattery`. `LowBatteryWarner` decides there when to warn: the lower
+   earbud and the case each have a threshold, and each part warns once per discharge. A part warns again only after
+   its level rose 5 % above the threshold, and not while it charges. `LowBatteryAlert` shows the notification and
+   plays the sound on the media stream, so the earbuds play it.
    A connect clears the stored wear state. The wear query or the next wear event sets it, because some buds
    (T300) have no wear query and report wear only on a change.
 6. A link that drops without our request reconnects with growing delays. The service parks when the link is idle.

@@ -872,4 +872,21 @@
     <string name="sc_hearid_yes">Je l’entends</string>
     <string name="sc_hearid_no">Je ne l’entends pas</string>
     <string name="sc_hearid_vary">Les deux résultats à 1 kHz sont trop différents. Réessayez dans un endroit plus calme.</string>
+    <string name="lowbat_title">Alerte de batterie faible</string>
+    <string name="lowbat_main_sub">Prévenir une fois quand les écouteurs ou le boîtier sont faibles</string>
+    <string name="lowbat_buds">Niveau des écouteurs</string>
+    <string name="lowbat_buds_sub">Prévenir quand l\'écouteur le plus faible atteint ce niveau</string>
+    <string name="lowbat_case">Niveau du boîtier</string>
+    <string name="lowbat_case_sub">Prévenir quand le boîtier atteint ce niveau</string>
+    <string name="lowbat_notif">Notification</string>
+    <string name="lowbat_notif_sub">Afficher un message quand un niveau est bas</string>
+    <string name="lowbat_sound">Son</string>
+    <string name="lowbat_sound_sub">Jouer un son dans les écouteurs</string>
+    <string name="lowbat_tone">Son d\'alerte</string>
+    <string name="lowbat_default_tone">Tonalité par défaut</string>
+    <string name="lowbat_play">Lire</string>
+    <string name="lowbat_choose">Choisir un fichier audio</string>
+    <string name="lowbat_reset">Utiliser la tonalité par défaut</string>
+    <string name="lowbat_msg_buds">Batterie des écouteurs faible : %1$d %%</string>
+    <string name="lowbat_msg_case">Batterie du boîtier faible : %1$d %%</string>
 </resources>

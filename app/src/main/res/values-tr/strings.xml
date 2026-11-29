@@ -872,4 +872,21 @@
     <string name="sc_hearid_yes">Duyuyorum</string>
     <string name="sc_hearid_no">Duymuyorum</string>
     <string name="sc_hearid_vary">İki 1 kHz sonucu birbirinden çok farklı. Daha sessiz bir yerde tekrar deneyin.</string>
+    <string name="lowbat_title">Düşük pil uyarısı</string>
+    <string name="lowbat_main_sub">Kulaklıklar veya kutu azaldığında bir kez uyar</string>
+    <string name="lowbat_buds">Kulaklık seviyesi</string>
+    <string name="lowbat_buds_sub">Düşük olan kulaklık bu seviyeye ulaşınca uyar</string>
+    <string name="lowbat_case">Kutu seviyesi</string>
+    <string name="lowbat_case_sub">Kutu bu seviyeye ulaşınca uyar</string>
+    <string name="lowbat_notif">Bildirim</string>
+    <string name="lowbat_notif_sub">Seviye düşükken bir mesaj göster</string>
+    <string name="lowbat_sound">Ses</string>
+    <string name="lowbat_sound_sub">Kulaklıktan bir ses çal</string>
+    <string name="lowbat_tone">Uyarı sesi</string>
+    <string name="lowbat_default_tone">Varsayılan ton</string>
+    <string name="lowbat_play">Çal</string>
+    <string name="lowbat_choose">Ses dosyası seç</string>
+    <string name="lowbat_reset">Varsayılan tonu kullan</string>
+    <string name="lowbat_msg_buds">Kulaklık pili düşük: %1$d %%</string>
+    <string name="lowbat_msg_case">Kutu pili düşük: %1$d %%</string>
 </resources>

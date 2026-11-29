@@ -874,4 +874,21 @@
     <string name="sc_hearid_yes">ได้ยิน</string>
     <string name="sc_hearid_no">ไม่ได้ยิน</string>
     <string name="sc_hearid_vary">ผลลัพธ์ 1 kHz ทั้งสองต่างกันมากเกินไป ลองใหม่ในที่ที่เงียบกว่านี้</string>
+    <string name="lowbat_title">แจ้งเตือนแบตเตอรี่ต่ำ</string>
+    <string name="lowbat_main_sub">แจ้งเตือนหนึ่งครั้งเมื่อหูฟังหรือเคสแบตเตอรี่ต่ำ</string>
+    <string name="lowbat_buds">ระดับของหูฟัง</string>
+    <string name="lowbat_buds_sub">แจ้งเตือนเมื่อหูฟังข้างที่ต่ำกว่าถึงระดับนี้</string>
+    <string name="lowbat_case">ระดับของเคส</string>
+    <string name="lowbat_case_sub">แจ้งเตือนเมื่อเคสถึงระดับนี้</string>
+    <string name="lowbat_notif">การแจ้งเตือน</string>
+    <string name="lowbat_notif_sub">แสดงข้อความเมื่อระดับต่ำ</string>
+    <string name="lowbat_sound">เสียง</string>
+    <string name="lowbat_sound_sub">เล่นเสียงผ่านหูฟัง</string>
+    <string name="lowbat_tone">เสียงแจ้งเตือน</string>
+    <string name="lowbat_default_tone">เสียงเริ่มต้น</string>
+    <string name="lowbat_play">เล่น</string>
+    <string name="lowbat_choose">เลือกไฟล์เสียง</string>
+    <string name="lowbat_reset">ใช้เสียงเริ่มต้น</string>
+    <string name="lowbat_msg_buds">แบตเตอรี่หูฟังต่ำ: %1$d %%</string>
+    <string name="lowbat_msg_case">แบตเตอรี่เคสต่ำ: %1$d %%</string>
 </resources>

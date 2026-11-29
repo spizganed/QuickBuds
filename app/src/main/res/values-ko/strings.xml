@@ -872,4 +872,21 @@
     <string name="sc_hearid_yes">들려요</string>
     <string name="sc_hearid_no">안 들려요</string>
     <string name="sc_hearid_vary">1 kHz 두 결과의 차이가 너무 큽니다. 더 조용한 곳에서 다시 시도하세요.</string>
+    <string name="lowbat_title">배터리 부족 경고</string>
+    <string name="lowbat_main_sub">이어버드나 케이스가 부족할 때 한 번 경고합니다</string>
+    <string name="lowbat_buds">이어버드 수준</string>
+    <string name="lowbat_buds_sub">더 낮은 이어버드가 이 수준에 도달하면 경고합니다</string>
+    <string name="lowbat_case">케이스 수준</string>
+    <string name="lowbat_case_sub">케이스가 이 수준에 도달하면 경고합니다</string>
+    <string name="lowbat_notif">알림</string>
+    <string name="lowbat_notif_sub">수준이 낮을 때 메시지를 표시합니다</string>
+    <string name="lowbat_sound">소리</string>
+    <string name="lowbat_sound_sub">이어버드로 소리를 재생합니다</string>
+    <string name="lowbat_tone">경고음</string>
+    <string name="lowbat_default_tone">기본 소리</string>
+    <string name="lowbat_play">재생</string>
+    <string name="lowbat_choose">오디오 파일 선택</string>
+    <string name="lowbat_reset">기본 소리 사용</string>
+    <string name="lowbat_msg_buds">이어버드 배터리 부족: %1$d %%</string>
+    <string name="lowbat_msg_case">케이스 배터리 부족: %1$d %%</string>
 </resources>

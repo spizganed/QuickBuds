@@ -872,4 +872,21 @@
     <string name="sc_hearid_yes">Lo oigo</string>
     <string name="sc_hearid_no">No lo oigo</string>
     <string name="sc_hearid_vary">Los dos resultados de 1 kHz difieren demasiado. Inténtalo de nuevo en un lugar más tranquilo.</string>
+    <string name="lowbat_title">Aviso de batería baja</string>
+    <string name="lowbat_main_sub">Avisar una vez cuando los auriculares o el estuche se agoten</string>
+    <string name="lowbat_buds">Nivel de los auriculares</string>
+    <string name="lowbat_buds_sub">Avisar cuando el auricular con menos carga llegue a este nivel</string>
+    <string name="lowbat_case">Nivel del estuche</string>
+    <string name="lowbat_case_sub">Avisar cuando el estuche llegue a este nivel</string>
+    <string name="lowbat_notif">Notificación</string>
+    <string name="lowbat_notif_sub">Mostrar un mensaje cuando un nivel sea bajo</string>
+    <string name="lowbat_sound">Sonido</string>
+    <string name="lowbat_sound_sub">Reproducir un sonido por los auriculares</string>
+    <string name="lowbat_tone">Sonido de aviso</string>
+    <string name="lowbat_default_tone">Tono predeterminado</string>
+    <string name="lowbat_play">Reproducir</string>
+    <string name="lowbat_choose">Elegir archivo de audio</string>
+    <string name="lowbat_reset">Usar el tono predeterminado</string>
+    <string name="lowbat_msg_buds">Batería de los auriculares baja: %1$d %%</string>
+    <string name="lowbat_msg_case">Batería del estuche baja: %1$d %%</string>
 </resources>

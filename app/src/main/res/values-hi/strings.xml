@@ -874,4 +874,21 @@
     <string name="sc_hearid_yes">सुन रहा हूँ</string>
     <string name="sc_hearid_no">नहीं सुन रहा</string>
     <string name="sc_hearid_vary">1 kHz के दोनों नतीजे बहुत अलग हैं। किसी शांत जगह पर फिर से कोशिश करें।</string>
+    <string name="lowbat_title">कम बैटरी की चेतावनी</string>
+    <string name="lowbat_main_sub">ईयरबड्स या केस की बैटरी कम होने पर एक बार चेतावनी दें</string>
+    <string name="lowbat_buds">ईयरबड्स का स्तर</string>
+    <string name="lowbat_buds_sub">कम चार्ज वाला ईयरबड इस स्तर पर पहुंचने पर चेतावनी दें</string>
+    <string name="lowbat_case">केस का स्तर</string>
+    <string name="lowbat_case_sub">केस इस स्तर पर पहुंचने पर चेतावनी दें</string>
+    <string name="lowbat_notif">सूचना</string>
+    <string name="lowbat_notif_sub">स्तर कम होने पर संदेश दिखाएं</string>
+    <string name="lowbat_sound">ध्वनि</string>
+    <string name="lowbat_sound_sub">ईयरबड्स में ध्वनि बजाएं</string>
+    <string name="lowbat_tone">चेतावनी की ध्वनि</string>
+    <string name="lowbat_default_tone">डिफ़ॉल्ट टोन</string>
+    <string name="lowbat_play">चलाएं</string>
+    <string name="lowbat_choose">ऑडियो फ़ाइल चुनें</string>
+    <string name="lowbat_reset">डिफ़ॉल्ट टोन उपयोग करें</string>
+    <string name="lowbat_msg_buds">ईयरबड्स की बैटरी कम: %1$d %%</string>
+    <string name="lowbat_msg_case">केस की बैटरी कम: %1$d %%</string>
 </resources>

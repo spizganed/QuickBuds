@@ -874,4 +874,21 @@
     <string name="sc_hearid_yes">聽到了</string>
     <string name="sc_hearid_no">沒聽到</string>
     <string name="sc_hearid_vary">兩次 1 kHz 的結果相差太大。請在更安靜的地方重試。</string>
+    <string name="lowbat_title">低電量警告</string>
+    <string name="lowbat_main_sub">耳機或充電盒電量低時警告一次</string>
+    <string name="lowbat_buds">耳機電量</string>
+    <string name="lowbat_buds_sub">電量較低的耳機達到此電量時警告</string>
+    <string name="lowbat_case">充電盒電量</string>
+    <string name="lowbat_case_sub">充電盒達到此電量時警告</string>
+    <string name="lowbat_notif">通知</string>
+    <string name="lowbat_notif_sub">電量低時顯示訊息</string>
+    <string name="lowbat_sound">聲音</string>
+    <string name="lowbat_sound_sub">透過耳機播放聲音</string>
+    <string name="lowbat_tone">警告音</string>
+    <string name="lowbat_default_tone">預設提示音</string>
+    <string name="lowbat_play">播放</string>
+    <string name="lowbat_choose">選擇音訊檔案</string>
+    <string name="lowbat_reset">使用預設提示音</string>
+    <string name="lowbat_msg_buds">耳機電量低：%1$d %%</string>
+    <string name="lowbat_msg_case">充電盒電量低：%1$d %%</string>
 </resources>
