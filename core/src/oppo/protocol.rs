@@ -272,10 +272,10 @@ mod tests {
 
     #[test]
     fn status_query_per_model() {
-        // Buds 4: HeyMelody's captured list, plus both game-mode ids, sorted, as the phone asks (`RowRules.askQuery`).
-        // Enco Buds2: the short list that keeps their link up (issue #5).
+        // Buds 4: HeyMelody's captured list with the lost reminder (16, a test), plus both game-mode ids, sorted, as
+        // the phone asks (`RowRules.askQuery`). Enco Buds2: the short list that keeps their link up (issue #5).
         let buds4 = find_model(Some("065414"), None);
-        assert_eq!(status_query(buds4), [10, 0x04, 0x05, 0x06, 0x0B, 0x11, 0x18, 0x1B, 0x1C, 0x1D, 0x28]);
+        assert_eq!(status_query(buds4), [11, 0x04, 0x05, 0x06, 0x0B, 0x11, 0x16, 0x18, 0x1B, 0x1C, 0x1D, 0x28]);
         assert_eq!(status_query(find_model(Some("064810"), None)), [3, 0x05, 0x06, 0x28]);
     }
 
