@@ -627,22 +627,16 @@ class BudsService : Service(), BudsConnectionManager.Listener {
             if (right != null || clear) st.rightBattery = right ?: -1
         }
         updateNotification()
-        checkLowBattery(left, case, right, chargingLeft, chargingCase, chargingRight)
+        checkLowBattery(left, right, chargingLeft, chargingRight)
     }
 
     private val lowBattery = LowBatteryWarner()
 
     /** Settings › Notifications › Low battery warning. Every brand reports its levels through [onBattery], so this one place covers them all. */
-    private fun checkLowBattery(
-        left: Int?, case: Int?, right: Int?,
-        chargingLeft: Boolean, chargingCase: Boolean, chargingRight: Boolean
-    ) {
+    private fun checkLowBattery(left: Int?, right: Int?, chargingLeft: Boolean, chargingRight: Boolean) {
         if (!LowBatteryAlert.enabled(this)) { lowBattery.reset(); return }
-        lowBattery.update(
-            left, case, right, chargingLeft, chargingCase, chargingRight,
-            LowBatteryAlert.budsAt(this), LowBatteryAlert.caseAt(this)
-        ).forEach {
-            svcLog("[SVC] Low battery warning: ${it.part} ${it.level}")
+        lowBattery.update(left, right, chargingLeft, chargingRight, LowBatteryAlert.budsAt(this))?.let {
+            svcLog("[SVC] Low battery warning: $it %")
             LowBatteryAlert.warn(this, it)
         }
     }

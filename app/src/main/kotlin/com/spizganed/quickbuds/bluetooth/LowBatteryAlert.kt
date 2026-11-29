@@ -28,7 +28,6 @@ import com.spizganed.quickbuds.ui.ThemeRes
 object LowBatteryAlert {
     const val PREF_ENABLED = "lowBattery"
     const val PREF_BUDS_AT = "lowBatteryBuds"
-    const val PREF_CASE_AT = "lowBatteryCase"
     const val PREF_NOTIFY = "lowBatteryNotify"
     const val PREF_SOUND = "lowBatterySound"
     /** The picked audio file (a persisted document URI). Empty: the default tone. */
@@ -50,20 +49,19 @@ object LowBatteryAlert {
 
     fun enabled(c: Context) = prefs(c).getBoolean(PREF_ENABLED, false)
     fun budsAt(c: Context) = prefs(c).getInt(PREF_BUDS_AT, DEFAULT_AT)
-    fun caseAt(c: Context) = prefs(c).getInt(PREF_CASE_AT, DEFAULT_AT)
     fun soundUri(c: Context): Uri? = prefs(c).getString(PREF_SOUND_URI, null)?.takeIf { it.isNotEmpty() }?.let(Uri::parse)
 
     fun hasNotificationPermission(c: Context) =
         Build.VERSION.SDK_INT < 33 || c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
     /** Shows the warning the user asked for: the notification, the sound, or both. */
-    fun warn(c: Context, w: LowBatteryWarner.Warning) {
+    fun warn(c: Context, level: Int) {
         val p = prefs(c)
-        if (p.getBoolean(PREF_NOTIFY, true)) notify(c, w)
+        if (p.getBoolean(PREF_NOTIFY, true)) notify(c, level)
         if (p.getBoolean(PREF_SOUND, false)) play(c)
     }
 
-    private fun notify(c: Context, w: LowBatteryWarner.Warning) {
+    private fun notify(c: Context, level: Int) {
         if (!hasNotificationPermission(c)) return
         val manager = c.getSystemService(NotificationManager::class.java) ?: return
         if (!manager.areNotificationsEnabled()) return
@@ -71,13 +69,13 @@ object LowBatteryAlert {
             NotificationChannel(CHANNEL_ID, c.getString(R.string.lowbat_title), NotificationManager.IMPORTANCE_DEFAULT)
                 .apply { setShowBadge(false) }
         )
-        val text = c.getString(if (w.part == LowBatteryWarner.Part.BUDS) R.string.lowbat_msg_buds else R.string.lowbat_msg_case, w.level)
+        val text = c.getString(R.string.lowbat_msg_buds, level)
         val tap = PendingIntent.getActivity(
             c, 0, Intent(c, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         manager.notify(
-            NOTIFICATION_ID + w.part.ordinal,
+            NOTIFICATION_ID,
             Notification.Builder(c, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_buds)
                 .setContentTitle(text)

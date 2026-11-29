@@ -15,7 +15,7 @@ import com.spizganed.quickbuds.R
 import com.spizganed.quickbuds.bluetooth.LowBatteryAlert
 
 /**
- * Settings › Notifications › Low battery warning: the main switch, the two thresholds (earbuds, case),
+ * Settings › Notifications › Low battery warning: the main switch, the earbuds threshold,
  * and the two ways to warn (a notification, a sound) with the sound file. Same layout as Settings: title, then one card.
  */
 class LowBatteryActivity : Activity() {
@@ -44,7 +44,6 @@ class LowBatteryActivity : Activity() {
         val rows = listOf(
             main,
             levelRow(R.drawable.ic_earbud, R.string.lowbat_buds, R.string.lowbat_buds_sub, LowBatteryAlert.PREF_BUDS_AT),
-            levelRow(R.drawable.ic_case, R.string.lowbat_case, R.string.lowbat_case_sub, LowBatteryAlert.PREF_CASE_AT),
             notify, sound, tone
         )
         rows.forEach { SettingRowFactory.addRow(card, it) }

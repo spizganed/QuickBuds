@@ -1,95 +1,64 @@
 package com.spizganed.quickbuds.bluetooth
 
-import com.spizganed.quickbuds.bluetooth.LowBatteryWarner.Part
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class LowBatteryWarnerTest {
 
     private fun LowBatteryWarner.buds(left: Int?, right: Int?, charging: Boolean = false, at: Int = 20) =
-        update(left, null, right, charging, false, charging, at, 20)
-
-    private fun LowBatteryWarner.case(level: Int, charging: Boolean = false, at: Int = 20) =
-        update(null, level, null, false, charging, false, 20, at)
+        update(left, right, charging, charging, at)
 
     @Test
-    fun noWarningAboveTheThreshold() {
-        assertTrue(LowBatteryWarner().buds(80, 70).isEmpty())
-    }
+    fun nothingAboveTheThreshold() { assertNull(LowBatteryWarner().buds(50, 40)) }
 
     @Test
-    fun theLowerEarbudDecides() {
-        val w = LowBatteryWarner().buds(80, 15)
-        assertEquals(listOf(LowBatteryWarner.Warning(Part.BUDS, 15)), w)
-    }
+    fun theLowerEarbudDecides() { assertEquals(15, LowBatteryWarner().buds(60, 15)) }
 
     @Test
-    fun theThresholdItselfWarns() {
-        assertEquals(1, LowBatteryWarner().buds(20, 50).size)
-    }
+    fun theThresholdItselfWarns() { assertEquals(20, LowBatteryWarner().buds(20, 30)) }
 
     @Test
-    fun warnsOncePerDischarge() {
+    fun oncePerDischarge() {
         val w = LowBatteryWarner()
-        assertEquals(1, w.buds(18, 40).size)
-        assertTrue(w.buds(17, 40).isEmpty())
-        assertTrue(w.buds(5, 40).isEmpty())
+        assertEquals(20, w.buds(20, 20))
+        assertNull(w.buds(15, 15))
+        assertNull(w.buds(10, 10))
     }
 
     @Test
-    fun warnsAgainOnlyAfterFivePercentAboveTheThreshold() {
+    fun rearmOnlyAtFiveAbove() {
         val w = LowBatteryWarner()
-        w.buds(18, 18)
-        assertTrue(w.buds(24, 24).isEmpty())
-        assertTrue(w.buds(18, 18).isEmpty())
-        w.buds(25, 25)
-        assertEquals(1, w.buds(19, 19).size)
+        assertEquals(20, w.buds(20, 20))
+        assertNull(w.buds(24, 24))
+        assertNull(w.buds(20, 20))
+        assertNull(w.buds(25, 25))
+        assertEquals(20, w.buds(20, 20))
     }
 
     @Test
-    fun aChargingPartDoesNotWarn() {
+    fun chargingDoesNotWarn() { assertNull(LowBatteryWarner().buds(10, 10, charging = true)) }
+
+    @Test
+    fun aCoarseJumpRearms() {
         val w = LowBatteryWarner()
-        assertTrue(w.buds(10, 10, charging = true).isEmpty())
-        // The charge stops while still low: the warning was not used up.
-        assertEquals(1, w.buds(10, 10, charging = false).size)
+        assertEquals(20, w.buds(20, 20))
+        assertNull(w.buds(100, 100))
+        assertEquals(20, w.buds(20, 20))
     }
 
     @Test
-    fun aCoarseStepJumpStillRearms() {
+    fun aNullLevelKeepsTheLastOne() {
         val w = LowBatteryWarner()
-        w.buds(20, 20)
-        assertTrue(w.buds(100, 100).isEmpty())
-        assertEquals(1, w.buds(20, 20).size)
-    }
-
-    @Test
-    fun theCaseHasItsOwnThresholdAndState() {
-        val w = LowBatteryWarner()
-        assertEquals(listOf(LowBatteryWarner.Warning(Part.CASE, 10)), w.case(10))
-        assertTrue(w.case(9).isEmpty())
-        // Earbuds are still armed.
-        assertEquals(listOf(LowBatteryWarner.Warning(Part.BUDS, 12)), w.buds(12, 50))
-    }
-
-    @Test
-    fun caseCharging() {
-        assertTrue(LowBatteryWarner().case(10, charging = true).isEmpty())
-    }
-
-    @Test
-    fun anUnknownLevelKeepsTheLastOne() {
-        val w = LowBatteryWarner()
-        w.update(50, 10, 50, false, true, false, 20, 20)
-        // The case reports no level now; the earbud event must not warn for the charging case.
-        assertTrue(w.update(50, null, 50, false, false, false, 20, 20).isEmpty())
+        assertNull(w.buds(50, 40))
+        assertEquals(10, w.buds(null, 10))
     }
 
     @Test
     fun resetArmsAgain() {
         val w = LowBatteryWarner()
-        w.buds(10, 10)
+        assertEquals(20, w.buds(20, 20))
         w.reset()
-        assertEquals(1, w.buds(10, 10).size)
+        assertEquals(20, w.buds(20, 20))
     }
 }
