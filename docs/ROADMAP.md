@@ -26,7 +26,6 @@ The parked and unverified work. Finished work leaves this file. Protocol finding
   - Neck health: needs a capture first.
   - Sleep detection, tap level, Spotify Tap and the camera tap.
   - Swift pair: a popup when the case lid opens.
-  - A gesture that starts an app.
 - **More battery sources.** The BLE advertisement gives the case level when the link gives none or `0`. Left: the
   call-audio event, and the advertisement as the full battery source when another app holds the link. Captures
   wanted: the advertisement bytes of real buds.
@@ -36,7 +35,8 @@ The parked and unverified work. Finished work leaves this file. Protocol finding
 ## Parked
 
 - **Other brands:** the order and the sources are in [BRANDS-PLANS.md](./BRANDS-PLANS.md). Soundcore (issue #32) is first: all
-  40 OpenSCQ30 earbuds and headphones work on Android. Next: Soundcore in the desktop app, and a HearID hearing test.
+  40 OpenSCQ30 earbuds and headphones work on Android, Windows and Linux. Next: the fit test and HearID off (both
+  need a capture of the Soundcore app).
 - **Generic fallback (issue #22):** battery and connection state from Fast Pair and the standard battery service, for
   earbuds that QuickBuds does not know. Experimental, after the other brands.
   The Fast Pair Message Stream reader exists: it gives the battery when another app holds the earbuds (issue #18).

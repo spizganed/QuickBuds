@@ -91,6 +91,6 @@ Such a fact counts only when a second project agrees.
   OpenSCQ30 model except the A3116 speaker, 40 in all. A tester's Space A40 (A3936) works; the others come from
   OpenSCQ30's recorded packets. Android finds Soundcore buds by the vendor service
   `0cf12d31-fac3-4553-bd80-d6832e7xxxxx` or a name that starts with "soundcore", and the Rust engine drives them.
-  The settings each model has: [SOUNDCORE-PROTOCOL.md](./SOUNDCORE-PROTOCOL.md). The desktop app does not connect
-  to Soundcore buds yet.
+  The settings each model has: [SOUNDCORE-PROTOCOL.md](./SOUNDCORE-PROTOCOL.md). The desktop app connects to them
+  too (Windows, Linux).
 

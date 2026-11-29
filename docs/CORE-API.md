@@ -53,7 +53,8 @@ dual connection and earbud settings open the Soundcore screens. Each row shows o
 Why not the OPPO screens: they read OPPO model data (the `models.json` gesture tables, `EqCodec`, the `0x8100`
 bitmap). The Soundcore driver gives its own data (`state_json`): lists of sound mode fields, switches, choices and
 buttons, each with its values and value names. The screens build their rows from these lists, so a new model needs
-a table in the core and no screen code.
+a table in the core and no screen code. The desktop app builds its Soundcore pages (equalizer, gestures, earbud
+settings) from the same `state_json`.
 
 | Feature | Control |
 |---|---|
@@ -75,8 +76,8 @@ Earbud settings.
 
 ### OPPO features that Soundcore does not have
 
-The Soundcore driver does not list them, so their controls stay hidden: golden sound and the hearing profile, the fit
-test, find my earbuds, game sound type, head gestures, the bass engine and dynamic
+The Soundcore driver does not list them, so their controls stay hidden: golden sound and the OPPO hearing profile, the fit
+test, game sound type, head gestures, the bass engine and dynamic
 sound, voice boost, auto-answer, find phone, game EQ, the codec picker, power saving and the alert volume.
 
 ## Strings
