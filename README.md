@@ -7,7 +7,7 @@
 Android · Windows · Linux
 
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](./LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Android%208%2B%20%7C%20Windows%20%7C%20Linux-3DDC84.svg)](#install)
+[![Platform](https://img.shields.io/badge/Platform-Android%208%2B%20%7C%20Windows%20%7C%20Linux%20%7C%20macOS-3DDC84.svg)](#install)
 [![Release](https://img.shields.io/badge/Release-latest-blue.svg)](https://github.com/spizganed/QuickBuds/releases/latest)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Support-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/spizganed)
 [![Discord](https://img.shields.io/badge/Discord-Chat-5865F2?logo=discord&logoColor=white)](https://discord.gg/pvsnEf9TrZ)
@@ -36,6 +36,8 @@ Pair your earbuds in the system's Bluetooth settings first. QuickBuds connects t
   ```
 
   The Arch package, BlueZ per distribution, other ways and how to remove it: [INSTALL-LINUX.md](./docs/INSTALL-LINUX.md).
+
+- **macOS (Intel / Apple Silicon):** download the DMG from the [latest release](https://github.com/spizganed/QuickBuds/releases/latest) and open it to install.
 
 The apps update themselves from the GitHub releases. The GitHub releases are the only official downloads.
 An APK from another site is genuine only with this signing certificate (SHA-256, see `apksigner verify --print-certs`):
