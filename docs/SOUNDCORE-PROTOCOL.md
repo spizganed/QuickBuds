@@ -10,7 +10,8 @@ This is the RFCOMM protocol of Anker Soundcore earbuds and headphones, as QuickB
   make both from OpenSCQ30; do not edit them by hand.
 - `driver.rs`: the state, every write and the JSON for the apps.
 
-The Android app runs it through `core-jni/` (`sc_command`, `sc_state_json`).
+`app_json.rs` gives the Android app's JSON commands and state, and the `BudsDriver` interface. The Android app runs
+the driver through `core-jni/`.
 
 The source is [OpenSCQ30](https://github.com/Oppzippy/OpenSCQ30) (`lib/src/devices/soundcore/`, commit `c941bc4`),
 GPL-3.0-or-later. Its owner agreed to the port. The ported code carries the note "Copyright 2026 Kyle Scheuing,
