@@ -70,10 +70,23 @@ abstract class SoundcoreScreen : Activity(), BudsConnectionManager.Listener {
     override fun onBattery(left: Int?, case: Int?, right: Int?, chargingLeft: Boolean, chargingCase: Boolean, chargingRight: Boolean) {}
     override fun onSoundcore(state: JSONObject) { paint() }
 
+    /** The link is up. While it is down the screen shows the last state dimmed, and its rows take no input. */
+    protected val connected: Boolean get() = manager?.isConnected() == true
+
     private fun paint() {
         val s = state ?: return
         painting = true
         try { render(s) } finally { painting = false }
+        // Before the bind the link state is unknown: the screen stays as it is.
+        if (manager == null) return
+        val on = connected
+        // The title (the first child) stays as it is.
+        for (i in 1 until root.childCount) root.getChildAt(i).let { it.alpha = if (on) 1f else DISABLED_ALPHA; enableDeep(it, on) }
+    }
+
+    private fun enableDeep(v: android.view.View, on: Boolean) {
+        v.isEnabled = on
+        if (v is android.view.ViewGroup) for (i in 0 until v.childCount) enableDeep(v.getChildAt(i), on)
     }
 
     protected abstract fun build()
@@ -110,4 +123,9 @@ abstract class SoundcoreScreen : Activity(), BudsConnectionManager.Listener {
     }
 
     protected fun Switch.paint(on: Boolean) { if (isChecked != on) isChecked = on }
+
+    private companion object {
+        /** The home screen's dim for controls with no link (MainActivity). */
+        const val DISABLED_ALPHA = 0.35f
+    }
 }

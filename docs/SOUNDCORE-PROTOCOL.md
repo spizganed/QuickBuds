@@ -251,6 +251,8 @@ A Soundcore app capture of the A3936 (2026-11-24) shows these flows `[CAPTURE]`:
   custom bands are the gains of each ear (bands 9 and 10 are 0), the type is 0. The equalizer part keeps the
   current bands, with bands 9 and 10 at 0 and -6 dB. The DRC bands are `apply_drc` of each ear's HearID bands,
   with bands 9 and 10 at -1.2 and -12 dB. A test checks the whole body against the capture.
+- HearID on and off (`hearIdOn`): "off" is the equalizer write of the shown curve, which sets the HearID byte to 0.
+  "on" sends the result that the buds keep (their HearID bands and time) again with the result write.
 - The Soundcore app's test `[VENDOR]`: tones at 1, 2, 4, 3, 8, 6, 1 (again), 0.5 and 0.25 kHz; each starts at
   40 dB; heard = 10 dB down, not heard = 5 dB up, in -10 to 90 dB; a level heard twice is the threshold; two 1 kHz
   results 15 dB or more apart fail the test. The app makes the tone; its level scale is not known.

@@ -88,6 +88,9 @@ class SoundcoreSettingsActivity : SoundcoreScreen() {
     private lateinit var controlsCard: LinearLayout
     private lateinit var budsCard: LinearLayout
     private lateinit var hearId: LinearLayout
+    /** HearID on or off: shown when the buds keep a HearID result. */
+    private lateinit var hearIdOn: Switch
+    private var hearSheet: SoundcoreHearIdSheet? = null
     private lateinit var volumeLabel: View
     private lateinit var volumeCard: LinearLayout
     /** The groups of the model (spatial audio, case, easy chat, lights, sleep): built when the list changes. */
@@ -129,8 +132,11 @@ class SoundcoreSettingsActivity : SoundcoreScreen() {
         budsCard = card()
         SettingRowFactory.addRow(budsCard, SettingRowFactory.build(this, 0, R.string.row_find_title, R.string.sc_find_sub,
             SettingRowFactory.buildChevron(this)) { SoundcoreFindSheet(this).show() })
-        hearId = SettingRowFactory.build(this, 0, R.string.row_golden_title, R.string.golden_test_sub,
-            SettingRowFactory.buildChevron(this)) { SoundcoreHearIdSheet(this) { k, v -> set(k, v) }.show() }
+        hearIdOn = SettingRowFactory.buildSwitch(this, false)
+        hearIdOn.setOnCheckedChangeListener { _, on -> if (!painting) set("hearIdOn", on) }
+        hearId = SettingRowFactory.build(this, 0, R.string.row_golden_title, R.string.golden_test_sub, hearIdOn) {
+            hearSheet = SoundcoreHearIdSheet(this, { connected }) { k, v -> set(k, v) }.also { it.show() }
+        }
         SettingRowFactory.addRow(budsCard, hearId)
         for ((key, title, sub) in switchKeys) switches[key] = switchRow(budsCard, title, sub, key)
         for ((key, title) in choiceKeys) choices[key] = choiceRow(budsCard, title) { pickChoice(key, title) }
@@ -274,6 +280,11 @@ class SoundcoreSettingsActivity : SoundcoreScreen() {
         }
         show(autoOff.first, s.has("autoOff"))
         show(hearId, s.has("hearId"))
+        val hid = s.optJSONObject("hearId")
+        hearIdOn.visibility = if (hid?.optJSONArray("left") != null) View.VISIBLE else View.GONE
+        hearIdOn.paint(hid?.optBoolean("on") == true)
+        // A test needs the link from start to end: its writes go to the buds.
+        if (!connected) hearSheet?.linkLost()
         autoOff.second.text = autoOffLabel(s)
         tidy(budsCard)
 

@@ -654,6 +654,25 @@ impl Driver {
         self.keep_hearid = false;
     }
 
+    /// HearID on: the result the buds keep goes back with HearID on ([Self::set_hearid]). Off: the equalizer write of
+    /// the shown curve, which turns HearID off.
+    fn set_hearid_on(&mut self, on: bool) {
+        let (Some(e), Some((ho, _))) = (self.model.and_then(|m| m.eq), self.field("hearId")) else { return self.note("hearIdOn: no HearID field".into()) };
+        let Some(h) = e.hid else { return };
+        if !on {
+            let (id, bands) = (self.eq_preset(), self.eq_bands());
+            return self.set_eq(&json!({"preset": id, "bands": bands}));
+        }
+        let ear = |c: usize| -> Option<Vec<i16>> {
+            let at = ho + h.bands + c * e.bands;
+            (c * e.bands < h.n && self.byte(at) != 0xFF).then(|| (0..8).map(|i| self.eq_value(e.whole_db, self.byte(at + i))).collect())
+        };
+        let Some(l) = ear(0) else { return self.note("hearIdOn: the buds keep no HearID result".into()) };
+        let r = ear(1).unwrap_or_else(|| l.clone());
+        let time = u32::from_be_bytes(std::array::from_fn(|i| self.byte(ho + h.time + i)));
+        self.set_hearid(&json!({"left": l, "right": r, "time": time}));
+    }
+
     /// The `03 86` / `03 87` equalizer writes. HearID goes off, so the bands apply, except for a HearID result.
     #[allow(clippy::too_many_arguments)]
     fn set_eq_hearid(&mut self, w: EqW, h: Hid, id: u16, bytes: &[u8], eq_all: &[u8], drc: &[u8], drc_all: &[u8]) {
@@ -803,6 +822,7 @@ impl Driver {
             // `03 83 <01|00>`: the HearID test mode; the buds switch noise control off for the test (capture A3936).
             "hearIdTest" if m.eq.is_some_and(|e| e.hid.is_some()) => self.send([0x03, 0x83], &[v.as_bool().unwrap_or(false) as u8]),
             "hearId" => self.set_hearid(v),
+            "hearIdOn" if m.eq.is_some_and(|e| e.hid.is_some()) => self.set_hearid_on(v.as_bool().unwrap_or(false)),
             _ => self.note(format!("setting {key} = {v} unknown")),
         }
     }
@@ -1280,6 +1300,21 @@ mod tests {
     }
 
     fn hex(b: &[u8]) -> String { b.iter().map(|x| format!("{x:02x}")).collect() }
+
+    /// HearID off writes the shown curve with HearID off; on sends the kept result again, the same write as the test's.
+    #[test]
+    fn hearid_off_and_on_again() {
+        let mut a = driver(a3936());
+        set(&mut a, "eq", json!({"preset": 16}));
+        let g = [30, 30, 60, 60, 0, 0, 60, 60];
+        let first = set(&mut a, "hearId", json!({"left": g, "right": g, "time": 0x6B05FAA6u32}));
+        set(&mut a, "hearIdOn", json!(false));
+        assert_eq!(a.state_json()["hearId"]["on"], false);
+        assert_eq!(a.state_json()["hearId"]["left"], json!(g));
+        let again = set(&mut a, "hearIdOn", json!(true));
+        assert_eq!(hex(&again[0]), hex(&first[0]));
+        assert_eq!(a.state_json()["hearId"]["on"], true);
+    }
 
     #[test]
     fn plain_and_drc_eq_match_openscq30() {

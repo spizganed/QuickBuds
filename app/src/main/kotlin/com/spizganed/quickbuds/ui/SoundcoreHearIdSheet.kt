@@ -18,7 +18,12 @@ import kotlin.math.sin
  * tone on one ear at the full media volume, and the person answers heard or not ([SoundcoreHearId]). Left ear, then
  * right ear; then the result goes to the buds (`hearId`) and the media volume goes back. Closing the sheet stops it.
  */
-class SoundcoreHearIdSheet(private val activity: Activity, private val set: (String, Any) -> Unit) {
+class SoundcoreHearIdSheet(
+    private val activity: Activity,
+    /** The link is up: a test starts only then. */
+    private val connected: () -> Boolean,
+    private val set: (String, Any) -> Unit,
+) {
 
     private val sheet = BottomSheetDialog(activity)
     private val audio = activity.getSystemService(AudioManager::class.java)
@@ -42,6 +47,7 @@ class SoundcoreHearIdSheet(private val activity: Activity, private val set: (Str
     }
 
     private fun start() {
+        if (!connected()) return stop(R.string.dual_not_connected)
         if (volumeBefore < 0) {
             volumeBefore = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
             audio.setStreamVolume(AudioManager.STREAM_MUSIC, audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC), 0)
@@ -101,6 +107,9 @@ class SoundcoreHearIdSheet(private val activity: Activity, private val set: (Str
     }
 
     private fun abort() = end()
+
+    /** The link dropped: a running test stops, as its writes cannot reach the buds. */
+    fun linkLost() { if (ear >= 0) stop(R.string.dual_not_connected) }
 
     /** Two beeps of 300 ms in each 1 s loop, on the ear under test. */
     private fun play(hz: Int, level: Int) {
