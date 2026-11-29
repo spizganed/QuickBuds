@@ -873,11 +873,9 @@
     <string name="sc_hearid_no">聞こえない</string>
     <string name="sc_hearid_vary">1 kHz の2つの結果の差が大きすぎます。もっと静かな場所でやり直してください。</string>
     <string name="lowbat_title">バッテリー残量低下の警告</string>
-    <string name="lowbat_main_sub">イヤホンまたはケースの残量が少ないとき、1回だけ警告します</string>
+    <string name="lowbat_main_sub">イヤホンの残量が少ないとき、1回だけ警告します</string>
     <string name="lowbat_buds">イヤホンの残量</string>
     <string name="lowbat_buds_sub">残量が少ないほうのイヤホンがこの値になったら警告します</string>
-    <string name="lowbat_case">ケースの残量</string>
-    <string name="lowbat_case_sub">ケースがこの値になったら警告します</string>
     <string name="lowbat_notif">通知</string>
     <string name="lowbat_notif_sub">残量が少ないときにメッセージを表示します</string>
     <string name="lowbat_sound">サウンド</string>
@@ -888,5 +886,7 @@
     <string name="lowbat_choose">音声ファイルを選択</string>
     <string name="lowbat_reset">デフォルトの音を使用</string>
     <string name="lowbat_msg_buds">イヤホンの電池残量が少なくなっています: %1$d %%</string>
-    <string name="lowbat_msg_case">ケースの電池残量が少なくなっています: %1$d %%</string>
+    <string name="assistant_title">アシスタントのジェスチャー</string>
+    <string name="assistant_hint">ジェスチャーを「音声アシスタント」に設定します。1回タップし、システムのダイアログで QuickBuds を選んで「常時」を選びます。別のアプリが開く場合は、システム設定でそのアプリのデフォルト設定を消去してください。</string>
+    <string name="assistant_test">今すぐテスト</string>
 </resources>

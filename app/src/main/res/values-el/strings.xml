@@ -873,11 +873,9 @@
     <string name="sc_hearid_no">Δεν τον ακούω</string>
     <string name="sc_hearid_vary">Τα δύο αποτελέσματα στα 1 kHz διαφέρουν πολύ. Δοκιμάστε ξανά σε πιο ήσυχο μέρος.</string>
     <string name="lowbat_title">Προειδοποίηση χαμηλής μπαταρίας</string>
-    <string name="lowbat_main_sub">Μία προειδοποίηση όταν τα ακουστικά ή η θήκη χαμηλώνουν</string>
+    <string name="lowbat_main_sub">Μία προειδοποίηση όταν τα ακουστικά χαμηλώνουν</string>
     <string name="lowbat_buds">Επίπεδο ακουστικών</string>
     <string name="lowbat_buds_sub">Προειδοποίηση όταν το πιο άδειο ακουστικό φτάσει σε αυτό το επίπεδο</string>
-    <string name="lowbat_case">Επίπεδο θήκης</string>
-    <string name="lowbat_case_sub">Προειδοποίηση όταν η θήκη φτάσει σε αυτό το επίπεδο</string>
     <string name="lowbat_notif">Ειδοποίηση</string>
     <string name="lowbat_notif_sub">Εμφάνιση μηνύματος όταν ένα επίπεδο είναι χαμηλό</string>
     <string name="lowbat_sound">Ήχος</string>
@@ -888,5 +886,7 @@
     <string name="lowbat_choose">Επιλογή αρχείου ήχου</string>
     <string name="lowbat_reset">Χρήση προεπιλεγμένου ήχου</string>
     <string name="lowbat_msg_buds">Χαμηλή μπαταρία ακουστικών: %1$d %%</string>
-    <string name="lowbat_msg_case">Χαμηλή μπαταρία θήκης: %1$d %%</string>
+    <string name="assistant_title">Χειρονομία βοηθού</string>
+    <string name="assistant_hint">Ορίστε μια χειρονομία σε Φωνητικός βοηθός. Πατήστε την μία φορά και επιλέξτε QuickBuds με «Πάντα» στο παράθυρο του συστήματος. Αν ανοίξει άλλη εφαρμογή, καθαρίστε τις προεπιλογές της στις ρυθμίσεις συστήματος.</string>
+    <string name="assistant_test">Δοκιμή τώρα</string>
 </resources>

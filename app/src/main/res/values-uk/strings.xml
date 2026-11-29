@@ -873,11 +873,9 @@
     <string name="sc_hearid_no">Не чую</string>
     <string name="sc_hearid_vary">Два результати для 1 кГц надто різні. Спробуйте ще раз у тихішому місці.</string>
     <string name="lowbat_title">Попередження про низький заряд</string>
-    <string name="lowbat_main_sub">Один раз попереджати, коли заряд навушників або кейса низький</string>
+    <string name="lowbat_main_sub">Один раз попереджати, коли заряд навушників низький</string>
     <string name="lowbat_buds">Рівень навушників</string>
     <string name="lowbat_buds_sub">Попереджати, коли менш заряджений навушник досягне цього рівня</string>
-    <string name="lowbat_case">Рівень кейса</string>
-    <string name="lowbat_case_sub">Попереджати, коли кейс досягне цього рівня</string>
     <string name="lowbat_notif">Сповіщення</string>
     <string name="lowbat_notif_sub">Показувати повідомлення за низького рівня</string>
     <string name="lowbat_sound">Звук</string>
@@ -888,5 +886,7 @@
     <string name="lowbat_choose">Вибрати аудіофайл</string>
     <string name="lowbat_reset">Використати тон за замовчуванням</string>
     <string name="lowbat_msg_buds">Низький заряд навушників: %1$d %%</string>
-    <string name="lowbat_msg_case">Низький заряд кейса: %1$d %%</string>
+    <string name="assistant_title">Жест помічника</string>
+    <string name="assistant_hint">Призначте жесту дію «Голосовий помічник». Торкніться його один раз і в системному вікні виберіть QuickBuds та «Завжди». Якщо відкривається інший застосунок, скиньте його типові налаштування в системних налаштуваннях.</string>
+    <string name="assistant_test">Перевірити зараз</string>
 </resources>

@@ -873,11 +873,9 @@
     <string name="sc_hearid_no">Hindi ko naririnig</string>
     <string name="sc_hearid_vary">Masyadong magkaiba ang dalawang resulta sa 1 kHz. Subukan ulit sa mas tahimik na lugar.</string>
     <string name="lowbat_title">Babala sa mahinang baterya</string>
-    <string name="lowbat_main_sub">Magbabala nang isang beses kapag humina ang earbuds o case</string>
+    <string name="lowbat_main_sub">Magbabala nang isang beses kapag humina ang earbuds</string>
     <string name="lowbat_buds">Antas ng earbuds</string>
     <string name="lowbat_buds_sub">Magbabala kapag umabot sa antas na ito ang mas mahinang earbud</string>
-    <string name="lowbat_case">Antas ng case</string>
-    <string name="lowbat_case_sub">Magbabala kapag umabot sa antas na ito ang case</string>
     <string name="lowbat_notif">Notification</string>
     <string name="lowbat_notif_sub">Magpakita ng mensahe kapag mahina ang antas</string>
     <string name="lowbat_sound">Tunog</string>
@@ -888,5 +886,7 @@
     <string name="lowbat_choose">Pumili ng audio file</string>
     <string name="lowbat_reset">Gamitin ang default na tono</string>
     <string name="lowbat_msg_buds">Mahina ang baterya ng earbuds: %1$d %%</string>
-    <string name="lowbat_msg_case">Mahina ang baterya ng case: %1$d %%</string>
+    <string name="assistant_title">Kilos ng assistant</string>
+    <string name="assistant_hint">Itakda ang isang kilos sa Voice assistant. I-tap ito nang isang beses at piliin ang QuickBuds gamit ang “Palagi” sa dialog ng system. Kung ibang app ang bumukas, i-clear ang mga default nito sa mga setting ng system.</string>
+    <string name="assistant_test">Subukan ngayon</string>
 </resources>

@@ -873,11 +873,9 @@
     <string name="sc_hearid_no">Jag hör den inte</string>
     <string name="sc_hearid_vary">De två resultaten vid 1 kHz skiljer sig för mycket. Försök igen på en tystare plats.</string>
     <string name="lowbat_title">Varning för lågt batteri</string>
-    <string name="lowbat_main_sub">Varna en gång när hörlurarna eller fodralet är låga</string>
+    <string name="lowbat_main_sub">Varna en gång när hörlurarna är låga</string>
     <string name="lowbat_buds">Nivå för hörlurarna</string>
     <string name="lowbat_buds_sub">Varna när den svagare hörluren når den här nivån</string>
-    <string name="lowbat_case">Nivå för fodralet</string>
-    <string name="lowbat_case_sub">Varna när fodralet når den här nivån</string>
     <string name="lowbat_notif">Avisering</string>
     <string name="lowbat_notif_sub">Visa ett meddelande när en nivå är låg</string>
     <string name="lowbat_sound">Ljud</string>
@@ -888,5 +886,7 @@
     <string name="lowbat_choose">Välj ljudfil</string>
     <string name="lowbat_reset">Använd standardton</string>
     <string name="lowbat_msg_buds">Lågt batteri i hörlurarna: %1$d %%</string>
-    <string name="lowbat_msg_case">Lågt batteri i fodralet: %1$d %%</string>
+    <string name="assistant_title">Assistentgest</string>
+    <string name="assistant_hint">Ställ in en gest på Röstassistent. Tryck på den en gång och välj QuickBuds med ”Alltid” i systemdialogen. Om en annan app öppnas, rensa dess standardval i systeminställningarna.</string>
+    <string name="assistant_test">Testa nu</string>
 </resources>

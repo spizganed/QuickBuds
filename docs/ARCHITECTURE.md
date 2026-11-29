@@ -62,6 +62,10 @@ One request goes the other way: the buds ask the phone to ring. realme buds with
 on a gesture. `app/.../bluetooth/PhoneRinger.kt` plays the default ringtone on the alarm stream and posts a
 notification with a Stop action. Why: the ring needs a phone, so the desktop app has no Find phone row.
 
+The Voice assistant gesture (function `0x03`) makes Android send `VOICE_COMMAND`. `app/.../ui/AssistantGestureActivity.kt`
+handles it once the user picks QuickBuds with "Always". It opens the app chosen on the Gestures screen, or passes the
+command to the next `VOICE_COMMAND` handler (`AssistantGesture.passOnTarget`). Why: the buds send no app name, only the intent.
+
 A connect tries `079A`, then `1107` (`ConnectPolicy.connectUuids`, `desktop-tauri/src/bt.rs`). Plain SPP `1101` comes last,
 and only when the buds' service list has neither. Why: some realme buds carry the protocol only on `1101`, while on
 OnePlus and OPPO buds `1101` carries other frames (OPPO-PROTOCOL.md section 1).
@@ -114,8 +118,8 @@ The buds are the only source of truth. The app is a remote control.
    The Android manager reads the battery again every 5 min while the link is up, and when the lid closes.
    Some buds push no case change (issue #47). The desktop does not do this yet.
    Every brand reports levels to `BudsService.onBattery`. `LowBatteryWarner` decides there when to warn: the lower
-   earbud and the case each have a threshold, and each part warns once per discharge. A part warns again only after
-   its level rose 5 % above the threshold, and not while it charges. `LowBatteryAlert` shows the notification and
+   earbud against the user's threshold, once per discharge. It warns again only after the level rose 5 % above the
+   threshold, and not while the earbud charges. `LowBatteryAlert` shows the notification and
    plays the sound on the media stream, so the earbuds play it.
    A connect clears the stored wear state. The wear query or the next wear event sets it, because some buds
    (T300) have no wear query and report wear only on a change.

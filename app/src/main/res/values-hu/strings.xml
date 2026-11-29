@@ -873,11 +873,9 @@
     <string name="sc_hearid_no">Nem hallom</string>
     <string name="sc_hearid_vary">A két 1 kHz-es eredmény túl eltérő. Próbálja újra csendesebb helyen.</string>
     <string name="lowbat_title">Alacsony akkumulátor figyelmeztetés</string>
-    <string name="lowbat_main_sub">Egyszer figyelmeztet, ha a fülhallgató vagy a tok töltöttsége alacsony</string>
+    <string name="lowbat_main_sub">Egyszer figyelmeztet, ha a fülhallgató töltöttsége alacsony</string>
     <string name="lowbat_buds">Fülhallgató szintje</string>
     <string name="lowbat_buds_sub">Figyelmeztet, ha a gyengébb fülhallgató eléri ezt a szintet</string>
-    <string name="lowbat_case">Tok szintje</string>
-    <string name="lowbat_case_sub">Figyelmeztet, ha a tok eléri ezt a szintet</string>
     <string name="lowbat_notif">Értesítés</string>
     <string name="lowbat_notif_sub">Üzenet megjelenítése, ha egy szint alacsony</string>
     <string name="lowbat_sound">Hang</string>
@@ -888,5 +886,7 @@
     <string name="lowbat_choose">Hangfájl kiválasztása</string>
     <string name="lowbat_reset">Alapértelmezett hang használata</string>
     <string name="lowbat_msg_buds">Alacsony a fülhallgató töltöttsége: %1$d %%</string>
-    <string name="lowbat_msg_case">Alacsony a tok töltöttsége: %1$d %%</string>
+    <string name="assistant_title">Asszisztens gesztus</string>
+    <string name="assistant_hint">Állíts be egy gesztust Hangsegéd műveletre. Koppints rá egyszer, és a rendszerablakban válaszd a QuickBuds-ot a „Mindig” gombbal. Ha más alkalmazás nyílik meg, töröld annak alapértelmezéseit a rendszerbeállításokban.</string>
+    <string name="assistant_test">Kipróbálás most</string>
 </resources>

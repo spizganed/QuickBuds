@@ -875,11 +875,9 @@
     <string name="sc_hearid_no">Saya tidak dengar</string>
     <string name="sc_hearid_vary">Dua hasil 1 kHz terlalu berbeda. Coba lagi di tempat yang lebih tenang.</string>
     <string name="lowbat_title">Peringatan baterai lemah</string>
-    <string name="lowbat_main_sub">Beri peringatan sekali saat earbud atau case hampir habis</string>
+    <string name="lowbat_main_sub">Beri peringatan sekali saat earbud hampir habis</string>
     <string name="lowbat_buds">Level earbud</string>
     <string name="lowbat_buds_sub">Beri peringatan saat earbud yang lebih rendah mencapai level ini</string>
-    <string name="lowbat_case">Level case</string>
-    <string name="lowbat_case_sub">Beri peringatan saat case mencapai level ini</string>
     <string name="lowbat_notif">Notifikasi</string>
     <string name="lowbat_notif_sub">Tampilkan pesan saat level rendah</string>
     <string name="lowbat_sound">Suara</string>
@@ -890,5 +888,7 @@
     <string name="lowbat_choose">Pilih file audio</string>
     <string name="lowbat_reset">Gunakan nada default</string>
     <string name="lowbat_msg_buds">Baterai earbud lemah: %1$d %%</string>
-    <string name="lowbat_msg_case">Baterai case lemah: %1$d %%</string>
+    <string name="assistant_title">Gestur asisten</string>
+    <string name="assistant_hint">Setel gestur ke Asisten suara. Ketuk sekali dan pilih QuickBuds dengan “Selalu” di dialog sistem. Jika aplikasi lain terbuka, hapus setelan default-nya di pengaturan sistem.</string>
+    <string name="assistant_test">Uji sekarang</string>
 </resources>

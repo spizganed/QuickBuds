@@ -873,11 +873,9 @@
     <string name="sc_hearid_no">Neslyším</string>
     <string name="sc_hearid_vary">Dva výsledky pro 1 kHz se příliš liší. Zkuste to znovu na tišším místě.</string>
     <string name="lowbat_title">Upozornění na slabou baterii</string>
-    <string name="lowbat_main_sub">Jednou upozornit, když sluchátka nebo pouzdro dochází</string>
+    <string name="lowbat_main_sub">Jednou upozornit, když sluchátkům dochází baterie</string>
     <string name="lowbat_buds">Úroveň sluchátek</string>
     <string name="lowbat_buds_sub">Upozornit, když nižší sluchátko dosáhne této úrovně</string>
-    <string name="lowbat_case">Úroveň pouzdra</string>
-    <string name="lowbat_case_sub">Upozornit, když pouzdro dosáhne této úrovně</string>
     <string name="lowbat_notif">Oznámení</string>
     <string name="lowbat_notif_sub">Zobrazit zprávu při nízké úrovni</string>
     <string name="lowbat_sound">Zvuk</string>
@@ -888,5 +886,7 @@
     <string name="lowbat_choose">Vybrat zvukový soubor</string>
     <string name="lowbat_reset">Použít výchozí tón</string>
     <string name="lowbat_msg_buds">Slabá baterie sluchátek: %1$d %%</string>
-    <string name="lowbat_msg_case">Slabá baterie pouzdra: %1$d %%</string>
+    <string name="assistant_title">Gesto asistenta</string>
+    <string name="assistant_hint">Nastavte gesto na Hlasový asistent. Jednou na něj klepněte a v systémovém dialogu vyberte QuickBuds a „Vždy“. Pokud se otevře jiná aplikace, vymažte její výchozí nastavení v systému.</string>
+    <string name="assistant_test">Vyzkoušet</string>
 </resources>

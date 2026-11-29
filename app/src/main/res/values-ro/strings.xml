@@ -873,11 +873,9 @@
     <string name="sc_hearid_no">Nu îl aud</string>
     <string name="sc_hearid_vary">Cele două rezultate la 1 kHz diferă prea mult. Încearcă din nou într-un loc mai liniștit.</string>
     <string name="lowbat_title">Avertizare baterie slabă</string>
-    <string name="lowbat_main_sub">Avertizează o dată când căștile sau carcasa sunt slabe</string>
+    <string name="lowbat_main_sub">Avertizează o dată când căștile sunt slabe</string>
     <string name="lowbat_buds">Nivelul căștilor</string>
     <string name="lowbat_buds_sub">Avertizează când casca cu nivelul mai mic atinge acest nivel</string>
-    <string name="lowbat_case">Nivelul carcasei</string>
-    <string name="lowbat_case_sub">Avertizează când carcasa atinge acest nivel</string>
     <string name="lowbat_notif">Notificare</string>
     <string name="lowbat_notif_sub">Afișează un mesaj când un nivel este scăzut</string>
     <string name="lowbat_sound">Sunet</string>
@@ -888,5 +886,7 @@
     <string name="lowbat_choose">Alege fișier audio</string>
     <string name="lowbat_reset">Folosește tonul implicit</string>
     <string name="lowbat_msg_buds">Bateria căștilor este slabă: %1$d %%</string>
-    <string name="lowbat_msg_case">Bateria carcasei este slabă: %1$d %%</string>
+    <string name="assistant_title">Gest pentru asistent</string>
+    <string name="assistant_hint">Setează un gest pe Asistent vocal. Atinge-l o dată și alege QuickBuds cu „Întotdeauna” în dialogul sistemului. Dacă se deschide altă aplicație, șterge setările ei implicite din setările sistemului.</string>
+    <string name="assistant_test">Testează acum</string>
 </resources>

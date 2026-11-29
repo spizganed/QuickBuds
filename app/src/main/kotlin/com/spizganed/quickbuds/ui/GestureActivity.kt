@@ -54,6 +54,8 @@ class GestureActivity : Activity() {
     private lateinit var gestureList: LinearLayout
     private lateinit var onCallList: LinearLayout
     private lateinit var onCallLabel: View
+    private lateinit var assistantLabel: View
+    private lateinit var assistantList: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Before super.onCreate — see ThemeRes.select.
@@ -122,6 +124,12 @@ class GestureActivity : Activity() {
 
         onCallList = SettingRowFactory.card(this)
         column.addView(onCallList)
+
+        // The app that the Voice assistant action opens. Shown only when the model has that action.
+        assistantLabel = SettingRowFactory.sectionLabel(this, R.string.assistant_title)
+        column.addView(assistantLabel)
+        assistantList = SettingRowFactory.card(this)
+        column.addView(assistantList)
 
         // The status note. Deliberately below the list and in secondary colour: it
         // is information, not an error state, and it must not look like a warning
@@ -281,6 +289,13 @@ class GestureActivity : Activity() {
             gestureList.addView(buildOnCallRow(OnCallGesture.BOTH_HOLD))
         }
 
+        val hasAssistant = model.rows.values.any { GestureAction.VOICE_ASSISTANT in it } ||
+            GestureAction.VOICE_ASSISTANT.supportBit in model.holdChoices
+        assistantLabel.visibility = if (hasAssistant) View.VISIBLE else View.GONE
+        assistantList.visibility = assistantLabel.visibility
+        assistantList.removeAllViews()
+        if (hasAssistant) assistantList.addView(buildAssistantRow())
+
         // Rebuilt on every render() too, same as gestureList above, even though it does
         // not depend on `side` — one repaint path is simpler than tracking which parts of
         // the screen a side switch actually touches.
@@ -345,6 +360,42 @@ class GestureActivity : Activity() {
         ) { showActionDialog(gesture) }
 
         return row
+    }
+
+    /** The row for the app that the Voice assistant action opens. Same shape as [buildGestureRow]. */
+    private fun buildAssistantRow(): View {
+        val pkg = AssistantGesture.chosen(this)
+        val summary = pkg?.let { AssistantGesture.label(this, it) } ?: getString(GestureAction.VOICE_ASSISTANT.labelRes)
+        return SettingRowFactory.build(
+            this,
+            R.drawable.ic_tap_single,
+            R.string.assistant_title,
+            0,
+            SettingRowFactory.buildChevron(this),
+            SettingRowFactory.buildValue(this, summary)
+        ) { showAssistantDialog() }
+    }
+
+    /** The picker: Voice assistant first, then the launchable apps. A tap saves and closes. */
+    private fun showAssistantDialog() {
+        val current = AssistantGesture.chosen(this)
+        val sheet = BottomSheetDialog(this)
+        val choices = listOf<Pair<String?, String>>(null to getString(GestureAction.VOICE_ASSISTANT.labelRes)) +
+            AssistantGesture.launchableApps(this)
+        sheet.title(getString(R.string.assistant_title))
+            .message(getString(R.string.assistant_hint))
+            .items(choices.map { (pkg, label) ->
+                BottomSheetDialog.Item(label, selected = pkg == current, onClick = {
+                    AssistantGesture.choose(this, pkg)
+                    render()
+                })
+            })
+            .confirm(getString(R.string.assistant_test)) {
+                sheet.close()
+                try { startActivity(Intent(Intent.ACTION_VOICE_COMMAND)) } catch (_: android.content.ActivityNotFoundException) { }
+            }
+            .cancel(getString(R.string.dialog_cancel)) { sheet.close() }
+        sheet.show()
     }
 
     /**

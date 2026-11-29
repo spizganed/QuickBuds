@@ -873,11 +873,9 @@
     <string name="sc_hearid_no">Non lo sento</string>
     <string name="sc_hearid_vary">I due risultati a 1 kHz sono troppo diversi. Riprova in un posto più tranquillo.</string>
     <string name="lowbat_title">Avviso di batteria scarica</string>
-    <string name="lowbat_main_sub">Avvisa una volta quando gli auricolari o la custodia sono scarichi</string>
+    <string name="lowbat_main_sub">Avvisa una volta quando gli auricolari sono scarichi</string>
     <string name="lowbat_buds">Livello degli auricolari</string>
     <string name="lowbat_buds_sub">Avvisa quando l\'auricolare più scarico raggiunge questo livello</string>
-    <string name="lowbat_case">Livello della custodia</string>
-    <string name="lowbat_case_sub">Avvisa quando la custodia raggiunge questo livello</string>
     <string name="lowbat_notif">Notifica</string>
     <string name="lowbat_notif_sub">Mostra un messaggio quando un livello è basso</string>
     <string name="lowbat_sound">Suono</string>
@@ -888,5 +886,7 @@
     <string name="lowbat_choose">Scegli file audio</string>
     <string name="lowbat_reset">Usa il tono predefinito</string>
     <string name="lowbat_msg_buds">Batteria degli auricolari scarica: %1$d %%</string>
-    <string name="lowbat_msg_case">Batteria della custodia scarica: %1$d %%</string>
+    <string name="assistant_title">Gesto dell’assistente</string>
+    <string name="assistant_hint">Imposta un gesto su Assistente vocale. Toccalo una volta e scegli QuickBuds con «Sempre» nella finestra di sistema. Se si apre un’altra app, cancella le sue impostazioni predefinite nelle impostazioni di sistema.</string>
+    <string name="assistant_test">Prova ora</string>
 </resources>
