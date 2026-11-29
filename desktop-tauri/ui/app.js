@@ -687,7 +687,7 @@ function moveNav(){const side=document.querySelector('.side'),ind=side&&side.que
 // On a Soundcore link the Equalizer, Gestures and Earbud pages are the Soundcore sections (built from QBLIVE.sc).
 const SCPG={eq:'sceq',gestures:'scgest',earbud:'scearbud'};
 const domPage=p=>window.QBLIVE&&QBLIVE.sc?(SCPG[p]||p):p;
-function go(page){const fwd=ORDER.indexOf(page)>=ORDER.indexOf(S.page);S.page=page;save();let shown=null;const dom=domPage(page);
+function go(page){window.QBLIVE&&QBLIVE.scFindStop&&QBLIVE.scFindStop();const fwd=ORDER.indexOf(page)>=ORDER.indexOf(S.page);S.page=page;save();let shown=null;const dom=domPage(page);
   document.querySelectorAll('#win .page').forEach(p=>{const on=p.dataset.page===dom;p.hidden=!on;p.classList.remove('slide','slideb');if(on){shown=p;p.style.opacity='0';}});
   document.getElementById('main').scrollTop=0;apply();if(dom==='eq')renderEq();if(dom==='sceq'&&QBLIVE.scDraw)QBLIVE.scDraw();pixelize(shown);
   requestAnimationFrame(()=>requestAnimationFrame(()=>{shown.style.opacity='';if(S.page===page)shown.classList.add(fwd?'slide':'slideb');}));}
@@ -941,7 +941,7 @@ if(window.__TAURI__){
       if(isSc)Object.assign(QBLIVE,{eq:null,gest:null,ex:null,dual:null,hear:null,models:null,earbud:null,test:null});
       if(['hearing','test'].includes(S.page)&&isSc)go('overview');else if(SCPG[S.page]&&(QBLIVE._prev||isSc)&&document.getElementById('win')&&document.getElementById('win').children.length)go(S.page);}
     // Disconnected: the tiles dim and go inert (the phone's DISABLED_ALPHA); the connect button's text cross-fades.
-    document.documentElement.classList.toggle('off',s.status!=='on');
+    document.documentElement.classList.toggle('off',s.status!=='on');if(s.status!=='on'&&QBLIVE.scFindStop)QBLIVE.scFindStop();
     if(s.status==='on'&&QBLIVE._was!=='on'&&['earbud','gestures','hearing'].includes(S.page)&&!isSc)setTimeout(()=>QBLIVE.pageReads(S.page),300);
     // The two-device list is read as soon as the buds connect, so Earbud settings shows it at once.
     if(s.status==='on'&&QBLIVE._was!=='on'&&s.has&&s.has.dual&&!isSc)setTimeout(()=>QBLIVE.send({t:'dual_open'}),1500);
@@ -1236,6 +1236,31 @@ if(window.__TAURI__){
     else if(p.kind==='range'){const[lo,hi]=p.range,st=Math.max(1,Math.floor((hi-lo)/24)),l=[];for(let x=lo;x<=hi;x+=st)l.push(x);if(l[l.length-1]!==hi)l.push(hi);
       scChoose(t,l.map(x=>[x,rangeLabel(p,x)]),p.value,x=>scSet(gk,{[p.key]:+x}));}
     else if(p.kind==='color')scChoose(t,COLORS.map(([k],i)=>[i,$t(k)]),COLORS.findIndex(c=>c[1].join()===arr(p.value).join()),i=>scSet(gk,{[p.key]:COLORS[+i][1]}));}
+  // Find my earbuds (Soundcore): the buds have no locator command, so the tone plays as audio through them (same
+  // tone, beeps and loudness steps as the Android SoundcoreFindSheet). 3 beeps of 120 ms every 200 ms in each second;
+  // the level steps up each second, then the last second repeats. Left, right or both channels.
+  const SC_FIND={hz:2400,steps:[0.15,0.25,0.4,0.6,0.8,1.0],ctx:null,timer:null,side:-1,close:null};
+  function scFindStop(){const f=SC_FIND;clearInterval(f.timer);f.timer=null;f.side=-1;
+    if(f.ctx){const c=f.ctx;f.ctx=null;c.close().catch(()=>{});}
+    if(f.close){const c=f.close;f.close=null;c();}}
+  function scFindPlay(side){const f=SC_FIND;
+    if(f.ctx){f.ctx.close().catch(()=>{});f.ctx=null;}clearInterval(f.timer);
+    const ctx=new AudioContext(),merger=ctx.createChannelMerger(2);merger.connect(ctx.destination);f.ctx=ctx;f.side=side;
+    const chans=side===2?[0,1]:[side],t0=ctx.currentTime+0.05;let next=0;
+    const beep=(at,level)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f.hz;
+      g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(0.9*level,at+0.005);g.gain.setValueAtTime(0.9*level,at+0.115);g.gain.linearRampToValueAtTime(0,at+0.12);
+      o.connect(g);chans.forEach(c=>g.connect(merger,0,c));o.start(at);o.stop(at+0.12);};
+    const sched=()=>{if(f.ctx!==ctx)return;
+      while(t0+next<ctx.currentTime+2){const level=f.steps[Math.min(next,f.steps.length-1)];for(let b=0;b<3;b++)beep(t0+next+b*0.2,level);next++;}};
+    sched();f.timer=setInterval(sched,250);}
+  function scFindDialog(){const f=SC_FIND;const names=[$t('gesture_bud_left'),$t('gesture_bud_right'),$t('sc_find_both')];
+    dialog(`<h3>${esc($t('find_title'))}</h3><div class="group opts">${names.map((n,i)=>`<button class="row press pkopt" data-o="${i}" aria-pressed="false"><div class="txt"><div class="t">${esc(n)}</div></div></button>`).join('')}</div><div class="acts"><button class="btn press" data-close>${esc($t('dialog_close'))}</button><button class="btn pri press" id="fStop">${esc($t('find_stop'))}</button></div>`,
+    (d,close)=>{d.classList.add('pk');f.close=close;
+      const paint=()=>d.querySelectorAll('.pkopt').forEach(b=>{const on=+b.dataset.o===f.side;b.setAttribute('aria-pressed',String(on));const c=b.querySelector('.ch');if(on&&!c)b.insertAdjacentHTML('beforeend',ic('check','ch'));if(!on&&c)c.remove();});
+      d.addEventListener('click',e=>{const b=e.target.closest('.pkopt');if(b){scFindPlay(+b.dataset.o);paint();}
+        else if(e.target.closest('#fStop')){clearInterval(f.timer);f.timer=null;f.side=-1;if(f.ctx){f.ctx.close().catch(()=>{});f.ctx=null;}paint();}});},
+    ()=>{f.close=null;scFindStop();});}
+  QBLIVE.scFindStop=scFindStop;
   // The Earbud settings page: noise control, controls, switches, choices, auto off, volume limit, the model's groups; then about.
   function earBlocks(s){
     const mrows=[],B=[];
@@ -1254,6 +1279,7 @@ if(window.__TAURI__){
     for(const[key,title]of CH_ROWS){const o=chm.get(key);if(!o)continue;const t=$t(title);
       erows.push(navR('h.'+key,t,choiceLabel(key,o.value),()=>scChoose(t,arr(o.values).map(x=>[x,choiceLabel(key,x)]),o.value,x=>scSet(key,+x))));}
     const a=s.autoOff;if(a)erows.push(navR('a.off',$t('sc_auto_off_title'),a.on?fmt('sc_minutes',arr(a.minutes)[a.index]):$t('anc_seg_off'),()=>autoOffDialog(a)));
+    erows.unshift(navR('f.find',$t('row_find_title'),'',scFindDialog,$t('sc_find_sub')));
     B.push({lbl:$t('sc_section_earbuds'),rows:erows});
     const vl=s.volumeLimit,vrows=[];
     if(vl){vrows.push(swR('v.on',$t('sc_volume_limit_title'),$t('sc_volume_limit_sub'),vl.on,()=>scSet('volumeLimit',{on:!vl.on})));

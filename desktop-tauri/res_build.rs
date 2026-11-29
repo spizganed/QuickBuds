@@ -127,7 +127,7 @@ const STRINGS: &[&str] = &[
     "sc_auto_off_prompt_title", "sc_auto_off_title", "sc_auto_play_sub", "sc_auto_play_title", "sc_auto_switch_sub", "sc_auto_switch_title",
     "sc_balance_center", "sc_balance_left", "sc_balance_right", "sc_balance_title", "sc_buttons_pair_note", "sc_buttons_sub", "sc_case_language_title",
     "sc_color_blue", "sc_color_cyan", "sc_color_green", "sc_color_orange", "sc_color_purple", "sc_color_red", "sc_color_white", "sc_color_yellow",
-    "sc_controls_on_sub", "sc_controls_on_title", "sc_cycle_rule", "sc_cycle_title", "sc_db", "sc_db_value", "sc_default_listening_title",
+    "sc_controls_on_sub", "sc_controls_on_title", "sc_cycle_rule", "sc_cycle_title", "sc_find_both", "sc_find_sub", "sc_db", "sc_db_value", "sc_default_listening_title",
     "sc_device_forget", "sc_dolby_sub", "sc_dolby_title", "sc_easy_chat_sub", "sc_environment_sub", "sc_environment_title", "sc_eq_acoustic",
     "sc_eq_balanced", "sc_eq_bass_booster", "sc_eq_bass_reducer", "sc_eq_classical", "sc_eq_custom", "sc_eq_dance", "sc_eq_deep", "sc_eq_electronic",
     "sc_eq_flat", "sc_eq_hip_hop", "sc_eq_jazz", "sc_eq_latin", "sc_eq_lounge", "sc_eq_piano", "sc_eq_podcast", "sc_eq_pop", "sc_eq_presets",
