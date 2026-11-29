@@ -45,6 +45,7 @@ windows-sys = { version = "0.59", features = [
     "Win32_Foundation",
     "Win32_Networking_WinSock",
     "Win32_Devices_Bluetooth",
+    "Win32_System_Com",
     "Win32_System_SystemInformation",
     "Win32_System_Console",
     "Win32_UI_WindowsAndMessaging",

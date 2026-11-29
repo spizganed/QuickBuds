@@ -1036,3 +1036,7 @@ html[data-style="quickbuds"] .row .ch{color:var(--accent)}
 
 /* Long lists in a dialog scroll, in every style (the style rules for .group hide the overflow). */
 html .dlg .group.opts.scroll{overflow:auto;max-height:300px}
+
+/* Soundcore: the earbuds model is fixed, so its name opens no picker */
+html[data-brand="soundcore"] .mname{pointer-events:none}
+html[data-brand="soundcore"] .mname .ic.dn{display:none}

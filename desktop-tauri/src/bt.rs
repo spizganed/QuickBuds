@@ -18,13 +18,101 @@ pub struct Device {
     pub connected: bool,
     /// It offers one of [SPP_UUIDS] (the system's cached service list): the vendor's control service.
     pub vendor: bool,
+    /// It offers a Soundcore vendor service ([is_soundcore_uuid]) in the system's cached service list.
+    pub soundcore: bool,
 }
 
-pub use imp::{bring_up, connect, paired, Link};
+impl Device {
+    /// Soundcore buds: a Soundcore service in the cached list, or a name that starts with "soundcore" (the Android rule,
+    /// `ConnectPolicy.brand`).
+    pub fn is_soundcore(&self) -> bool {
+        self.soundcore || self.name.trim().get(..9).is_some_and(|p| p.eq_ignore_ascii_case("soundcore"))
+    }
+}
+
+pub use imp::{bring_up, connect, connect_soundcore, paired, Link};
+
+/// The Soundcore vendor services are `0CF12D31-FAC3-4553-BD80-D6832E7xxxxx`: the last digits differ per model.
+pub fn is_soundcore_uuid(u: u128) -> bool { u >> 20 == 0x0CF12D31_FAC3_4553_BD80_D6832E7 }
+
+/// The Bluetooth base UUID: a 16- or 32-bit UUID `x` is `x << 96 | BASE_UUID`.
+const BASE_UUID: u128 = 0x0000_0000_0000_1000_8000_0080_5F9B_34FB;
+const RFCOMM_UUID: u128 = 0x0003 << 96 | BASE_UUID;
+
+/// An SDP data element (Bluetooth Core, Vol 3, Part B, 3).
+#[derive(Debug, PartialEq)]
+enum El { Uint(u64), Uuid(u128), Seq(Vec<El>), Other }
+
+/// The data element at the start of `b`, and the bytes after it. None: the bytes are not a whole element.
+fn element(b: &[u8]) -> Option<(El, &[u8])> {
+    let (&h, rest) = b.split_first()?;
+    let (ty, size) = (h >> 3, h & 7);
+    let (len, rest) = match size {
+        _ if ty == 0 => (0, rest),
+        0..=4 => (1usize << size, rest),
+        5 => (*rest.first()? as usize, rest.get(1..)?),
+        6 => (u16::from_be_bytes(rest.get(..2)?.try_into().ok()?) as usize, rest.get(2..)?),
+        _ => (u32::from_be_bytes(rest.get(..4)?.try_into().ok()?) as usize, rest.get(4..)?),
+    };
+    let (v, after) = (rest.get(..len)?, &rest[len..]);
+    let num = || v.iter().fold(0u128, |a, &x| a << 8 | x as u128);
+    let el = match ty {
+        1 if len <= 8 => El::Uint(num() as u64),
+        3 if len == 2 || len == 4 => El::Uuid(num() << 96 | BASE_UUID),
+        3 if len == 16 => El::Uuid(num()),
+        6 | 7 => {
+            let (mut items, mut r) = (Vec::new(), v);
+            while !r.is_empty() {
+                let (e, next) = element(r)?;
+                items.push(e);
+                r = next;
+            }
+            El::Seq(items)
+        }
+        _ => El::Other,
+    };
+    Some((el, after))
+}
+
+/// One SDP service record: its service classes (attribute 0x0001) and its RFCOMM channel (attribute 0x0004).
+#[derive(Debug, PartialEq)]
+pub struct Service { pub classes: Vec<u128>, pub channel: Option<u8> }
+
+fn service(attrs: &[El]) -> Service {
+    let mut s = Service { classes: Vec::new(), channel: None };
+    for pair in attrs.chunks(2) {
+        match pair {
+            [El::Uint(1), El::Seq(c)] => s.classes = c.iter().filter_map(|e| match e { El::Uuid(u) => Some(*u), _ => None }).collect(),
+            [El::Uint(4), El::Seq(p)] => s.channel = p.iter().find_map(|e| match e {
+                El::Seq(l) => match l.as_slice() { [El::Uuid(RFCOMM_UUID), El::Uint(ch), ..] => Some(*ch as u8), _ => None },
+                _ => None,
+            }),
+            _ => {}
+        }
+    }
+    s
+}
+
+/// The records in `b`: a sequence of records (a ServiceSearchAttribute answer) or one record (a Windows lookup result).
+fn services(b: &[u8]) -> Vec<Service> {
+    match element(b) {
+        Some((El::Seq(items), _)) if items.iter().all(|e| matches!(e, El::Seq(_))) =>
+            items.iter().filter_map(|r| match r { El::Seq(a) => Some(service(a)), _ => None }).collect(),
+        Some((El::Seq(attrs), _)) => vec![service(&attrs)],
+        _ => Vec::new(),
+    }
+}
+
+/// The RFCOMM channel of the Soundcore protocol: a Soundcore vendor service, else plain SPP. Buds with the vendor
+/// service do not answer on SPP (OpenSCQ30's rule, the same as Android `ConnectPolicy.soundcoreUuids`).
+fn soundcore_channel(list: &[Service]) -> Option<u8> {
+    let with = |f: &dyn Fn(u128) -> bool| list.iter().find(|s| s.classes.iter().any(|&u| f(u))).and_then(|s| s.channel);
+    if list.iter().any(|s| s.classes.iter().any(|&u| is_soundcore_uuid(u))) { with(&is_soundcore_uuid) } else { with(&|u| u == PLAIN_SPP) }
+}
 
 #[cfg(windows)]
 mod imp {
-    use super::{Device, PLAIN_SPP, SPP_UUIDS};
+    use super::{is_soundcore_uuid, services, soundcore_channel, Device, PLAIN_SPP, SPP_UUIDS};
     use std::mem::{size_of, zeroed};
     use windows_sys::core::GUID;
     use windows_sys::Win32::Devices::Bluetooth::*;
@@ -73,13 +161,14 @@ mod imp {
                 // so a device that answered once is also remembered (`session`).
                 let mut guids: [GUID; 32] = zeroed();
                 let mut count = guids.len() as u32;
-                let vendor = BluetoothEnumerateInstalledServices(std::ptr::null_mut(), &info, &mut count, guids.as_mut_ptr()) == 0
-                    && guids[..count.min(32) as usize].iter().any(|g| SPP_UUIDS.contains(&guid_u128(g)));
+                let listed = BluetoothEnumerateInstalledServices(std::ptr::null_mut(), &info, &mut count, guids.as_mut_ptr()) == 0;
+                let uuids: Vec<u128> = if listed { guids[..count.min(32) as usize].iter().map(guid_u128).collect() } else { Vec::new() };
                 out.push(Device {
                     addr: info.Address.Anonymous.ullLong,
                     name: String::from_utf16_lossy(&name[..len]),
                     connected: info.fConnected != 0,
-                    vendor,
+                    vendor: uuids.iter().any(|u| SPP_UUIDS.contains(u)),
+                    soundcore: uuids.iter().any(|&u| is_soundcore_uuid(u)),
                 });
                 if BluetoothFindNextDevice(h, &mut info) == 0 { break; }
             }
@@ -105,7 +194,11 @@ mod imp {
     }
 
     /// The error is the WSA code and the text.
-    fn connect_uuid(addr: u64, uuid: u128) -> Result<Link, (i32, String)> {
+    fn connect_uuid(addr: u64, uuid: u128) -> Result<Link, (i32, String)> { connect_at(addr, uuid, 0) }
+
+    /// A connect to the service `uuid` (port 0: Windows looks the channel up over SDP), or to the RFCOMM channel `port`.
+    fn connect_at(addr: u64, uuid: u128, port: u32) -> Result<Link, (i32, String)> {
+        wsa_start();
         unsafe {
             let s = socket(AF_BTH as i32, SOCK_STREAM, BTHPROTO_RFCOMM as i32);
             if s == INVALID_SOCKET { return Err((WSAGetLastError(), err("socket"))); }
@@ -113,7 +206,8 @@ mod imp {
             let mut sa: SOCKADDR_BTH = zeroed();
             sa.addressFamily = AF_BTH;
             sa.btAddr = addr;
-            sa.serviceClassId = GUID::from_u128(uuid); // port 0: Windows looks the channel up over SDP
+            sa.serviceClassId = GUID::from_u128(uuid);
+            sa.port = port;
             if windows_sys::Win32::Networking::WinSock::connect(s, &sa as *const _ as *const SOCKADDR, size_of::<SOCKADDR_BTH>() as i32) != 0 {
                 return Err((WSAGetLastError(), err("connect")));
             }
@@ -123,12 +217,56 @@ mod imp {
         }
     }
 
-    pub fn connect(addr: u64) -> Result<Link, String> {
+    fn wsa_start() {
         static WSA: std::sync::Once = std::sync::Once::new();
         WSA.call_once(|| unsafe {
             let mut wsa: WSADATA = zeroed();
             WSAStartup(0x0202, &mut wsa);
         });
+    }
+
+    /// Every SDP record of the buds, read from the buds now (not from the cache).
+    fn sdp_records(addr: u64) -> Result<Vec<super::Service>, String> {
+        wsa_start();
+        let b = addr.to_be_bytes();
+        let mut ctx: Vec<u16> = format!("({:02X}:{:02X}:{:02X}:{:02X}:{:02X}:{:02X})", b[2], b[3], b[4], b[5], b[6], b[7])
+            .encode_utf16().chain([0]).collect();
+        // Every record that uses L2CAP: all of them.
+        let mut class = GUID::from_u128(0x0100 << 96 | super::BASE_UUID);
+        let mut out = Vec::new();
+        unsafe {
+            let mut q: WSAQUERYSETW = zeroed();
+            q.dwSize = size_of::<WSAQUERYSETW>() as u32;
+            q.dwNameSpace = NS_BTH;
+            q.lpServiceClassId = &mut class;
+            q.lpszContext = ctx.as_mut_ptr();
+            let mut h = std::ptr::null_mut();
+            if WSALookupServiceBeginW(&q, LUP_FLUSHCACHE | LUP_RETURN_BLOB, &mut h) != 0 { return Err(err("sdp lookup")); }
+            // 8-byte aligned room for the result struct and its record.
+            let mut buf = vec![0u64; 2048];
+            loop {
+                let mut len = (buf.len() * 8) as u32;
+                let r = buf.as_mut_ptr() as *mut WSAQUERYSETW;
+                // WSA_E_NO_MORE ends the list.
+                if WSALookupServiceNextW(h, LUP_RETURN_BLOB, &mut len, r) != 0 { break; }
+                let blob = (*r).lpBlob;
+                if !blob.is_null() && !(*blob).pBlobData.is_null() {
+                    out.extend(services(std::slice::from_raw_parts((*blob).pBlobData, (*blob).cbSize as usize)));
+                }
+            }
+            WSALookupServiceEnd(h);
+        }
+        Ok(out)
+    }
+
+    /// The Soundcore link: the channel from the buds' SDP records ([soundcore_channel]).
+    pub fn connect_soundcore(addr: u64) -> Result<Link, String> {
+        let list = sdp_records(addr)?;
+        let channel = soundcore_channel(&list).ok_or_else(|| format!("no Soundcore or SPP service in {} SDP records", list.len()))?;
+        connect_at(addr, 0, channel as u32).map_err(|(_, e)| e)
+    }
+
+    pub fn connect(addr: u64) -> Result<Link, String> {
         let mut last = String::new();
         let mut offered = false;
         for uuid in SPP_UUIDS {
@@ -151,7 +289,7 @@ mod imp {
 /// registered with bluetoothd and no daemon or async runtime is involved.
 #[cfg(not(windows))]
 mod imp {
-    use super::{Device, PLAIN_SPP, SPP_UUIDS};
+    use super::{is_soundcore_uuid, services, soundcore_channel, Device, PLAIN_SPP, SPP_UUIDS};
     use dbus::arg::{prop_cast, PropMap};
     use dbus::blocking::stdintf::org_freedesktop_dbus::ObjectManager;
     use std::mem::size_of;
@@ -206,8 +344,9 @@ mod imp {
             let Some(addr) = prop_cast::<String>(dev, "Address").and_then(|a| parse_addr(a)) else { continue };
             let name = prop_cast::<String>(dev, "Alias").or_else(|| prop_cast(dev, "Name")).cloned().unwrap_or_default();
             // BlueZ's cached SDP result: the services the device offered when it was paired.
-            let vendor = prop_cast::<Vec<String>>(dev, "UUIDs").is_some_and(|u| u.iter().any(|u| is_vendor_uuid(u)));
-            out.push(Device { addr, name, connected: flag(dev, "Connected"), vendor });
+            let uuids: Vec<u128> = prop_cast::<Vec<String>>(dev, "UUIDs").into_iter().flatten().filter_map(|u| uuid_of(u)).collect();
+            let vendor = uuids.iter().any(|u| SPP_UUIDS.contains(u));
+            out.push(Device { addr, name, connected: flag(dev, "Connected"), vendor, soundcore: uuids.iter().any(|&u| is_soundcore_uuid(u)) });
         }
         out
     }
@@ -224,11 +363,14 @@ mod imp {
         }
     }
 
-    /// "0000079a-d102-11e1-9b23-00025b00a5a5" (BlueZ's form, any case) is one of [SPP_UUIDS].
-    fn is_vendor_uuid(s: &str) -> bool {
+    /// "0000079a-d102-11e1-9b23-00025b00a5a5" (BlueZ's form, any case, braces or not) as a number.
+    fn uuid_of(s: &str) -> Option<u128> {
         let hex: String = s.chars().filter(|c| c.is_ascii_hexdigit()).collect();
-        u128::from_str_radix(&hex, 16).is_ok_and(|u| SPP_UUIDS.contains(&u))
+        u128::from_str_radix(&hex, 16).ok()
     }
+
+    #[cfg(test)]
+    fn is_vendor_uuid(s: &str) -> bool { uuid_of(s).is_some_and(|u| SPP_UUIDS.contains(&u)) }
 
     fn flag(dev: &PropMap, key: &str) -> bool { prop_cast::<bool>(dev, key).copied().unwrap_or(false) }
 
@@ -257,6 +399,25 @@ mod imp {
 
     /// The RFCOMM channel of the service `uuid`, from the buds' SDP server. None: the buds have no such service.
     fn sdp_channel(addr: u64, uuid: u128) -> Result<Option<u8>, String> {
+        let mut pattern = vec![0x35, 17, 0x1C];
+        pattern.extend_from_slice(&uuid.to_be_bytes());
+        // ProtocolDescriptorList holds ( RFCOMM uuid16 0x0003, uint8 channel ).
+        let attrs = sdp_search(addr, &pattern, &[0x35, 0x03, 0x09, 0x00, 0x04])?;
+        Ok(attrs.windows(5).find(|w| w[..4] == [0x19, 0x00, 0x03, 0x08]).map(|w| w[4]))
+    }
+
+    /// The Soundcore link: the channel from the buds' SDP records ([soundcore_channel]).
+    pub fn connect_soundcore(addr: u64) -> Result<Link, String> {
+        // Every record that uses L2CAP (all of them); attributes 0x0001 to 0x0004.
+        let data = sdp_search(addr, &[0x35, 0x03, 0x19, 0x01, 0x00], &[0x35, 0x05, 0x0A, 0x00, 0x01, 0x00, 0x04])?;
+        let list = services(&data);
+        let channel = soundcore_channel(&list).ok_or_else(|| format!("no Soundcore or SPP service in {} SDP records", list.len()))?;
+        connect_channel(addr, channel)
+    }
+
+    /// One ServiceSearchAttributeRequest: the search `pattern` and the `attrs` list, both as data element sequences.
+    /// Returns the attribute lists of every record found.
+    fn sdp_search(addr: u64, pattern: &[u8], attr_list: &[u8]) -> Result<Vec<u8>, String> {
         let fd = unsafe { libc::socket(AF_BLUETOOTH, libc::SOCK_SEQPACKET, BTPROTO_L2CAP) };
         if fd < 0 { return Err(err("sdp socket")); }
         let _sock = Link(fd); // closes it on return
@@ -265,14 +426,13 @@ mod imp {
         if unsafe { libc::connect(fd, &sa as *const _ as *const libc::sockaddr, size_of::<SockaddrL2>() as u32) } != 0 {
             return Err(err("sdp connect"));
         }
-        // ServiceSearchAttributeRequest: pattern = [uuid128], max bytes, attributes = [0x0004
-        // ProtocolDescriptorList]; repeated with the continuation state until the server sends none.
+        // Pattern, max bytes, attributes; repeated with the continuation state until the server sends none.
         let mut attrs = Vec::new();
         let mut cont: Vec<u8> = vec![0];
         for tid in 1u16..=16 {
-            let mut p = vec![0x35, 17, 0x1C];
-            p.extend_from_slice(&uuid.to_be_bytes());
-            p.extend_from_slice(&[0xFF, 0xFF, 0x35, 0x03, 0x09, 0x00, 0x04]);
+            let mut p = pattern.to_vec();
+            p.extend_from_slice(&[0xFF, 0xFF]);
+            p.extend_from_slice(attr_list);
             p.extend_from_slice(&cont);
             let mut pdu = vec![0x06];
             pdu.extend_from_slice(&tid.to_be_bytes());
@@ -293,8 +453,7 @@ mod imp {
             if rest.is_empty() || rest[0] == 0 { break; }
             cont = rest.to_vec();
         }
-        // ProtocolDescriptorList holds ( RFCOMM uuid16 0x0003, uint8 channel ).
-        Ok(attrs.windows(5).find(|w| w[..4] == [0x19, 0x00, 0x03, 0x08]).map(|w| w[4]))
+        Ok(attrs)
     }
 
     fn connect_channel(addr: u64, channel: u8) -> Result<Link, String> {
@@ -369,5 +528,63 @@ mod imp {
             }
             panic!("no battery reply (0x8106)");
         }
+    }
+}
+
+#[cfg(test)]
+mod sdp_tests {
+    use super::*;
+
+    /// One record: classes [uuid128], protocols [[L2CAP], [RFCOMM, channel]].
+    fn record(class: u128, channel: u8) -> Vec<u8> {
+        let mut r = vec![0x09, 0x00, 0x01, 0x35, 17, 0x1C];
+        r.extend_from_slice(&class.to_be_bytes());
+        r.extend_from_slice(&[0x09, 0x00, 0x04, 0x35, 0x0C, 0x35, 0x03, 0x19, 0x01, 0x00, 0x35, 0x05, 0x19, 0x00, 0x03, 0x08, channel]);
+        let mut out = vec![0x35, r.len() as u8];
+        out.extend(r);
+        out
+    }
+
+    fn answer(records: &[Vec<u8>]) -> Vec<u8> {
+        let body: Vec<u8> = records.concat();
+        let mut out = vec![0x36];
+        out.extend_from_slice(&(body.len() as u16).to_be_bytes());
+        out.extend(body);
+        out
+    }
+
+    const A40: u128 = 0x0CF12D31_FAC3_4553_BD80_D6832E7B3936;
+
+    #[test]
+    fn vendor_service_wins_over_spp() {
+        let list = services(&answer(&[record(PLAIN_SPP, 1), record(A40, 12)]));
+        assert_eq!(list, vec![Service { classes: vec![PLAIN_SPP], channel: Some(1) }, Service { classes: vec![A40], channel: Some(12) }]);
+        assert_eq!(soundcore_channel(&list), Some(12));
+    }
+
+    #[test]
+    fn plain_spp_without_a_vendor_service() {
+        assert_eq!(soundcore_channel(&services(&answer(&[record(PLAIN_SPP, 3)]))), Some(3));
+        assert_eq!(soundcore_channel(&services(&answer(&[]))), None);
+    }
+
+    #[test]
+    fn one_record_as_windows_gives_it() {
+        assert_eq!(soundcore_channel(&services(&record(A40, 5))), Some(5));
+    }
+
+    #[test]
+    fn soundcore_uuids_and_names() {
+        assert!(is_soundcore_uuid(0x0CF12D31_FAC3_4553_BD80_D6832E71202C));
+        assert!(!is_soundcore_uuid(SPP_UUIDS[0]));
+        let d = |name: &str| Device { addr: 0, name: name.into(), connected: true, vendor: false, soundcore: false };
+        assert!(d("soundcore V20i").is_soundcore());
+        assert!(d("Soundcore Space A40").is_soundcore());
+        assert!(!d("OnePlus Buds 4").is_soundcore());
+    }
+
+    #[test]
+    fn short_bytes_are_no_record() {
+        assert!(services(&[0x35, 0x09, 0x09]).is_empty());
     }
 }

@@ -45,6 +45,10 @@ model keep each model to about 20 lines, and a test parses every recorded packet
 `applyRust` saves it and calls `onSoundcore`. The 4 Soundcore screens (`ui/Soundcore*Activity.kt`) repaint from it
 and write with `soundcoreSet` (bridge command `sc`). Wire format: docs/SOUNDCORE-PROTOCOL.md.
 The desktop app calls the core directly (`desktop-tauri/src/main.rs` re-exports `cmd`, `msg`, `wire` and the OPPO model data in `core/src/oppo/`).
+On a Soundcore link the `snapshot` event has `brand` `soundcore` and the driver's `state_json` as `sc` (`soundcore_json` in `desktop-tauri/src/link.rs`).
+The UI (`desktop-tauri/ui/app.js`) then shows the Equalizer, Gestures and Earbud pages as the Soundcore sections `sceq`, `scgest` and `scearbud`. They have the same rows and dialogs as the phone screens, and the Earbud page holds the dual connection.
+A page changes its rows only when the row list changes. A new value changes the switch, the value text or the subtitle in place.
+A write goes out as the command `sc` (`key`, `value`), `sc_reset` or `sc_device`. The driver changes its copy at once and a new snapshot follows. The Overview, the Hearing and the Test pages of the OPPO protocol are hidden or reduced on a Soundcore link.
 
 Both apps decode a frame in one place: `buds_core::msg::decode`, mapped to the driver's `Event` in `core/src/oppo/protocol.rs`. The Dev tools log shows the core's text for each frame (`protocol/LogDecoder.kt`); a frame without that text is one the core does not decode.
 

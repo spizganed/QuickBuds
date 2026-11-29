@@ -2,7 +2,8 @@
 //! the commands come in as one JSON command.
 
 use crate::home_logic;
-use crate::session::{self, Cmd, Snapshot, Status};
+use crate::session::{self, Cmd, Snapshot, Status, Ui};
+use buds_core::soundcore::driver as sc;
 use crate::types::*;
 use serde_json::{json, Value};
 use std::sync::mpsc::Sender;
@@ -13,13 +14,13 @@ use tauri::{AppHandle, Emitter, Manager, State};
 const FEATURE_AUTO_PLAY_PAUSE: u8 = 0x04;
 
 pub struct Link {
-    tx: Mutex<Sender<Cmd>>,
+    tx: Mutex<Sender<Ui>>,
     /// The last state: for a window that opens later, and for the commands that need the model.
     last: Mutex<(Snapshot, Value)>,
 }
 
 impl Link {
-    pub fn send_cmd(&self, c: Cmd) { let _ = self.tx.lock().unwrap().send(c); }
+    pub fn send_cmd(&self, c: impl Into<Ui>) { let _ = self.tx.lock().unwrap().send(c.into()); }
     /// The last state.
     pub fn snapshot(&self) -> Snapshot { self.last.lock().unwrap().0.clone() }
 }
@@ -43,6 +44,11 @@ pub fn start(app: &AppHandle) {
         });
     }
     let h = app.clone();
+    // `QB_FAKE=soundcore` shows a made-up connected Soundcore Space A40 that takes the commands (`fake_soundcore`).
+    if std::env::var("QB_FAKE").as_deref() == Ok("soundcore") {
+        app.manage(Link { tx: Mutex::new(fake_soundcore(h)), last: Mutex::new((Snapshot::default(), Value::Null)) });
+        return;
+    }
     // `QB_FAKE=1` shows a made-up connected Buds 4 and never connects: for tests on an invisible screen.
     if std::env::var_os("QB_FAKE").is_some() {
         let (tx, _rx) = std::sync::mpsc::channel();
@@ -56,16 +62,105 @@ pub fn start(app: &AppHandle) {
         });
         return;
     }
-    let tx = session::spawn(move |s| {
+    let tx = session::spawn(move |s, soundcore| {
         if std::env::var_os("QB_DEBUG").is_some() { eprintln!("state: {:?} name={:?} battery={:?}", s.status as u8, s.name, s.battery); }
         crate::hearing::drain();
         crate::modeltest::apply(&s);
         crate::support::note_link(s.status == Status::On);
-        let v = snapshot_json(&s);
-        if let Some(l) = h.try_state::<Link>() { *l.last.lock().unwrap() = (s, v.clone()); }
-        let _ = h.emit("snapshot", v);
+        show(&h, s, soundcore);
     });
     app.manage(Link { tx: Mutex::new(tx), last: Mutex::new((Snapshot::default(), Value::Null)) });
+}
+
+/// Sends a new state to every window, and keeps it for the commands and for a window that opens later.
+fn show(h: &AppHandle, s: Snapshot, soundcore: Option<Value>) {
+    let v = match soundcore { Some(state) => soundcore_json(&s, state), None => snapshot_json(&s) };
+    if let Some(l) = h.try_state::<Link>() { *l.last.lock().unwrap() = (s, v.clone()); }
+    let _ = h.emit("snapshot", v);
+}
+
+/// The state of a Soundcore link: the overview keys of [snapshot_json] that Soundcore buds have, and the Soundcore
+/// driver's own state as `sc` (`state_json`, docs/SOUNDCORE-PROTOCOL.md section 8). The Soundcore pages read `sc`.
+fn soundcore_json(s: &Snapshot, state: Value) -> Value {
+    let on = s.status == Status::On;
+    let has = |k: &str| state.get(k).is_some();
+    let noise: Vec<u64> = state["modes"].as_array().into_iter().flatten().find(|m| m["key"] == "noise")
+        .and_then(|m| m["values"].as_array()).into_iter().flatten().filter_map(Value::as_u64).collect();
+    json!({
+        "brand": "soundcore",
+        "status": match s.status { Status::Off => "off", Status::Connecting => "connecting", Status::On => "on" },
+        "name": s.name,
+        "t": { "on": crate::tr("conn_on"), "off": crate::tr("conn_off"), "connect": crate::tr("conn_action_connect"), "disconnect": crate::tr("conn_action_disconnect"), "connecting": crate::tr("conn_connecting") },
+        "model": state["name"].as_str(),
+        "firmware": s.firmware,
+        "battery": s.battery.map(|b| b.map(|(level, charging)| json!({ "level": level, "charging": charging }))),
+        "wear": s.wear,
+        // The noise field: 0 noise cancelling, 1 transparency, 2 normal. Noise cancelling has no OPPO level.
+        "anc": if on { s.anc.as_deref().map(|a| if a == sc::NOISE_ANC { "ANC" } else { a }) } else { None },
+        "levels": [],
+        "lowLatency": s.low_latency,
+        "sw": { "hq": state["ldac"] == true, "dual": state["dual"] == true },
+        "has": {
+            "off": noise.contains(&2), "anc": noise.contains(&0), "adaptive": false, "transparency": noise.contains(&1),
+            "hq": has("ldac"), "sp": false, "hp": false, "dual": has("dual"), "wear": false,
+            "eq": has("eqPresets"), "game": has("gaming"), "controls": has("buttons"),
+        },
+        "sc": state,
+    })
+}
+
+/// The commands on a Soundcore link. The overview sends its OPPO commands (`anc`, `ll`, `sw`); the Soundcore pages
+/// send `sc` (one setting: `key`, `value`), `sc_reset` (the buttons) and `sc_device` (`action`, `mac`).
+fn soundcore_commands(cmd: &Value) -> Vec<Ui> {
+    let on = cmd["on"].as_bool().unwrap_or(false);
+    let set = |k: &str, v: Value| vec![Ui::Sc(sc::Cmd::Set(k.into(), v))];
+    match cmd["t"].as_str() {
+        Some("connect") => vec![Cmd::Connect.into()],
+        Some("disconnect") => vec![Cmd::Disconnect.into()],
+        Some("anc") => match cmd["mode"].as_str() {
+            Some(m) if m.starts_with("ANC") => vec![Ui::Sc(sc::Cmd::Anc(sc::NOISE_ANC.into()))],
+            Some(m) => vec![Ui::Sc(sc::Cmd::Anc(m.into()))],
+            None => vec![],
+        },
+        Some("ll") => set("gaming", on.into()),
+        Some("sw") => match cmd["k"].as_str() {
+            Some("hq") => set("ldac", on.into()),
+            Some("dual") => set("dual", on.into()),
+            _ => vec![],
+        },
+        Some("sc") => cmd["key"].as_str().map(|k| set(k, cmd["value"].clone())).unwrap_or_default(),
+        Some("sc_reset") => vec![Ui::Sc(sc::Cmd::ResetButtons)],
+        Some("sc_device") => match (cmd["action"].as_str(), cmd["mac"].as_str()) {
+            (Some(a), Some(m)) => vec![Ui::Sc(sc::Cmd::Device(a.into(), m.into()))],
+            _ => vec![],
+        },
+        _ => vec![],
+    }
+}
+
+/// A made-up Soundcore Space A40 (`QB_FAKE=soundcore`): the Soundcore driver on the recorded state packet. The
+/// commands change the driver's copy; the writes go nowhere.
+fn fake_soundcore(h: AppHandle) -> Sender<Ui> {
+    let (tx, rx) = std::sync::mpsc::channel::<Ui>();
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_secs(3));
+        let (_, name, hex) = buds_core::soundcore::demo::FAKERS.iter().find(|f| f.0 == "a3936").expect("A40 faker");
+        let body: Vec<u8> = (0..hex.len() / 2).map(|i| u8::from_str_radix(&hex[i * 2..i * 2 + 2], 16).unwrap_or(0)).collect();
+        let mut d = sc::Driver::new();
+        d.connected(0, name.to_string());
+        d.on_bytes(0, &buds_core::soundcore::packet::encode_in([0x01, 0x01], &body));
+        d.on_bytes(0, &buds_core::soundcore::packet::encode_in([0x0B, 0x01], &[1, 0, 13, 1, 1, 2, 3, 4, 5, 6, b'P', b'h', b'o', b'n', b'e']));
+        let mut snap = crate::session::sc_snapshot(&d);
+        snap.name = name.to_string();
+        show(&h, snap, Some(d.state_json()));
+        for c in rx {
+            if let Ui::Sc(c) = c {
+                d.command(0, c);
+                show(&h, crate::session::sc_snapshot(&d), Some(d.state_json()));
+            }
+        }
+    });
+    tx
 }
 
 fn feat(s: &Snapshot, id: u8) -> bool { s.features.contains(&(id, 1)) }
@@ -165,8 +260,8 @@ pub fn get_snapshot(link: State<Link>) -> Value { link.last.lock().unwrap().1.cl
 /// One command from the UI, as `{ "t": "...", ... }`. Each one is the same write the other desktop apps send.
 #[tauri::command]
 pub fn send(link: State<Link>, cmd: Value) {
-    let snap = link.snapshot();
-    let cmds = commands(&snap, &cmd);
+    let (snap, last) = link.last.lock().unwrap().clone();
+    let cmds = if last["brand"] == "soundcore" { soundcore_commands(&cmd) } else { commands(&snap, &cmd).into_iter().map(Ui::from).collect() };
     let tx = link.tx.lock().unwrap();
     for c in cmds { let _ = tx.send(c); }
 }
