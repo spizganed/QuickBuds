@@ -31,18 +31,33 @@ pub fn header(s: &Snapshot) -> String {
 /// App, computer and system: the first line of `log.txt` (`crash.rs`), before any buds are known.
 pub fn app_header() -> String { format!("QuickBuds {} | {} | {}", env!("CARGO_PKG_VERSION"), computer(), system()) }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
 fn computer() -> String {
     let read = |f: &str| std::fs::read_to_string(format!("/sys/class/dmi/id/{f}")).map(|s| s.trim().to_string()).unwrap_or_default();
     format!("{} {}", read("sys_vendor"), read("product_name")).trim().to_string()
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
 fn system() -> String {
     let os = std::fs::read_to_string("/etc/os-release").unwrap_or_default();
     let name = os.lines().find_map(|l| l.strip_prefix("PRETTY_NAME=")).unwrap_or("Linux").trim_matches('"').to_string();
     let kernel = std::fs::read_to_string("/proc/sys/kernel/osrelease").unwrap_or_default();
     format!("{name} (kernel {})", kernel.trim())
+}
+
+#[cfg(target_os = "macos")]
+fn computer() -> String {
+    let out = crate::update::quiet("sysctl").args(["-n", "hw.model"]).output();
+    out.ok().map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).filter(|s| !s.is_empty()).unwrap_or_else(|| "Mac".into())
+}
+
+#[cfg(target_os = "macos")]
+fn system() -> String {
+    let ver = crate::update::quiet("sw_vers").arg("-productVersion").output()
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default();
+    let kern = crate::update::quiet("uname").arg("-r").output()
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default();
+    format!("macOS {} (Darwin {})", ver, kern).trim().to_string()
 }
 
 /// Maker and model from the BIOS keys (`reg` ships with Windows).
@@ -65,7 +80,16 @@ fn system() -> String {
 fn host() -> Option<String> {
     #[cfg(windows)]
     let name = std::env::var("COMPUTERNAME").ok();
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    let name = {
+        let mut buf = [0u8; 256];
+        let ok = unsafe { libc::gethostname(buf.as_mut_ptr().cast(), buf.len()) } == 0;
+        if ok {
+            let end = buf.iter().position(|&b| b == 0).unwrap_or(buf.len());
+            String::from_utf8(buf[..end].to_vec()).ok()
+        } else { None }
+    };
+    #[cfg(target_os = "linux")]
     let name = std::fs::read_to_string("/etc/hostname").ok().map(|s| s.trim().to_string());
     name.filter(|n| n.len() >= 3)
 }
@@ -175,7 +199,7 @@ pub fn app_id() -> String {
 /// Returns (sent, the Worker's answer text when it refused the report).
 pub fn send(d: Draft) -> (bool, Option<String>) {
     let json = serde_json::json!({
-        "app": format!("QuickBuds {} {}", env!("CARGO_PKG_VERSION"), if cfg!(windows) { "Windows" } else { "Linux" }),
+        "app": format!("QuickBuds {} {}", env!("CARGO_PKG_VERSION"), if cfg!(windows) { "Windows" } else if cfg!(target_os = "macos") { "macOS" } else { "Linux" }),
         "model": d.model, "categories": d.categories, "description": d.description, "log": d.log, "crash": d.crash,
         "id": app_id(),
     });

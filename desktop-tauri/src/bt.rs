@@ -149,7 +149,7 @@ mod imp {
 /// Linux: BlueZ's D-Bus API for the paired list, kernel sockets for the rest. The RFCOMM channel comes
 /// from the buds' own SDP record (one ServiceSearchAttribute request over L2CAP), so nothing is
 /// registered with bluetoothd and no daemon or async runtime is involved.
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
 mod imp {
     use super::{Device, PLAIN_SPP, SPP_UUIDS};
     use dbus::arg::{prop_cast, PropMap};
@@ -368,6 +368,115 @@ mod imp {
                 if buf[..n].windows(2).any(|w| w == [0x06, 0x81]) { return; }
             }
             panic!("no battery reply (0x8106)");
+        }
+    }
+}
+
+/// macOS: IOBluetooth via a small Objective-C bridge (`bt_macos.m`) running on a dedicated RunLoop thread.
+#[cfg(target_os = "macos")]
+mod imp {
+    use super::{Device, PLAIN_SPP, SPP_UUIDS};
+    use std::ffi::{c_char, c_int, c_void, CStr};
+
+    #[repr(C)]
+    struct QBBtDevice {
+        addr: u64,
+        name: *mut c_char,
+        connected: bool,
+        vendor: bool,
+    }
+
+    extern "C" {
+        fn qb_bt_paired(vendor_uuids_16be: *const u8, vendor_count: usize, out_devices: *mut *mut QBBtDevice) -> usize;
+        fn qb_bt_free_paired(devices: *mut QBBtDevice, count: usize);
+        fn qb_bt_bring_up(addr: u64);
+        fn qb_bt_connect(
+            addr: u64,
+            vendor_uuids_16be: *const u8,
+            vendor_count: usize,
+            plain_spp_uuid_16be: *const u8,
+            out_err: *mut *mut c_char,
+        ) -> *mut c_void;
+        fn qb_bt_read(handle: *mut c_void, buf: *mut u8, len: usize, timeout_ms: c_int, out_err: *mut *mut c_char) -> c_int;
+        fn qb_bt_write(handle: *mut c_void, data: *const u8, len: usize, out_err: *mut *mut c_char) -> c_int;
+        fn qb_bt_close(handle: *mut c_void);
+        fn qb_bt_free_str(s: *mut c_char);
+    }
+
+    pub struct Link(*mut c_void);
+
+    // SAFETY: `QBChannelHolder` synchronizes all reads/writes/closes via `NSCondition` and the dedicated IOBluetooth thread.
+    unsafe impl Send for Link {}
+
+    impl Drop for Link {
+        fn drop(&mut self) {
+            if !self.0.is_null() {
+                unsafe { qb_bt_close(self.0); }
+                self.0 = std::ptr::null_mut();
+            }
+        }
+    }
+
+    unsafe fn take_err(ptr: *mut c_char, fallback: &str) -> String {
+        if ptr.is_null() { return fallback.into(); }
+        let s = CStr::from_ptr(ptr).to_string_lossy().into_owned();
+        qb_bt_free_str(ptr);
+        s
+    }
+
+    impl Link {
+        /// Ok(0) on timeout (50 ms), Err when the link is gone.
+        pub fn read(&mut self, buf: &mut [u8]) -> Result<usize, String> {
+            let mut err_ptr: *mut c_char = std::ptr::null_mut();
+            let n = unsafe { qb_bt_read(self.0, buf.as_mut_ptr(), buf.len(), 50, &mut err_ptr) };
+            if n >= 0 { Ok(n as usize) } else { Err(unsafe { take_err(err_ptr, "recv failed") }) }
+        }
+
+        pub fn write(&mut self, data: &[u8]) -> Result<(), String> {
+            let mut err_ptr: *mut c_char = std::ptr::null_mut();
+            let rc = unsafe { qb_bt_write(self.0, data.as_ptr(), data.len(), &mut err_ptr) };
+            if rc == 0 { Ok(()) } else { Err(unsafe { take_err(err_ptr, "send failed") }) }
+        }
+    }
+
+    fn vendor_uuid_bytes() -> Vec<u8> {
+        let mut bytes = Vec::with_capacity(SPP_UUIDS.len() * 16);
+        for u in SPP_UUIDS { bytes.extend_from_slice(&u.to_be_bytes()); }
+        bytes
+    }
+
+    pub fn paired() -> Vec<Device> {
+        let uuids = vendor_uuid_bytes();
+        let mut ptr: *mut QBBtDevice = std::ptr::null_mut();
+        let count = unsafe { qb_bt_paired(uuids.as_ptr(), SPP_UUIDS.len(), &mut ptr) };
+        if ptr.is_null() || count == 0 {
+            if !ptr.is_null() { unsafe { qb_bt_free_paired(ptr, count); } }
+            return Vec::new();
+        }
+        let slice = unsafe { std::slice::from_raw_parts(ptr, count) };
+        let out = slice.iter().map(|d| Device {
+            addr: d.addr,
+            name: if d.name.is_null() { String::new() } else { unsafe { CStr::from_ptr(d.name) }.to_string_lossy().into_owned() },
+            connected: d.connected,
+            vendor: d.vendor,
+        }).collect();
+        unsafe { qb_bt_free_paired(ptr, count); }
+        out
+    }
+
+    pub fn bring_up(addr: u64) {
+        unsafe { qb_bt_bring_up(addr); }
+    }
+
+    pub fn connect(addr: u64) -> Result<Link, String> {
+        let uuids = vendor_uuid_bytes();
+        let plain = PLAIN_SPP.to_be_bytes();
+        let mut err_ptr: *mut c_char = std::ptr::null_mut();
+        let handle = unsafe { qb_bt_connect(addr, uuids.as_ptr(), SPP_UUIDS.len(), plain.as_ptr(), &mut err_ptr) };
+        if handle.is_null() {
+            Err(unsafe { take_err(err_ptr, "connect failed") })
+        } else {
+            Ok(Link(handle))
         }
     }
 }

@@ -73,7 +73,9 @@ fn wear_sensor_seen(s: &session::Snapshot) -> bool {
 fn settings_path() -> Option<std::path::PathBuf> {
     #[cfg(windows)]
     let dir = std::env::var_os("APPDATA").map(|d| std::path::PathBuf::from(d).join("QuickBuds"));
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    let dir = std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join("Library/Application Support/QuickBuds"));
+    #[cfg(not(any(windows, target_os = "macos")))]
     let dir = std::env::var_os("XDG_CONFIG_HOME").map(std::path::PathBuf::from)
         .or_else(|| std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".config")))
         .map(|d| d.join("quickbuds"));
@@ -176,7 +178,18 @@ fn style(w: &WebviewWindow, label: &str) {
         let _ = label;
         let _ = w.set_effects(WindowEffectsConfig { effects: vec![Effect::Acrylic], state: None, radius: None, color: None, interactive: false });
     }
-    #[cfg(not(any(target_os = "linux", windows)))]
+    #[cfg(target_os = "macos")]
+    {
+        use tauri::{utils::config::WindowEffectsConfig, window::{Effect, EffectState}};
+        let _ = w.set_effects(WindowEffectsConfig {
+            effects: vec![Effect::Popover],
+            state: Some(EffectState::Active),
+            radius: Some(f64::from(radius(label))),
+            color: None,
+            interactive: false,
+        });
+    }
+    #[cfg(not(any(target_os = "linux", windows, target_os = "macos")))]
     let _ = (w, label);
 }
 
@@ -236,7 +249,7 @@ fn corner(setting: Option<u64>, half: Option<(bool, bool)>) -> (bool, bool) {
         Some(2) => (false, true),
         Some(3) => (true, false),
         Some(4) => (false, false),
-        _ => half.unwrap_or((false, cfg!(target_os = "linux"))),
+        _ => half.unwrap_or((false, cfg!(any(target_os = "linux", target_os = "macos")))),
     }
 }
 
@@ -421,8 +434,8 @@ fn main() {
             link::start(app.handle());
             std::thread::spawn(app::ping);
 
-            // Windows: the icon opens the panel on a left or a right click. Linux has `tray.rs`.
-            #[cfg(windows)]
+            // Windows and macOS: the icon opens the panel on a left or a right click. Linux has `tray.rs`.
+            #[cfg(any(windows, target_os = "macos"))]
             tauri::tray::TrayIconBuilder::new()
                 .icon(tauri::image::Image::from_bytes(include_bytes!("../icons/tray.png")).expect("tray icon"))
                 .tooltip("QuickBuds")
@@ -449,9 +462,14 @@ fn main() {
         })
         .build(tauri::generate_context!())
         .expect("build QuickBuds");
-    app.run(|_, e| {
-        // Closing the last window leaves the app in the tray; the Quit item exits with a code.
-        if let RunEvent::ExitRequested { code: None, api, .. } = e { api.prevent_exit(); }
+    app.run(|app, e| {
+        match e {
+            // Closing the last window leaves the app in the tray; the Quit item exits with a code.
+            RunEvent::ExitRequested { code: None, api, .. } => api.prevent_exit(),
+            #[cfg(target_os = "macos")]
+            RunEvent::Reopen { has_visible_windows: false, .. } => show_main(app),
+            _ => { let _ = app; }
+        }
     });
 }
 
@@ -473,7 +491,7 @@ mod tests {
 
     #[test]
     fn no_point_opens_at_the_top_right_on_linux() {
-        assert_eq!(corner(None, None), (false, cfg!(target_os = "linux")));
-        assert_eq!(corner(Some(0), None), (false, cfg!(target_os = "linux")));
+        assert_eq!(corner(None, None), (false, cfg!(any(target_os = "linux", target_os = "macos"))));
+        assert_eq!(corner(Some(0), None), (false, cfg!(any(target_os = "linux", target_os = "macos"))));
     }
 }

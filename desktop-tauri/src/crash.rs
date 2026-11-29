@@ -54,7 +54,7 @@ pub fn start() {
         }
         previous(info);
     }));
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     signals::install();
 }
 
@@ -88,7 +88,7 @@ pub fn has_pending() -> bool { PENDING.lock().unwrap().is_some() }
 /// The last run's crash, once: (text, path of the saved file).
 pub fn take_pending() -> Option<(String, String)> { PENDING.lock().unwrap().take() }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 mod signals {
     use std::os::fd::AsRawFd;
     use std::sync::atomic::{AtomicI32, Ordering};

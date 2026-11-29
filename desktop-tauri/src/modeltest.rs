@@ -319,7 +319,7 @@ fn description(s: &Snapshot, st: &State) -> String {
     let check: Vec<String> = CHECKS.iter().zip(st.checks)
         .map(|((_, _, name), ok)| format!("{name} {}", if ok { "answered" } else { "no answer" })).collect();
     let mut lines = vec![
-        format!("Model test ({})", if cfg!(windows) { "Windows" } else { "Linux" }),
+        format!("Model test ({})", if cfg!(windows) { "Windows" } else if cfg!(target_os = "macos") { "macOS" } else { "Linux" }),
         format!("Automatic check: {}", check.join(", ")),
     ];
     let diagnosis = diff_state(s, st);
