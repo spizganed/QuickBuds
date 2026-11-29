@@ -247,8 +247,13 @@ mod imp {
             loop {
                 let mut len = (buf.len() * 8) as u32;
                 let r = buf.as_mut_ptr() as *mut WSAQUERYSETW;
-                // WSA_E_NO_MORE ends the list.
-                if WSALookupServiceNextW(h, LUP_RETURN_BLOB, &mut len, r) != 0 { break; }
+                if WSALookupServiceNextW(h, LUP_RETURN_BLOB, &mut len, r) != 0 {
+                    // WSA_E_NO_MORE ends the list; any other error leaves it incomplete.
+                    let code = WSAGetLastError();
+                    if code == WSA_E_NO_MORE || code == WSAENOMORE { break; }
+                    WSALookupServiceEnd(h);
+                    return Err(format!("sdp lookup next: WSA error {code}"));
+                }
                 let blob = (*r).lpBlob;
                 if !blob.is_null() && !(*blob).pBlobData.is_null() {
                     out.extend(services(std::slice::from_raw_parts((*blob).pBlobData, (*blob).cbSize as usize)));

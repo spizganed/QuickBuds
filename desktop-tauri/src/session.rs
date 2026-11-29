@@ -118,8 +118,9 @@ fn run(rx: Receiver<Ui>, emit: Emit) {
             let mut devices: Vec<_> = bt::paired().into_iter().filter(|d| d.connected && (manual || rank(d) < 2)).collect();
             devices.sort_by_key(rank);
             for d in devices {
-                emit(Snapshot { status: Status::Connecting, name: d.name.clone(), ..Default::default() }, None);
                 let soundcore = d.is_soundcore();
+                // The pages keep their brand while the link comes up.
+                emit(Snapshot { status: Status::Connecting, name: d.name.clone(), ..Default::default() }, soundcore.then(|| Value::Object(Default::default())));
                 let link = match if soundcore { bt::connect_soundcore(d.addr) } else { bt::connect(d.addr) } {
                     Ok(l) => l,
                     Err(e) => {

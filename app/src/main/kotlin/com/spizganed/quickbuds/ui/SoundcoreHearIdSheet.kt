@@ -76,6 +76,7 @@ class SoundcoreHearIdSheet(
         if (ear == 0) {
             left = test.bandThresholds()
             ear = 1
+            warnedLoud = false
             test = SoundcoreHearId()
             return step()
         }
@@ -107,6 +108,9 @@ class SoundcoreHearIdSheet(
     }
 
     private fun abort() = end()
+
+    /** The screen stops: the test ends and the sheet closes. */
+    fun close() { end(); sheet.close() }
 
     /** The link dropped: a running test stops, as its writes cannot reach the buds. */
     fun linkLost() { if (ear >= 0) stop(R.string.dual_not_connected) }

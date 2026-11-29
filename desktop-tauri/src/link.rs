@@ -95,8 +95,8 @@ fn soundcore_json(s: &Snapshot, state: Value) -> Value {
         "firmware": s.firmware,
         "battery": s.battery.map(|b| b.map(|(level, charging)| json!({ "level": level, "charging": charging }))),
         "wear": s.wear,
-        // The noise field: 0 noise cancelling, 1 transparency, 2 normal. Noise cancelling has no OPPO level.
-        "anc": if on { s.anc.as_deref().map(|a| if a == sc::NOISE_ANC { "ANC" } else { a }) } else { None },
+        // "Off", "Transparency" or "ANC": noise cancelling has no OPPO level.
+        "anc": if on { s.anc.as_deref() } else { None },
         "levels": [],
         "lowLatency": s.low_latency,
         "sw": { "hq": state["ldac"] == true, "dual": state["dual"] == true },
