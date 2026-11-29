@@ -20,7 +20,8 @@ pushes, the UI's commands and the setting engine. The shell gives it three input
 (`on_bytes`), a UI command (`command`) and the clock (`tick`). The driver returns a list of `Effect`s: frames to
 write, log lines, a changed `Snapshot`, settings to store. A wait between two frames is a step in the driver's
 queue, so the driver never blocks. The shell calls `tick` at `next_wake` or sooner. Why: the same driver can run
-behind a JNI call on Android, and every brand gets a driver of this shape (docs/BRANDS-PLANS.md).
+behind a JNI call on Android, and every brand gets a driver of this shape (docs/BRANDS-PLANS.md). Every brand
+driver implements `BudsDriver` (`core/src/driver.rs`, docs/CORE-API.md); the JNI bridge holds one for each brand.
 The driver runs one UI command at a time. Commands that arrive during a command's waits go in one batch, and only
 the last of several quick EQ picks is sent (`core/src/oppo/eq_logic.rs`).
 

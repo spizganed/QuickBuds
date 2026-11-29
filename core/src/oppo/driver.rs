@@ -15,6 +15,7 @@ use crate::cmd;
 use crate::feature_sync::{Confirm, FeatureSync, Operation, Out, ToastKind};
 use crate::model::{Common, Level, Wear};
 use crate::oppo::eq_logic;
+pub use crate::driver::Effect;
 use crate::oppo::profile::Profile;
 use crate::oppo::protocol::{answer_for, decode, Framer};
 use crate::oppo::types::*;
@@ -242,29 +243,6 @@ pub struct EqSaved {
     pub custom: Vec<Preset>,
 }
 
-/// What the shell does for the driver, in order.
-pub enum Effect {
-    /// Write these bytes to the socket.
-    Send(Vec<u8>),
-    /// One packet log line: "TX", "RX", "DISCARDED RX" or "NOTE" (words only, no bytes).
-    Log { dir: &'static str, bytes: Vec<u8>, human: Option<String> },
-    /// The [`Snapshot`] changed: show it.
-    State,
-    /// A hearing profile reply or push, for the hearing page.
-    Hearing(HearingEv),
-    /// Store this setting (`Value::Null` removes it).
-    Save(&'static str, Value),
-    /// The init sequence is done.
-    Ready,
-    /// Find phone (realme, model flag `findPhone`): true rings the phone, false stops it.
-    FindPhone(bool),
-    /// The all-zero wear push came: the lid closes and the link drops next. The shell does not reconnect then.
-    LidClose,
-    /// The link gave no case level, or 0: the shell can read one outside the link ([`Driver::case_stand_in`]).
-    CaseUnknown,
-    /// Fall detection (switch `16` on): a wear report set the fall flag. The shell tells the user.
-    Fallen,
-}
 
 /// One entry of the step queue.
 enum Step {

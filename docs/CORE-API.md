@@ -6,19 +6,27 @@ the service and the UI. It never reads a brand's frames.
 
 ## The driver
 
-A driver does no I/O. It never blocks and never reads a clock or a file.
+A driver does no I/O. It never blocks and never reads a clock or a file. Each brand has one driver. All drivers
+implement `BudsDriver` (`core/src/driver.rs`):
 
 | Input | Meaning |
 |---|---|
 | `connected(now, name)` | The shell opened the link. The init sequence starts. |
 | `on_bytes(now, unix, bytes)` | Bytes from the socket. |
-| `command(now, Cmd)` | A request from the UI. |
+| `command(now, json)` | A request from the UI, as `{"c": <name>, ...}`. None: the brand has no such command. |
 | `tick(now)` | The clock. The shell calls it at `next_wake()` or sooner. |
 | `disconnected(now)` | The link is gone. |
+| `case_stand_in(now, level, charging)` | A case level from the BLE advertisement, after `CaseUnknown`. |
 
-Each input returns a list of effects: `Send(bytes)`, `Log`, `State` (the state changed), `Save(key, value)`, `Ready`.
-A wait between two frames is a step in the driver's queue. The shell passes the user's settings in (`Settings`).
-`core/src/oppo/driver.rs` is the first driver.
+Each input returns a list of effects (`driver::Effect`): `Send(bytes)`, `Log`, `State` (the state changed),
+`Save(key, value)`, `Ready`, and the effects of one brand (`Hearing`, `FindPhone`, `LidClose`, `CaseUnknown`,
+`Fallen`). `common()` gives the brand-neutral state, `app_state()` the JSON that the Android app reads.
+A wait between two frames is a step in the driver's queue.
+
+`Brand::driver()` makes the driver of a brand. The Android bridge (`core-jni`) keeps one driver for each brand
+across links and gives each link to the driver of its brand. Brand settings go to the concrete driver through
+`as_any_mut()` (the OPPO `Settings`). Each brand module has an `app_json.rs` with its JSON commands and state.
+The desktop app still calls the OPPO and Soundcore drivers by their own types.
 
 ## The feature model
 

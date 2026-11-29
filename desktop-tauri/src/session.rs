@@ -270,7 +270,9 @@ impl ScConn<'_> {
                 sc::Effect::Send(p) => self.link.write(&p)?,
                 sc::Effect::Log { dir, bytes, human } => log(dir, bytes, human),
                 sc::Effect::State => changed = true,
-                sc::Effect::Ready => {}
+                // The Soundcore driver gives none of the OPPO-only effects.
+                sc::Effect::Ready | sc::Effect::Save(..) | sc::Effect::Hearing(_) | sc::Effect::FindPhone(_)
+                | sc::Effect::LidClose | sc::Effect::CaseUnknown | sc::Effect::Fallen => {}
             }
         }
         if changed { (self.emit)(sc_snapshot(&self.driver), Some(self.driver.state_json())); }

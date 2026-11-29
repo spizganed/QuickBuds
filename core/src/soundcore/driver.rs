@@ -25,12 +25,7 @@ pub enum Cmd {
     Device(String, String),
 }
 
-pub enum Effect {
-    Send(Vec<u8>),
-    Log { dir: &'static str, bytes: Vec<u8>, human: Option<String> },
-    State,
-    Ready,
-}
+pub use crate::driver::Effect;
 
 /// The noise control keys this driver gives (`Common::noise`).
 pub const NOISE_OFF: &str = "Off";
