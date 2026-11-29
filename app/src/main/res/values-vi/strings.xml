@@ -891,4 +891,5 @@
     <string name="assistant_title">Cử chỉ trợ lý</string>
     <string name="assistant_hint">Đặt một cử chỉ thành Trợ lý giọng nói. Chạm vào nó một lần và chọn QuickBuds với “Luôn luôn” trong hộp thoại hệ thống. Nếu một ứng dụng khác mở ra, hãy xóa mặc định của nó trong cài đặt hệ thống.</string>
     <string name="assistant_test">Thử ngay</string>
+    <string name="fall_msg">Một tai nghe có thể đã rơi ra. Hãy kiểm tra tai nghe ngay.</string>
 </resources>

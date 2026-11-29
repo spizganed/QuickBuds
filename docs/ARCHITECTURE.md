@@ -29,7 +29,8 @@ The Android app has no protocol code of its own. It carries the core as a native
 shell: it owns the socket, gives the core the bytes and the UI commands (JSON), writes the core's frames and maps the
 core's state JSON to its fields and listeners (`applyRust`). All core calls run on one thread. The core reads the
 battery every 5 min and on the lid-close push. Its effects ask the shell to ring the phone (find phone), to skip the
-reconnect after a lid close (`lidClose`), and to read the case level from the BLE advertisement (`caseUnknown`).
+reconnect after a lid close (`lidClose`), to read the case level from the BLE advertisement (`caseUnknown`), and to
+show the fall notification (`fallen`, `FallAlert`). The desktop app ignores `fallen`: it has no notifications.
 Without the native library the app does not connect, so a phone build without the NDK cannot talk to buds.
 Why one engine: a protocol fix goes into the core once and reaches Android and the desktop. A panic in the core is
 caught in the bridge.

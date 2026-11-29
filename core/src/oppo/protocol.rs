@@ -98,7 +98,7 @@ pub fn decode(p: &[u8]) -> Option<Event> {
             Event::Firmware(v.join("."))
         }
         Inbound::Battery(cells) => Event::Battery(cells.into_iter().map(|c| (c.part, c.level, c.charging)).collect()),
-        Inbound::Wear(v) => Event::Wear(v),
+        Inbound::Wear(v, fallen) => Event::Wear(v, fallen),
         Inbound::Anc(Anc::Mode(m)) => Event::AncRaw(m),
         Inbound::Anc(Anc::Smart(m)) => Event::SmartLevel(m),
         // The push `03 02 ...` is the echo of our own mask write: only the reply counts.
@@ -333,7 +333,7 @@ mod tests {
         assert_eq!(answer_for(&build_packet(0x0600, 9, &[]), 0), Some((0x8600, vec![1])));
         assert_eq!(answer_for(&build_packet(0x8105, 9, &[0]), 0), None);
         let push = build_packet(EVT_PUSH, 7, &[2, 3, 1, 7, 2, 7, 3, 4]);
-        assert!(matches!(decode(&push), Some(Event::Wear(w)) if w == [(1, 7), (2, 7), (3, 4)]));
+        assert!(matches!(decode(&push), Some(Event::Wear(w, false)) if w == [(1, 7), (2, 7), (3, 4)]));
     }
 
     #[test]
@@ -360,7 +360,7 @@ mod tests {
         assert!(matches!(decode(&build_packet(0x8134, 1, &[0, 1])), Some(Event::HeadMotion(1))));
         assert!(matches!(decode(&build_packet(EVT_PUSH, 1, &[3, 4, 1, 0x20, 0])), Some(Event::SmartLevel(0x20))));
         assert!(matches!(decode(&build_packet(0x810C, 1, &[0, 4, 1, 0x40])), Some(Event::SmartLevel(0x40))));
-        assert!(matches!(decode(&build_packet(EVT_PUSH, 1, &[2, 2, 1, 0x0F, 2, 4])), Some(Event::Wear(w)) if w == [(1, 7), (2, 4)]));
+        assert!(matches!(decode(&build_packet(EVT_PUSH, 1, &[2, 2, 1, 0x0F, 2, 4])), Some(Event::Wear(w, true)) if w == [(1, 7), (2, 4)]));
         assert_eq!(game_on(&[5, 1], None), Some(true));
         assert_eq!(game_on(&[5, 1, 0, 0], Some("062410")), Some(false));
         assert_eq!(game_on(&[5, 0, 0, 1], Some("062410")), Some(true));

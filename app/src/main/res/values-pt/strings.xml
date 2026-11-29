@@ -889,4 +889,5 @@
     <string name="assistant_title">Gesto do assistente</string>
     <string name="assistant_hint">Defina um gesto como Assistente de voz. Toque nele uma vez e escolha o QuickBuds com “Sempre” na caixa do sistema. Se outra app abrir, limpe as predefinições dela nas definições do sistema.</string>
     <string name="assistant_test">Testar agora</string>
+    <string name="fall_msg">Um fone pode ter caído. Verifique seus fones agora.</string>
 </resources>

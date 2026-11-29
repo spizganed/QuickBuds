@@ -152,6 +152,25 @@ fn the_all_zero_wear_push_reads_the_battery() {
     assert!(!e.iter().any(|e| matches!(e, Effect::LidClose)));
 }
 
+/// Fall detection: wear bit 3 with switch `16` on asks the shell once for each fall.
+#[test]
+fn the_fall_flag_with_the_lost_reminder_on_notifies_once() {
+    let fallen = |e: &[Effect]| e.iter().filter(|e| matches!(e, Effect::Fallen)).count();
+    let mut d = Driver::new(Settings::default());
+    let end = init(&mut d);
+    // Push 02: left in ear with bit 3, right in ear. Switch 16 not reported yet: no notice.
+    assert_eq!(fallen(&d.on_bytes(end + 1, 0, &build_packet(0x0204, 1, &[2, 2, 1, 0x0B, 2, 3]))), 0);
+    d.on_bytes(end + 2, 0, &build_packet(0x810D, 2, &[0, 1, 0x16, 1]));
+    assert_eq!(fallen(&d.on_bytes(end + 3, 0, &build_packet(0x0204, 3, &[2, 2, 1, 0x09, 2, 3]))), 0, "still the same fall");
+    assert_eq!(fallen(&d.on_bytes(end + 4, 0, &build_packet(0x0204, 4, &[2, 2, 1, 1, 2, 3]))), 0);
+    assert_eq!(fallen(&d.on_bytes(end + 5, 0, &build_packet(0x0204, 5, &[2, 2, 1, 0x09, 2, 3]))), 1);
+    assert_eq!(fallen(&d.on_bytes(end + 6, 0, &build_packet(0x0204, 6, &[2, 2, 1, 0x09, 2, 3]))), 0);
+    // Switch off: no notice.
+    d.on_bytes(end + 7, 0, &build_packet(0x810D, 7, &[0, 1, 0x16, 0]));
+    d.on_bytes(end + 8, 0, &build_packet(0x0204, 8, &[2, 2, 1, 1, 2, 3]));
+    assert_eq!(fallen(&d.on_bytes(end + 9, 0, &build_packet(0x0204, 9, &[2, 2, 1, 0x09, 2, 3]))), 0);
+}
+
 /// Case level 0 or no case cell: the shell is asked for a level from outside the link (the BLE advertisement).
 #[test]
 fn a_battery_report_without_a_case_level_asks_for_one() {

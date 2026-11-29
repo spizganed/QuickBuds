@@ -889,4 +889,5 @@
     <string name="assistant_title">Kilos ng assistant</string>
     <string name="assistant_hint">Itakda ang isang kilos sa Voice assistant. I-tap ito nang isang beses at piliin ang QuickBuds gamit ang “Palagi” sa dialog ng system. Kung ibang app ang bumukas, i-clear ang mga default nito sa mga setting ng system.</string>
     <string name="assistant_test">Subukan ngayon</string>
+    <string name="fall_msg">Maaaring nahulog ang isang earbud. Tingnan ang iyong earbuds ngayon.</string>
 </resources>

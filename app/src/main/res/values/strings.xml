@@ -987,4 +987,5 @@
     <string name="assistant_title">Assistant gesture</string>
     <string name="assistant_hint">Set a gesture to Voice assistant. Tap it once and pick QuickBuds with “Always” in the system dialog. If another app opens, clear its defaults in the system settings.</string>
     <string name="assistant_test">Test now</string>
+    <string name="fall_msg">An earbud may have fallen out. Check your earbuds now.</string>
 </resources>

@@ -889,4 +889,5 @@
     <string name="assistant_title">アシスタントのジェスチャー</string>
     <string name="assistant_hint">ジェスチャーを「音声アシスタント」に設定します。1回タップし、システムのダイアログで QuickBuds を選んで「常時」を選びます。別のアプリが開く場合は、システム設定でそのアプリのデフォルト設定を消去してください。</string>
     <string name="assistant_test">今すぐテスト</string>
+    <string name="fall_msg">イヤホンが外れて落ちた可能性があります。今すぐ確認してください。</string>
 </resources>

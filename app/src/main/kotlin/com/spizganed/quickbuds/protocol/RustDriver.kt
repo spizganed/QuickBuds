@@ -31,6 +31,8 @@ class RustDriver(private val shell: Shell) {
         fun lidClose()
         /** The link gave no case level: read one from the BLE advertisement ([caseStandIn]). */
         fun caseUnknown()
+        /** Fall detection: an earbud may have fallen out. */
+        fun fallen()
     }
 
     private val thread = HandlerThread("rust-driver").apply { start() }
@@ -72,6 +74,7 @@ class RustDriver(private val shell: Shell) {
                 e.has("hearing") -> shell.hearing(e.getJSONObject("hearing"))
                 e.has("lidClose") -> shell.lidClose()
                 e.has("caseUnknown") -> shell.caseUnknown()
+                e.has("fallen") -> shell.fallen()
             }
         }
         if (changed) nativeState(handle)?.let { st -> runCatching { JSONObject(st) }.getOrNull()?.let(shell::state) }

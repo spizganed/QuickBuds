@@ -889,4 +889,5 @@
     <string name="assistant_title">Asszisztens gesztus</string>
     <string name="assistant_hint">Állíts be egy gesztust Hangsegéd műveletre. Koppints rá egyszer, és a rendszerablakban válaszd a QuickBuds-ot a „Mindig” gombbal. Ha más alkalmazás nyílik meg, töröld annak alapértelmezéseit a rendszerbeállításokban.</string>
     <string name="assistant_test">Kipróbálás most</string>
+    <string name="fall_msg">Egy fülhallgató kieshetett. Most ellenőrizd a fülhallgatóidat.</string>
 </resources>

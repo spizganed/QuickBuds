@@ -891,4 +891,5 @@
     <string name="assistant_title">助理手勢</string>
     <string name="assistant_hint">將一個手勢設為語音助理。點一下，並在系統對話框中選擇 QuickBuds 和「一律」。如果開啟了其他應用程式，請在系統設定中清除它的預設值。</string>
     <string name="assistant_test">立即測試</string>
+    <string name="fall_msg">耳機可能已掉落，請立即檢查。</string>
 </resources>

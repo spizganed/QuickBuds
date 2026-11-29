@@ -51,6 +51,13 @@ class EarbudSettingsActivity : Activity(), BudsConnectionManager.Listener {
     private val featureSubs = HashMap<Int, Int>()
     private var syncing = false
 
+    private fun openFind() {
+        FindBudsSheet(this) { on ->
+            startService(Intent(this, BudsService::class.java).setAction(BudsService.ACTION_FIND_BUDS)
+                .putExtra(BudsService.EXTRA_FIND_ON, on))
+        }.show()
+    }
+
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
             manager = (service as BudsService.LocalBinder).getService().manager
@@ -102,11 +109,11 @@ class EarbudSettingsActivity : Activity(), BudsConnectionManager.Listener {
             wearSheet = WearSheet(this, { requestFeature(Feature.AUTO_PLAY_PAUSE, it) },
                 manager?.featureStates?.get(Feature.AUTO_PLAY_PAUSE)).also { it.show() }
         }
-        sheetRow(R.drawable.ic_find_buds, R.string.row_find_title, R.string.row_find_sub, RowRules.FIND in rows) {
-            FindBudsSheet(this) { on ->
-                startService(Intent(this, BudsService::class.java).setAction(BudsService.ACTION_FIND_BUDS)
-                    .putExtra(BudsService.EXTRA_FIND_ON, on))
-            }.show()
+        sheetRow(R.drawable.ic_find_buds, R.string.row_find_title, R.string.row_find_sub, RowRules.FIND in rows) { openFind() }
+        // The fall notification's "Find my earbuds" ([com.spizganed.quickbuds.bluetooth.FallAlert]).
+        if (savedInstanceState == null && intent.getBooleanExtra(EXTRA_OPEN_FIND, false)) {
+            com.spizganed.quickbuds.bluetooth.FallAlert.cancel(this)
+            if (RowRules.FIND in rows) openFind()
         }
         sheetRow(R.drawable.ic_earbud, R.string.fit_title, R.string.fit_sub, RowRules.FIT in rows) {
             fitSheet = FitTestSheet(this) { on -> manager?.fitTest(on) }.also { it.show() }
@@ -475,4 +482,9 @@ class EarbudSettingsActivity : Activity(), BudsConnectionManager.Listener {
         left: Int?, case: Int?, right: Int?,
         chargingLeft: Boolean, chargingCase: Boolean, chargingRight: Boolean
     ) {}
+
+    companion object {
+        /** Opens the Find my earbuds sheet at start. */
+        const val EXTRA_OPEN_FIND = "openFind"
+    }
 }

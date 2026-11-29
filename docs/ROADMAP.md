@@ -22,7 +22,6 @@ The parked and unverified work. Finished work leaves this file. Protocol finding
 - **Features that read the buds and act on the phone.** Rule: no server and no vendor system app. Hide each one
   behind a model flag until an owner confirms it.
   - Head gestures: a nod answers a call and a shake declines it.
-  - Fall detection and lost remind: a notification with "Find my earbuds".
   - Neck health: needs a capture first.
   - Sleep detection, tap level, Spotify Tap and the camera tap.
   - Swift pair: a popup when the case lid opens.

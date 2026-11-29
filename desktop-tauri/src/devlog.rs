@@ -56,7 +56,7 @@ fn simple_rx(e: &Event) -> Option<String> {
         Event::Battery(v) if !v.is_empty() => format!("Battery: {}", v.iter()
             .map(|(i, l, c)| format!("{} {l}%{}", side(*i).to_lowercase(), if *c { " (charging)" } else { "" }))
             .collect::<Vec<_>>().join(", ")),
-        Event::Wear(v) => {
+        Event::Wear(v, _) => {
             let parts: Vec<_> = v.iter().filter(|(i, _)| *i == 1 || *i == 2).filter_map(|(i, st)| match st {
                 3 | 7 => Some(format!("{} in ear", side(*i))),
                 4 => Some(format!("{} in the case", side(*i))),

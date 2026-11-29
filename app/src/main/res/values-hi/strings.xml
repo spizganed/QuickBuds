@@ -891,4 +891,5 @@
     <string name="assistant_title">असिस्टेंट जेस्चर</string>
     <string name="assistant_hint">किसी जेस्चर को वॉइस असिस्टेंट पर सेट करें। उसे एक बार टैप करें और सिस्टम डायलॉग में QuickBuds चुनकर “हमेशा” दबाएँ। अगर कोई और ऐप खुले, तो सिस्टम सेटिंग में उसके डिफ़ॉल्ट साफ़ करें।</string>
     <string name="assistant_test">अभी जाँचें</string>
+    <string name="fall_msg">एक ईयरबड गिर गया हो सकता है। अभी अपने ईयरबड जाँचें।</string>
 </resources>

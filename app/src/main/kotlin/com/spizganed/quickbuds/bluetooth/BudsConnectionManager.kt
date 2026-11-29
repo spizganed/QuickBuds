@@ -1159,6 +1159,7 @@ class BudsConnectionManager(private val context: Context) {
         }
         override fun lidClose() { caseClosing = true }
         override fun caseUnknown() { handler.post { readCaseFromAdvert() } }
+        override fun fallen() { FallAlert.notify(context) }
         override fun hearing(event: org.json.JSONObject) {
             val uid = event.optLong("uid").toInt()
             fun floats(k: String) = event.optJSONArray(k)?.let { a -> FloatArray(a.length()) { a.getDouble(it).toFloat() } } ?: FloatArray(0)

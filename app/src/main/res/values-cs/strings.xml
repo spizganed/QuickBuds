@@ -889,4 +889,5 @@
     <string name="assistant_title">Gesto asistenta</string>
     <string name="assistant_hint">Nastavte gesto na Hlasový asistent. Jednou na něj klepněte a v systémovém dialogu vyberte QuickBuds a „Vždy“. Pokud se otevře jiná aplikace, vymažte její výchozí nastavení v systému.</string>
     <string name="assistant_test">Vyzkoušet</string>
+    <string name="fall_msg">Sluchátko možná vypadlo. Zkontrolujte sluchátka.</string>
 </resources>

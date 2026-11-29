@@ -891,4 +891,5 @@
     <string name="assistant_title">Gestur asisten</string>
     <string name="assistant_hint">Setel gestur ke Asisten suara. Ketuk sekali dan pilih QuickBuds dengan “Selalu” di dialog sistem. Jika aplikasi lain terbuka, hapus setelan default-nya di pengaturan sistem.</string>
     <string name="assistant_test">Uji sekarang</string>
+    <string name="fall_msg">Sebuah earbud mungkin terjatuh. Periksa earbud kamu sekarang.</string>
 </resources>

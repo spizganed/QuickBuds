@@ -889,4 +889,5 @@
     <string name="assistant_title">Assistentgebaar</string>
     <string name="assistant_hint">Stel een gebaar in op Spraakassistent. Tik er één keer op en kies QuickBuds met “Altijd” in het systeemvenster. Opent een andere app, wis dan haar standaardinstellingen in de systeeminstellingen.</string>
     <string name="assistant_test">Nu testen</string>
+    <string name="fall_msg">Er is mogelijk een oordopje uitgevallen. Controleer je oordopjes nu.</string>
 </resources>

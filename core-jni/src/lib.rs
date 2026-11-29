@@ -150,6 +150,7 @@ fn effects_json(effects: Vec<Effect>) -> String {
         Effect::FindPhone(on) => json!({ "findPhone": on }),
         Effect::LidClose => json!({ "lidClose": true }),
         Effect::CaseUnknown => json!({ "caseUnknown": true }),
+        Effect::Fallen => json!({ "fallen": true }),
         Effect::Hearing(h) => json!({ "hearing": match h {
             HearingEv::Status(kind, st) => json!({ "t": "status", "kind": kind, "status": st }),
             HearingEv::Refused(st) => json!({ "t": "refused", "status": st }),

@@ -262,6 +262,8 @@ pub enum Effect {
     LidClose,
     /// The link gave no case level, or 0: the shell can read one outside the link ([`Driver::case_stand_in`]).
     CaseUnknown,
+    /// Fall detection (switch `16` on): a wear report set the fall flag. The shell tells the user.
+    Fallen,
 }
 
 /// One entry of the step queue.
@@ -359,6 +361,8 @@ pub struct Driver {
     last_battery: Option<(String, [Option<(u8, bool)>; 3])>,
     /// The time of the next battery read; None before the init sequence ends.
     poll_at: Option<u64>,
+    /// The last wear report had the fall flag: [`Effect::Fallen`] comes once for each fall.
+    fallen: bool,
 }
 
 impl Driver {
@@ -368,7 +372,7 @@ impl Driver {
             engine: FeatureSync::default(), wire: HashMap::new(), busy: Vec::new(), notice: None, last_tick: 0,
             framer: Framer::default(), seq: 0, level: None, holds: Vec::new(), feature_writes: HashMap::new(),
             eq_hold: Default::default(), steps: VecDeque::new(), wait_until: None, pending: Vec::new(), now: 0,
-            link_case: None, case_hidden: false, stand_in: None, last_battery: None, poll_at: None,
+            link_case: None, case_hidden: false, stand_in: None, last_battery: None, poll_at: None, fallen: false,
         }
     }
 
@@ -413,6 +417,7 @@ impl Driver {
         self.level = None;
         self.holds.clear();
         self.feature_writes.clear();
+        self.fallen = false;
         self.eq_hold = Default::default();
         self.steps.clear();
         self.wait_until = None;
@@ -764,7 +769,7 @@ impl Driver {
         // The all-zero wear push comes just before a lid close drops the link (OPPO-PROTOCOL.md section 13): read the
         // case level now, so the last level is not 0 or blank.
         if cmd_of(p) == EVT_PUSH && self.s.caps.supports(CMD_QUERY_BATTERY) {
-            if let Some(Event::Wear(v)) = &e {
+            if let Some(Event::Wear(v, _)) = &e {
                 let zero = |i: u8| v.iter().any(|&(k, st)| k == i && st == 0);
                 if zero(1) && zero(2) && zero(3) {
                     self.note("battery on lid close".into());
@@ -772,6 +777,15 @@ impl Driver {
                     self.out.push(Effect::LidClose);
                 }
             }
+        }
+        // Fall detection: the buds set wear bit 3 while switch `16` is on (OPPO-PROTOCOL.md section 13).
+        if let Some(Event::Wear(_, fallen)) = &e {
+            let on = self.s.features.iter().any(|&(id, v)| id == FEATURE_LOST_REMINDER && v != 0);
+            if *fallen && !self.fallen && on {
+                self.note("FALLEN: wear bit 3".into());
+                self.out.push(Effect::Fallen);
+            }
+            self.fallen = *fallen;
         }
         // Find phone (realme): `0x0502 05` rings the phone, `06` stops it. HeyMelody models use 0x0502 for the
         // camera, so only a model with the `findPhone` flag acts on it (OPPO-PROTOCOL.md section 11).
@@ -865,7 +879,7 @@ impl Driver {
                     }
                 }
             }
-            Event::Wear(v) => for (i, st) in v {
+            Event::Wear(v, _) => for (i, st) in v {
                 if (1..=3).contains(&i) { s.wear[i as usize - 1] = Some(st); }
             },
             Event::AncRaw(raw) => match s.modes.mode_for_raw(raw, self.level.as_deref()) {

@@ -196,7 +196,8 @@ pub enum Inbound {
     Request(Request),
     // Pushes (OPPO-PROTOCOL.md section 10); the same facts also arrive as replies to a query
     Battery(Vec<Cell>),
-    Wear(Vec<(u8, u8)>),
+    /// (part, state with bit 3 cleared), and bit 3 "safe remind" set on a part: the buds may have fallen out.
+    Wear(Vec<(u8, u8)>, bool),
     Anc(Anc),
     FitTest { left: Option<u8>, right: Option<u8> },
     /// Both candidates; `game_mode_state` picks one by product id (OPPO-PROTOCOL.md section 10, code `05`).
@@ -251,7 +252,7 @@ pub fn decode(m: &Message) -> Option<Inbound> {
             // `<count> <pairs>`, or a status byte first; a list is valid when its parts are 1-3.
             let valid = |v: &Vec<(u8, u8)>| v.iter().all(|x| (1..=3).contains(&x.0));
             let list = pairs(p).filter(valid).or_else(|| pairs(p.get(1..)?).filter(valid))?;
-            Inbound::Wear(list.into_iter().map(|(c, s)| (c, s & 7)).collect())
+            wear_state(list)
         }
         0x810C => Inbound::Anc(anc(ok(p)?)?),
         0x8108 => {
@@ -413,8 +414,11 @@ fn battery(p: &[u8]) -> Option<Vec<Cell>> {
         .collect())
 }
 
-/// Status bit 3 is a flag; the other bits are the state.
-fn wear(p: &[u8]) -> Option<Vec<(u8, u8)>> { Some(pairs(p)?.into_iter().map(|(c, s)| (c, s & 7)).collect()) }
+/// Status bit 3 is the "safe remind" flag (fall detection, switch `16`); the other bits are the state.
+fn wear_state(list: Vec<(u8, u8)>) -> Inbound {
+    let fallen = list.iter().any(|&(_, s)| s & 8 != 0);
+    Inbound::Wear(list.into_iter().map(|(c, s)| (c, s & 7)).collect(), fallen)
+}
 
 /// `<count>` then `<MAC 6> <len> <state> <flags> <nameLen> <name>`.
 pub fn devices(p: &[u8]) -> Option<Vec<Device>> {
@@ -482,7 +486,7 @@ fn push(p: &[u8]) -> Option<Inbound> {
     let (&code, d) = p.split_first()?;
     Some(match code {
         0x01 => Inbound::Battery(battery(d)?),
-        0x02 => Inbound::Wear(wear(d)?),
+        0x02 => wear_state(pairs(d)?),
         0x03 => Inbound::Anc(anc(d)?),
         0x04 => {
             let r: Vec<(u8, u8)> = d.chunks_exact(2).map(|c| (c[0], c[1])).collect();

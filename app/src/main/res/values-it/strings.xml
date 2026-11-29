@@ -889,4 +889,5 @@
     <string name="assistant_title">Gesto dell’assistente</string>
     <string name="assistant_hint">Imposta un gesto su Assistente vocale. Toccalo una volta e scegli QuickBuds con «Sempre» nella finestra di sistema. Se si apre un’altra app, cancella le sue impostazioni predefinite nelle impostazioni di sistema.</string>
     <string name="assistant_test">Prova ora</string>
+    <string name="fall_msg">Un auricolare potrebbe essere caduto. Controlla subito gli auricolari.</string>
 </resources>

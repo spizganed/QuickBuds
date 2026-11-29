@@ -891,4 +891,5 @@
     <string name="assistant_title">ท่าทางผู้ช่วย</string>
     <string name="assistant_hint">ตั้งท่าทางเป็นผู้ช่วยเสียง แตะหนึ่งครั้งแล้วเลือก QuickBuds พร้อมกด “เสมอ” ในกล่องโต้ตอบของระบบ หากแอปอื่นเปิดขึ้น ให้ล้างค่าเริ่มต้นของแอปนั้นในการตั้งค่าระบบ</string>
     <string name="assistant_test">ทดสอบเลย</string>
+    <string name="fall_msg">หูฟังข้างหนึ่งอาจหลุดตก ตรวจสอบหูฟังของคุณตอนนี้</string>
 </resources>

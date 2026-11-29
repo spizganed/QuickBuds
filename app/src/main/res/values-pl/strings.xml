@@ -889,4 +889,5 @@
     <string name="assistant_title">Gest asystenta</string>
     <string name="assistant_hint">Ustaw gest na Asystent głosowy. Dotknij go raz i w oknie systemowym wybierz QuickBuds z opcją „Zawsze”. Jeśli otworzy się inna aplikacja, wyczyść jej ustawienia domyślne w ustawieniach systemu.</string>
     <string name="assistant_test">Testuj teraz</string>
+    <string name="fall_msg">Słuchawka mogła wypaść. Sprawdź teraz słuchawki.</string>
 </resources>

@@ -595,7 +595,8 @@ The parsers ignore the message and clear nothing.
 before the count. The receiver accepts both, at offset 0 and at offset 1 `[CAPTURE]`. Query replies and pushes both need at least one part.
 Every part must be `1`-`3`.
 
-- The state is a set of bits `[VENDOR]`. Bit 0 means out of the case, bit 1 means in ear, bit 2 means lid open. Bit 3 means "safe remind". The app clears bit 3.
+- The state is a set of bits `[VENDOR]`. Bit 0 means out of the case, bit 1 means in ear, bit 2 means lid open. Bit 3 means "safe remind": an earbud fell out (fall detection, switch `16`). The receiver clears bit 3 from the state. A part with bit 3 sets a fall flag for the report.
+- Fall detection `[VENDOR]`: with switch `16` on, the buds play a sound and set bit 3. HeyMelody then shows a notification with "Find my earbuds". QuickBuds shows its notification once for each fall, only while the status read gives `16` on.
 
 | State | Meaning |
 |---|---|
@@ -852,7 +853,7 @@ plays AAC. It accepts the same write while the phone plays LHDC V5.
 | `0F` | Zen mode | not built; asked on 6 OnePlus and OPPO models, and no code reads the reply `[VENDOR]` |
 | `11` | Dual connection | section 19 `[CAPTURE]` |
 | `13` | Sound record | in both default id lists; asked on 5 models `[VENDOR]` |
-| `16` | Lost reminder | switch `0x0403 16`; asked on 2 models (OPPO Enco Clip2, OnePlus Buds Clip) `[VENDOR]` |
+| `16` | Lost reminder | HeyMelody calls it Earbud fall detection; switch `0x0403 16`; asked on 2 models (OPPO Enco Clip2, OnePlus Buds Clip) and on the Buds 4 (a test); wear bit 3, section 13 `[VENDOR]` |
 | `17` | Power saving | Either write restarts the buds; the link returns about 12 s later `[CAPTURE]` |
 | `18` | Hi-Res | the apps call it High-quality audio; a quality switch, not a codec switch; a model with a codec list refuses it unless the phone plays LDAC or LHDC `[CAPTURE]` |
 | `1A` | Wind noise reduction | Only models with the `windMode` flag; realme Link writes `0x0403 1A`; unverified on our buds `[VENDOR]` |

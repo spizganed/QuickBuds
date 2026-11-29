@@ -889,4 +889,5 @@
     <string name="assistant_title">অ্যাসিস্ট্যান্ট জেসচার</string>
     <string name="assistant_hint">কোনো জেসচারকে ভয়েস অ্যাসিস্ট্যান্ট করুন। একবার ট্যাপ করে সিস্টেম ডায়ালগে QuickBuds বেছে নিন এবং “সব সময়” চাপুন। অন্য অ্যাপ খুললে সিস্টেম সেটিংসে তার ডিফল্ট মুছুন।</string>
     <string name="assistant_test">এখনই পরীক্ষা করুন</string>
+    <string name="fall_msg">একটি ইয়ারবাড পড়ে গিয়ে থাকতে পারে। এখনই আপনার ইয়ারবাডগুলো দেখুন।</string>
 </resources>

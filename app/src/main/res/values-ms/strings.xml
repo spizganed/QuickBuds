@@ -889,4 +889,5 @@
     <string name="assistant_title">Gerak isyarat pembantu</string>
     <string name="assistant_hint">Tetapkan gerak isyarat kepada Pembantu suara. Ketik sekali dan pilih QuickBuds dengan “Sentiasa” dalam dialog sistem. Jika apl lain dibuka, kosongkan lalainya dalam tetapan sistem.</string>
     <string name="assistant_test">Uji sekarang</string>
+    <string name="fall_msg">Satu earbud mungkin telah terjatuh. Periksa earbud anda sekarang.</string>
 </resources>

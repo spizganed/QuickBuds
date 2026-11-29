@@ -889,4 +889,5 @@
     <string name="assistant_title">Assistentgest</string>
     <string name="assistant_hint">Ställ in en gest på Röstassistent. Tryck på den en gång och välj QuickBuds med ”Alltid” i systemdialogen. Om en annan app öppnas, rensa dess standardval i systeminställningarna.</string>
     <string name="assistant_test">Testa nu</string>
+    <string name="fall_msg">En hörlur kan ha ramlat ur. Kontrollera dina hörlurar nu.</string>
 </resources>

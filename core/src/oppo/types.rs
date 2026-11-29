@@ -99,6 +99,8 @@ pub const REQ_TIME: u16 = 0x0500;
 pub const FEATURE_BASSWAVE: u8 = 0x1D;
 
 pub const FEATURE_POWER_SAVING: u8 = 0x17;
+/// Lost reminder (HeyMelody: earbud fall detection). On, the buds set wear bit 3 when a bud falls out.
+pub const FEATURE_LOST_REMINDER: u8 = 0x16;
 
 pub const FEATURE_HEARING_OPTIMIZE: u8 = 0x38;
 
@@ -578,8 +580,8 @@ pub enum Event {
     ProductId(String),
     /// (index 1 left / 2 right / 3 case, level, charging)
     Battery(Vec<(u8, u8, bool)>),
-    /// (component 1 left / 2 right / 3 case, status), OPPO-PROTOCOL.md section 13
-    Wear(Vec<(u8, u8)>),
+    /// (component 1 left / 2 right / 3 case, status), and the fall flag (status bit 3), OPPO-PROTOCOL.md section 13
+    Wear(Vec<(u8, u8)>, bool),
     AncRaw(u32),
     /// The level Smart chose, as a SET bit mask: `0x810C` `00 04 01 <mask>`, push `03 04 01 <mask>`.
     SmartLevel(u32),
@@ -677,8 +679,9 @@ pub fn describe(e: &Event) -> String {
         Event::ProductId(id) => format!("Product id {id}"),
         Event::Battery(v) => format!("Battery {}", v.iter().map(|(i, l, c)| format!("{}={l}%{}", side(*i), if *c { "+" } else { "" })).collect::<Vec<_>>().join(" ")),
         // OPPO-PROTOCOL.md section 13: 0 is in the case with the lid closed.
-        Event::Wear(v) => format!("Wear {}", v.iter().map(|(i, st)| format!("{}={}", side(*i), match st {
-            3 | 7 => "EAR", 4 => "CASE", 1 | 5 => "OUT", 0 => "CASE (lid closed)", _ => "?" })).collect::<Vec<_>>().join(" ")),
+        Event::Wear(v, fallen) => format!("Wear {}{}", v.iter().map(|(i, st)| format!("{}={}", side(*i), match st {
+            3 | 7 => "EAR", 4 => "CASE", 1 | 5 => "OUT", 0 => "CASE (lid closed)", _ => "?" })).collect::<Vec<_>>().join(" "),
+            if *fallen { " FALLEN" } else { "" }),
         Event::AncRaw(raw) => format!("ANC mode bit {} (0x{raw:X})", raw.trailing_zeros()),
         Event::SmartLevel(m) => format!("Smart level mask 0x{m:X}"),
         Event::GameMode(pl) => format!("Low latency push {}", hex(pl)),

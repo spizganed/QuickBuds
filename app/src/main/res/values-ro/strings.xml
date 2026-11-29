@@ -889,4 +889,5 @@
     <string name="assistant_title">Gest pentru asistent</string>
     <string name="assistant_hint">Setează un gest pe Asistent vocal. Atinge-l o dată și alege QuickBuds cu „Întotdeauna” în dialogul sistemului. Dacă se deschide altă aplicație, șterge setările ei implicite din setările sistemului.</string>
     <string name="assistant_test">Testează acum</string>
+    <string name="fall_msg">Este posibil ca o cască să fi căzut. Verifică acum căștile.</string>
 </resources>
