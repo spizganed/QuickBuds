@@ -1036,6 +1036,13 @@ html[data-style="quickbuds"] .row .ch{color:var(--accent)}
 
 /* Long lists in a dialog scroll, in every style (the style rules for .group hide the overflow). */
 html .dlg .group.opts.scroll{overflow:auto;max-height:300px}
+/* The model list: a brand row turns its chevron and opens its models. */
+.pkbrand .ch{transition:transform calc(.28s*var(--speed))}
+.pkbrand[aria-expanded="true"] .ch{transform:rotate(90deg)}
+.pkbody{display:grid;grid-template-rows:0fr;transition:grid-template-rows calc(.28s*var(--speed)) cubic-bezier(.2,0,0,1)}
+.pkbody.open{grid-template-rows:1fr}
+.pkbody>div{overflow:hidden;min-height:0;display:grid;gap:2px;padding-left:12px}
+.pkinfo{cursor:default}
 
 /* Soundcore: the earbuds model is fixed, so its name opens no picker */
 html[data-brand="soundcore"] .mname{pointer-events:none}

@@ -1027,9 +1027,23 @@ if(window.__TAURI__){
     pickDialog(r.label,r.options.map(i=>[i,g.actions[i].label]),cur&&cur.length?cur[0]:-2,v=>{if(v==='-2')return;send({t:'gesture',g:gi,side,actions:[+v]});});};
 
   // ---- the model ----
+  // The model list: Automatic, then one row for each brand that opens to its models (the brand of the pick starts
+  // open). Soundcore models are names only: the buds give their model.
   QBLIVE.modelDialog=function(){
-    const m=this.models;
-    pickDialog($t('model_title'),[['',$t('model_auto')],...m.sections.flatMap(s=>s.rows.map(r=>[r.id,r.name+(r.sub?` · ${r.sub}`:'')]))],m.current,v=>send({t:'model',id:v}),'scroll');};
+    const m=this.models;let v=String(m.current||'');
+    const opt=(id,label)=>`<button class="row press pkopt" data-o="${esc(id)}" aria-pressed="${id===v}"><div class="txt"><div class="t">${esc(label)}</div></div>${id===v?ic('check','ch'):''}</button>`;
+    const brand=(name,open,body)=>`<button class="row press pkbrand" aria-expanded="${open}"><div class="txt"><div class="t">${esc(name)}</div></div>${ic('chev','ch')}</button><div class="pkbody${open?' open':''}"><div>${body}</div></div>`;
+    const secs=m.sections.map(s=>brand(s.brand,s.rows.some(r=>r.id===v),s.rows.map(r=>opt(r.id,r.name+(r.sub?` · ${r.sub}`:''))).join('')));
+    const sc=(m.soundcore||[]).length?brand('Soundcore',false,`<div class="row pkinfo"><div class="txt"><div class="s">${esc($t('model_soundcore_auto'))}</div></div></div>`+m.soundcore.map(n=>`<div class="row pkinfo"><div class="txt"><div class="t">${esc(n)}</div></div></div>`).join('')):'';
+    dialog(`<h3>${esc($t('model_title'))}</h3><div class="group opts scroll pkbrands">${opt('',$t('model_auto'))}${secs.join('')}${sc}</div>
+      <div class="acts two"><button class="btn press" data-close>${$t('dialog_cancel')}</button><button class="btn pri press" id="pkDone">Done</button></div>`,
+    (d,close)=>{d.classList.add('pk');
+      const mark=b=>d.querySelectorAll('.pkopt').forEach(x=>{const on=x===b;x.setAttribute('aria-pressed',String(on));const c=x.querySelector('.ch');if(on&&!c)x.insertAdjacentHTML('beforeend',ic('check','ch'));if(!on&&c)c.remove();});
+      d.addEventListener('click',e=>{const h=e.target.closest('.pkbrand');if(h){const open=h.getAttribute('aria-expanded')!=='true';h.setAttribute('aria-expanded',String(open));h.nextElementSibling.classList.toggle('open',open);return;}
+        const b=e.target.closest('.pkopt');if(!b)return;v=b.dataset.o;mark(b);});
+      d.addEventListener('dblclick',e=>{if(e.target.closest('.pkopt')){send({t:'model',id:v});close();}});
+      d.querySelector('#pkDone').addEventListener('click',()=>{send({t:'model',id:v});close();});
+      const sb=d.querySelector('.pkopt[aria-pressed="true"]');const ol=d.querySelector('.opts.scroll');if(ol&&sb)ol.scrollTop=sb.offsetTop-ol.clientHeight/2+sb.offsetHeight/2;setTimeout(()=>sb&&sb.focus({preventScroll:true}),0);});};
 
   // ---- Earbud settings ----
   const featRow=r=>`<div class="row" data-fid="${r.id}">${ic(r.icon)}<div class="txt"><div class="t">${esc(r.title)}</div><div class="s">${esc(r.busy?$t('feature_applying'):r.sub)}</div></div><button class="sw" role="switch" data-act="feat" data-id="${r.id}" aria-checked="${r.on}" aria-label="${esc(r.title)}"></button></div>`;

@@ -241,6 +241,16 @@ pub fn models() -> &'static [Value] {
     })
 }
 
+/// The Soundcore models of the same file (`soundcore`: id and name), for the model lists.
+pub fn soundcore_models() -> &'static [Value] {
+    use std::sync::OnceLock;
+    static LIST: OnceLock<Vec<Value>> = OnceLock::new();
+    LIST.get_or_init(|| {
+        let v: Value = serde_json::from_str(MODELS_JSON).expect("models json");
+        v["soundcore"].as_array().cloned().unwrap_or_default()
+    })
+}
+
 /// `ModelCatalog.find`: the product id (unique in the list), else the device name (a renamed device has none).
 pub fn find_model(id: Option<&str>, name: Option<&str>) -> Option<&'static Value> {
     let m = models();

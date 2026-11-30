@@ -180,9 +180,14 @@ pub fn models_json(s: &Snapshot) -> Value {
         }).collect();
         json!({ "brand": brand, "rows": rows })
     }).collect();
+    // Soundcore buds give their model in the state packet: the names only, no pick.
+    let mut soundcore: Vec<String> = buds_core::oppo::types::soundcore_models().iter()
+        .filter_map(|m| m["name"].as_str().map(String::from)).collect();
+    soundcore.sort_by_key(|n| n.to_lowercase());
     let detected = s.detected.and_then(|m| m["name"].as_str());
     json!({
         "sections": sections,
+        "soundcore": soundcore,
         "current": if s.manual { s.model.and_then(|m| m["id"].as_str()).unwrap_or("") } else { "" },
         "detected": match detected {
             Some(n) => tr("model_detected").replace("%1$s", n),
