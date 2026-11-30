@@ -55,7 +55,8 @@ export async function serve(env) {
     headers: {
       "content-type": "application/json; charset=utf-8",
       "access-control-allow-origin": "*",
-      "cache-control": "public, max-age=900",
+      // Only a real copy may stay in a cache; the answer before the first build must not.
+      "cache-control": body ? "public, max-age=900" : "no-store",
     },
   });
 }

@@ -48,7 +48,9 @@ test("a rebuild comes only after 3 hours", async () => {
 
 test("the endpoint reads only the stored copy", async () => {
   const env = { DB: db(), QUICKBUDS_KV: new KV() };
-  assert.equal((await serve(env)).status, 503);
+  const before = await serve(env);
+  assert.equal(before.status, 503);
+  assert.equal(before.headers.get("cache-control"), "no-store");
   assert.equal(env.DB.calls, 0);
   await refresh(env, Date.now());
   const r = await serve(env);
