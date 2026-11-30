@@ -293,6 +293,9 @@
     <string name="gesture_action_prev">Previous track</string>
     <string name="gesture_action_next">Next track</string>
     <string name="gesture_action_assistant">Voice assistant</string>
+    <string name="gesture_action_open_app">Open app</string>
+    <string name="gesture_open_app_named">Open %1$s</string>
+    <string name="open_app_hint">The gesture opens this app. Tap the gesture once and pick QuickBuds with “Always” in the system dialog. If another app opens, clear its defaults in the system settings.</string>
     <string name="gesture_action_game">Game mode</string>
     <string name="gesture_action_volume">Volume control</string>
     <string name="gesture_action_switch_track">Switch track</string>
@@ -984,8 +987,5 @@
     <string name="lowbat_choose">Choose audio file</string>
     <string name="lowbat_reset">Use default tone</string>
     <string name="lowbat_msg_buds">Earbuds battery low: %1$d %%</string>
-    <string name="assistant_title">Assistant gesture</string>
-    <string name="assistant_hint">Set a gesture to Voice assistant. Tap it once and pick QuickBuds with “Always” in the system dialog. If another app opens, clear its defaults in the system settings.</string>
-    <string name="assistant_test">Test now</string>
     <string name="fall_msg">An earbud may have fallen out. Check your earbuds now.</string>
 </resources>

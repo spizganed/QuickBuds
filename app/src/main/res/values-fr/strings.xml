@@ -238,6 +238,9 @@
     <string name="gesture_action_prev">Piste précédente</string>
     <string name="gesture_action_next">Piste suivante</string>
     <string name="gesture_action_assistant">Assistant vocal</string>
+    <string name="gesture_action_open_app">Ouvrir une app</string>
+    <string name="gesture_open_app_named">Ouvrir %1$s</string>
+    <string name="open_app_hint">Le geste ouvre cette app. Appuyez dessus une fois et choisissez QuickBuds avec « Toujours » dans la boîte de dialogue du système. Si une autre appli s’ouvre, effacez ses paramètres par défaut dans les réglages du système.</string>
     <string name="gesture_action_game">Mode jeu</string>
     <string name="gesture_action_volume">Réglage du volume</string>
     <string name="gesture_action_switch_track">Changer de piste</string>
@@ -886,8 +889,5 @@
     <string name="lowbat_choose">Choisir un fichier audio</string>
     <string name="lowbat_reset">Utiliser la tonalité par défaut</string>
     <string name="lowbat_msg_buds">Batterie des écouteurs faible : %1$d %%</string>
-    <string name="assistant_title">Geste de l’assistant</string>
-    <string name="assistant_hint">Réglez un geste sur Assistant vocal. Appuyez dessus une fois et choisissez QuickBuds avec « Toujours » dans la boîte de dialogue du système. Si une autre appli s’ouvre, effacez ses paramètres par défaut dans les réglages du système.</string>
-    <string name="assistant_test">Tester maintenant</string>
     <string name="fall_msg">Un écouteur est peut-être tombé. Vérifie tes écouteurs maintenant.</string>
 </resources>

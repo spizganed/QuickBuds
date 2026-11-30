@@ -238,6 +238,9 @@
     <string name="gesture_action_prev">Προηγούμενο κομμάτι</string>
     <string name="gesture_action_next">Επόμενο κομμάτι</string>
     <string name="gesture_action_assistant">Φωνητικός βοηθός</string>
+    <string name="gesture_action_open_app">Άνοιγμα εφαρμογής</string>
+    <string name="gesture_open_app_named">Άνοιγμα %1$s</string>
+    <string name="open_app_hint">Η χειρονομία ανοίγει αυτή την εφαρμογή. Πατήστε την μία φορά και επιλέξτε QuickBuds με «Πάντα» στο παράθυρο του συστήματος. Αν ανοίξει άλλη εφαρμογή, καθαρίστε τις προεπιλογές της στις ρυθμίσεις συστήματος.</string>
     <string name="gesture_action_game">Λειτουργία παιχνιδιού</string>
     <string name="gesture_action_volume">Έλεγχος έντασης</string>
     <string name="gesture_action_switch_track">Αλλαγή κομματιού</string>
@@ -886,8 +889,5 @@
     <string name="lowbat_choose">Επιλογή αρχείου ήχου</string>
     <string name="lowbat_reset">Χρήση προεπιλεγμένου ήχου</string>
     <string name="lowbat_msg_buds">Χαμηλή μπαταρία ακουστικών: %1$d %%</string>
-    <string name="assistant_title">Χειρονομία βοηθού</string>
-    <string name="assistant_hint">Ορίστε μια χειρονομία σε Φωνητικός βοηθός. Πατήστε την μία φορά και επιλέξτε QuickBuds με «Πάντα» στο παράθυρο του συστήματος. Αν ανοίξει άλλη εφαρμογή, καθαρίστε τις προεπιλογές της στις ρυθμίσεις συστήματος.</string>
-    <string name="assistant_test">Δοκιμή τώρα</string>
     <string name="fall_msg">Ένα ακουστικό μπορεί να έπεσε. Έλεγξε τα ακουστικά σου τώρα.</string>
 </resources>

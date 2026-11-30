@@ -238,6 +238,9 @@
     <string name="gesture_action_prev">Föregående spår</string>
     <string name="gesture_action_next">Nästa spår</string>
     <string name="gesture_action_assistant">Röstassistent</string>
+    <string name="gesture_action_open_app">Öppna app</string>
+    <string name="gesture_open_app_named">Öppna %1$s</string>
+    <string name="open_app_hint">Gesten öppnar den här appen. Tryck på den en gång och välj QuickBuds med ”Alltid” i systemdialogen. Om en annan app öppnas, rensa dess standardval i systeminställningarna.</string>
     <string name="gesture_action_game">Spelläge</string>
     <string name="gesture_action_volume">Volymkontroll</string>
     <string name="gesture_action_switch_track">Byt spår</string>
@@ -886,8 +889,5 @@
     <string name="lowbat_choose">Välj ljudfil</string>
     <string name="lowbat_reset">Använd standardton</string>
     <string name="lowbat_msg_buds">Lågt batteri i hörlurarna: %1$d %%</string>
-    <string name="assistant_title">Assistentgest</string>
-    <string name="assistant_hint">Ställ in en gest på Röstassistent. Tryck på den en gång och välj QuickBuds med ”Alltid” i systemdialogen. Om en annan app öppnas, rensa dess standardval i systeminställningarna.</string>
-    <string name="assistant_test">Testa nu</string>
     <string name="fall_msg">En hörlur kan ha ramlat ur. Kontrollera dina hörlurar nu.</string>
 </resources>

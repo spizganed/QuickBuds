@@ -64,9 +64,13 @@ One request goes the other way: the buds ask the phone to ring. realme buds with
 on a gesture. `app/.../bluetooth/PhoneRinger.kt` plays the default ringtone on the alarm stream and posts a
 notification with a Stop action. Why: the ring needs a phone, so the desktop app has no Find phone row.
 
-The Voice assistant gesture (function `0x03`) makes Android send `VOICE_COMMAND`. `app/.../ui/AssistantGestureActivity.kt`
-handles it once the user picks QuickBuds with "Always". It opens the app chosen on the Gestures screen, or passes the
-command to the next `VOICE_COMMAND` handler (`AssistantGesture.passOnTarget`). Why: the buds send no app name, only the intent.
+"Open app" (a gesture action on each row that offers Voice assistant) sets the gesture to function `0x03` and keeps an
+app for that gesture. The buds then make Android send `VOICE_COMMAND`, which `app/.../ui/AssistantGestureActivity.kt`
+handles once the user picks QuickBuds with "Always". The buds also push the gesture on the link (`0x0204 F1`: side,
+gesture, function); the core gives it as the `gesture` effect. `AssistantGesture` waits up to 0.7 s for that push and
+opens the app of that gesture. A gesture set to Voice assistant has no app: the command goes on to the next
+`VOICE_COMMAND` handler. With no link (no push), the one app opens only when every voice assistant gesture has it.
+Why: the intent names no gesture, but the push does, so each gesture can open its own app.
 
 A connect tries `079A`, then `1107` (`Brand::services` in `core/src/driver.rs`; `desktop-tauri/src/bt.rs`). Plain SPP `1101` comes last,
 and only when the buds' service list has neither. Why: some realme buds carry the protocol only on `1101`, while on

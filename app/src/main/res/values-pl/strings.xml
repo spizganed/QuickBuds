@@ -238,6 +238,9 @@
     <string name="gesture_action_prev">Poprzedni utwór</string>
     <string name="gesture_action_next">Następny utwór</string>
     <string name="gesture_action_assistant">Asystent głosowy</string>
+    <string name="gesture_action_open_app">Otwórz aplikację</string>
+    <string name="gesture_open_app_named">Otwórz %1$s</string>
+    <string name="open_app_hint">Gest otwiera tę aplikację. Dotknij go raz i w oknie systemowym wybierz QuickBuds z opcją „Zawsze”. Jeśli otworzy się inna aplikacja, wyczyść jej ustawienia domyślne w ustawieniach systemu.</string>
     <string name="gesture_action_game">Tryb gry</string>
     <string name="gesture_action_volume">Głośność</string>
     <string name="gesture_action_switch_track">Zmiana utworu</string>
@@ -886,8 +889,5 @@
     <string name="lowbat_choose">Wybierz plik audio</string>
     <string name="lowbat_reset">Użyj tonu domyślnego</string>
     <string name="lowbat_msg_buds">Niski poziom baterii słuchawek: %1$d %%</string>
-    <string name="assistant_title">Gest asystenta</string>
-    <string name="assistant_hint">Ustaw gest na Asystent głosowy. Dotknij go raz i w oknie systemowym wybierz QuickBuds z opcją „Zawsze”. Jeśli otworzy się inna aplikacja, wyczyść jej ustawienia domyślne w ustawieniach systemu.</string>
-    <string name="assistant_test">Testuj teraz</string>
     <string name="fall_msg">Słuchawka mogła wypaść. Sprawdź teraz słuchawki.</string>
 </resources>

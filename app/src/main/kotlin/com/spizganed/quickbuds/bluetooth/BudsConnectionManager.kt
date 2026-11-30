@@ -1160,6 +1160,9 @@ class BudsConnectionManager(private val context: Context) {
         override fun findPhone(ring: Boolean) {
             if (ring) PhoneRinger.ring(context) else PhoneRinger.stop(context)
         }
+        override fun gesture(side: Int, act: Int, func: Int) {
+            com.spizganed.quickbuds.ui.AssistantGesture.noteGesture(side, act, func)
+        }
         override fun lidClose() { caseClosing = true }
         override fun caseUnknown() { handler.post { readCaseFromAdvert() } }
         override fun fallen() { FallAlert.notify(context) }

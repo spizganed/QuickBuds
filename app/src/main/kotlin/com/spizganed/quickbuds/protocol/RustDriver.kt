@@ -33,6 +33,8 @@ class RustDriver(private val shell: Shell) {
         fun caseUnknown()
         /** Fall detection: an earbud may have fallen out. */
         fun fallen()
+        /** A bud gesture fired: [side] 1 left, 2 right; [act] the gesture as the buds report it; [func] its function. */
+        fun gesture(side: Int, act: Int, func: Int)
     }
 
     private val thread = HandlerThread("rust-driver").apply { start() }
@@ -75,6 +77,7 @@ class RustDriver(private val shell: Shell) {
                 e.has("lidClose") -> shell.lidClose()
                 e.has("caseUnknown") -> shell.caseUnknown()
                 e.has("fallen") -> shell.fallen()
+                e.has("gesture") -> e.getJSONObject("gesture").let { g -> shell.gesture(g.getInt("side"), g.getInt("act"), g.getInt("func")) }
             }
         }
         if (changed) nativeState(handle)?.let { st -> runCatching { JSONObject(st) }.getOrNull()?.let(shell::state) }

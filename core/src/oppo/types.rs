@@ -605,6 +605,8 @@ pub enum Event {
     /// (selected, offered types)
     GameSound(u8, Vec<u8>),
     HeadMotion(u8),
+    /// `0x0204 F1`: a gesture fired: side, the reported gesture, the function.
+    Button { side: u8, act: u8, func: u8 },
     SpatialType(u8),
     Codec(u8),
     Codecs(Vec<u8>),
@@ -701,6 +703,7 @@ pub fn describe(e: &Event) -> String {
         Event::Codec(c) => format!("Codec {}", codec_name(*c)),
         Event::Codecs(all) => format!("Codecs offered {:?}", all.iter().map(|&c| codec_name(c)).collect::<Vec<_>>()),
         Event::HeadMotion(t) => format!("Head gesture mapping {t}"),
+        Event::Button { side, act, func } => format!("Gesture side {side} act {act:02X} fn {func:02X}"),
         Event::FitResult(l, r) => format!("Fit test L={l} R={r}"),
         Event::PncStored(e) => format!("Personalized ANC stored result: {e}"),
         Event::PncAck(st) => format!("Personalized ANC ack {st}"),

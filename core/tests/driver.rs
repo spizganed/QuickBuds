@@ -171,6 +171,17 @@ fn the_fall_flag_with_the_lost_reminder_on_notifies_once() {
     assert_eq!(fallen(&d.on_bytes(end + 9, 0, &build_packet(0x0204, 9, &[2, 2, 1, 0x09, 2, 3]))), 0);
 }
 
+/// A gesture push names the side, the gesture and the function for the shell ("Open app" on Android).
+#[test]
+fn a_gesture_push_tells_the_shell_which_gesture_fired() {
+    let mut d = Driver::new(Settings::default());
+    let end = init(&mut d);
+    // His Buds 4, right triple tap set to voice assistant: `F1 02 01 03 03 03`.
+    let e = d.on_bytes(end + 1, 0, &build_packet(0x0204, 1, &[0xF1, 2, 1, 3, 3, 3]));
+    assert!(e.iter().any(|e| matches!(e, Effect::Gesture { side: 2, act: 3, func: 3 })));
+    assert!(!e.iter().any(|e| matches!(e, Effect::State)));
+}
+
 /// Case level 0 or no case cell: the shell is asked for a level from outside the link (the BLE advertisement).
 #[test]
 fn a_battery_report_without_a_case_level_asks_for_one() {

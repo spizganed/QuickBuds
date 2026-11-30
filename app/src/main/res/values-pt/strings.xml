@@ -238,6 +238,9 @@
     <string name="gesture_action_prev">Faixa anterior</string>
     <string name="gesture_action_next">Faixa seguinte</string>
     <string name="gesture_action_assistant">Assistente de voz</string>
+    <string name="gesture_action_open_app">Abrir app</string>
+    <string name="gesture_open_app_named">Abrir %1$s</string>
+    <string name="open_app_hint">O gesto abre esta app. Toque nele uma vez e escolha o QuickBuds com “Sempre” na caixa do sistema. Se outra app abrir, limpe as predefinições dela nas definições do sistema.</string>
     <string name="gesture_action_game">Modo de jogo</string>
     <string name="gesture_action_volume">Controlo de volume</string>
     <string name="gesture_action_switch_track">Mudar de faixa</string>
@@ -886,8 +889,5 @@
     <string name="lowbat_choose">Escolher arquivo de áudio</string>
     <string name="lowbat_reset">Usar o tom padrão</string>
     <string name="lowbat_msg_buds">Bateria dos fones fraca: %1$d %%</string>
-    <string name="assistant_title">Gesto do assistente</string>
-    <string name="assistant_hint">Defina um gesto como Assistente de voz. Toque nele uma vez e escolha o QuickBuds com “Sempre” na caixa do sistema. Se outra app abrir, limpe as predefinições dela nas definições do sistema.</string>
-    <string name="assistant_test">Testar agora</string>
     <string name="fall_msg">Um fone pode ter caído. Verifique seus fones agora.</string>
 </resources>

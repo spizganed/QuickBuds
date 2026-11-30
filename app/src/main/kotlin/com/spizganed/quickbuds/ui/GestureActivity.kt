@@ -54,8 +54,6 @@ class GestureActivity : Activity() {
     private lateinit var gestureList: LinearLayout
     private lateinit var onCallList: LinearLayout
     private lateinit var onCallLabel: View
-    private lateinit var assistantLabel: View
-    private lateinit var assistantList: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Before super.onCreate — see ThemeRes.select.
@@ -124,12 +122,6 @@ class GestureActivity : Activity() {
 
         onCallList = SettingRowFactory.card(this)
         column.addView(onCallList)
-
-        // The app that the Voice assistant action opens. Shown only when the model has that action.
-        assistantLabel = SettingRowFactory.sectionLabel(this, R.string.assistant_title)
-        column.addView(assistantLabel)
-        assistantList = SettingRowFactory.card(this)
-        column.addView(assistantList)
 
         // The status note. Deliberately below the list and in secondary colour: it
         // is information, not an error state, and it must not look like a warning
@@ -289,13 +281,6 @@ class GestureActivity : Activity() {
             gestureList.addView(buildOnCallRow(OnCallGesture.BOTH_HOLD))
         }
 
-        val hasAssistant = model.rows.values.any { GestureAction.VOICE_ASSISTANT in it } ||
-            GestureAction.VOICE_ASSISTANT.supportBit in model.holdChoices
-        assistantLabel.visibility = if (hasAssistant) View.VISIBLE else View.GONE
-        assistantList.visibility = assistantLabel.visibility
-        assistantList.removeAllViews()
-        if (hasAssistant) assistantList.addView(buildAssistantRow())
-
         // Rebuilt on every render() too, same as gestureList above, even though it does
         // not depend on `side` — one repaint path is simpler than tracking which parts of
         // the screen a side switch actually touches.
@@ -339,7 +324,10 @@ class GestureActivity : Activity() {
      */
     private fun buildGestureRow(gesture: Gesture): View {
         val current = GestureConfigStore.load(this, side, gesture)
-        val summary = GestureConfigStore.describe(this, current)
+        // "Open app" names its app: "Open Spotify".
+        val app = AssistantGesture.app(this, side, gesture)?.let { AssistantGesture.label(this, it) }
+        val summary = if (current == listOf(GestureAction.OPEN_APP) && app != null) getString(R.string.gesture_open_app_named, app)
+            else GestureConfigStore.describe(this, current)
 
 
         // NO SUBTITLE, on any gesture row.
@@ -362,38 +350,23 @@ class GestureActivity : Activity() {
         return row
     }
 
-    /** The row for the app that the Voice assistant action opens. Same shape as [buildGestureRow]. */
-    private fun buildAssistantRow(): View {
-        val pkg = AssistantGesture.chosen(this)
-        val summary = pkg?.let { AssistantGesture.label(this, it) } ?: getString(GestureAction.VOICE_ASSISTANT.labelRes)
-        return SettingRowFactory.build(
-            this,
-            R.drawable.ic_tap_single,
-            R.string.assistant_title,
-            0,
-            SettingRowFactory.buildChevron(this),
-            SettingRowFactory.buildValue(this, summary)
-        ) { showAssistantDialog() }
-    }
-
-    /** The picker: Voice assistant first, then the launchable apps. A tap saves and closes. */
-    private fun showAssistantDialog() {
-        val current = AssistantGesture.chosen(this)
+    /**
+     * The app picker of "Open app": the launchable apps, the gesture's app lit. A tap saves the app, sets the gesture
+     * and closes. The note says how Android must route the command to QuickBuds.
+     */
+    private fun showAppPicker(gesture: Gesture) {
+        val current = AssistantGesture.app(this, side, gesture)
         val sheet = BottomSheetDialog(this)
-        val choices = listOf<Pair<String?, String>>(null to getString(GestureAction.VOICE_ASSISTANT.labelRes)) +
-            AssistantGesture.launchableApps(this)
-        sheet.title(getString(R.string.assistant_title))
-            .message(getString(R.string.assistant_hint))
-            .items(choices.map { (pkg, label) ->
+        sheet.title(getString(R.string.gesture_action_open_app))
+            .message(getString(R.string.open_app_hint))
+            .items(AssistantGesture.launchableApps(this).map { (pkg, label) ->
                 BottomSheetDialog.Item(label, selected = pkg == current, onClick = {
-                    AssistantGesture.choose(this, pkg)
+                    AssistantGesture.setApp(this, side, gesture, pkg)
+                    GestureConfigStore.save(this, side, gesture, listOf(GestureAction.OPEN_APP))
+                    writeToBuds(gesture, listOf(GestureAction.OPEN_APP))
                     render()
                 })
             })
-            .confirm(getString(R.string.assistant_test)) {
-                sheet.close()
-                try { startActivity(Intent(Intent.ACTION_VOICE_COMMAND)) } catch (_: android.content.ActivityNotFoundException) { }
-            }
             .cancel(getString(R.string.dialog_cancel)) { sheet.close() }
         sheet.show()
     }
@@ -501,7 +474,12 @@ class GestureActivity : Activity() {
         val selected = GestureConfigStore.load(this, side, gesture).toMutableList()
 
         if (!gesture.multiSelect) {
-            choose(getString(gesture.labelRes), options.map { getString(it.labelRes) }, options.indexOfFirst { selected.contains(it) }) { i ->
+            val now = options.indexOfFirst { selected.contains(it) }
+            // Done on "Open app" opens the app picker, also when it was already chosen (to change the app).
+            choose(getString(gesture.labelRes), options.map { getString(it.labelRes) }, now, always = true) { i ->
+                if (options[i] == GestureAction.OPEN_APP) { showAppPicker(gesture); return@choose }
+                if (i == now) return@choose
+                AssistantGesture.setApp(this, side, gesture, null)
                 GestureConfigStore.save(this, side, gesture, listOf(options[i]))
                 writeToBuds(gesture, listOf(options[i]))
                 render()

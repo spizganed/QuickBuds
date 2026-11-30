@@ -238,6 +238,9 @@
     <string name="gesture_action_prev">Előző szám</string>
     <string name="gesture_action_next">Következő szám</string>
     <string name="gesture_action_assistant">Hangsegéd</string>
+    <string name="gesture_action_open_app">Alkalmazás megnyitása</string>
+    <string name="gesture_open_app_named">%1$s megnyitása</string>
+    <string name="open_app_hint">A gesztus ezt az alkalmazást nyitja meg. Koppints rá egyszer, és a rendszerablakban válaszd a QuickBuds-ot a „Mindig” gombbal. Ha más alkalmazás nyílik meg, töröld annak alapértelmezéseit a rendszerbeállításokban.</string>
     <string name="gesture_action_game">Játék mód</string>
     <string name="gesture_action_volume">Hangerő-szabályozás</string>
     <string name="gesture_action_switch_track">Számváltás</string>
@@ -886,8 +889,5 @@
     <string name="lowbat_choose">Hangfájl kiválasztása</string>
     <string name="lowbat_reset">Alapértelmezett hang használata</string>
     <string name="lowbat_msg_buds">Alacsony a fülhallgató töltöttsége: %1$d %%</string>
-    <string name="assistant_title">Asszisztens gesztus</string>
-    <string name="assistant_hint">Állíts be egy gesztust Hangsegéd műveletre. Koppints rá egyszer, és a rendszerablakban válaszd a QuickBuds-ot a „Mindig” gombbal. Ha más alkalmazás nyílik meg, töröld annak alapértelmezéseit a rendszerbeállításokban.</string>
-    <string name="assistant_test">Kipróbálás most</string>
     <string name="fall_msg">Egy fülhallgató kieshetett. Most ellenőrizd a fülhallgatóidat.</string>
 </resources>

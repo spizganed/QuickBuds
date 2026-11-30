@@ -238,6 +238,9 @@
     <string name="gesture_action_prev">Lagu sebelumnya</string>
     <string name="gesture_action_next">Lagu berikutnya</string>
     <string name="gesture_action_assistant">Asisten suara</string>
+    <string name="gesture_action_open_app">Buka aplikasi</string>
+    <string name="gesture_open_app_named">Buka %1$s</string>
+    <string name="open_app_hint">Gestur membuka aplikasi ini. Ketuk sekali dan pilih QuickBuds dengan “Selalu” di dialog sistem. Jika aplikasi lain terbuka, hapus setelan default-nya di pengaturan sistem.</string>
     <string name="gesture_action_game">Mode game</string>
     <string name="gesture_action_volume">Kontrol volume</string>
     <string name="gesture_action_switch_track">Ganti lagu</string>
@@ -888,8 +891,5 @@
     <string name="lowbat_choose">Pilih file audio</string>
     <string name="lowbat_reset">Gunakan nada default</string>
     <string name="lowbat_msg_buds">Baterai earbud lemah: %1$d %%</string>
-    <string name="assistant_title">Gestur asisten</string>
-    <string name="assistant_hint">Setel gestur ke Asisten suara. Ketuk sekali dan pilih QuickBuds dengan “Selalu” di dialog sistem. Jika aplikasi lain terbuka, hapus setelan default-nya di pengaturan sistem.</string>
-    <string name="assistant_test">Uji sekarang</string>
     <string name="fall_msg">Sebuah earbud mungkin terjatuh. Periksa earbud kamu sekarang.</string>
 </resources>

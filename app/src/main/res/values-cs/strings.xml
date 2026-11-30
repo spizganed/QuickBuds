@@ -238,6 +238,9 @@
     <string name="gesture_action_prev">Předchozí skladba</string>
     <string name="gesture_action_next">Další skladba</string>
     <string name="gesture_action_assistant">Hlasový asistent</string>
+    <string name="gesture_action_open_app">Otevřít aplikaci</string>
+    <string name="gesture_open_app_named">Otevřít %1$s</string>
+    <string name="open_app_hint">Gesto otevře tuto aplikaci. Jednou na něj klepněte a v systémovém dialogu vyberte QuickBuds a „Vždy“. Pokud se otevře jiná aplikace, vymažte její výchozí nastavení v systému.</string>
     <string name="gesture_action_game">Herní režim</string>
     <string name="gesture_action_volume">Ovládání hlasitosti</string>
     <string name="gesture_action_switch_track">Přepnout skladbu</string>
@@ -886,8 +889,5 @@
     <string name="lowbat_choose">Vybrat zvukový soubor</string>
     <string name="lowbat_reset">Použít výchozí tón</string>
     <string name="lowbat_msg_buds">Slabá baterie sluchátek: %1$d %%</string>
-    <string name="assistant_title">Gesto asistenta</string>
-    <string name="assistant_hint">Nastavte gesto na Hlasový asistent. Jednou na něj klepněte a v systémovém dialogu vyberte QuickBuds a „Vždy“. Pokud se otevře jiná aplikace, vymažte její výchozí nastavení v systému.</string>
-    <string name="assistant_test">Vyzkoušet</string>
     <string name="fall_msg">Sluchátko možná vypadlo. Zkontrolujte sluchátka.</string>
 </resources>

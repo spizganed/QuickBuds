@@ -238,6 +238,9 @@
     <string name="gesture_action_prev">上一曲</string>
     <string name="gesture_action_next">下一曲</string>
     <string name="gesture_action_assistant">语音助手</string>
+    <string name="gesture_action_open_app">打开应用</string>
+    <string name="gesture_open_app_named">打开 %1$s</string>
+    <string name="open_app_hint">该手势会打开此应用。点按一次，并在系统对话框中选择 QuickBuds 和“始终”。如果打开了其他应用，请在系统设置中清除它的默认设置。</string>
     <string name="gesture_action_game">游戏模式</string>
     <string name="gesture_action_volume">音量调节</string>
     <string name="gesture_action_switch_track">切换曲目</string>
@@ -888,8 +891,5 @@
     <string name="lowbat_choose">选择音频文件</string>
     <string name="lowbat_reset">使用默认提示音</string>
     <string name="lowbat_msg_buds">耳机电量低：%1$d %%</string>
-    <string name="assistant_title">助手手势</string>
-    <string name="assistant_hint">将一个手势设为语音助手。点按一次，并在系统对话框中选择 QuickBuds 和“始终”。如果打开了其他应用，请在系统设置中清除它的默认设置。</string>
-    <string name="assistant_test">立即测试</string>
     <string name="fall_msg">耳机可能已掉落，请立即检查。</string>
 </resources>

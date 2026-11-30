@@ -874,6 +874,8 @@ impl Driver {
             Event::TapPush(l) => s.tap_level = Some((l, s.tap_level.map_or(0, |t| t.1))),
             Event::GameSound(t, all) => s.game_sound = Some((t, all)),
             Event::HeadMotion(t) => s.head_motion = Some(t),
+            // The state does not change: the shell learns which gesture fired.
+            Event::Button { side, act, func } => { self.out.push(Effect::Gesture { side, act, func }); return false }
             Event::SmartLevel(m) => s.smart_level = (m != 0).then(|| s.modes.level_for_bit(m.trailing_zeros() as u8)).flatten().map(Into::into),
             Event::SpatialType(t) => s.spatial_type = Some(t),
             Event::Codec(c) => s.codec = Some(c),

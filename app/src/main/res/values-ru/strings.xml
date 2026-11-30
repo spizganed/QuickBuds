@@ -238,6 +238,9 @@
     <string name="gesture_action_prev">Предыдущий трек</string>
     <string name="gesture_action_next">Следующий трек</string>
     <string name="gesture_action_assistant">Голосовой помощник</string>
+    <string name="gesture_action_open_app">Открыть приложение</string>
+    <string name="gesture_open_app_named">Открыть %1$s</string>
+    <string name="open_app_hint">Жест открывает это приложение. Коснитесь его один раз и в системном окне выберите QuickBuds и «Всегда». Если открывается другое приложение, сбросьте его настройки по умолчанию в системных настройках.</string>
     <string name="gesture_action_game">Игровой режим</string>
     <string name="gesture_action_volume">Громкость</string>
     <string name="gesture_action_switch_track">Смена трека</string>
@@ -886,8 +889,5 @@
     <string name="lowbat_choose">Выбрать аудиофайл</string>
     <string name="lowbat_reset">Использовать тон по умолчанию</string>
     <string name="lowbat_msg_buds">Низкий заряд наушников: %1$d %%</string>
-    <string name="assistant_title">Жест помощника</string>
-    <string name="assistant_hint">Назначьте жесту действие «Голосовой помощник». Коснитесь его один раз и в системном окне выберите QuickBuds и «Всегда». Если открывается другое приложение, сбросьте его настройки по умолчанию в системных настройках.</string>
-    <string name="assistant_test">Проверить сейчас</string>
     <string name="fall_msg">Возможно, наушник выпал. Проверьте наушники сейчас.</string>
 </resources>

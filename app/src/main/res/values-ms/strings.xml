@@ -238,6 +238,9 @@
     <string name="gesture_action_prev">Lagu sebelumnya</string>
     <string name="gesture_action_next">Lagu seterusnya</string>
     <string name="gesture_action_assistant">Pembantu suara</string>
+    <string name="gesture_action_open_app">Buka apl</string>
+    <string name="gesture_open_app_named">Buka %1$s</string>
+    <string name="open_app_hint">Gerak isyarat membuka apl ini. Ketik sekali dan pilih QuickBuds dengan “Sentiasa” dalam dialog sistem. Jika apl lain dibuka, kosongkan lalainya dalam tetapan sistem.</string>
     <string name="gesture_action_game">Mod permainan</string>
     <string name="gesture_action_volume">Kawalan kelantangan</string>
     <string name="gesture_action_switch_track">Tukar lagu</string>
@@ -886,8 +889,5 @@
     <string name="lowbat_choose">Pilih fail audio</string>
     <string name="lowbat_reset">Guna nada lalai</string>
     <string name="lowbat_msg_buds">Bateri fon telinga rendah: %1$d %%</string>
-    <string name="assistant_title">Gerak isyarat pembantu</string>
-    <string name="assistant_hint">Tetapkan gerak isyarat kepada Pembantu suara. Ketik sekali dan pilih QuickBuds dengan “Sentiasa” dalam dialog sistem. Jika apl lain dibuka, kosongkan lalainya dalam tetapan sistem.</string>
-    <string name="assistant_test">Uji sekarang</string>
     <string name="fall_msg">Satu earbud mungkin telah terjatuh. Periksa earbud anda sekarang.</string>
 </resources>

@@ -238,6 +238,9 @@
     <string name="gesture_action_prev">前の曲</string>
     <string name="gesture_action_next">次の曲</string>
     <string name="gesture_action_assistant">音声アシスタント</string>
+    <string name="gesture_action_open_app">アプリを開く</string>
+    <string name="gesture_open_app_named">%1$s を開く</string>
+    <string name="open_app_hint">このジェスチャーでこのアプリが開きます。1回タップし、システムのダイアログで QuickBuds を選んで「常時」を選びます。別のアプリが開く場合は、システム設定でそのアプリのデフォルト設定を消去してください。</string>
     <string name="gesture_action_game">ゲームモード</string>
     <string name="gesture_action_volume">音量調整</string>
     <string name="gesture_action_switch_track">曲の切り替え</string>
@@ -886,8 +889,5 @@
     <string name="lowbat_choose">音声ファイルを選択</string>
     <string name="lowbat_reset">デフォルトの音を使用</string>
     <string name="lowbat_msg_buds">イヤホンの電池残量が少なくなっています: %1$d %%</string>
-    <string name="assistant_title">アシスタントのジェスチャー</string>
-    <string name="assistant_hint">ジェスチャーを「音声アシスタント」に設定します。1回タップし、システムのダイアログで QuickBuds を選んで「常時」を選びます。別のアプリが開く場合は、システム設定でそのアプリのデフォルト設定を消去してください。</string>
-    <string name="assistant_test">今すぐテスト</string>
     <string name="fall_msg">イヤホンが外れて落ちた可能性があります。今すぐ確認してください。</string>
 </resources>

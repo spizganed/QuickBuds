@@ -238,6 +238,9 @@
     <string name="gesture_action_prev">Nakaraang track</string>
     <string name="gesture_action_next">Susunod na track</string>
     <string name="gesture_action_assistant">Voice assistant</string>
+    <string name="gesture_action_open_app">Buksan ang app</string>
+    <string name="gesture_open_app_named">Buksan ang %1$s</string>
+    <string name="open_app_hint">Bubuksan ng kilos ang app na ito. I-tap ito nang isang beses at piliin ang QuickBuds gamit ang “Palagi” sa dialog ng system. Kung ibang app ang bumukas, i-clear ang mga default nito sa mga setting ng system.</string>
     <string name="gesture_action_game">Game mode</string>
     <string name="gesture_action_volume">Kontrol ng volume</string>
     <string name="gesture_action_switch_track">Lumipat ng track</string>
@@ -886,8 +889,5 @@
     <string name="lowbat_choose">Pumili ng audio file</string>
     <string name="lowbat_reset">Gamitin ang default na tono</string>
     <string name="lowbat_msg_buds">Mahina ang baterya ng earbuds: %1$d %%</string>
-    <string name="assistant_title">Kilos ng assistant</string>
-    <string name="assistant_hint">Itakda ang isang kilos sa Voice assistant. I-tap ito nang isang beses at piliin ang QuickBuds gamit ang “Palagi” sa dialog ng system. Kung ibang app ang bumukas, i-clear ang mga default nito sa mga setting ng system.</string>
-    <string name="assistant_test">Subukan ngayon</string>
     <string name="fall_msg">Maaaring nahulog ang isang earbud. Tingnan ang iyong earbuds ngayon.</string>
 </resources>

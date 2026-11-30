@@ -238,6 +238,9 @@
     <string name="gesture_action_prev">पिछला ट्रैक</string>
     <string name="gesture_action_next">अगला ट्रैक</string>
     <string name="gesture_action_assistant">वॉइस असिस्टेंट</string>
+    <string name="gesture_action_open_app">ऐप खोलें</string>
+    <string name="gesture_open_app_named">%1$s खोलें</string>
+    <string name="open_app_hint">यह जेस्चर इस ऐप को खोलता है। उसे एक बार टैप करें और सिस्टम डायलॉग में QuickBuds चुनकर “हमेशा” दबाएँ। अगर कोई और ऐप खुले, तो सिस्टम सेटिंग में उसके डिफ़ॉल्ट साफ़ करें।</string>
     <string name="gesture_action_game">गेम मोड</string>
     <string name="gesture_action_volume">वॉल्यूम कंट्रोल</string>
     <string name="gesture_action_switch_track">ट्रैक बदलें</string>
@@ -888,8 +891,5 @@
     <string name="lowbat_choose">ऑडियो फ़ाइल चुनें</string>
     <string name="lowbat_reset">डिफ़ॉल्ट टोन उपयोग करें</string>
     <string name="lowbat_msg_buds">ईयरबड्स की बैटरी कम: %1$d %%</string>
-    <string name="assistant_title">असिस्टेंट जेस्चर</string>
-    <string name="assistant_hint">किसी जेस्चर को वॉइस असिस्टेंट पर सेट करें। उसे एक बार टैप करें और सिस्टम डायलॉग में QuickBuds चुनकर “हमेशा” दबाएँ। अगर कोई और ऐप खुले, तो सिस्टम सेटिंग में उसके डिफ़ॉल्ट साफ़ करें।</string>
-    <string name="assistant_test">अभी जाँचें</string>
     <string name="fall_msg">एक ईयरबड गिर गया हो सकता है। अभी अपने ईयरबड जाँचें।</string>
 </resources>

@@ -31,6 +31,10 @@ pub enum Effect {
     CaseUnknown,
     /// Fall detection (switch `16` on): a wear report set the fall flag. The shell tells the user.
     Fallen,
+    /// A bud gesture fired (OPPO push `0x0204 F1`): the side (1 left, 2 right), the gesture as the buds report it
+    /// (0 single, 2 double, 3 triple, 4 hold, 7 and 8 slide) and the function it ran. The Android app uses it to
+    /// tell which gesture sent the voice assistant command ("Open app").
+    Gesture { side: u8, act: u8, func: u8 },
 }
 
 /// The brands that have a driver.
@@ -196,6 +200,7 @@ pub fn effects_json(effects: Vec<Effect>) -> String {
         Effect::LidClose => json!({ "lidClose": true }),
         Effect::CaseUnknown => json!({ "caseUnknown": true }),
         Effect::Fallen => json!({ "fallen": true }),
+        Effect::Gesture { side, act, func } => json!({ "gesture": { "side": side, "act": act, "func": func } }),
         Effect::Hearing(h) => json!({ "hearing": match h {
             HearingEv::Status(kind, st) => json!({ "t": "status", "kind": kind, "status": st }),
             HearingEv::Refused(st) => json!({ "t": "refused", "status": st }),

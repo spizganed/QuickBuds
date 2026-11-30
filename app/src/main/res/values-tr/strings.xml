@@ -238,6 +238,9 @@
     <string name="gesture_action_prev">Önceki parça</string>
     <string name="gesture_action_next">Sonraki parça</string>
     <string name="gesture_action_assistant">Sesli asistan</string>
+    <string name="gesture_action_open_app">Uygulama aç</string>
+    <string name="gesture_open_app_named">%1$s uygulamasını aç</string>
+    <string name="open_app_hint">Hareket bu uygulamayı açar. Bir kez dokunun ve sistem iletişim kutusunda QuickBuds’ı “Her zaman” ile seçin. Başka bir uygulama açılırsa sistem ayarlarında onun varsayılanlarını temizleyin.</string>
     <string name="gesture_action_game">Oyun modu</string>
     <string name="gesture_action_volume">Ses düzeyi</string>
     <string name="gesture_action_switch_track">Parça değiştir</string>
@@ -886,8 +889,5 @@
     <string name="lowbat_choose">Ses dosyası seç</string>
     <string name="lowbat_reset">Varsayılan tonu kullan</string>
     <string name="lowbat_msg_buds">Kulaklık pili düşük: %1$d %%</string>
-    <string name="assistant_title">Asistan hareketi</string>
-    <string name="assistant_hint">Bir hareketi Sesli asistan olarak ayarlayın. Bir kez dokunun ve sistem iletişim kutusunda QuickBuds’ı “Her zaman” ile seçin. Başka bir uygulama açılırsa sistem ayarlarında onun varsayılanlarını temizleyin.</string>
-    <string name="assistant_test">Şimdi dene</string>
     <string name="fall_msg">Bir kulaklık düşmüş olabilir. Kulaklıklarını şimdi kontrol et.</string>
 </resources>

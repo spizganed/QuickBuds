@@ -238,6 +238,9 @@
     <string name="gesture_action_prev">আগের ট্র্যাক</string>
     <string name="gesture_action_next">পরের ট্র্যাক</string>
     <string name="gesture_action_assistant">ভয়েস অ্যাসিস্ট্যান্ট</string>
+    <string name="gesture_action_open_app">অ্যাপ খুলুন</string>
+    <string name="gesture_open_app_named">%1$s খুলুন</string>
+    <string name="open_app_hint">জেসচারটি এই অ্যাপ খোলে। একবার ট্যাপ করে সিস্টেম ডায়ালগে QuickBuds বেছে নিন এবং “সব সময়” চাপুন। অন্য অ্যাপ খুললে সিস্টেম সেটিংসে তার ডিফল্ট মুছুন।</string>
     <string name="gesture_action_game">গেম মোড</string>
     <string name="gesture_action_volume">ভলিউম নিয়ন্ত্রণ</string>
     <string name="gesture_action_switch_track">ট্র্যাক বদল</string>
@@ -886,8 +889,5 @@
     <string name="lowbat_choose">অডিও ফাইল বেছে নিন</string>
     <string name="lowbat_reset">ডিফল্ট টোন ব্যবহার করুন</string>
     <string name="lowbat_msg_buds">ইয়ারবাডের ব্যাটারি কম: %1$d %%</string>
-    <string name="assistant_title">অ্যাসিস্ট্যান্ট জেসচার</string>
-    <string name="assistant_hint">কোনো জেসচারকে ভয়েস অ্যাসিস্ট্যান্ট করুন। একবার ট্যাপ করে সিস্টেম ডায়ালগে QuickBuds বেছে নিন এবং “সব সময়” চাপুন। অন্য অ্যাপ খুললে সিস্টেম সেটিংসে তার ডিফল্ট মুছুন।</string>
-    <string name="assistant_test">এখনই পরীক্ষা করুন</string>
     <string name="fall_msg">একটি ইয়ারবাড পড়ে গিয়ে থাকতে পারে। এখনই আপনার ইয়ারবাডগুলো দেখুন।</string>
 </resources>

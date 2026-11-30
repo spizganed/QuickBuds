@@ -183,6 +183,11 @@ enum class GestureAction(
     PREV_TRACK(R.string.gesture_action_prev, functionByte = 0x05, supportBit = 32),
     NEXT_TRACK(R.string.gesture_action_next, functionByte = 0x06, supportBit = 64),
     VOICE_ASSISTANT(R.string.gesture_action_assistant, functionByte = 0x03, supportBit = 1),
+    /**
+     * "Open app": the voice assistant function on the buds, and an app of the user's for this gesture
+     * ([AssistantGesture]). Offered on each row that offers [VOICE_ASSISTANT]; not in a `support` mask.
+     */
+    OPEN_APP(R.string.gesture_action_open_app, functionByte = 0x03),
     VOLUME_UP(R.string.gesture_action_volume_up, functionByte = 0x0B, supportBit = 8),
     VOLUME_DOWN(R.string.gesture_action_volume_down, functionByte = 0x0C, supportBit = 16),
     VOLUME(R.string.gesture_action_volume, functionByte = 0x07, supportBit = 1024),
@@ -373,6 +378,8 @@ class GestureModel private constructor(
                     val support = entry.optInt("options")
                     val options = ORDER.filter { support and it != 0 }
                         .map { bit -> GestureAction.values().first { it.supportBit == bit } }
+                        // "Open app" comes after Voice assistant: the same function on the buds.
+                        .flatMap { if (it == GestureAction.VOICE_ASSISTANT) listOf(it, GestureAction.OPEN_APP) else listOf(it) }
                     if (options.isNotEmpty()) rows[gesture] = options
                 }
             }
@@ -530,12 +537,19 @@ object GestureConfigStore {
      */
     fun syncFromDevice(context: Context, table: KeyFunctionParser.Table) {
         val model = GestureModel.of(context)
+        // The earlier version had one app for every voice assistant gesture: each such gesture takes it.
+        val legacy = AssistantGesture.takeLegacy(context)
         for (side in GestureSide.values()) {
             for ((gesture, options) in model.rows) {
                 if (gesture == Gesture.TAP_HOLD) continue
                 val entry = deviceEntryFor(table, side, gesture.keyFnAction) ?: continue
-                val action = options.firstOrNull { model.functionByte(it) == entry.function }
+                var action = options.firstOrNull { model.functionByte(it) == entry.function }
                     ?: continue
+                // The voice assistant function is "Open app" when this gesture has an app.
+                if (action == GestureAction.VOICE_ASSISTANT && GestureAction.OPEN_APP in options) {
+                    if (legacy != null && AssistantGesture.app(context, side, gesture) == null) AssistantGesture.setApp(context, side, gesture, legacy)
+                    if (AssistantGesture.app(context, side, gesture) != null) action = GestureAction.OPEN_APP
+                }
                 save(context, side, gesture, listOf(action))
             }
         }

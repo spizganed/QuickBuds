@@ -238,6 +238,9 @@
     <string name="gesture_action_prev">Pista anterior</string>
     <string name="gesture_action_next">Pista siguiente</string>
     <string name="gesture_action_assistant">Asistente de voz</string>
+    <string name="gesture_action_open_app">Abrir app</string>
+    <string name="gesture_open_app_named">Abrir %1$s</string>
+    <string name="open_app_hint">El gesto abre esta app. Púlsalo una vez y elige QuickBuds con «Siempre» en el diálogo del sistema. Si se abre otra app, borra sus valores predeterminados en los ajustes del sistema.</string>
     <string name="gesture_action_game">Modo juego</string>
     <string name="gesture_action_volume">Control de volumen</string>
     <string name="gesture_action_switch_track">Cambiar de pista</string>
@@ -886,8 +889,5 @@
     <string name="lowbat_choose">Elegir archivo de audio</string>
     <string name="lowbat_reset">Usar el tono predeterminado</string>
     <string name="lowbat_msg_buds">Batería de los auriculares baja: %1$d %%</string>
-    <string name="assistant_title">Gesto del asistente</string>
-    <string name="assistant_hint">Asigna un gesto al asistente de voz. Púlsalo una vez y elige QuickBuds con «Siempre» en el diálogo del sistema. Si se abre otra app, borra sus valores predeterminados en los ajustes del sistema.</string>
-    <string name="assistant_test">Probar ahora</string>
     <string name="fall_msg">Puede que se haya caído un auricular. Revisa tus auriculares ahora.</string>
 </resources>

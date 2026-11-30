@@ -238,6 +238,9 @@
     <string name="gesture_action_prev">Bài trước</string>
     <string name="gesture_action_next">Bài tiếp</string>
     <string name="gesture_action_assistant">Trợ lý giọng nói</string>
+    <string name="gesture_action_open_app">Mở ứng dụng</string>
+    <string name="gesture_open_app_named">Mở %1$s</string>
+    <string name="open_app_hint">Cử chỉ sẽ mở ứng dụng này. Chạm vào nó một lần và chọn QuickBuds với “Luôn luôn” trong hộp thoại hệ thống. Nếu một ứng dụng khác mở ra, hãy xóa mặc định của nó trong cài đặt hệ thống.</string>
     <string name="gesture_action_game">Chế độ game</string>
     <string name="gesture_action_volume">Điều chỉnh âm lượng</string>
     <string name="gesture_action_switch_track">Chuyển bài</string>
@@ -888,8 +891,5 @@
     <string name="lowbat_choose">Chọn tệp âm thanh</string>
     <string name="lowbat_reset">Dùng âm mặc định</string>
     <string name="lowbat_msg_buds">Pin tai nghe yếu: %1$d %%</string>
-    <string name="assistant_title">Cử chỉ trợ lý</string>
-    <string name="assistant_hint">Đặt một cử chỉ thành Trợ lý giọng nói. Chạm vào nó một lần và chọn QuickBuds với “Luôn luôn” trong hộp thoại hệ thống. Nếu một ứng dụng khác mở ra, hãy xóa mặc định của nó trong cài đặt hệ thống.</string>
-    <string name="assistant_test">Thử ngay</string>
     <string name="fall_msg">Một tai nghe có thể đã rơi ra. Hãy kiểm tra tai nghe ngay.</string>
 </resources>

@@ -238,6 +238,9 @@
     <string name="gesture_action_prev">Piesa anterioară</string>
     <string name="gesture_action_next">Piesa următoare</string>
     <string name="gesture_action_assistant">Asistent vocal</string>
+    <string name="gesture_action_open_app">Deschide aplicația</string>
+    <string name="gesture_open_app_named">Deschide %1$s</string>
+    <string name="open_app_hint">Gestul deschide această aplicație. Atinge-l o dată și alege QuickBuds cu „Întotdeauna” în dialogul sistemului. Dacă se deschide altă aplicație, șterge setările ei implicite din setările sistemului.</string>
     <string name="gesture_action_game">Mod joc</string>
     <string name="gesture_action_volume">Control volum</string>
     <string name="gesture_action_switch_track">Schimbă piesa</string>
@@ -886,8 +889,5 @@
     <string name="lowbat_choose">Alege fișier audio</string>
     <string name="lowbat_reset">Folosește tonul implicit</string>
     <string name="lowbat_msg_buds">Bateria căștilor este slabă: %1$d %%</string>
-    <string name="assistant_title">Gest pentru asistent</string>
-    <string name="assistant_hint">Setează un gest pe Asistent vocal. Atinge-l o dată și alege QuickBuds cu „Întotdeauna” în dialogul sistemului. Dacă se deschide altă aplicație, șterge setările ei implicite din setările sistemului.</string>
-    <string name="assistant_test">Testează acum</string>
     <string name="fall_msg">Este posibil ca o cască să fi căzut. Verifică acum căștile.</string>
 </resources>

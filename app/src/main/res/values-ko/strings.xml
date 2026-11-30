@@ -238,6 +238,9 @@
     <string name="gesture_action_prev">이전 곡</string>
     <string name="gesture_action_next">다음 곡</string>
     <string name="gesture_action_assistant">음성 비서</string>
+    <string name="gesture_action_open_app">앱 열기</string>
+    <string name="gesture_open_app_named">%1$s 열기</string>
+    <string name="open_app_hint">이 제스처는 이 앱을 엽니다. 한 번 탭한 뒤 시스템 대화상자에서 QuickBuds를 고르고 “항상”을 누르세요. 다른 앱이 열리면 시스템 설정에서 그 앱의 기본값을 지우세요.</string>
     <string name="gesture_action_game">게임 모드</string>
     <string name="gesture_action_volume">볼륨 조절</string>
     <string name="gesture_action_switch_track">곡 전환</string>
@@ -886,8 +889,5 @@
     <string name="lowbat_choose">오디오 파일 선택</string>
     <string name="lowbat_reset">기본 소리 사용</string>
     <string name="lowbat_msg_buds">이어버드 배터리 부족: %1$d %%</string>
-    <string name="assistant_title">비서 제스처</string>
-    <string name="assistant_hint">제스처를 음성 비서로 설정하세요. 한 번 탭한 뒤 시스템 대화상자에서 QuickBuds를 고르고 “항상”을 누르세요. 다른 앱이 열리면 시스템 설정에서 그 앱의 기본값을 지우세요.</string>
-    <string name="assistant_test">지금 테스트</string>
     <string name="fall_msg">이어버드가 빠졌을 수 있습니다. 지금 이어버드를 확인하세요.</string>
 </resources>

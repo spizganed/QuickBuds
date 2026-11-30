@@ -103,6 +103,7 @@ pub fn decode(p: &[u8]) -> Option<Event> {
         Inbound::Anc(Anc::Smart(m)) => Event::SmartLevel(m),
         // The push `03 02 ...` is the echo of our own mask write: only the reply counts.
         Inbound::Anc(Anc::HoldCycle { kind, mask }) if cmd != EVT_PUSH => Event::HoldMask(kind, mask),
+        Inbound::Gesture { side, act, func, .. } => Event::Button { side, act, func },
         Inbound::Gestures(b) => Event::KeyFunctions(b.into_iter().map(|x| [x.dev, x.button, x.act, x.func]).collect()),
         Inbound::Features(f) => Event::Features(f),
         Inbound::FeaturePush(f) => Event::FeaturePush(f.into_iter().collect()),

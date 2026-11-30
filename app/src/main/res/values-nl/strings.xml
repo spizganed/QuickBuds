@@ -238,6 +238,9 @@
     <string name="gesture_action_prev">Vorig nummer</string>
     <string name="gesture_action_next">Volgend nummer</string>
     <string name="gesture_action_assistant">Spraakassistent</string>
+    <string name="gesture_action_open_app">App openen</string>
+    <string name="gesture_open_app_named">%1$s openen</string>
+    <string name="open_app_hint">Het gebaar opent deze app. Tik er één keer op en kies QuickBuds met “Altijd” in het systeemvenster. Opent een andere app, wis dan haar standaardinstellingen in de systeeminstellingen.</string>
     <string name="gesture_action_game">Gamemodus</string>
     <string name="gesture_action_volume">Volumeregeling</string>
     <string name="gesture_action_switch_track">Nummer wisselen</string>
@@ -886,8 +889,5 @@
     <string name="lowbat_choose">Audiobestand kiezen</string>
     <string name="lowbat_reset">Standaardtoon gebruiken</string>
     <string name="lowbat_msg_buds">Batterij oordopjes laag: %1$d %%</string>
-    <string name="assistant_title">Assistentgebaar</string>
-    <string name="assistant_hint">Stel een gebaar in op Spraakassistent. Tik er één keer op en kies QuickBuds met “Altijd” in het systeemvenster. Opent een andere app, wis dan haar standaardinstellingen in de systeeminstellingen.</string>
-    <string name="assistant_test">Nu testen</string>
     <string name="fall_msg">Er is mogelijk een oordopje uitgevallen. Controleer je oordopjes nu.</string>
 </resources>

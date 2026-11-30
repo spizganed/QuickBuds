@@ -238,6 +238,9 @@
     <string name="gesture_action_prev">Vorheriger Titel</string>
     <string name="gesture_action_next">Nächster Titel</string>
     <string name="gesture_action_assistant">Sprachassistent</string>
+    <string name="gesture_action_open_app">App öffnen</string>
+    <string name="gesture_open_app_named">%1$s öffnen</string>
+    <string name="open_app_hint">Die Geste öffnet diese App. Tippe sie einmal an und wähle im Systemdialog QuickBuds mit „Immer“. Öffnet sich eine andere App, lösche ihre Standardeinstellungen in den Systemeinstellungen.</string>
     <string name="gesture_action_game">Spielmodus</string>
     <string name="gesture_action_volume">Lautstärke</string>
     <string name="gesture_action_switch_track">Titel wechseln</string>
@@ -886,8 +889,5 @@
     <string name="lowbat_choose">Audiodatei wählen</string>
     <string name="lowbat_reset">Standardton verwenden</string>
     <string name="lowbat_msg_buds">Akku der Ohrhörer niedrig: %1$d %%</string>
-    <string name="assistant_title">Assistenten-Geste</string>
-    <string name="assistant_hint">Stelle eine Geste auf Sprachassistent ein. Tippe sie einmal an und wähle im Systemdialog QuickBuds mit „Immer“. Öffnet sich eine andere App, lösche ihre Standardeinstellungen in den Systemeinstellungen.</string>
-    <string name="assistant_test">Jetzt testen</string>
     <string name="fall_msg">Ein Ohrhörer ist möglicherweise herausgefallen. Prüfe jetzt deine Ohrhörer.</string>
 </resources>
