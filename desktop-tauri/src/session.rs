@@ -206,7 +206,7 @@ fn effects(emit: &Emit, driver: &mut dyn BudsDriver, addr: u64, outs: Vec<Effect
             // Buds that named their model are remembered, renamed or not.
             Effect::Ready => if driver.common().model_id.is_some() { remember(addr) },
             // The desktop has no ringer: the driver's NOTE line is the record.
-            Effect::FindPhone(_) | Effect::LidClose | Effect::CaseUnknown | Effect::Fallen => {}
+            Effect::FindPhone(_) | Effect::LidClose | Effect::CaseUnknown | Effect::Fallen | Effect::Gesture { .. } => {}
         }
     }
     if changed { let (snap, own) = state_of(driver); emit(snap, own); }
