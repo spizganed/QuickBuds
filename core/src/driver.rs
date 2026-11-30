@@ -41,7 +41,20 @@ pub enum Brand {
     Soundcore,
 }
 
+/// The OPPO control services. 079A first: the one Buds 4 answers. 1107 for other models.
+pub const OPPO_SERVICES: [u128; 2] = [0x0000079A_D102_11E1_9B23_00025B00A5A5, 0x00001107_D102_11E1_9B23_00025B00A5A5];
+
+/// Plain SPP: the Soundcore fallback, and the OPPO fallback for some realme buds (issue #49).
+pub const PLAIN_SPP: u128 = 0x00001101_0000_1000_8000_00805F9B34FB;
+
+/// The Soundcore vendor services are `0CF12D31-FAC3-4553-BD80-D6832E7xxxxx`: the last digits differ per model
+/// (OpenSCQ30, `soundcore.rs`).
+fn is_soundcore_service(u: u128) -> bool { u >> 20 == 0x0CF12D31_FAC3_4553_BD80_D6832E7 }
+
 impl Brand {
+    /// Every brand, in the order [`detect`](Self::detect) tries them.
+    pub const ALL: [Brand; 2] = [Brand::Soundcore, Brand::Oppo];
+
     /// A new driver for this brand. The OPPO driver starts with the default settings.
     pub fn driver(self) -> Box<dyn BudsDriver> {
         match self {
@@ -49,6 +62,68 @@ impl Brand {
             Brand::Soundcore => Box::new(crate::soundcore::driver::Driver::new()),
         }
     }
+
+    /// The brand's name in the shells and in JSON.
+    pub fn id(self) -> &'static str {
+        match self {
+            Brand::Oppo => "oppo",
+            Brand::Soundcore => "soundcore",
+        }
+    }
+
+    pub fn from_id(id: &str) -> Option<Brand> { Self::ALL.into_iter().find(|b| b.id() == id) }
+
+    /// This brand's control services in the system's cached service list.
+    fn owns(self, u: u128) -> bool {
+        match self {
+            Brand::Oppo => OPPO_SERVICES.contains(&u),
+            Brand::Soundcore => is_soundcore_service(u),
+        }
+    }
+
+    /// A name that only this brand's buds have.
+    fn named(self, name: &str) -> bool {
+        let prefix = |p: &str| name.trim().get(..p.len()).is_some_and(|n| n.eq_ignore_ascii_case(p));
+        match self {
+            Brand::Oppo => false,
+            Brand::Soundcore => prefix("soundcore"),
+        }
+    }
+
+    /// The brand of buds from the services the system lists for them and their name. None: no brand claims them;
+    /// the shell can still try OPPO, which has no name rule and some buds of which list no service.
+    pub fn detect(services: &[u128], name: &str) -> Option<Brand> {
+        Self::ALL.into_iter().find(|b| services.iter().any(|&u| b.owns(u)) || b.named(name))
+    }
+
+    /// The services a connect tries, in order, from the ones the buds list (`offered`, empty when unknown).
+    /// OPPO: its two services, then plain SPP when the buds list services but neither of them (issue #49).
+    /// Soundcore: its vendor services, else plain SPP. Buds with a vendor service do not answer on SPP (OpenSCQ30).
+    pub fn services(self, offered: &[u128]) -> Vec<u128> {
+        match self {
+            Brand::Oppo => {
+                let plain_only = !offered.is_empty() && !offered.iter().any(|u| OPPO_SERVICES.contains(u));
+                OPPO_SERVICES.into_iter().chain(plain_only.then_some(PLAIN_SPP)).collect()
+            }
+            Brand::Soundcore => {
+                let own: Vec<u128> = offered.iter().copied().filter(|&u| self.owns(u)).collect();
+                if own.is_empty() { vec![PLAIN_SPP] } else { own }
+            }
+        }
+    }
+}
+
+/// A UUID as text: "0000079A-D102-11E1-9B23-00025B00A5A5", any case, dashes optional.
+pub fn parse_uuid(t: &str) -> Option<u128> {
+    let hex: String = t.chars().filter(|c| *c != '-').collect();
+    if hex.len() != 32 { return None; }
+    u128::from_str_radix(&hex, 16).ok()
+}
+
+/// A UUID as Android and Windows write it: upper case with dashes.
+pub fn uuid_text(u: u128) -> String {
+    let h = format!("{u:032X}");
+    format!("{}-{}-{}-{}-{}", &h[..8], &h[8..12], &h[12..16], &h[16..20], &h[20..])
 }
 
 /// One brand's driver, as the shells use it. A driver does no I/O and never reads a clock or a file.
@@ -116,6 +191,36 @@ pub fn effects_json(effects: Vec<Effect>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const A40: &str = "0cf12d31-fac3-4553-bd80-d6832e7e6b2c";
+
+    #[test]
+    fn brand_from_services_and_name() {
+        let a40 = parse_uuid(A40).unwrap();
+        assert_eq!(Brand::detect(&[a40], "Liberty 5"), Some(Brand::Soundcore));
+        assert_eq!(Brand::detect(&[], "soundcore Space A40"), Some(Brand::Soundcore));
+        assert_eq!(Brand::detect(&[OPPO_SERVICES[0]], "OnePlus Buds 4"), Some(Brand::Oppo));
+        assert_eq!(Brand::detect(&[PLAIN_SPP], "realme Buds T100"), None);
+        assert_eq!(Brand::from_id("soundcore"), Some(Brand::Soundcore));
+        assert_eq!(Brand::from_id("sony"), None);
+    }
+
+    #[test]
+    fn services_of_a_connect() {
+        let a40 = parse_uuid(A40).unwrap();
+        assert_eq!(Brand::Soundcore.services(&[a40, PLAIN_SPP]), vec![a40]);
+        assert_eq!(Brand::Soundcore.services(&[PLAIN_SPP]), vec![PLAIN_SPP]);
+        assert_eq!(Brand::Oppo.services(&[]), OPPO_SERVICES.to_vec());
+        assert_eq!(Brand::Oppo.services(&[OPPO_SERVICES[1]]), OPPO_SERVICES.to_vec());
+        assert_eq!(Brand::Oppo.services(&[PLAIN_SPP]), vec![OPPO_SERVICES[0], OPPO_SERVICES[1], PLAIN_SPP]);
+    }
+
+    #[test]
+    fn uuid_text_round_trip() {
+        assert_eq!(uuid_text(OPPO_SERVICES[0]), "0000079A-D102-11E1-9B23-00025B00A5A5");
+        assert_eq!(parse_uuid(&uuid_text(PLAIN_SPP)), Some(PLAIN_SPP));
+        assert_eq!(parse_uuid("xyz"), None);
+    }
 
     #[test]
     fn effects_carry_hex_frames() {

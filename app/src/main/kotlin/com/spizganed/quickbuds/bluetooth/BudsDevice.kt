@@ -5,7 +5,7 @@ import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.content.Context
 import com.spizganed.quickbuds.protocol.ModelCatalog
-import com.spizganed.quickbuds.protocol.OpoProtocol
+import com.spizganed.quickbuds.protocol.Brand
 import com.spizganed.quickbuds.ui.ThemeRes
 
 /**
@@ -13,7 +13,7 @@ import com.spizganed.quickbuds.ui.ThemeRes
  * that are connected now, else the address saved last (the buds whose audio connected most recently, see
  * [KeepAliveReceiver]), else the first bonded earbuds. Earbuds ([isBuds]): a bonded device that offers one
  * of the OPPO SPP UUIDs, carries a model name from `models.json`, or is a Soundcore device
- * ([ConnectPolicy.brand]) with the name of a known Soundcore model.
+ * ([Brand.detect]) with the name of a known Soundcore model.
  *
  * Connected earbuds come before the saved address: with two pairs paired, the saved address can name the
  * pair in its case while the other pair plays audio.
@@ -22,13 +22,14 @@ import com.spizganed.quickbuds.ui.ThemeRes
 object BudsDevice {
 
     private const val KEY_ADDRESS = "budsAddress"
-    private val SPP_UUIDS = setOf(OpoProtocol.SPP_UUID_PRIMARY, OpoProtocol.SPP_UUID_FALLBACK)
 
     fun isBuds(context: Context, device: BluetoothDevice): Boolean = runCatching {
         val uuids = device.uuids?.map { it.uuid.toString() }.orEmpty()
-        uuids.any { it.uppercase() in SPP_UUIDS } ||
-            ModelCatalog.all(context).any { it.name == device.name } ||
-            ConnectPolicy.brand(uuids, device.name) == ConnectPolicy.Brand.SOUNDCORE && soundcoreModel(context, device.name)
+        when (Brand.detect(uuids, device.name)) {
+            Brand.OPPO -> true
+            Brand.SOUNDCORE -> soundcoreModel(context, device.name)
+            null -> ModelCatalog.all(context).any { it.name == device.name }
+        }
     }.getOrDefault(false)
 
     /**

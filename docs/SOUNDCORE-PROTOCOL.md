@@ -31,7 +31,7 @@ D1202C, D1301, D1402. The names are in `app/src/main/assets/models.json` (`sound
 
 ## 1. Connect
 
-- Brand pick (`ConnectPolicy.brand`): the buds list a service UUID that starts with
+- Brand pick (`Brand::detect`, `core/src/driver.rs`): the buds list a service UUID that starts with
   `0cf12d31-fac3-4553-bd80-d6832e7`, or their name starts with "soundcore". Else the OPPO driver runs `[OPENSCQ30]`.
   The last 5 hex digits of the vendor UUID name the model, for example `b3936` or `d1101`.
 - Service: the vendor UUIDs the buds list. Only buds without one get plain SPP `00001101-0000-1000-8000-00805f9b34fb`

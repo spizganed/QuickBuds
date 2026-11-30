@@ -90,9 +90,9 @@ class RustDriver(private val shell: Shell) {
         handler.post { nativeSettings(handle, product, manual, clear, spatial, caseLevel ?: -1, eqJson) }
     }
 
-    /** [soundcore]: the brand of this link ([com.spizganed.quickbuds.bluetooth.ConnectPolicy.brand]). */
-    fun connected(name: String, soundcore: Boolean = false) = drive {
-        nativeBrand(handle, soundcore)
+    /** [brand]: the brand of this link ([Brand.detect]). */
+    fun connected(name: String, brand: Brand) = drive {
+        nativeBrand(handle, brand.id)
         nativeConnected(handle, now(), name)
     }
 
@@ -119,6 +119,15 @@ class RustDriver(private val shell: Shell) {
         /** The native library loaded: without it, the app cannot talk to buds. */
         val libraryLoaded: Boolean get() = loaded
 
+        /** The core's brand id of buds ([Brand.detect]); null when no brand claims them or the library is missing. */
+        fun detect(offered: List<String>, name: String): String? =
+            if (loaded) runCatching { nativeDetect(offered.joinToString(","), name) }.getOrNull() else null
+
+        /** The services of one connect for the brand [id] ([Brand.services]); empty when the library is missing. */
+        fun services(id: String, offered: List<String>): List<String> =
+            if (!loaded) emptyList() else runCatching { nativeServices(id, offered.joinToString(",")) }.getOrNull()
+                ?.split(',')?.filter { it.isNotEmpty() }.orEmpty()
+
         fun unhex(t: String): ByteArray = ByteArray(t.length / 2) { t.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
 
         fun hex(b: ByteArray): String = b.joinToString("") { "%02X".format(it.toInt() and 0xFF) }
@@ -126,7 +135,9 @@ class RustDriver(private val shell: Shell) {
         private fun spaced(hex: String) = hex.chunked(2).joinToString(" ")
 
         @JvmStatic private external fun nativeNew(): Long
-        @JvmStatic private external fun nativeBrand(h: Long, soundcore: Boolean)
+        @JvmStatic private external fun nativeBrand(h: Long, brand: String)
+        @JvmStatic private external fun nativeDetect(offered: String, name: String): String?
+        @JvmStatic private external fun nativeServices(brand: String, offered: String): String?
         @JvmStatic private external fun nativeSettings(h: Long, product: String?, manual: String?, clearBattery: Boolean,
             phoneSpatial: Boolean, caseLevel: Int, eq: String?)
         @JvmStatic private external fun nativeConnected(h: Long, now: Long, name: String): String?

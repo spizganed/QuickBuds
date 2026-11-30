@@ -10,20 +10,14 @@ import org.json.JSONObject
  * on disk, so the home screen, the widget and the tiles know the brand and the rows after a restart.
  */
 object Soundcore {
-    private const val KEY_ACTIVE = "soundcoreActive"
     private const val KEY_STATE = "soundcoreState"
 
     @Volatile private var cached: JSONObject? = null
 
     private fun prefs(c: Context) = c.getSharedPreferences(ThemeRes.PREFS_NAME, Context.MODE_PRIVATE)
 
-    /** The current or last link is a Soundcore link. */
-    fun active(c: Context): Boolean = prefs(c).getBoolean(KEY_ACTIVE, false)
-
-    /** A connect picked its brand ([com.spizganed.quickbuds.bluetooth.ConnectPolicy.brand]). */
-    fun setActive(c: Context, on: Boolean) {
-        if (active(c) != on) prefs(c).edit().putBoolean(KEY_ACTIVE, on).apply()
-    }
+    /** The current or last link is a Soundcore link ([Brand.last]). */
+    fun active(c: Context): Boolean = Brand.last(c) == Brand.SOUNDCORE
 
     /** The last Soundcore state, or null before the first state packet. */
     fun state(c: Context): JSONObject? = cached ?: prefs(c).getString(KEY_STATE, null)

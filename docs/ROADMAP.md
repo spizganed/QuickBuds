@@ -28,8 +28,6 @@ The parked and unverified work. Finished work leaves this file. Protocol finding
 - **More battery sources.** The BLE advertisement gives the case level when the link gives none or `0`. Left: the
   call-audio event, and the advertisement as the full battery source when another app holds the link. Captures
   wanted: the advertisement bytes of real buds.
-- **Refactor before new brands.** Put each brand behind one driver interface (connect, battery, noise control, find,
-  gestures). The OPPO protocol becomes the first driver.
 
 ## Parked
 

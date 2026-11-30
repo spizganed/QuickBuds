@@ -1,39 +1,27 @@
 //! RFCOMM link to the buds. Windows: Winsock Bluetooth, built into Windows (no driver, no service).
 //! Linux: BlueZ (D-Bus for the paired list, kernel RFCOMM socket, channel from the buds' SDP record).
 
-/// 079A first: the one Buds 4 answers. 1107 for other models.
-const SPP_UUIDS: [u128; 2] = [
-    0x0000079A_D102_11E1_9B23_00025B00A5A5,
-    0x00001107_D102_11E1_9B23_00025B00A5A5,
-];
-
-/// Plain SPP. A connect tries it last, and only when the buds offer neither of [SPP_UUIDS]: some
-/// realme buds carry the protocol here (issue #49). On OnePlus and OPPO buds it carries other frames.
-const PLAIN_SPP: u128 = 0x00001101_0000_1000_8000_00805F9B34FB;
+use buds_core::driver::{Brand, OPPO_SERVICES, PLAIN_SPP};
 
 pub struct Device {
     pub addr: u64,
     pub name: String,
     /// The system has an ACL link to it (audio connected).
     pub connected: bool,
-    /// It offers one of [SPP_UUIDS] (the system's cached service list): the vendor's control service.
-    pub vendor: bool,
-    /// It offers a Soundcore vendor service ([is_soundcore_uuid]) in the system's cached service list.
-    pub soundcore: bool,
+    /// The brand from the system's cached service list and the name (`Brand::detect`). None: no brand claims it.
+    pub brand: Option<Brand>,
 }
 
-impl Device {
-    /// Soundcore buds: a Soundcore service in the cached list, or a name that starts with "soundcore" (the Android rule,
-    /// `ConnectPolicy.brand`).
-    pub fn is_soundcore(&self) -> bool {
-        self.soundcore || self.name.trim().get(..9).is_some_and(|p| p.eq_ignore_ascii_case("soundcore"))
+pub use imp::{bring_up, paired, Link};
+
+/// A link to buds of `brand`. OPPO asks the SDP server for each of its services in turn (`connect_oppo`). The other
+/// brands take the channel of the first of their services in the buds' SDP records ([listed_channel]).
+pub fn connect(addr: u64, brand: Brand) -> Result<Link, String> {
+    match brand {
+        Brand::Oppo => imp::connect_oppo(addr),
+        _ => imp::connect_listed(addr, brand),
     }
 }
-
-pub use imp::{bring_up, connect, connect_soundcore, paired, Link};
-
-/// The Soundcore vendor services are `0CF12D31-FAC3-4553-BD80-D6832E7xxxxx`: the last digits differ per model.
-pub fn is_soundcore_uuid(u: u128) -> bool { u >> 20 == 0x0CF12D31_FAC3_4553_BD80_D6832E7 }
 
 /// The Bluetooth base UUID: a 16- or 32-bit UUID `x` is `x << 96 | BASE_UUID`.
 const BASE_UUID: u128 = 0x0000_0000_0000_1000_8000_0080_5F9B_34FB;
@@ -103,16 +91,15 @@ fn services(b: &[u8]) -> Vec<Service> {
     }
 }
 
-/// The RFCOMM channel of the Soundcore protocol: a Soundcore vendor service, else plain SPP. Buds with the vendor
-/// service do not answer on SPP (OpenSCQ30's rule, the same as Android `ConnectPolicy.soundcoreUuids`).
-fn soundcore_channel(list: &[Service]) -> Option<u8> {
-    let with = |f: &dyn Fn(u128) -> bool| list.iter().find(|s| s.classes.iter().any(|&u| f(u))).and_then(|s| s.channel);
-    if list.iter().any(|s| s.classes.iter().any(|&u| is_soundcore_uuid(u))) { with(&is_soundcore_uuid) } else { with(&|u| u == PLAIN_SPP) }
+/// The RFCOMM channel of `brand`'s protocol in the SDP records: the first of [`Brand::services`] that a record has.
+fn listed_channel(list: &[Service], brand: Brand) -> Option<u8> {
+    let offered: Vec<u128> = list.iter().flat_map(|s| s.classes.iter().copied()).collect();
+    brand.services(&offered).into_iter().find_map(|u| list.iter().find(|s| s.classes.contains(&u)).and_then(|s| s.channel))
 }
 
 #[cfg(windows)]
 mod imp {
-    use super::{is_soundcore_uuid, services, soundcore_channel, Device, PLAIN_SPP, SPP_UUIDS};
+    use super::{listed_channel, services, Brand, Device, OPPO_SERVICES, PLAIN_SPP};
     use std::mem::{size_of, zeroed};
     use windows_sys::core::GUID;
     use windows_sys::Win32::Devices::Bluetooth::*;
@@ -167,8 +154,7 @@ mod imp {
                     addr: info.Address.Anonymous.ullLong,
                     name: String::from_utf16_lossy(&name[..len]),
                     connected: info.fConnected != 0,
-                    vendor: uuids.iter().any(|u| SPP_UUIDS.contains(u)),
-                    soundcore: uuids.iter().any(|&u| is_soundcore_uuid(u)),
+                    brand: Brand::detect(&uuids, &String::from_utf16_lossy(&name[..len])),
                 });
                 if BluetoothFindNextDevice(h, &mut info) == 0 { break; }
             }
@@ -264,17 +250,17 @@ mod imp {
         Ok(out)
     }
 
-    /// The Soundcore link: the channel from the buds' SDP records ([soundcore_channel]).
-    pub fn connect_soundcore(addr: u64) -> Result<Link, String> {
+    /// The link on the channel from the buds' SDP records ([listed_channel]).
+    pub fn connect_listed(addr: u64, brand: Brand) -> Result<Link, String> {
         let list = sdp_records(addr)?;
-        let channel = soundcore_channel(&list).ok_or_else(|| format!("no Soundcore or SPP service in {} SDP records", list.len()))?;
+        let channel = listed_channel(&list, brand).ok_or_else(|| format!("no {} service in {} SDP records", brand.id(), list.len()))?;
         connect_at(addr, 0, channel as u32).map_err(|(_, e)| e)
     }
 
-    pub fn connect(addr: u64) -> Result<Link, String> {
+    pub fn connect_oppo(addr: u64) -> Result<Link, String> {
         let mut last = String::new();
         let mut offered = false;
-        for uuid in SPP_UUIDS {
+        for uuid in OPPO_SERVICES {
             match connect_uuid(addr, uuid) {
                 Ok(l) => return Ok(l),
                 Err((code, e)) => {
@@ -294,7 +280,7 @@ mod imp {
 /// registered with bluetoothd and no daemon or async runtime is involved.
 #[cfg(not(windows))]
 mod imp {
-    use super::{is_soundcore_uuid, services, soundcore_channel, Device, PLAIN_SPP, SPP_UUIDS};
+    use super::{listed_channel, services, Brand, Device, OPPO_SERVICES, PLAIN_SPP};
     use dbus::arg::{prop_cast, PropMap};
     use dbus::blocking::stdintf::org_freedesktop_dbus::ObjectManager;
     use std::mem::size_of;
@@ -350,8 +336,8 @@ mod imp {
             let name = prop_cast::<String>(dev, "Alias").or_else(|| prop_cast(dev, "Name")).cloned().unwrap_or_default();
             // BlueZ's cached SDP result: the services the device offered when it was paired.
             let uuids: Vec<u128> = prop_cast::<Vec<String>>(dev, "UUIDs").into_iter().flatten().filter_map(|u| uuid_of(u)).collect();
-            let vendor = uuids.iter().any(|u| SPP_UUIDS.contains(u));
-            out.push(Device { addr, name, connected: flag(dev, "Connected"), vendor, soundcore: uuids.iter().any(|&u| is_soundcore_uuid(u)) });
+            let brand = Brand::detect(&uuids, &name);
+            out.push(Device { addr, name, connected: flag(dev, "Connected"), brand });
         }
         out
     }
@@ -375,7 +361,7 @@ mod imp {
     }
 
     #[cfg(test)]
-    fn is_vendor_uuid(s: &str) -> bool { uuid_of(s).is_some_and(|u| SPP_UUIDS.contains(&u)) }
+    fn is_vendor_uuid(s: &str) -> bool { uuid_of(s).is_some_and(|u| OPPO_SERVICES.contains(&u)) }
 
     fn flag(dev: &PropMap, key: &str) -> bool { prop_cast::<bool>(dev, key).copied().unwrap_or(false) }
 
@@ -411,12 +397,12 @@ mod imp {
         Ok(attrs.windows(5).find(|w| w[..4] == [0x19, 0x00, 0x03, 0x08]).map(|w| w[4]))
     }
 
-    /// The Soundcore link: the channel from the buds' SDP records ([soundcore_channel]).
-    pub fn connect_soundcore(addr: u64) -> Result<Link, String> {
+    /// The link on the channel from the buds' SDP records ([listed_channel]).
+    pub fn connect_listed(addr: u64, brand: Brand) -> Result<Link, String> {
         // Every record that uses L2CAP (all of them); attributes 0x0001 to 0x0004.
         let data = sdp_search(addr, &[0x35, 0x03, 0x19, 0x01, 0x00], &[0x35, 0x05, 0x0A, 0x00, 0x01, 0x00, 0x04])?;
         let list = services(&data);
-        let channel = soundcore_channel(&list).ok_or_else(|| format!("no Soundcore or SPP service in {} SDP records", list.len()))?;
+        let channel = listed_channel(&list, brand).ok_or_else(|| format!("no {} service in {} SDP records", brand.id(), list.len()))?;
         connect_channel(addr, channel)
     }
 
@@ -473,11 +459,11 @@ mod imp {
         Ok(link)
     }
 
-    pub fn connect(addr: u64) -> Result<Link, String> {
+    pub fn connect_oppo(addr: u64) -> Result<Link, String> {
         let mut last = String::new();
         // An SDP error leaves the service list unknown: it counts as offered.
         let mut offered = false;
-        for uuid in SPP_UUIDS {
+        for uuid in OPPO_SERVICES {
             match sdp_channel(addr, uuid) {
                 Ok(Some(channel)) => {
                     offered = true;
@@ -520,10 +506,10 @@ mod imp {
         #[ignore]
         fn live_battery() {
             let devices = paired();
-            for d in &devices { println!("{:012X} {} connected={} vendor={}", d.addr, d.name, d.connected, d.vendor); }
-            let d = devices.iter().find(|d| d.connected && d.vendor).expect("no connected buds");
-            for uuid in SPP_UUIDS { println!("SDP {uuid:032X}: {:?}", sdp_channel(d.addr, uuid)); }
-            let mut link = connect(d.addr).expect("connect");
+            for d in &devices { println!("{:012X} {} connected={} brand={:?}", d.addr, d.name, d.connected, d.brand); }
+            let d = devices.iter().find(|d| d.connected && d.brand == Some(Brand::Oppo)).expect("no connected buds");
+            for uuid in OPPO_SERVICES { println!("SDP {uuid:032X}: {:?}", sdp_channel(d.addr, uuid)); }
+            let mut link = connect_oppo(d.addr).expect("connect");
             link.write(&[0xAA, 0x07, 0x00, 0x00, 0x06, 0x01, 0x01, 0x00, 0x00]).unwrap();
             let mut buf = [0u8; 256];
             for _ in 0..40 {
@@ -564,28 +550,18 @@ mod sdp_tests {
     fn vendor_service_wins_over_spp() {
         let list = services(&answer(&[record(PLAIN_SPP, 1), record(A40, 12)]));
         assert_eq!(list, vec![Service { classes: vec![PLAIN_SPP], channel: Some(1) }, Service { classes: vec![A40], channel: Some(12) }]);
-        assert_eq!(soundcore_channel(&list), Some(12));
+        assert_eq!(listed_channel(&list, Brand::Soundcore), Some(12));
     }
 
     #[test]
     fn plain_spp_without_a_vendor_service() {
-        assert_eq!(soundcore_channel(&services(&answer(&[record(PLAIN_SPP, 3)]))), Some(3));
-        assert_eq!(soundcore_channel(&services(&answer(&[]))), None);
+        assert_eq!(listed_channel(&services(&answer(&[record(PLAIN_SPP, 3)])), Brand::Soundcore), Some(3));
+        assert_eq!(listed_channel(&services(&answer(&[])), Brand::Soundcore), None);
     }
 
     #[test]
     fn one_record_as_windows_gives_it() {
-        assert_eq!(soundcore_channel(&services(&record(A40, 5))), Some(5));
-    }
-
-    #[test]
-    fn soundcore_uuids_and_names() {
-        assert!(is_soundcore_uuid(0x0CF12D31_FAC3_4553_BD80_D6832E71202C));
-        assert!(!is_soundcore_uuid(SPP_UUIDS[0]));
-        let d = |name: &str| Device { addr: 0, name: name.into(), connected: true, vendor: false, soundcore: false };
-        assert!(d("soundcore V20i").is_soundcore());
-        assert!(d("Soundcore Space A40").is_soundcore());
-        assert!(!d("OnePlus Buds 4").is_soundcore());
+        assert_eq!(listed_channel(&services(&record(A40, 5)), Brand::Soundcore), Some(5));
     }
 
     #[test]

@@ -57,10 +57,39 @@ pub extern "system" fn Java_com_spizganed_quickbuds_protocol_RustDriver_nativeNe
     Box::into_raw(Box::new(Mutex::new(l))) as jlong
 }
 
-/// The brand of the next link: true for Soundcore. Call before `nativeConnected`.
+/// The brand of the next link, by its id (`Brand::id`). An unknown id keeps the current brand. Call before
+/// `nativeConnected`.
 #[no_mangle]
-pub extern "system" fn Java_com_spizganed_quickbuds_protocol_RustDriver_nativeBrand(_env: JNIEnv, _this: JObject, h: jlong, soundcore: jboolean) {
-    link(h, |l| l.brand = if soundcore != 0 { Brand::Soundcore } else { Brand::Oppo });
+pub extern "system" fn Java_com_spizganed_quickbuds_protocol_RustDriver_nativeBrand(mut env: JNIEnv, _this: JObject, h: jlong, brand: JString) {
+    let brand = text(&mut env, &brand).and_then(|b| Brand::from_id(&b));
+    link(h, |l| if let Some(b) = brand { l.brand = b });
+}
+
+/// UUIDs as one comma-separated text, in order.
+fn uuids(t: &str) -> Vec<u128> { t.split(',').filter_map(buds_core::driver::parse_uuid).collect() }
+
+/// The brand id of buds from the services they list (comma-separated) and their name; null when no brand
+/// claims them (`Brand::detect`).
+#[no_mangle]
+pub extern "system" fn Java_com_spizganed_quickbuds_protocol_RustDriver_nativeDetect(
+    mut env: JNIEnv, _this: JObject, offered: JString, name: JString,
+) -> jstring {
+    let offered = text(&mut env, &offered).unwrap_or_default();
+    let name = text(&mut env, &name).unwrap_or_default();
+    let id = catch_unwind(|| Brand::detect(&uuids(&offered), &name).map(|b| b.id().to_string())).ok().flatten();
+    out(&mut env, id)
+}
+
+/// The services a connect to buds of `brand` tries, in order, comma-separated (`Brand::services`).
+#[no_mangle]
+pub extern "system" fn Java_com_spizganed_quickbuds_protocol_RustDriver_nativeServices(
+    mut env: JNIEnv, _this: JObject, brand: JString, offered: JString,
+) -> jstring {
+    let brand = text(&mut env, &brand).and_then(|b| Brand::from_id(&b));
+    let offered = text(&mut env, &offered).unwrap_or_default();
+    let list = brand.and_then(|b| catch_unwind(|| b.services(&uuids(&offered))).ok())
+        .map(|l| l.into_iter().map(buds_core::driver::uuid_text).collect::<Vec<_>>().join(","));
+    out(&mut env, list)
 }
 
 /// The settings the OPPO driver reads; call before `nativeConnected` and after a change.

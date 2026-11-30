@@ -131,8 +131,8 @@ object ModelCatalog {
     fun tripleDevice(context: Context): Boolean = profile(context).tripleDevice
 
     /** The manual pick if there is one, else [detected]. */
-    /** The connected OPPO, OnePlus or realme model. None on a Soundcore link: [Soundcore] has that state. */
-    fun current(context: Context): Model? = if (Soundcore.active(context)) null else
+    /** The connected OPPO, OnePlus or realme model. None on a link of another brand: its driver has that state. */
+    fun current(context: Context): Model? = if (Brand.last(context) != Brand.OPPO) null else
         manual(context)?.let { id -> all(context).firstOrNull { it.id == id } } ?: detected(context)
 
     /**

@@ -35,9 +35,9 @@ show the fall notification (`fallen`, `FallAlert`). The desktop app ignores `fal
 Without the native library the app does not connect, so a phone build without the NDK cannot talk to buds.
 Why one engine: a protocol fix goes into the core once and reaches Android and the desktop. A panic in the core is
 caught in the bridge.
-The connect picks the brand first (`ConnectPolicy.brand`: the service list, then the name). Soundcore buds
-use the Soundcore driver (`core/src/soundcore/driver.rs`).
-The connect saves the brand (`protocol/Soundcore.kt`). On a Soundcore link, `ModelCatalog.current` is null, and
+The connect picks the brand first (`Brand::detect` in the core, through `protocol/Brand.kt`: the service list, then
+the name). Soundcore buds use the Soundcore driver (`core/src/soundcore/driver.rs`).
+The connect saves the brand (`Brand.setLast`, `protocol/Brand.kt`). On a Soundcore link, `ModelCatalog.current` is null, and
 `Rows`, `AncModes`, reports and the model test read the Soundcore state instead. The Soundcore driver keeps the raw
 state packet and gives every setting as one JSON object (`state_json`, the `sc` key of the bridge state).
 Each model is a table in `core/src/soundcore/models.rs`: the state packet field by field, the buttons, the sound
@@ -68,7 +68,7 @@ The Voice assistant gesture (function `0x03`) makes Android send `VOICE_COMMAND`
 handles it once the user picks QuickBuds with "Always". It opens the app chosen on the Gestures screen, or passes the
 command to the next `VOICE_COMMAND` handler (`AssistantGesture.passOnTarget`). Why: the buds send no app name, only the intent.
 
-A connect tries `079A`, then `1107` (`ConnectPolicy.connectUuids`, `desktop-tauri/src/bt.rs`). Plain SPP `1101` comes last,
+A connect tries `079A`, then `1107` (`Brand::services` in `core/src/driver.rs`; `desktop-tauri/src/bt.rs`). Plain SPP `1101` comes last,
 and only when the buds' service list has neither. Why: some realme buds carry the protocol only on `1101`, while on
 OnePlus and OPPO buds `1101` carries other frames (OPPO-PROTOCOL.md section 1).
 

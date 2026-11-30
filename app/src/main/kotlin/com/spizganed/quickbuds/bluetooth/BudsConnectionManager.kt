@@ -19,6 +19,7 @@ import android.util.Log
 import android.widget.Toast
 import androidx.core.content.IntentCompat
 import com.spizganed.quickbuds.R
+import com.spizganed.quickbuds.protocol.Brand
 import com.spizganed.quickbuds.protocol.Soundcore
 import com.spizganed.quickbuds.protocol.AncModes
 import com.spizganed.quickbuds.protocol.Capabilities
@@ -333,15 +334,14 @@ class BudsConnectionManager(private val context: Context) {
                 log("Bond state: ${ConnectDiagnostics.bondStateWord(device.bondState)}")
                 val offered = device.uuids?.map { it.uuid.toString() }.orEmpty()
                 log("Cached service UUIDs: ${ConnectDiagnostics.formatUuids(offered)}")
-                linkBrand = ConnectPolicy.brand(offered, deviceName(device))
+                linkBrand = Brand.detect(offered, deviceName(device)) ?: Brand.OPPO
                 log("BRAND: $linkBrand")
                 // The core speaks every protocol: without its library, the app cannot talk to the buds.
                 if (rust == null) {
                     log("The native library of the core is missing. No connect.")
                     return@Thread
                 }
-                val uuids = if (linkBrand == ConnectPolicy.Brand.SOUNDCORE) ConnectPolicy.soundcoreUuids(offered)
-                    else ConnectPolicy.connectUuids(offered)
+                val uuids = linkBrand.services(offered)
                 // Secure first, then insecure: a stale bond or a firmware that refuses an
                 // authenticated link fails both secure tries, and the desktop app never asks for one.
                 val tries = listOf(false, true).flatMap { insecure -> uuids.map { it to insecure } }
@@ -349,7 +349,7 @@ class BudsConnectionManager(private val context: Context) {
                 var lastError: String? = null
                 // Every socket try counts: the UUID tries (secure and insecure) and channel 15, then the app stops.
                 // Channel 15 is an OPPO fallback: on Soundcore buds it opens a service without their protocol.
-                val rawChannel = linkBrand == ConnectPolicy.Brand.OPPO
+                val rawChannel = linkBrand == Brand.OPPO
                 val totalTries = tries.size + if (rawChannel) 1 else 0
                 var failedTries = 0
                 val failures = mutableListOf<Pair<String?, Long>>()
@@ -517,8 +517,8 @@ class BudsConnectionManager(private val context: Context) {
         reconnectAttempts = 0
         connectedAt = System.currentTimeMillis()
         caseClosing = false
-        // An OPPO link ends a Soundcore one; a Soundcore link counts when the driver knows the model (ready()).
-        if (linkBrand == ConnectPolicy.Brand.OPPO) Soundcore.setActive(context, false)
+        // An OPPO link counts at once; a link of another brand when its driver knows the model (ready()).
+        if (linkBrand == Brand.OPPO) Brand.setLast(context, Brand.OPPO)
         rustEq = null
         if (audioDevice != null && audioAfterRestart) { audioAfterRestart = false; setPhoneAudio(audioDevice, on = true) }
         (audioDevice ?: lastDevice)?.let { audioCheck(it, connectGeneration) }
@@ -530,7 +530,7 @@ class BudsConnectionManager(private val context: Context) {
         r.settings(context, eqJson(EqState.forLink(EqSnapshot.decode(featurePrefs().getString(EqSnapshot.KEY, null)), eqMac)),
             savedCaseLevel(device?.address))
         log("Ready for commands. The core runs the init sequence.")
-        r.connected(deviceName(device) ?: "", soundcore = linkBrand == ConnectPolicy.Brand.SOUNDCORE)
+        r.connected(deviceName(device) ?: "", linkBrand)
     }
 
     @SuppressLint("MissingPermission")
@@ -755,7 +755,7 @@ class BudsConnectionManager(private val context: Context) {
      * Each step is a JSON object with an `op` ([GoldenOps]). The core re-reads the status after the switch of `apply`.
      */
     fun golden(vararg ops: org.json.JSONObject) {
-        if (linkBrand != ConnectPolicy.Brand.OPPO) return
+        if (linkBrand != Brand.OPPO) return
         rust?.command("golden", "ops" to org.json.JSONArray(ops.toList()))
     }
 
@@ -790,7 +790,7 @@ class BudsConnectionManager(private val context: Context) {
         private set
 
     /** Reads the phone link's codec again: the phone can switch codec after the connect. The reply sets [codec]. */
-    fun refreshCodec() { if (linkBrand == ConnectPolicy.Brand.OPPO) rust?.command("codecRead") }
+    fun refreshCodec() { if (linkBrand == Brand.OPPO) rust?.command("codecRead") }
 
     /** The buds restart after it and come back without phone audio, as after power saving. */
     fun setCodec(codec: Int, hiRes: Boolean) {
@@ -807,7 +807,7 @@ class BudsConnectionManager(private val context: Context) {
     fun queryPersonalNoise() { rust?.command("pncQuery") }
 
     /** `0x0420 01 <1|0>`: a game app is in the foreground (OPPO-PROTOCOL.md §18). */
-    fun setGameEqState(inGame: Boolean) { if (linkBrand == ConnectPolicy.Brand.OPPO) rust?.command("gameEqState", "inGame" to inGame) }
+    fun setGameEqState(inGame: Boolean) { if (linkBrand == Brand.OPPO) rust?.command("gameEqState", "inGame" to inGame) }
 
     fun refreshTapLevel() { rust?.command("earbudReads") }
 
@@ -1091,8 +1091,8 @@ class BudsConnectionManager(private val context: Context) {
         else com.spizganed.quickbuds.protocol.RustDriver(rustShell).takeIf { it.available }
     }
 
-    /** The brand of the current or last link ([ConnectPolicy.brand]). */
-    @Volatile private var linkBrand = ConnectPolicy.Brand.OPPO
+    /** The brand of the current or last link ([Brand.detect]). */
+    @Volatile private var linkBrand = Brand.OPPO
 
     /** The core drives every link: OPPO and Soundcore. Null only when its native library is missing. */
     private val rust: com.spizganed.quickbuds.protocol.RustDriver? get() = rustEngine
@@ -1152,7 +1152,7 @@ class BudsConnectionManager(private val context: Context) {
         }
         override fun ready() {
             log("RUST: init done")
-            if (linkBrand == ConnectPolicy.Brand.SOUNDCORE) Soundcore.setActive(context, true)
+            if (linkBrand != Brand.OPPO) Brand.setLast(context, linkBrand)
         }
         override fun findPhone(ring: Boolean) {
             if (ring) PhoneRinger.ring(context) else PhoneRinger.stop(context)
@@ -1261,7 +1261,7 @@ class BudsConnectionManager(private val context: Context) {
             calls += { it.onDevices(list) }
         }
         if (changed("preferred")) { val m = st.optString("preferred").takeIf { !st.isNull("preferred") }; calls += { it.onPreferred(m) } }
-        if (changed("firmware") && linkBrand == ConnectPolicy.Brand.OPPO) st.optString("firmware").takeIf { !st.isNull("firmware") }?.let { v ->
+        if (changed("firmware") && linkBrand == Brand.OPPO) st.optString("firmware").takeIf { !st.isNull("firmware") }?.let { v ->
             Capabilities.saveFirmware(context, v)
             calls += { it.onFirmware(v) }
         }
@@ -1304,7 +1304,7 @@ class BudsConnectionManager(private val context: Context) {
 
     /** The last Soundcore state on this link, or null on an OPPO link. */
     val soundcore: org.json.JSONObject? get() = rustLast?.optJSONObject("sc")
-        ?.takeIf { it.length() > 0 && linkBrand == ConnectPolicy.Brand.SOUNDCORE }
+        ?.takeIf { it.length() > 0 && linkBrand == Brand.SOUNDCORE }
 
     /** One Soundcore setting by its state key (docs/SOUNDCORE-PROTOCOL.md). [value]: a Boolean, a number or a JSON object. */
     fun soundcoreSet(key: String, value: Any) { rust?.command("sc", "k" to key, "v" to value) }

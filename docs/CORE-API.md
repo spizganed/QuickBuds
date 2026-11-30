@@ -23,10 +23,21 @@ Each input returns a list of effects (`driver::Effect`): `Send(bytes)`, `Log`, `
 `Fallen`). `common()` gives the brand-neutral state, `app_state()` the JSON that the Android app reads.
 A wait between two frames is a step in the driver's queue.
 
-`Brand::driver()` makes the driver of a brand. The Android bridge (`core-jni`) keeps one driver for each brand
-across links and gives each link to the driver of its brand. Brand settings go to the concrete driver through
-`as_any_mut()` (the OPPO `Settings`). Each brand module has an `app_json.rs` with its JSON commands and state.
-The desktop app still calls the OPPO and Soundcore drivers by their own types.
+`Brand::driver()` makes the driver of a brand. Both shells keep one driver for each brand across links and give
+each link to the driver of its brand: the Android bridge (`core-jni`) and the desktop link thread
+(`desktop-tauri/src/session.rs`). Brand settings go to the concrete driver through `as_any_mut()` (the OPPO
+`Settings`). Each brand module has an `app_json.rs` with its JSON commands and state.
+
+`Brand` is also the brand table of the shells:
+
+- `Brand::detect(services, name)`: the brand of buds from the service UUIDs the system lists for them and their name.
+  None: no brand claims them. The shells then try OPPO, which has no name rule.
+- `Brand::services(offered)`: the service UUIDs of one connect, in order.
+- `Brand::id()` and `Brand::from_id()`: the brand's name in JSON and over JNI (`nativeBrand`, `nativeDetect`,
+  `nativeServices`; Android `protocol/Brand.kt`).
+
+A new brand adds a `Brand` value, its rules in `detect` and `services`, its driver and its `app_json.rs`. The
+shells need no new link code. They need pages for the brand's own settings.
 
 ## The feature model
 
