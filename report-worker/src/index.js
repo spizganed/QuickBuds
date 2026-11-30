@@ -152,7 +152,7 @@ async function ping(req, env) {
   const platform = str(r.platform, 20);
   const version = str(r.version, 20);
   const id = str(r.id, 36).toLowerCase();
-  if (!PLATFORMS.has(platform) || !/^\d+(\.\d+){1,3}$/.test(version)) return answer(422, "Unknown platform or version.");
+  if (!PLATFORMS.has(platform) || !/^\d+(\.\d+){1,3}(-beta\.\d+)?$/.test(version)) return answer(422, "Unknown platform or version.");
   // An app that sends `ack` stored the reply with that id: it confirms storage, not only display.
   const ackGiven = r !== null && Object.hasOwn(r, "ack");
   const ack = ackGiven && Number.isSafeInteger(r.ack) && r.ack > 0 ? r.ack : 0;

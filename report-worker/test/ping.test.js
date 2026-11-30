@@ -134,3 +134,10 @@ test("bad ack, a string or a negative number: no UPDATE", async () => {
     assert.deepEqual(answer.reply, { id: 7, text: "Hello" });
   }
 });
+
+test("a beta version counts; another suffix does not", async () => {
+  const env = envWith([]);
+  assert.equal((await worker.fetch(request({ ...BASE, version: "6.5.0-beta.3" }), env)).status, 200);
+  assert.deepEqual(env.DB.log.find((entry) => entry.sql.startsWith("INSERT INTO daily_use")).binds.slice(1, 3), ["Android", "6.5.0-beta.3"]);
+  assert.equal((await worker.fetch(request({ ...BASE, version: "6.5.0-debug" }), envWith([]))).status, 422);
+});
