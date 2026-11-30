@@ -65,8 +65,12 @@ object UpdateChecker {
         PacketLogger.log("UPDATE: beta=$on")
     }
 
+    /** The beta channel. Until the user sets it, a beta build is on it, so it finds the next beta. */
     fun beta(c: Context): Boolean =
-        c.getSharedPreferences(ThemeRes.PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_BETA, false)
+        c.getSharedPreferences(ThemeRes.PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_BETA, isBeta(installed(c)))
+
+    /** True for a beta version ("6.4.0-beta.1"). */
+    fun isBeta(v: String): Boolean = parts(v).last() != Int.MAX_VALUE
 
     fun lastCheckAfterFetch(success: Boolean, now: Long, previous: Long): Long =
         if (success) now else previous

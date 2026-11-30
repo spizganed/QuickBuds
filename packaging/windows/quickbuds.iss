@@ -39,6 +39,9 @@ LicenseFile=..\..\LICENSE
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+; QuickBuds art (the launcher icon on black), at 100 % and 200 % scale. scripts/installer-art.sh makes these files.
+WizardImageFile=wizard-100.bmp,wizard-200.bmp
+WizardSmallImageFile=small-100.bmp,small-200.bmp
 ; The running app holds quickbuds.exe: the installer closes it first.
 CloseApplications=force
 RestartApplications=no
@@ -64,3 +67,19 @@ Filename: "{app}\quickbuds.exe"; Parameters: "--after-update"; Flags: nowait pos
 [UninstallRun]
 ; Settings › Start with Windows writes this value (desktop-tauri/src/app.rs). The uninstaller removes it.
 Filename: "{sys}\reg.exe"; Parameters: "delete HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v QuickBuds /f"; Flags: runhidden; RunOnceId: "QuickBudsAutostart"
+
+[CustomMessages]
+en.DeleteSettings=Delete your QuickBuds settings too?%n%nThis removes your theme, layout and other choices. Select No to keep them for a later install.
+
+[Code]
+// After an uninstall by hand, the user can also delete the settings (%APPDATA%\QuickBuds, desktop-tauri/src/main.rs)
+// and the WebView2 data (%LOCALAPPDATA%\<identifier in tauri.conf.json>). No is the default. A silent uninstall keeps both.
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if (CurUninstallStep = usPostUninstall) and not UninstallSilent then
+    if SuppressibleMsgBox(CustomMessage('DeleteSettings'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES then
+    begin
+      DelTree(ExpandConstant('{userappdata}\QuickBuds'), True, True, True);
+      DelTree(ExpandConstant('{localappdata}\app.quickbuds.desktop'), True, True, True);
+    end;
+end;

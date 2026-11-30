@@ -51,7 +51,7 @@ pub fn get_settings() -> Value {
         "anc_pick_first": flag("anc_pick_first", false),
         "dev_tools_button": flag("dev_tools_button", false),
         "update_auto": flag("update_auto", true),
-        "update_beta": flag("update_beta", false),
+        "update_beta": flag("update_beta", update::is_beta(env!("CARGO_PKG_VERSION"))),
         "panel_corner": st["panel_corner"].as_u64().filter(|&c| c <= 4).unwrap_or(0),
         "autostart": autostart_on(),
         "reply": REPLY.lock().unwrap().clone(),
@@ -145,7 +145,8 @@ pub async fn update_check() -> Value {
         return json!({ "latest": "99.0.0", "newer": true, "notes": "## Fake update\n- A test of the update page.\n- Nothing is installed." });
     }
     update::clean_up();
-    let beta = crate::load_settings()["update_beta"].as_bool().unwrap_or(false);
+    // Until the user sets the channel, a beta build is on it, so it finds the next beta.
+    let beta = crate::load_settings()["update_beta"].as_bool().unwrap_or(update::is_beta(env!("CARGO_PKG_VERSION")));
     match update::latest(beta) {
         Ok(r) => {
             let local = env!("CARGO_PKG_VERSION");

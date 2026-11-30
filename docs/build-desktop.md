@@ -38,3 +38,5 @@ The Windows installer `QuickBuds<version>-windows-x64-setup.exe` comes only from
 `windows-installer` job compiles `packaging/windows/quickbuds.iss` with Inno Setup 6 on a Windows runner, around the
 `quickbuds.exe` of the zip. The installer is per user (`%LOCALAPPDATA%\Programs\QuickBuds`) and needs no
 administrator rights. The `AppId` in the script must not change: with it, a new installer updates the installed copy.
+An uninstall by hand asks if it also deletes the settings. The answer "No" is the default.
+`scripts/installer-art.sh` makes the installer art and `desktop-tauri/icons/` from the launcher icon of the phone app.
