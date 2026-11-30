@@ -962,7 +962,10 @@ if(window.__TAURI__){
       else if(s.anc==='Adaptive')S.anc=2;else if(s.anc==='Transparency')S.anc=3;}
     // Only the modes and levels these buds have (report 195). Not connected: all, as a preview.
     if(s.status==='on'&&s.has){S.ancHas=[s.has.off,s.has.anc,s.has.adaptive,s.has.transparency];S.lvHas=LV.map(l=>(s.levels||[]).includes(l));}
-    if(s.lowLatency!=null&&!(S._llHold&&S._llHold.until>Date.now()&&s.lowLatency!==S._llHold.on))S.ll=s.lowLatency;
+    // The tapped value holds while the buds have not answered (at least 2.5 s, longer while the engine waits).
+    if(s.lowLatency!=null&&!(S._llHold&&(S._llHold.until>Date.now()||s.busy&&s.busy.ll)&&s.lowLatency!==S._llHold.on))S.ll=s.lowLatency;
+    // A failed setting says why, once per failure; the one this window found on opening is old news.
+    {const ns=s.notice?s.notice.seq:0;if(QBLIVE.noticeSeq!==undefined&&s.notice&&ns!==QBLIVE.noticeSeq)toast(s.notice.text);QBLIVE.noticeSeq=ns;}
     if(s.status==='on'){Object.assign(S,s.sw);}
     if(s.status==='on'&&s.eq&&!(QBLIVE.eqHold>Date.now()))takeEq(s.eq);
     const eb=s.earbud;QBLIVE.earbud=s.status==='on'?eb:null;
