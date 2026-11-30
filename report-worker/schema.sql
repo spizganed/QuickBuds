@@ -31,7 +31,10 @@ CREATE TABLE IF NOT EXISTS installs (
   platform TEXT NOT NULL,
   version TEXT NOT NULL,
   first_day TEXT NOT NULL,
-  last_day TEXT NOT NULL
+  last_day TEXT NOT NULL,
+  -- The time of the last ping (UTC ISO 8601): an install is active in the last 24 h, 7 or 30 days when it falls there.
+  -- Added after the table: ALTER TABLE installs ADD COLUMN last_at TEXT;
+  last_at TEXT
 );
 CREATE TABLE IF NOT EXISTS activity (
   day TEXT NOT NULL,

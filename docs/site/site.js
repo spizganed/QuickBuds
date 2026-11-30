@@ -183,7 +183,7 @@ async function loadModels(statsP) {
 // ---- Numbers from the report Worker ----
 function showStats(s) {
   $('#statsAt').textContent = `Counts from the apps' daily ping and the problem reports, updated ${ago(s.at)}. No report text, no log and no install id are public.`;
-  for (const k of ['installs', 'mau', 'wau', 'dau']) tile(k, s[k]);
+  for (const k of ['installs', 'month', 'week', 'day']) tile(k, s[k]);
   const total = s.active.reduce((t, r) => t + r.n, 0);
   const byVer = new Map(), byOs = new Map();
   for (const r of s.active) {

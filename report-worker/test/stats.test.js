@@ -15,8 +15,7 @@ function db() {
   d.prepare = (sql) => ({
     all: async () => {
       d.calls++;
-      if (sql.includes("COUNT(*) AS installs")) return { results: [{ installs: 4871 }] };
-      if (sql.includes("FROM activity")) return { results: [{ dau: 297, wau: 1141, mau: 3779 }] };
+      if (sql.includes("COUNT(*) AS installs")) return { results: [{ installs: 4871, day: 297, week: 1141, month: 3779 }] };
       if (sql.includes("FROM installs WHERE last_day")) return { results: [{ platform: "Android", version: "6.4.2", n: 400 }] };
       if (sql.includes("GROUP BY status")) return { results: [{ status: "done", n: 221 }, { status: "new", n: 3 }] };
       if (sql.includes("ORDER BY id DESC")) return { results: [{ at: "2026-11-29T21:49:44Z", app: "QuickBuds 6.4.0 Android", model: "OPPO Enco Free2", categories: "Test", status: "done", description: "secret", log: "secret" }] };
@@ -30,7 +29,8 @@ function db() {
 test("the numbers carry no report text", async () => {
   const s = await build({ DB: db() }, Date.parse("2026-11-30T20:00:00Z"));
   assert.equal(s.installs, 4871);
-  assert.equal(s.wau, 1141);
+  assert.equal(s.week, 1141);
+  assert.equal(s.day, 297);
   assert.deepEqual(s.reports, { done: 221, new: 3 });
   assert.deepEqual(s.last[0], { at: "2026-11-29T21:49:44Z", app: "QuickBuds 6.4.0 Android", model: "OPPO Enco Free2", test: true, status: "done" });
   assert.ok(!JSON.stringify(s).includes("secret"));

@@ -170,9 +170,10 @@ async function ping(req, env) {
   if (knownInstall) {
     batch.push(
       env.DB.prepare(
-        "INSERT INTO installs (id, platform, version, first_day, last_day) VALUES (?, ?, ?, ?, ?) " +
-          "ON CONFLICT (id) DO UPDATE SET platform = excluded.platform, version = excluded.version, last_day = excluded.last_day",
-      ).bind(id, platform, version, day, day),
+        "INSERT INTO installs (id, platform, version, first_day, last_day, last_at) VALUES (?, ?, ?, ?, ?, ?) " +
+          "ON CONFLICT (id) DO UPDATE SET platform = excluded.platform, version = excluded.version, last_day = excluded.last_day, " +
+          "last_at = excluded.last_at",
+      ).bind(id, platform, version, day, day, new Date().toISOString()),
       env.DB.prepare("INSERT OR IGNORE INTO activity (day, id) VALUES (?, ?)").bind(day, id),
     );
   }

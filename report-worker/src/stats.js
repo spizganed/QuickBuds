@@ -14,25 +14,28 @@ export async function refresh(env, now = Date.now()) {
   return true;
 }
 
-/** The numbers from D1. Few rows: the queries read the installs, the reports and 30 days of activity once. */
+/** The numbers from D1. Few rows: the queries read the installs and the reports once each. */
 export async function build(env, now = Date.now()) {
   const q = async (sql) => (await env.DB.prepare(sql).all()).results;
-  const [totals, act, active7, status, last, tested] = await Promise.all([
-    q("SELECT COUNT(*) AS installs FROM installs"),
-    q("SELECT COUNT(DISTINCT CASE WHEN day = date('now','-1 day') THEN id END) AS dau, " +
-      "COUNT(DISTINCT CASE WHEN day >= date('now','-7 day') AND day < date('now') THEN id END) AS wau, " +
-      "COUNT(DISTINCT id) AS mau FROM activity WHERE day >= date('now','-30 day') AND day < date('now')"),
-    q("SELECT platform, version, COUNT(*) AS n FROM installs WHERE last_day >= date('now','-7 day') GROUP BY platform, version"),
+  // The last ping of each install; an install from before `last_at` counts at the end of its last day.
+  const seen = "COALESCE(last_at, last_day || 'T23:59:59Z')";
+  const since = (d) => `strftime('%Y-%m-%dT%H:%M:%fZ','now','-${d} day')`;
+  const [totals, active7, status, last, tested] = await Promise.all([
+    q(`SELECT COUNT(*) AS installs, SUM(${seen} >= ${since(1)}) AS day, SUM(${seen} >= ${since(7)}) AS week, ` +
+      `SUM(${seen} >= ${since(30)}) AS month FROM installs`),
+    q(`SELECT platform, version, COUNT(*) AS n FROM installs WHERE ${seen} >= ${since(7)} GROUP BY platform, version`),
     q("SELECT status, COUNT(*) AS n FROM reports GROUP BY status"),
     q(`SELECT at, app, model, categories, status FROM reports ORDER BY id DESC LIMIT ${LAST_REPORTS}`),
     q("SELECT DISTINCT model FROM reports WHERE categories = 'Test' AND status = 'done' ORDER BY model"),
   ]);
+  const t = totals[0] || {};
   return {
     at: new Date(now).toISOString(),
-    installs: totals[0]?.installs ?? 0,
-    dau: act[0]?.dau ?? 0,
-    wau: act[0]?.wau ?? 0,
-    mau: act[0]?.mau ?? 0,
+    installs: t.installs ?? 0,
+    // Installs that pinged in the last 24 hours, 7 days and 30 days, counted back from now.
+    day: t.day ?? 0,
+    week: t.week ?? 0,
+    month: t.month ?? 0,
     // Installs seen in the last 7 days, by platform and app version.
     active: active7.map((r) => ({ platform: r.platform, version: r.version, n: r.n })),
     reports: Object.fromEntries(status.map((r) => [r.status, r.n])),
