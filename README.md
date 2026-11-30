@@ -6,7 +6,7 @@
 
 OnePlus · OPPO · realme · DIZO · Soundcore
 
-Android · Windows · Linux
+Android · Windows · Linux · macOS (beta)
 
 [![Stable](https://img.shields.io/github/v/release/spizganed/QuickBuds?label=stable&color=3DDC84)](https://github.com/spizganed/QuickBuds/releases/latest)
 [![Beta](https://img.shields.io/github/v/release/spizganed/QuickBuds?include_prereleases&label=beta&color=7c8cff)](https://github.com/spizganed/QuickBuds/releases)
@@ -39,6 +39,8 @@ Pair your earbuds in the system's Bluetooth settings first. QuickBuds connects t
   ```
 
   The Arch package, BlueZ per distribution, other ways and how to remove it: [INSTALL-LINUX.md](./docs/INSTALL-LINUX.md).
+
+- **macOS 12 or later (beta):** download `QuickBuds<version>-macos.dmg` from the [releases](https://github.com/spizganed/QuickBuds/releases) (a beta for now) and drag QuickBuds into Applications. The app is not notarized: the first start needs right-click › Open.
 
 The apps update themselves from the GitHub releases. The GitHub releases are the only official downloads.
 An APK from another site is genuine only with this signing certificate (SHA-256, see `apksigner verify --print-certs`):
