@@ -270,6 +270,18 @@ pub fn get_snapshot(link: State<Link>) -> Value { link.last.lock().unwrap().1.cl
 #[tauri::command]
 pub fn send(link: State<Link>, cmd: Value) {
     let (snap, last) = link.last.lock().unwrap().clone();
+    // A model pick: an OPPO, OnePlus or realme id goes to the OPPO driver; a Soundcore id is kept for the Soundcore
+    // driver, which uses it only for buds whose state names no model. One pick at a time.
+    if cmd["t"] == "model" {
+        let id = cmd["id"].as_str().filter(|x| !x.is_empty());
+        let sc = id.filter(|i| buds_core::oppo::types::soundcore_models().iter().any(|m| m["id"] == *i));
+        crate::save_setting("model_manual", id.filter(|_| sc.is_none()).map_or(Value::Null, Into::into));
+        crate::save_setting("model_manual_soundcore", sc.map_or(Value::Null, Into::into));
+        let tx = link.tx.lock().unwrap();
+        let _ = tx.send(Ui::Oppo(Cmd::ModelPicked));
+        let _ = tx.send(Ui::Json(json!({ "c": "model", "id": sc })));
+        return;
+    }
     let cmds = if last["brand"] == "soundcore" { soundcore_commands(&cmd) } else { commands(&snap, &cmd).into_iter().map(Ui::from).collect() };
     let tx = link.tx.lock().unwrap();
     for c in cmds { let _ = tx.send(c); }

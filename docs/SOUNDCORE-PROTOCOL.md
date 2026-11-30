@@ -40,6 +40,8 @@ D1202C, D1301, D1402. The names are in `app/src/main/assets/models.json` (`sound
 - The model: each table's serial number field is tried; the serial starts with the model number, for example
   `3936`. The tables of the models without a serial in their state (A3031, A3909, A3926, A3930, A3931, A3951)
   match the Bluetooth name instead. No match, or a packet shorter than the table: a `NOTE` log line and no state.
+- The user's model pick (the Model screen, an app id such as `A3931`) counts only when the serial and the name match
+  no model (a renamed device). The pick makes the driver ask for the state again. A model that the buds name wins.
 - Dual connection on: the driver asks for the device list (`0b 01`).
 - After the first state packet, the models without a firmware or serial field in their state ask `01 05` (A3031, A3909,
   A3926, A3930, A3931, A3951). The A3947 and A3951 ask `01 7F`: their state has no LDAC byte `[OPENSCQ30]`.

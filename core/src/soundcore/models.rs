@@ -1163,6 +1163,12 @@ pub fn by_name(name: &str) -> Option<&'static Model> {
     MODELS.iter().find(|m| m.names.iter().any(|x| x.to_lowercase() == n))
 }
 
+/// The model of an app id ("A3936", "D1301": the letter and a model number), and that number.
+pub fn by_id(id: &str) -> Option<(&'static Model, &'static str)> {
+    let n = id.get(1..)?;
+    MODELS.iter().find_map(|m| m.ids.iter().find(|x| **x == n).map(|x| (m, *x)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

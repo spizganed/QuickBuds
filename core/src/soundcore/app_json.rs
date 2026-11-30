@@ -28,6 +28,7 @@ pub fn command(v: &Value) -> Option<Cmd> {
         "sc" => Cmd::Set(v["k"].as_str()?.into(), v["v"].clone()),
         "scResetButtons" => Cmd::ResetButtons,
         "scDevice" => Cmd::Device(v["a"].as_str()?.into(), v["mac"].as_str()?.into()),
+        "model" => Cmd::Model(v["id"].as_str().map(Into::into)),
         _ => return None,
     })
 }

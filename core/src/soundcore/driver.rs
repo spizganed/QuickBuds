@@ -23,6 +23,9 @@ pub enum Cmd {
     ResetButtons,
     /// A dual connection device: `connect`, `disconnect` or `forget`, by its address `AA:BB:..`.
     Device(String, String),
+    /// The model the user picked (an app id, "A3936"), or None for Automatic. It applies only when the state
+    /// packet names no model (no serial match, no name match: a renamed device).
+    Model(Option<String>),
 }
 
 pub use crate::driver::Effect;
@@ -77,6 +80,8 @@ pub struct Driver {
     timer: Option<[u8; 8]>,
     /// The LDAC byte of a model that reads it with `01 7F` ([`models::READ_LDAC`]): its state has none.
     ldac: Option<u8>,
+    /// The user's model pick ([`Cmd::Model`]).
+    manual: Option<String>,
     /// The next equalizer write keeps HearID on (a HearID result), else it turns HearID off so the bands apply.
     keep_hearid: bool,
     out: Vec<Effect>,
@@ -168,7 +173,9 @@ impl Driver {
     pub fn next_wake(&self) -> Option<u64> { self.retry_at }
 
     pub fn connected(&mut self, now: u64, name: String) -> Vec<Effect> {
-        *self = Driver { common: Common { connected: true, name, ..Default::default() }, ..Driver::new() };
+        // The user's model pick stays for the next link.
+        let manual = self.manual.take();
+        *self = Driver { common: Common { connected: true, name, ..Default::default() }, manual, ..Driver::new() };
         self.send(msg::REQUEST_STATE, &[]);
         self.retry_at = Some(now + STATE_RETRY_MS);
         self.out.push(Effect::State);
@@ -176,7 +183,8 @@ impl Driver {
     }
 
     pub fn disconnected(&mut self, _now: u64) -> Vec<Effect> {
-        *self = Driver::new();
+        let manual = self.manual.take();
+        *self = Driver { manual, ..Driver::new() };
         vec![Effect::State]
     }
 
@@ -199,6 +207,11 @@ impl Driver {
                 self.reset_pending = true;
             }
             Cmd::Device(action, mac) => self.device(&action, &mac),
+            Cmd::Model(id) => {
+                self.manual = id;
+                // A state packet that named no model was dropped: ask for it again with the pick.
+                if self.common.connected && self.model.is_none() { self.send(msg::REQUEST_STATE, &[]); }
+            }
         }
         // The driver changed its copy at once: the apps repaint from it.
         self.out.push(Effect::State);
@@ -319,10 +332,15 @@ impl Driver {
     /// The full state packet: the serial number, else the Bluetooth name, picks the model.
     fn state(&mut self, b: &[u8]) -> bool {
         self.retry_at = None;
-        let Some(m) = models::by_serial(b).or_else(|| models::by_name(&self.common.name).filter(|m| models::layout(m, b).is_some())) else {
+        // The user's pick counts only when the packet and the name name no model.
+        let picked = self.manual.as_deref().and_then(models::by_id).filter(|(m, _)| models::layout(m, b).is_some());
+        let found = models::by_serial(b).or_else(|| models::by_name(&self.common.name).filter(|m| models::layout(m, b).is_some()));
+        let Some(m) = found.or(picked.map(|p| p.0)) else {
             self.note(format!("state packet of an unknown model or a short one: {} bytes, name {:?}", b.len(), self.common.name));
             return false;
         };
+        let forced = if found.is_none() { picked.map(|p| p.1) } else { None };
+        if let Some(id) = forced { self.note(format!("model from the user's pick: {id}")); }
         let Some(at) = models::layout(m, b) else { return false };
         self.model = Some(m);
         self.at = at;
@@ -338,7 +356,8 @@ impl Driver {
         // The serial names the model; else the name does, when the table pairs each name with one id.
         let by_name = m.names.iter().position(|n| n.eq_ignore_ascii_case(self.common.name.trim()))
             .filter(|_| m.names.len() == m.ids.len()).map(|i| &m.ids[i]);
-        let id = self.serial.as_deref().and_then(|s| m.ids.iter().find(|id| s.starts_with(**id))).or(by_name).unwrap_or(&m.ids[0]);
+        let id = forced.or_else(|| self.serial.as_deref().and_then(|s| m.ids.iter().find(|id| s.starts_with(**id))).copied())
+            .or(by_name.copied()).unwrap_or(m.ids[0]);
         self.common.model_id = Some(format!("{}{id}", if id.starts_with('1') { "D" } else { "A" }));
         self.read_battery();
         let noise: Vec<String> = self.mode_field("noise").map_or(Vec::new(), |f| {
@@ -1126,6 +1145,26 @@ mod tests {
         assert!(driver_named(f.2, "Bose").model().is_none());
         let d = driver_named(f.2, "Soundcore Life Dot 2 NC");
         assert_eq!(d.common().model_id.as_deref(), Some("A3931"));
+    }
+
+    #[test]
+    fn the_pick_names_a_renamed_model_only() {
+        let f = super::super::demo::FAKERS.iter().find(|f| f.0 == "a3931").unwrap();
+        // Renamed: no model, the packet is dropped. The pick asks for the state again and names the model.
+        let mut d = Driver::new();
+        d.connected(0, "Bose".into());
+        d.on_bytes(5, &inbound(msg::REQUEST_STATE, &unhex(f.2)));
+        assert!(d.model().is_none());
+        assert_eq!(sent(&d.command(6, Cmd::Model(Some("A3931".into())))), [encode(msg::REQUEST_STATE, &[], true)]);
+        d.on_bytes(7, &inbound(msg::REQUEST_STATE, &unhex(f.2)));
+        assert_eq!(d.common().model_id.as_deref(), Some("A3931"));
+        // The pick stays for the next link. A model the buds name wins over it.
+        d.disconnected(8);
+        d.connected(9, "Soundcore Life Dot 2 NC".into());
+        d.on_bytes(10, &inbound(msg::REQUEST_STATE, &unhex(f.2)));
+        assert_eq!(d.common().model_id.as_deref(), Some("A3931"));
+        let a40 = driver(a3936());
+        assert_eq!(a40.common().model_id.as_deref(), Some("A3936"));
     }
 
     #[test]

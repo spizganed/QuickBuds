@@ -531,6 +531,8 @@ class BudsConnectionManager(private val context: Context) {
             savedCaseLevel(device?.address))
         log("Ready for commands. The core runs the init sequence.")
         r.connected(deviceName(device) ?: "", linkBrand)
+        // The user's Soundcore pick: the driver uses it only for buds whose state names no model.
+        if (linkBrand == Brand.SOUNDCORE) r.command("model", "id" to Soundcore.manual(context))
     }
 
     @SuppressLint("MissingPermission")
@@ -855,6 +857,7 @@ class BudsConnectionManager(private val context: Context) {
      * the old model's until the next connect.
      */
     fun modelPicked() {
+        if (linkBrand == Brand.SOUNDCORE) { rust?.command("model", "id" to Soundcore.manual(context)); return }
         rust?.let { r ->
             // The driver takes the whole settings set: without the saved case level, a closed case showed 0 or none.
             r.settings(context, null, savedCaseLevel(lastDevice?.address))

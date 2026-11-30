@@ -180,15 +180,16 @@ pub fn models_json(s: &Snapshot) -> Value {
         }).collect();
         json!({ "brand": brand, "rows": rows })
     }).collect();
-    // Soundcore buds give their model in the state packet: the names only, no pick.
-    let mut soundcore: Vec<String> = buds_core::oppo::types::soundcore_models().iter()
-        .filter_map(|m| m["name"].as_str().map(String::from)).collect();
-    soundcore.sort_by_key(|n| n.to_lowercase());
+    // Soundcore buds give their model in the state packet; a pick counts only when they do not (a renamed device).
+    let mut soundcore: Vec<Value> = buds_core::oppo::types::soundcore_models().iter()
+        .map(|m| json!({ "id": m["id"], "name": m["name"] })).collect();
+    soundcore.sort_by_key(|m| m["name"].as_str().unwrap_or("").to_lowercase());
+    let sc_pick = crate::load_settings()["model_manual_soundcore"].as_str().unwrap_or("").to_string();
     let detected = s.detected.and_then(|m| m["name"].as_str());
     json!({
         "sections": sections,
         "soundcore": soundcore,
-        "current": if s.manual { s.model.and_then(|m| m["id"].as_str()).unwrap_or("") } else { "" },
+        "current": if s.manual { s.model.and_then(|m| m["id"].as_str()).unwrap_or("").to_string() } else { sc_pick },
         "detected": match detected {
             Some(n) => tr("model_detected").replace("%1$s", n),
             None => tr("model_not_detected"),
@@ -273,10 +274,6 @@ pub fn commands(s: &Snapshot, cmd: &Value) -> Option<Vec<Cmd>> {
         "preferred" => {
             let v = cmd["v"].as_u64()? as usize;
             vec![Cmd::Preferred(if v == 0 { None } else { s.devices.get(v - 1).map(|d| d.mac) })]
-        }
-        "model" => {
-            crate::save_setting("model_manual", cmd["id"].as_str().filter(|x| !x.is_empty()).map_or(Value::Null, |x| x.into()));
-            vec![Cmd::ModelPicked]
         }
         _ => return None,
     })

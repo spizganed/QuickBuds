@@ -19,6 +19,15 @@ object Soundcore {
     /** The current or last link is a Soundcore link ([Brand.last]). */
     fun active(c: Context): Boolean = Brand.last(c) == Brand.SOUNDCORE
 
+    private const val KEY_MANUAL = "soundcoreManual"
+
+    /** The Soundcore model the user picked (an app id, "A3936"), or null for Automatic. */
+    fun manual(c: Context): String? = prefs(c).getString(KEY_MANUAL, null)
+
+    fun setManual(c: Context, id: String?) {
+        prefs(c).edit().apply { if (id == null) remove(KEY_MANUAL) else putString(KEY_MANUAL, id) }.apply()
+    }
+
     /** The last Soundcore state, or null before the first state packet. */
     fun state(c: Context): JSONObject? = cached ?: prefs(c).getString(KEY_STATE, null)
         ?.let { runCatching { JSONObject(it) }.getOrNull() }?.also { cached = it }

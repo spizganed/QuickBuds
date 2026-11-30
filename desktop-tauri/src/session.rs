@@ -236,7 +236,13 @@ impl Conn<'_> {
 
     fn serve(&mut self, rx: &Receiver<Ui>, name: String) -> End {
         if let Some(o) = oppo(self.driver) { o.set_settings(settings(self.addr)); }
-        let outs = self.driver.connected(now_ms(), name);
+        let mut outs = self.driver.connected(now_ms(), name);
+        // The user's model pick for another brand (`model_manual_<brand>`, `link::send`).
+        let brand = self.driver.brand();
+        if brand != Brand::Oppo {
+            let pick = crate::load_settings()[format!("model_manual_{}", brand.id())].clone();
+            outs.extend(self.driver.command(now_ms(), &json!({ "c": "model", "id": pick })).unwrap_or_default());
+        }
         match self.pump(rx, outs) {
             Ok(end) => end,
             Err(_) => End::Lost,

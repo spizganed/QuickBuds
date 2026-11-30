@@ -1028,13 +1028,14 @@ if(window.__TAURI__){
 
   // ---- the model ----
   // The model list: Automatic, then one row for each brand that opens to its models (the brand of the pick starts
-  // open). Soundcore models are names only: the buds give their model.
+  // open). A Soundcore pick counts only for buds whose state names no model.
   QBLIVE.modelDialog=function(){
     const m=this.models;let v=String(m.current||'');
     const opt=(id,label)=>`<button class="row press pkopt" data-o="${esc(id)}" aria-pressed="${id===v}"><div class="txt"><div class="t">${esc(label)}</div></div>${id===v?ic('check','ch'):''}</button>`;
     const brand=(name,open,body)=>`<button class="row press pkbrand" aria-expanded="${open}"><div class="txt"><div class="t">${esc(name)}</div></div>${ic('chev','ch')}</button><div class="pkbody${open?' open':''}"><div>${body}</div></div>`;
     const secs=m.sections.map(s=>brand(s.brand,s.rows.some(r=>r.id===v),s.rows.map(r=>opt(r.id,r.name+(r.sub?` · ${r.sub}`:''))).join('')));
-    const sc=(m.soundcore||[]).length?brand('Soundcore',false,`<div class="row pkinfo"><div class="txt"><div class="s">${esc($t('model_soundcore_auto'))}</div></div></div>`+m.soundcore.map(n=>`<div class="row pkinfo"><div class="txt"><div class="t">${esc(n)}</div></div></div>`).join('')):'';
+    const scs=m.soundcore||[];
+    const sc=scs.length?brand('Soundcore',scs.some(r=>r.id===v),`<div class="row pkinfo"><div class="txt"><div class="s">${esc($t('model_soundcore_auto'))}</div></div></div>`+scs.map(r=>opt(r.id,r.name)).join('')):'';
     dialog(`<h3>${esc($t('model_title'))}</h3><div class="group opts scroll pkbrands">${opt('',$t('model_auto'))}${secs.join('')}${sc}</div>
       <div class="acts two"><button class="btn press" data-close>${$t('dialog_cancel')}</button><button class="btn pri press" id="pkDone">Done</button></div>`,
     (d,close)=>{d.classList.add('pk');

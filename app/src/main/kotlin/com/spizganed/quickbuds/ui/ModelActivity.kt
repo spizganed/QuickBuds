@@ -11,14 +11,15 @@ import android.widget.TextView
 import com.spizganed.quickbuds.R
 import com.spizganed.quickbuds.bluetooth.BudsService
 import com.spizganed.quickbuds.protocol.ModelCatalog
+import com.spizganed.quickbuds.protocol.Soundcore
 import com.spizganed.quickbuds.widget.AncWidgetProvider
 import com.spizganed.quickbuds.widget.WidgetStateStore
 
 /**
  * The model list, opened from the header button before the connect pill: Automatic (what
  * [ModelCatalog] detects), then one row for each brand that expands to its models: every model HeyMelody's list
- * has (realme and its DIZO included), then the Soundcore models as a list without a pick. A pick overrides detection
- * until Automatic is picked again or other buds connect. The brand of the pick starts open. The rows are built once
+ * has (realme and its DIZO included), then the Soundcore models. An OPPO pick overrides detection until Automatic is
+ * picked again or other buds connect; a Soundcore pick counts only for buds whose state names no model. The brand of the pick starts open. The rows are built once
  * and only recoloured, so the selection outline slides ([SelectionSlider]): on the picked model, or on its brand row
  * while that brand is shut.
  */
@@ -47,7 +48,7 @@ class ModelActivity : Activity() {
 
         fun row(id: String?, title: String, subtitle: String?, onPick: () -> Unit): View {
             val r = SettingRowFactory.build(this, 0, 0, 0, null) {
-                if (id == ModelCatalog.manual(this)) return@build
+                if (id == pick()) return@build
                 Haptics.commit(root)
                 onPick()
                 AncWidgetProvider.refreshAll(this)
@@ -66,10 +67,10 @@ class ModelActivity : Activity() {
         val detected = ModelCatalog.detected(this)?.name
         SettingRowFactory.addSplit(auto, row(null, getString(R.string.model_auto),
             if (detected != null) getString(R.string.model_detected, detected) else getString(R.string.model_not_detected)
-        ) { ModelCatalog.setManual(this, null) })
+        ) { ModelCatalog.setManual(this, null); Soundcore.setManual(this, null) })
         root.addView(auto)
 
-        val manual = ModelCatalog.manual(this)
+        val manual = pick()
         val brands = SettingRowFactory.splitList(this)
         /** A brand row that opens and shuts [body] under it. The brand of [manual] starts open. */
         fun section(label: Int, ids: Set<String>, body: LinearLayout) {
@@ -100,19 +101,22 @@ class ModelActivity : Activity() {
             for (m in list) {
                 SettingRowFactory.addSplit(body, row(m.id, m.name, m.id.takeIf { nameCount[m.name]!! > 1 }) {
                     ModelCatalog.setManual(this, m.id)
+                    Soundcore.setManual(this, null)
                 })
             }
             section(label, list.map { it.id }.toSet(), body)
         }
 
-        // Soundcore buds give their model in the state packet, so these rows only list the models: no pick.
+        // Soundcore buds give their model in the state packet. A pick counts only when they do not (a renamed device).
+        val scModels = ModelCatalog.soundcore(this).sortedBy { it.second.lowercase() }
         val sc = SettingRowFactory.splitList(this)
         SettingRowFactory.addSplit(sc, SettingRowFactory.build(this, 0, R.string.model_soundcore_auto, 0, null))
-        for ((_, name) in ModelCatalog.soundcore(this).sortedBy { it.second.lowercase() })
-            SettingRowFactory.addSplit(sc, SettingRowFactory.build(this, 0, 0, 0, null).apply {
-                findViewWithTag<TextView>(SettingRowFactory.TITLE_TAG).text = name
+        for ((id, name) in scModels)
+            SettingRowFactory.addSplit(sc, row(id, name, null) {
+                Soundcore.setManual(this, id)
+                ModelCatalog.setManual(this, null)
             })
-        section(R.string.model_brand_soundcore, emptySet(), sc)
+        section(R.string.model_brand_soundcore, scModels.map { it.first }.toSet(), sc)
         root.addView(brands)
 
         setContentView(ScrollView(this).apply {
@@ -123,9 +127,12 @@ class ModelActivity : Activity() {
     }
 
     /** Accent label and the sliding outline on the manual model's row (Automatic when none). */
+    /** The picked model: an OPPO, OnePlus or realme id, else a Soundcore id; null for Automatic. */
+    private fun pick(): String? = ModelCatalog.manual(this) ?: Soundcore.manual(this)
+
     private fun show() {
         val accent = ThemeRes.palette(this).accent
-        val manual = ModelCatalog.manual(this)
+        val manual = pick()
         for (i in items) i.title.setTextColor(if (i.id == manual) ColorStateList.valueOf(accent) else i.plain)
         // The picked model's brand: its row names the model, and holds the outline while the brand is shut.
         val pickedName = items.firstOrNull { it.id == manual && it.id != null }?.title?.text
