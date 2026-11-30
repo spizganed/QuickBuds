@@ -50,6 +50,8 @@ These work in code but no owner has confirmed them. They count as working until 
 
 ## Decided against — do not suggest again
 
+- **A paid Apple Developer account.** No notarization and no channel that needs it. macOS ships as an ad-hoc signed DMG
+  from the releases; the first start needs right-click › Open.
 - **Any feature that needs a server.** Exception: the problem report's free Cloudflare Worker
   (`report-worker/`).
 - **Firmware updates:** a failed flash can brick the buds. The firmware row points to HeyMelody.
