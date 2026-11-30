@@ -39,6 +39,7 @@
     <string name="row_hires_sub">বিটরেট ও স্যাম্পলিং রেট বাড়ায়, 192 kHz পর্যন্ত</string>
     <string name="row_hires_sub_off">সাধারণ বিটরেট ও স্যাম্পলিং রেট (48 kHz)</string>
     <string name="row_hires_sub_codec">ফোন %1$s বাজাচ্ছে। পুরো প্রভাবের জন্য ফোনের ব্লুটুথ সেটিংসে %2$s বেছে নিন</string>
+    <string name="row_hires_sub_pc">কম্পিউটার %1$s চালায়। উচ্চ মানের অডিওর জন্য LHDC বা LDAC দরকার, যা এই কম্পিউটার এই ইয়ারবাডের সাথে ব্যবহার করে না।</string>
     <string name="hires_needs_codec">প্রথমে ফোনের ব্লুটুথ সেটিংসে এই ইয়ারবাডসের জন্য %2$s বেছে নিন। ফোন এখন %1$s বাজাচ্ছে।</string>
     <string name="codec_dialog_title">ইয়ারবাড আবার সংযুক্ত হবে</string>
     <string name="codec_dialog_accept">গ্রহণ করুন</string>

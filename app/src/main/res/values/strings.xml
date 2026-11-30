@@ -63,6 +63,7 @@
     <string name="row_hires_sub">Raises the bitrate and sampling rate, up to 192 kHz</string>
     <string name="row_hires_sub_off">Standard bitrate and sampling rate (48 kHz)</string>
     <string name="row_hires_sub_codec">The phone plays %1$s. For the full effect choose %2$s in the phone\'s Bluetooth settings</string>
+    <string name="row_hires_sub_pc">The computer plays %1$s. High-quality audio needs LHDC or LDAC, which this computer does not use with these earbuds.</string>
     <string name="hires_needs_codec">First choose %2$s for these earbuds in the phone\'s Bluetooth settings. The phone plays %1$s now.</string>
     <string name="codec_dialog_title">Earbuds will reconnect</string>
     <string name="codec_dialog_accept">Accept</string>

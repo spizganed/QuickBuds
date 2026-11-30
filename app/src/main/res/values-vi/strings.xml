@@ -39,6 +39,7 @@
     <string name="row_hires_sub">Tăng tốc độ bit và tốc độ lấy mẫu, tối đa 192 kHz</string>
     <string name="row_hires_sub_off">Tốc độ bit và tốc độ lấy mẫu chuẩn (48 kHz)</string>
     <string name="row_hires_sub_codec">Điện thoại đang phát %1$s. Để có hiệu ứng đầy đủ, hãy chọn %2$s trong cài đặt Bluetooth của điện thoại</string>
+    <string name="row_hires_sub_pc">Máy tính phát bằng %1$s. Âm thanh chất lượng cao cần LHDC hoặc LDAC, mà máy tính này không dùng với tai nghe này.</string>
     <string name="hires_needs_codec">Trước tiên hãy chọn %2$s cho tai nghe này trong cài đặt Bluetooth của điện thoại. Điện thoại đang phát %1$s.</string>
     <string name="codec_dialog_title">Tai nghe sẽ kết nối lại</string>
     <string name="codec_dialog_accept">Đồng ý</string>

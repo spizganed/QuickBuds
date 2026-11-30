@@ -39,6 +39,7 @@
     <string name="row_hires_sub">Aumenta il bitrate e la frequenza di campionamento, fino a 192 kHz</string>
     <string name="row_hires_sub_off">Bitrate e frequenza di campionamento standard (48 kHz)</string>
     <string name="row_hires_sub_codec">Il telefono riproduce %1$s. Per l\'effetto completo scegli %2$s nelle impostazioni Bluetooth del telefono</string>
+    <string name="row_hires_sub_pc">Il computer riproduce %1$s. L’audio di alta qualità richiede LHDC o LDAC, che questo computer non usa con questi auricolari.</string>
     <string name="hires_needs_codec">Prima scegli %2$s per questi auricolari nelle impostazioni Bluetooth del telefono. Il telefono ora riproduce %1$s.</string>
     <string name="codec_dialog_title">Gli auricolari si riconnetteranno</string>
     <string name="codec_dialog_accept">Accetta</string>

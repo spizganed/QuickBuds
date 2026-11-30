@@ -39,6 +39,7 @@
     <string name="row_hires_sub">बिटरेट और सैंपलिंग रेट बढ़ाता है, 192 kHz तक</string>
     <string name="row_hires_sub_off">स्टैंडर्ड बिटरेट और सैंपलिंग रेट (48 kHz)</string>
     <string name="row_hires_sub_codec">फ़ोन %1$s चला रहा है। पूरा असर पाने के लिए फ़ोन की ब्लूटूथ सेटिंग्स में %2$s चुनें</string>
+    <string name="row_hires_sub_pc">कंप्यूटर %1$s चलाता है। हाई-क्वालिटी ऑडियो के लिए LHDC या LDAC चाहिए, जिसे यह कंप्यूटर इन ईयरबड्स के साथ इस्तेमाल नहीं करता।</string>
     <string name="hires_needs_codec">पहले फ़ोन की ब्लूटूथ सेटिंग्स में इन ईयरबड्स के लिए %2$s चुनें। फ़ोन अब %1$s चला रहा है।</string>
     <string name="codec_dialog_title">ईयरबड्स फिर से कनेक्ट होंगे</string>
     <string name="codec_dialog_accept">ठीक है</string>

@@ -83,3 +83,7 @@ pub(crate) fn feature_cmds(s: &Snapshot, id: u8, on: bool) -> Vec<Cmd> {
         _ => vec![Cmd::Features(vec![(id, on)])],
     }
 }
+
+/// High-quality audio cannot work on this computer: the buds take a codec pick and the audio link plays neither
+/// LHDC (3) nor LDAC (8). Windows plays only SBC or AAC with these buds.
+pub(crate) fn hires_locked(s: &Snapshot) -> bool { codec_picker(s) && s.codec.is_some_and(|c| !matches!(c, 3 | 8)) }

@@ -39,6 +39,7 @@
     <string name="row_hires_sub">ビットレートとサンプリングレートを上げます（最大 192 kHz）</string>
     <string name="row_hires_sub_off">標準のビットレートとサンプリングレート（48 kHz）</string>
     <string name="row_hires_sub_codec">スマホは %1$s を再生中です。効果を最大にするには、スマホの Bluetooth 設定で %2$s を選んでください</string>
+    <string name="row_hires_sub_pc">コンピューターは %1$s で再生しています。高音質オーディオには LHDC か LDAC が必要ですが、このコンピューターはこのイヤホンでは使いません。</string>
     <string name="hires_needs_codec">先にスマホの Bluetooth 設定でこのイヤホンの %2$s を選んでください。スマホは現在 %1$s を再生しています。</string>
     <string name="codec_dialog_title">イヤホンが再接続されます</string>
     <string name="codec_dialog_accept">OK</string>

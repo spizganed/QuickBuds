@@ -39,6 +39,7 @@
     <string name="row_hires_sub">Höjer bitrate och samplingsfrekvens, upp till 192 kHz</string>
     <string name="row_hires_sub_off">Standardbitrate och samplingsfrekvens (48 kHz)</string>
     <string name="row_hires_sub_codec">Telefonen spelar %1$s. Välj %2$s i telefonens Bluetooth-inställningar för full effekt</string>
+    <string name="row_hires_sub_pc">Datorn spelar %1$s. Ljud med hög kvalitet kräver LHDC eller LDAC, och det använder datorn inte med de här hörlurarna.</string>
     <string name="hires_needs_codec">Välj först %2$s för de här öronsnäckorna i telefonens Bluetooth-inställningar. Telefonen spelar %1$s nu.</string>
     <string name="codec_dialog_title">Hörlurarna ansluter igen</string>
     <string name="codec_dialog_accept">Godkänn</string>

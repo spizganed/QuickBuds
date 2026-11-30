@@ -39,6 +39,7 @@
     <string name="row_hires_sub">Menaikkan bitrate dan laju sampel, hingga 192 kHz</string>
     <string name="row_hires_sub_off">Bitrate dan laju sampel standar (48 kHz)</string>
     <string name="row_hires_sub_codec">Ponsel memutar %1$s. Untuk efek penuh, pilih %2$s di setelan Bluetooth ponsel</string>
+    <string name="row_hires_sub_pc">Komputer memutar %1$s. Audio berkualitas tinggi memerlukan LHDC atau LDAC, yang tidak dipakai komputer ini dengan earbud ini.</string>
     <string name="hires_needs_codec">Pilih dulu %2$s untuk earbud ini di setelan Bluetooth ponsel. Ponsel sekarang memutar %1$s.</string>
     <string name="codec_dialog_title">Earbud akan terhubung ulang</string>
     <string name="codec_dialog_accept">Terima</string>

@@ -39,6 +39,7 @@
     <string name="row_hires_sub">Підвищує бітрейт і частоту дискретизації, до 192 кГц</string>
     <string name="row_hires_sub_off">Стандартний бітрейт і частота дискретизації (48 кГц)</string>
     <string name="row_hires_sub_codec">Телефон відтворює %1$s. Для повного ефекту виберіть %2$s у налаштуваннях Bluetooth телефона</string>
+    <string name="row_hires_sub_pc">Комп’ютер відтворює %1$s. Для високої якості звуку потрібен LHDC або LDAC, а цей комп’ютер не використовує їх із цими навушниками.</string>
     <string name="hires_needs_codec">Спочатку виберіть %2$s для цих навушників у налаштуваннях Bluetooth телефона. Телефон зараз відтворює %1$s.</string>
     <string name="codec_dialog_title">Навушники перепідключаться</string>
     <string name="codec_dialog_accept">Прийняти</string>

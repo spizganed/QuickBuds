@@ -39,6 +39,7 @@
     <string name="row_hires_sub">Aumenta la tasa de bits y la frecuencia de muestreo, hasta 192 kHz</string>
     <string name="row_hires_sub_off">Tasa de bits y frecuencia de muestreo estándar (48 kHz)</string>
     <string name="row_hires_sub_codec">El teléfono reproduce %1$s. Para el efecto completo elige %2$s en los ajustes de Bluetooth del teléfono</string>
+    <string name="row_hires_sub_pc">El ordenador reproduce %1$s. El audio de alta calidad necesita LHDC o LDAC, que este ordenador no usa con estos auriculares.</string>
     <string name="hires_needs_codec">Primero elige %2$s para estos auriculares en los ajustes de Bluetooth del teléfono. El teléfono ahora reproduce %1$s.</string>
     <string name="codec_dialog_title">Los auriculares se volverán a conectar</string>
     <string name="codec_dialog_accept">Aceptar</string>

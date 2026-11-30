@@ -39,6 +39,7 @@
     <string name="row_hires_sub">提高位元率和取樣率，最高 192 kHz</string>
     <string name="row_hires_sub_off">標準位元率和取樣率（48 kHz）</string>
     <string name="row_hires_sub_codec">手機正在播放 %1$s。要獲得完整效果，請在手機的藍牙設定中選擇 %2$s</string>
+    <string name="row_hires_sub_pc">電腦正在使用 %1$s 播放。高品質音訊需要 LHDC 或 LDAC，而這台電腦在這副耳機上不使用它們。</string>
     <string name="hires_needs_codec">請先在手機的藍牙設定中為這副耳機選擇 %2$s。手機現在播放 %1$s。</string>
     <string name="codec_dialog_title">耳機將重新連線</string>
     <string name="codec_dialog_accept">確定</string>

@@ -39,6 +39,7 @@
     <string name="row_hires_sub">Αυξάνει τον ρυθμό bit και τον ρυθμό δειγματοληψίας, έως 192 kHz</string>
     <string name="row_hires_sub_off">Τυπικός ρυθμός bit και δειγματοληψίας (48 kHz)</string>
     <string name="row_hires_sub_codec">Το τηλέφωνο παίζει %1$s. Για πλήρες αποτέλεσμα επιλέξτε %2$s στις ρυθμίσεις Bluetooth του τηλεφώνου</string>
+    <string name="row_hires_sub_pc">Ο υπολογιστής παίζει %1$s. Ο ήχος υψηλής ποιότητας χρειάζεται LHDC ή LDAC, που αυτός ο υπολογιστής δεν χρησιμοποιεί με αυτά τα ακουστικά.</string>
     <string name="hires_needs_codec">Πρώτα επιλέξτε %2$s για αυτά τα ακουστικά στις ρυθμίσεις Bluetooth του τηλεφώνου. Το τηλέφωνο παίζει τώρα %1$s.</string>
     <string name="codec_dialog_title">Τα ακουστικά θα επανασυνδεθούν</string>
     <string name="codec_dialog_accept">Αποδοχή</string>

@@ -1081,7 +1081,9 @@ if(window.__TAURI__){
     document.querySelectorAll('#win .nav').forEach(n=>{const v=n.dataset.v;if(v==='eq')n.hidden=!has.eq;if(v==='gestures')n.hidden=!has.controls;if(v==='hearing')n.hidden=!has.hp;});
     rowPick('hq',ex.hq.picker?(ex.hq.codec||'—'):null,'codec');
     rowPick('sp',ex.spatial.head?ex.spatial.label:null,'spatialtype');
-    const hq=document.querySelector('#win .sw[data-k="hq"]');if(hq)hq.style.opacity=ex.hq.locked?.4:'',hq&&(hq.style.pointerEvents=ex.hq.locked?'none':'');}
+    const hq=document.querySelector('#win .sw[data-k="hq"]');if(hq)hq.style.opacity=ex.hq.locked?.4:'',hq&&(hq.style.pointerEvents=ex.hq.locked?'none':'');
+    // A locked switch says why under its title.
+    const hr=rowOf('hq');if(hr){const tx=hr.querySelector('.txt');let sub=tx.querySelector('.s');if(ex.hq.lockedText){if(!sub){sub=document.createElement('div');sub.className='s';tx.appendChild(sub);}sub.textContent=ex.hq.lockedText;}else if(sub)sub.remove();}}
   function dualRender(){
     const d=QBLIVE.dual,box=byId('devs');if(!d||!box)return;
     // realme Link's three-device models: the Dual connection rows say "Triple connection".

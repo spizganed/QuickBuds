@@ -39,6 +39,7 @@
     <string name="row_hires_sub">Növeli a bitrátát és a mintavételi arányt, akár 192 kHz-ig</string>
     <string name="row_hires_sub_off">Normál bitráta és mintavételi arány (48 kHz)</string>
     <string name="row_hires_sub_codec">A telefon %1$s-t játszik. A teljes hatáshoz válassza a %2$s-t a telefon Bluetooth-beállításaiban</string>
+    <string name="row_hires_sub_pc">A számítógép %1$s kodekkel játszik. A kiváló minőségű hanghoz LHDC vagy LDAC kell, ezt a számítógép ezekkel a fülhallgatókkal nem használja.</string>
     <string name="hires_needs_codec">Először válassza a %2$s-t ezekhez a fülhallgatókhoz a telefon Bluetooth-beállításaiban. A telefon most %1$s-t játszik.</string>
     <string name="codec_dialog_title">A fülhallgató újracsatlakozik</string>
     <string name="codec_dialog_accept">Elfogadás</string>

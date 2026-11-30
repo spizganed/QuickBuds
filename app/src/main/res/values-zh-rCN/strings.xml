@@ -39,6 +39,7 @@
     <string name="row_hires_sub">提高比特率和采样率，最高 192 kHz</string>
     <string name="row_hires_sub_off">标准比特率和采样率（48 kHz）</string>
     <string name="row_hires_sub_codec">手机正在播放 %1$s。要获得完整效果，请在手机的蓝牙设置中选择 %2$s</string>
+    <string name="row_hires_sub_pc">电脑正在使用 %1$s 播放。高品质音频需要 LHDC 或 LDAC，而这台电脑在这副耳机上不使用它们。</string>
     <string name="hires_needs_codec">请先在手机的蓝牙设置中为这副耳机选择 %2$s。手机现在播放 %1$s。</string>
     <string name="codec_dialog_title">耳机将重新连接</string>
     <string name="codec_dialog_accept">确定</string>

@@ -39,6 +39,7 @@
     <string name="row_hires_sub">Meningkatkan kadar bit dan kadar pensampelan, sehingga 192 kHz</string>
     <string name="row_hires_sub_off">Kadar bit dan kadar pensampelan standard (48 kHz)</string>
     <string name="row_hires_sub_codec">Telefon memainkan %1$s. Untuk kesan penuh, pilih %2$s dalam tetapan Bluetooth telefon</string>
+    <string name="row_hires_sub_pc">Komputer memainkan %1$s. Audio berkualiti tinggi memerlukan LHDC atau LDAC, yang tidak digunakan komputer ini dengan fon telinga ini.</string>
     <string name="hires_needs_codec">Pilih dahulu %2$s untuk earbud ini dalam tetapan Bluetooth telefon. Telefon kini memainkan %1$s.</string>
     <string name="codec_dialog_title">Fon telinga akan bersambung semula</string>
     <string name="codec_dialog_accept">Terima</string>

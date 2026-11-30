@@ -39,6 +39,7 @@
     <string name="row_hires_sub">Zvýší datový tok a vzorkovací frekvenci, až na 192 kHz</string>
     <string name="row_hires_sub_off">Standardní datový tok a vzorkovací frekvence (48 kHz)</string>
     <string name="row_hires_sub_codec">Telefon přehrává %1$s. Pro plný efekt vyberte v nastavení Bluetooth telefonu %2$s</string>
+    <string name="row_hires_sub_pc">Počítač přehrává %1$s. Zvuk ve vysoké kvalitě potřebuje LHDC nebo LDAC, které tento počítač s těmito sluchátky nepoužívá.</string>
     <string name="hires_needs_codec">Nejprve v nastavení Bluetooth telefonu vyberte pro tato sluchátka %2$s. Telefon teď přehrává %1$s.</string>
     <string name="codec_dialog_title">Sluchátka se znovu připojí</string>
     <string name="codec_dialog_accept">Přijmout</string>

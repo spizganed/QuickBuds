@@ -39,6 +39,7 @@
     <string name="row_hires_sub">Zwiększa przepływność i częstotliwość próbkowania, do 192 kHz</string>
     <string name="row_hires_sub_off">Standardowa przepływność i częstotliwość próbkowania (48 kHz)</string>
     <string name="row_hires_sub_codec">Telefon odtwarza %1$s. Aby uzyskać pełny efekt, wybierz %2$s w ustawieniach Bluetooth telefonu</string>
+    <string name="row_hires_sub_pc">Komputer odtwarza %1$s. Dźwięk wysokiej jakości wymaga LHDC lub LDAC, których ten komputer nie używa z tymi słuchawkami.</string>
     <string name="hires_needs_codec">Najpierw wybierz %2$s dla tych słuchawek w ustawieniach Bluetooth telefonu. Telefon odtwarza teraz %1$s.</string>
     <string name="codec_dialog_title">Słuchawki połączą się ponownie</string>
     <string name="codec_dialog_accept">Akceptuj</string>

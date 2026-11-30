@@ -22,7 +22,8 @@ const FEATURES: &[Feature] = &[
     }),
     ("wind", "row_wind_noise_title", "Wind noise reduction", |s| row(s, row_rules::WIND)),
     ("game", "row_game_title", "Low latency", |s| row(s, row_rules::GAME)),
-    ("hires", "row_hires_title", "High-quality audio", |s| row(s, row_rules::HIRES)),
+    // Not asked while the computer cannot play a high-quality codec: the switch is locked, not broken.
+    ("hires", "row_hires_title", "High-quality audio", |s| row(s, row_rules::HIRES) && !crate::home_logic::hires_locked(s)),
     ("spatial", "row_spatial_title", "3D audio", |s| row(s, row_rules::SPATIAL)),
     ("golden", "row_golden_title", "Hearing profile", |s| row(s, row_rules::GOLDEN)),
     ("eq", "row_eq_title", "Equalizer", |s| row(s, row_rules::EQ)),

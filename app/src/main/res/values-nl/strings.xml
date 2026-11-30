@@ -39,6 +39,7 @@
     <string name="row_hires_sub">Verhoogt de bitsnelheid en bemonsteringsfrequentie, tot 192 kHz</string>
     <string name="row_hires_sub_off">Standaard bitsnelheid en bemonsteringsfrequentie (48 kHz)</string>
     <string name="row_hires_sub_codec">De telefoon speelt %1$s. Kies voor het volledige effect %2$s in de bluetoothinstellingen van de telefoon</string>
+    <string name="row_hires_sub_pc">De computer speelt %1$s. Audio van hoge kwaliteit vraagt LHDC of LDAC, en die gebruikt deze computer niet met deze oordopjes.</string>
     <string name="hires_needs_codec">Kies eerst %2$s voor deze oordopjes in de bluetoothinstellingen van de telefoon. De telefoon speelt nu %1$s.</string>
     <string name="codec_dialog_title">De oordopjes maken opnieuw verbinding</string>
     <string name="codec_dialog_accept">Accepteren</string>

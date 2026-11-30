@@ -39,6 +39,7 @@
     <string name="row_hires_sub">Augmente le débit binaire et la fréquence d\'échantillonnage, jusqu\'à 192 kHz</string>
     <string name="row_hires_sub_off">Débit binaire et fréquence d\'échantillonnage standard (48 kHz)</string>
     <string name="row_hires_sub_codec">Le téléphone lit %1$s. Pour l\'effet complet, choisissez %2$s dans les paramètres Bluetooth du téléphone</string>
+    <string name="row_hires_sub_pc">L’ordinateur joue en %1$s. L’audio haute qualité demande LHDC ou LDAC, que cet ordinateur n’utilise pas avec ces écouteurs.</string>
     <string name="hires_needs_codec">Choisissez d\'abord %2$s pour ces écouteurs dans les paramètres Bluetooth du téléphone. Le téléphone lit %1$s maintenant.</string>
     <string name="codec_dialog_title">Les écouteurs vont se reconnecter</string>
     <string name="codec_dialog_accept">Accepter</string>

@@ -808,6 +808,15 @@ impl Driver {
         // The value a report may set for a switch: the one just written wins while it is held.
         let held = |id: u8, v: bool| holds.iter().find(|h| h.0 == id).map_or(v, |h| h.1);
         let s = &mut self.s;
+        // A status read reply counts only for the ids it asked. Some firmware runs past its own table and answers
+        // memory bytes as more ids (realme Buds Air 3 Neo, report 126): those are not features.
+        let e = match e {
+            Event::Features(f) => {
+                let asked = status_query(s.model);
+                Event::Features(f.into_iter().filter(|x| asked.contains(&x.0)).collect())
+            }
+            e => e,
+        };
         match e {
             Event::Caps(c) => s.caps = c,
             Event::ProductId(id) => {

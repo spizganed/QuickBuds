@@ -148,7 +148,9 @@ pub fn earbud_json(s: &Snapshot) -> Value {
         // High-quality audio and 3D audio: the confirmation texts and the pickers of the Overview rows.
         "hq": {
             "confirm": tr(if !picker && home_logic::spatial_on(s) && home_logic::exclusive(s) { "codec_msg_hires_drops_spatial" } else { "codec_msg_reconnect" }),
-            "picker": picker, "codec": s.codec.map(codec_name), "locked": picker && !matches!(s.codec, Some(3 | 8)),
+            "picker": picker, "codec": s.codec.map(codec_name), "locked": home_logic::hires_locked(s),
+            // Why the switch is dimmed (reports 218, 233, 246 marked it broken).
+            "lockedText": home_logic::hires_locked(s).then(|| tr("row_hires_sub_pc").replace("%1$s", &s.codec.map(codec_name).unwrap_or_default())),
             "choices": ([8u8, 7, 3, 6, 5, 4, 2, 1].into_iter().filter(|c| s.codecs.contains(c)).map(|c| json!({ "v": c, "label": codec_name(c) })).collect::<Vec<_>>()),
             "cur": s.codec, "on": hires_on,
         },

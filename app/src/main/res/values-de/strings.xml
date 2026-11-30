@@ -39,6 +39,7 @@
     <string name="row_hires_sub">Erhöht Bitrate und Abtastrate, bis zu 192 kHz</string>
     <string name="row_hires_sub_off">Standard-Bitrate und Abtastrate (48 kHz)</string>
     <string name="row_hires_sub_codec">Das Handy spielt %1$s. Für die volle Wirkung wähle %2$s in den Bluetooth-Einstellungen des Handys</string>
+    <string name="row_hires_sub_pc">Der Computer spielt %1$s. Hochwertiger Klang braucht LHDC oder LDAC, und diese nutzt der Computer mit diesen Ohrhörern nicht.</string>
     <string name="hires_needs_codec">Wähle zuerst %2$s für diese Ohrhörer in den Bluetooth-Einstellungen des Handys. Das Handy spielt jetzt %1$s.</string>
     <string name="codec_dialog_title">Die Earbuds verbinden sich neu</string>
     <string name="codec_dialog_accept">Akzeptieren</string>
