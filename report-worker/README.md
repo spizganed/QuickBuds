@@ -34,6 +34,13 @@ D1, measured 2026-11-06 (`npx wrangler d1 info quickbuds-reports`, last 24 h): 4
 
 Workers requests and Queues: not measured yet. Read them in the Cloudflare dashboard (Workers & Pages, then Metrics) and write them here.
 
+## Public numbers for the site
+
+`GET /public/stats` gives the numbers of the project site (`docs/index.html`): installs, daily, weekly and monthly
+users, the versions and platforms of the last 7 days, report counts by state, the last 10 reports (model, app version,
+state and date only) and the models with a done model test. The cron rebuilds them in KV when they are 3 hours old
+(`src/stats.js`). The endpoint reads only that copy: no request reads D1 and nobody can start a rebuild.
+
 ## Read the reports
 
 Open `https://quickbuds-report.<subdomain>.workers.dev/` in a browser. Type the key and click Load. The page keeps

@@ -53,7 +53,7 @@ The next brands and their open source projects: [BRANDS-PLANS.md](./docs/BRANDS-
 
 Battery and wear, noise control, equalizer, high-quality audio, 3D audio, low latency, gestures, dual connection,
 find my earbuds, hearing test and fit test. Widgets, tiles and a battery notification on the phone. A tray panel on the PC.
-Four styles, many themes, 27 languages. All of it: [FEATURES.md](./docs/FEATURES.md).
+Four styles (Material, QuickBuds, Pixel art, Glass; Material on the phone and Glass on the PC by default), many themes, 27 languages. All of it: [FEATURES.md](./docs/FEATURES.md).
 
 ## Help and reports
 

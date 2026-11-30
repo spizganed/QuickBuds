@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuickBuds</title>
+<meta name="description" content="Open-source app for OnePlus, OPPO, realme and Soundcore earbuds on Android, Windows, Linux and macOS. An alternative to HeyMelody and realme Link.">
+<meta property="og:title" content="QuickBuds">
+<meta property="og:description" content="Open-source app for OnePlus, OPPO, realme and Soundcore earbuds on Android, Windows, Linux and macOS.">
+<meta property="og:image" content="https://spizganed.github.io/QuickBuds/images/hero.png">
+<meta name="theme-color" content="#050509">
+<link rel="icon" href="site/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site/site.css">
+<script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+<header class="top glass">
+  <a class="brand" href="#"><img src="site/icon.png" alt="" width="28" height="28"><span>QuickBuds</span></a>
+  <nav>
+    <a href="#download">Download</a><a href="#earbuds">Earbuds</a><a href="#features">Features</a><a href="#numbers">Numbers</a>
+  </nav>
+  <button class="theme" id="theme" type="button" aria-label="Theme: system"></button>
+  <a class="btn ghost sm" href="https://github.com/spizganed/QuickBuds">GitHub</a>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="reveal">
+      <p class="eyebrow">Open source · GPL-3.0</p>
+      <h1>Your earbuds,<br><span class="grad">without the vendor app.</span></h1>
+      <p class="lead">QuickBuds controls OnePlus, OPPO, realme and Soundcore earbuds directly over Bluetooth. Noise control, equalizer, gestures, battery, widgets and a tray icon. An alternative to HeyMelody and realme Link.</p>
+      <div class="cta">
+        <a class="btn pri" href="#download">Download</a>
+        <a class="btn ghost" href="https://discord.gg/pvsnEf9TrZ">Discord</a>
+        <a class="btn ghost" href="https://ko-fi.com/spizganed">Support on Ko-fi</a>
+      </div>
+      <div class="chips" id="heroChips">
+        <span class="chip">Android 8+</span><span class="chip">Windows</span><span class="chip">Linux</span><span class="chip">macOS <em>beta</em></span>
+      </div>
+    </div>
+    <figure class="shot reveal glass"><img src="images/hero.png" alt="QuickBuds on a phone and on a PC" width="1915" height="1080"></figure>
+  </section>
+
+  <section id="download" class="sec">
+    <h2 class="reveal">Download</h2>
+    <p class="sub reveal">The apps update themselves from the GitHub releases. Pair your earbuds in the system's Bluetooth settings first.</p>
+    <div class="rel reveal" id="releases">
+      <article class="card glass skel"><div class="sk"></div><div class="sk w60"></div></article>
+      <article class="card glass skel"><div class="sk"></div><div class="sk w60"></div></article>
+    </div>
+    <div class="plat" id="platforms"></div>
+  </section>
+
+  <section id="earbuds" class="sec">
+    <h2 class="reveal">Supported earbuds</h2>
+    <p class="sub reveal">From the app's own model list. A tap on a brand opens its models. <span class="tested-key">✓</span> marks a model that an owner tested with the in-app model test.</p>
+    <div class="brands reveal" id="brands"><div class="card glass skel"><div class="sk"></div></div></div>
+  </section>
+
+  <section id="features" class="sec">
+    <h2 class="reveal">Features</h2>
+    <div class="feat">
+      <article class="card glass reveal"><h3>Noise control</h3><p>ANC levels, adaptive and transparency, on the phone, the widget, the tile and the tray.</p></article>
+      <article class="card glass reveal"><h3>Equalizer</h3><p>The model's presets and your own curves, with the buds' answer read back.</p></article>
+      <article class="card glass reveal"><h3>Gestures</h3><p>Every tap and hold the model allows. "Open app" opens an app you pick, one for each gesture.</p></article>
+      <article class="card glass reveal"><h3>Battery everywhere</h3><p>Left, right and case in the notification, the status chip, widgets, Quick Settings and the tray.</p></article>
+      <article class="card glass reveal"><h3>Earbud extras</h3><p>Fit test, hearing profile, dual connection, find my earbuds, low latency and high-quality audio.</p></article>
+      <article class="card glass reveal"><h3>Four styles</h3><p>Material, QuickBuds, Pixel art and Glass. OLED, dark and white themes, wallpaper colours, your own palettes.</p></article>
+      <article class="card glass reveal"><h3>No account</h3><p>No vendor server and no sign-in. Problem reports go only where you send them.</p></article>
+      <article class="card glass reveal"><h3>27 languages</h3><p>Every screen in every language, on the phone and the PC.</p></article>
+    </div>
+    <figure class="shot wide reveal glass"><img src="images/extras.png" alt="The tray panel on the PC and the home screen widgets" width="2105" height="974" loading="lazy"></figure>
+  </section>
+
+  <section id="numbers" class="sec">
+    <h2 class="reveal">In numbers</h2>
+    <p class="sub reveal" id="statsAt">Counts from the apps' daily ping and the problem reports. No report text, no log and no install id are public.</p>
+    <div class="tiles" id="tiles">
+      <div class="tile glass reveal"><b data-k="installs">–</b><span>Installs</span></div>
+      <div class="tile glass reveal"><b data-k="mau">–</b><span>Used this month</span></div>
+      <div class="tile glass reveal"><b data-k="wau">–</b><span>Used this week</span></div>
+      <div class="tile glass reveal"><b data-k="dau">–</b><span>Used yesterday</span></div>
+      <div class="tile glass reveal"><b data-k="stars">–</b><span>GitHub stars</span></div>
+      <div class="tile glass reveal"><b data-k="downloads">–</b><span>Downloads</span></div>
+    </div>
+    <div class="charts">
+      <article class="card glass reveal"><h3>Version in use</h3><p class="cap">Share of the installs seen in the last 7 days.</p><div class="bars" id="versions"></div></article>
+      <article class="card glass reveal"><h3>Platform</h3><p class="cap">Installs seen in the last 7 days.</p><div class="bars" id="platformsChart"></div></article>
+      <article class="card glass reveal"><h3>Problem reports</h3><p class="cap">Every report by its state.</p><div class="bars" id="statuses"></div></article>
+      <article class="card glass reveal"><h3>Latest reports</h3><p class="cap">Model, app version and state only.</p><ul class="last" id="lastReports"></ul></article>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>QuickBuds is a hobby project under GPL-3.0. It is not made by OnePlus, OPPO, realme or Anker.</p>
+  <p><a href="https://github.com/spizganed/QuickBuds">Source</a> · <a href="https://github.com/spizganed/QuickBuds/blob/main/docs/PRIVACY.md">Privacy</a> · <a href="https://github.com/spizganed/QuickBuds/issues">Issues</a> · <a href="https://discord.gg/pvsnEf9TrZ">Discord</a></p>
+</footer>
+<div class="tip" id="tip" role="tooltip" hidden></div>
+<script src="site/site.js"></script>
+</body>
+</html>

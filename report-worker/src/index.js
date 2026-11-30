@@ -4,6 +4,7 @@
 import catalog from "../../app/src/main/assets/models.json" with { type: "json" };
 import { latest } from "./update.js";
 import { scheduled as digestScheduled, queue as digestQueue } from "./digest.js";
+import { refresh as refreshStats, serve as serveStats } from "./stats.js";
 
 const MODELS = new Set([...catalog.whiteList, ...(catalog.soundcore ?? [])].map((m) => m.name.toLowerCase()));
 // "Test": a model test (Test my earbuds). It always carries the log.
@@ -16,8 +17,12 @@ const PER_HOUR = 5; // reports per sender
 const RX_FRAME = /\bRX(\[batch\])?:?\s+(AA|09 FF)\b/i;
 
 export default {
-  // The cron fills the digest queue, and this handler posts each report to Discord.
-  scheduled: digestScheduled,
+  // The cron fills the digest queue (this handler posts each report to Discord) and rebuilds the public numbers
+  // when they are 3 hours old.
+  async scheduled(event, env, ctx) {
+    await digestScheduled(event, env, ctx);
+    await refreshStats(env);
+  },
   queue: digestQueue,
 
   async fetch(req, env) {
@@ -27,6 +32,7 @@ export default {
     if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/index.html")) return page();
     if (req.method === "GET" && url.pathname === "/reports") return list(req, url, env);
     if (req.method === "GET" && url.pathname === "/latest") return latest(req, env);
+    if (req.method === "GET" && url.pathname === "/public/stats") return serveStats(env);
     // Diagnostic for the digest, behind the read key: what the cron would see right now.
     if (req.method === "GET" && url.pathname === "/__digest") {
       if ((req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? "") !== env.READ_KEY)
