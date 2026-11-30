@@ -142,8 +142,9 @@ jobs:
 
   macos:
     # The macOS app as a DMG for Apple silicon and Intel (one universal binary). Ad-hoc signed, not notarized.
+    # The Intel runner: the arm64 runners were often full, and the universal build needs no arm64 host.
     if: ${{ !inputs.appimage_only }}
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Rust and the Tauri CLI
