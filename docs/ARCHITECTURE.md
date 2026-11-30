@@ -9,7 +9,7 @@ QuickBuds has four parts. This file shows how they connect and why. The wire for
 |---|---|---|---|
 | Core | `core/` | Rust | Frames, typed messages, commands, the setting engine, the model data and the OPPO driver. No I/O. One dependency: `serde_json`. |
 | Android app | `app/` | Kotlin | Phone UI, Bluetooth link, service, widgets, tiles, notification. |
-| Desktop app | `desktop-tauri/` | Rust, web UI | Windows and Linux. The link thread (`desktop-tauri/src/session.rs`) runs the core's driver. The Tauri window shows the UI from `desktop-tauri/ui/`. |
+| Desktop app | `desktop-tauri/` | Rust, web UI | Windows, Linux and macOS (macOS: IOBluetooth through `src/bt_macos.m`). The link thread (`desktop-tauri/src/session.rs`) runs the core's driver. The Tauri window shows the UI from `desktop-tauri/ui/`. |
 | Report Worker | `report-worker/` | JavaScript | Cloudflare Worker: problem reports, the daily count, the update check, the Discord digest. |
 
 The core has no Bluetooth code. Each platform shell owns the RFCOMM socket and passes bytes in and out.

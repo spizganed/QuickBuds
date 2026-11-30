@@ -19,6 +19,7 @@ sys-locale = "0.3"
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 resvg = { version = "0.48", default-features = false }
+cc = "1"
 
 [profile.release]
 opt-level = "s"
@@ -39,6 +40,9 @@ wayland-client = "0.31"
 wayland-backend = { version = "0.3", features = ["client_system"] }
 wayland-protocols-plasma = { version = "0.3", features = ["client"] }
 wayland-protocols = { version = "0.32", features = ["client", "staging"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.59", features = [

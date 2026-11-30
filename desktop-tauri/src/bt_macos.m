@@ -1,0 +1,620 @@
+#import <Foundation/Foundation.h>
+#import <IOBluetooth/IOBluetooth.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+
+// One paired device: its service class UUIDs come from the system's cached SDP records, 16 bytes each, big-endian.
+// The Rust side picks the brand from them (`Brand::detect`).
+typedef struct {
+    uint64_t addr;
+    char *name;
+    bool connected;
+    uint8_t *uuids;
+    size_t uuid_count;
+} QBBtDevice;
+
+static NSThread *s_bt_thread = nil;
+static CFRunLoopRef s_bt_runloop = NULL;
+static dispatch_semaphore_t s_bt_ready = nil;
+
+@interface QBBtThreadRunner : NSObject
+@end
+
+@implementation QBBtThreadRunner
+- (void)threadMain:(id)unused {
+    (void)unused;
+    @autoreleasepool {
+        NSRunLoop *rl = [NSRunLoop currentRunLoop];
+        // Keep the run loop alive indefinitely.
+        [rl addPort:[NSMachPort port] forMode:NSDefaultRunLoopMode];
+        s_bt_runloop = [rl getCFRunLoop];
+        CFRetain(s_bt_runloop);
+        dispatch_semaphore_signal(s_bt_ready);
+        while (true) {
+            @autoreleasepool {
+                [rl runMode:NSDefaultRunLoopMode beforeDate:[NSDate distantFuture]];
+            }
+        }
+    }
+}
+@end
+
+static void ensure_bt_thread(void) {
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        s_bt_ready = dispatch_semaphore_create(0);
+        QBBtThreadRunner *runner = [[QBBtThreadRunner alloc] init];
+        s_bt_thread = [[NSThread alloc] initWithTarget:runner selector:@selector(threadMain:) object:nil];
+        [s_bt_thread setName:@"QuickBuds.IOBluetooth"];
+        [s_bt_thread start];
+        dispatch_semaphore_wait(s_bt_ready, DISPATCH_TIME_FOREVER);
+    });
+}
+
+static void bt_sync(void (^block)(void)) {
+    ensure_bt_thread();
+    if ([NSThread currentThread] == s_bt_thread) {
+        @autoreleasepool {
+            block();
+        }
+        return;
+    }
+    dispatch_semaphore_t done = dispatch_semaphore_create(0);
+    CFRunLoopPerformBlock(s_bt_runloop, kCFRunLoopCommonModes, ^{
+        @autoreleasepool {
+            block();
+        }
+        dispatch_semaphore_signal(done);
+    });
+    CFRunLoopWakeUp(s_bt_runloop);
+    dispatch_semaphore_wait(done, DISPATCH_TIME_FOREVER);
+}
+
+static void addr_to_bt(uint64_t addr, BluetoothDeviceAddress *out) {
+    for (int i = 0; i < 6; i++) {
+        out->data[i] = (uint8_t)((addr >> ((5 - i) * 8)) & 0xFF);
+    }
+}
+
+static uint64_t bt_to_addr(const BluetoothDeviceAddress *a) {
+    if (!a) return 0;
+    uint64_t v = 0;
+    for (int i = 0; i < 6; i++) {
+        v = (v << 8) | (uint64_t)a->data[i];
+    }
+    return v;
+}
+
+static NSArray<IOBluetoothSDPUUID *> *make_uuids(const uint8_t *uuids_16be, size_t count) {
+    NSMutableArray<IOBluetoothSDPUUID *> *arr = [NSMutableArray arrayWithCapacity:count];
+    for (size_t i = 0; i < count; i++) {
+        IOBluetoothSDPUUID *u = [IOBluetoothSDPUUID uuidWithBytes:uuids_16be + (i * 16) length:16];
+        if (u) [arr addObject:u];
+    }
+    return arr;
+}
+
+static char *dup_cstr(NSString *s) {
+    const char *utf8 = s ? [s UTF8String] : "";
+    return strdup(utf8 ? utf8 : "");
+}
+
+/// The service class UUIDs of every cached SDP record of [dev], 16 bytes each, as malloc'd memory in [out].
+static size_t copy_service_uuids(IOBluetoothDevice *dev, uint8_t **out) {
+    NSMutableData *d = [NSMutableData data];
+    for (IOBluetoothSDPServiceRecord *rec in [dev services]) {
+        IOBluetoothSDPDataElement *list = [rec getAttributeDataElement:kBluetoothSDPAttributeIdentifierServiceClassIDList];
+        for (IOBluetoothSDPDataElement *e in [list getArrayValue]) {
+            IOBluetoothSDPUUID *u = [[e getUUIDValue] getUUIDWithLength:16];
+            if (u && [u length] == 16) [d appendBytes:[u bytes] length:16];
+        }
+    }
+    *out = NULL;
+    if (d.length == 0) return 0;
+    *out = (uint8_t *)malloc(d.length);
+    if (!*out) return 0;
+    memcpy(*out, d.bytes, d.length);
+    return d.length / 16;
+}
+
+@interface QBSDPHelper : NSObject <IOBluetoothDeviceAsyncCallbacks> {
+@public
+    NSCondition *cond;
+    BOOL done;
+    IOReturn status;
+}
+@end
+
+@implementation QBSDPHelper
+- (instancetype)init {
+    if ((self = [super init])) {
+        cond = [[NSCondition alloc] init];
+        done = NO;
+        status = kIOReturnError;
+    }
+    return self;
+}
+- (void)dealloc {
+    [cond release];
+    [super dealloc];
+}
+- (void)remoteNameRequestComplete:(IOBluetoothDevice *)device status:(IOReturn)s {
+    (void)device; (void)s;
+}
+- (void)connectionComplete:(IOBluetoothDevice *)device status:(IOReturn)s {
+    (void)device; (void)s;
+}
+- (void)sdpQueryComplete:(IOBluetoothDevice *)device status:(IOReturn)s {
+    (void)device;
+    [cond lock];
+    status = s;
+    done = YES;
+    [cond broadcast];
+    [cond unlock];
+}
+@end
+
+@interface QBChannelHolder : NSObject <IOBluetoothRFCOMMChannelDelegate> {
+@public
+    NSCondition *cond;
+    NSMutableData *rxBuf;
+    IOBluetoothRFCOMMChannel *channel;
+    BOOL openDone;
+    IOReturn openStatus;
+    BOOL closed;
+    BOOL closing;
+    BOOL writeDone;
+    IOReturn writeStatus;
+}
+@end
+
+@implementation QBChannelHolder
+- (instancetype)init {
+    if ((self = [super init])) {
+        cond = [[NSCondition alloc] init];
+        rxBuf = [[NSMutableData alloc] init];
+        channel = nil;
+        openDone = NO;
+        openStatus = kIOReturnError;
+        closed = NO;
+        closing = NO;
+        writeDone = NO;
+        writeStatus = kIOReturnSuccess;
+    }
+    return self;
+}
+- (void)dealloc {
+    [channel release];
+    [rxBuf release];
+    [cond release];
+    [super dealloc];
+}
+- (void)rfcommChannelOpenComplete:(IOBluetoothRFCOMMChannel *)rfcommChannel status:(IOReturn)error {
+    (void)rfcommChannel;
+    [cond lock];
+    openStatus = error;
+    openDone = YES;
+    [cond broadcast];
+    [cond unlock];
+}
+- (void)rfcommChannelData:(IOBluetoothRFCOMMChannel *)rfcommChannel data:(void *)dataPointer length:(size_t)dataLength {
+    (void)rfcommChannel;
+    [cond lock];
+    if (!closing && dataPointer && dataLength > 0) {
+        [rxBuf appendBytes:dataPointer length:dataLength];
+        [cond broadcast];
+    }
+    [cond unlock];
+}
+- (void)rfcommChannelClosed:(IOBluetoothRFCOMMChannel *)rfcommChannel {
+    (void)rfcommChannel;
+    [cond lock];
+    closed = YES;
+    [cond broadcast];
+    [cond unlock];
+}
+- (void)rfcommChannelWriteComplete:(IOBluetoothRFCOMMChannel *)rfcommChannel refcon:(void *)refcon status:(IOReturn)error {
+    (void)rfcommChannel; (void)refcon;
+    [cond lock];
+    writeStatus = error;
+    writeDone = YES;
+    [cond broadcast];
+    [cond unlock];
+}
+@end
+
+size_t qb_bt_paired(QBBtDevice **out_devices) {
+    __block QBBtDevice *arr = NULL;
+    __block size_t count = 0;
+    bt_sync(^{
+        NSArray *paired = [IOBluetoothDevice pairedDevices];
+        if (!paired || paired.count == 0) return;
+        arr = (QBBtDevice *)calloc(paired.count, sizeof(QBBtDevice));
+        if (!arr) return;
+        for (IOBluetoothDevice *dev in paired) {
+            const BluetoothDeviceAddress *baddr = [dev getAddress];
+            if (!baddr) continue;
+            NSString *name = [dev name];
+            if (!name || name.length == 0) name = [dev nameOrAddress];
+            arr[count].addr = bt_to_addr(baddr);
+            arr[count].name = dup_cstr(name);
+            arr[count].connected = [dev isConnected] ? true : false;
+            arr[count].uuid_count = copy_service_uuids(dev, &arr[count].uuids);
+            count++;
+        }
+    });
+    *out_devices = arr;
+    return count;
+}
+
+void qb_bt_free_paired(QBBtDevice *devices, size_t count) {
+    if (!devices) return;
+    for (size_t i = 0; i < count; i++) {
+        free(devices[i].name);
+        free(devices[i].uuids);
+    }
+    free(devices);
+}
+
+void qb_bt_free_bytes(uint8_t *p) { free(p); }
+
+/// A fresh SDP query of a connected device, then its service class UUIDs ([copy_service_uuids]). On a failed
+/// or slow query the cached records answer.
+size_t qb_bt_services(uint64_t addr, uint8_t **out) {
+    __block IOBluetoothDevice *dev = nil;
+    bt_sync(^{
+        BluetoothDeviceAddress baddr;
+        addr_to_bt(addr, &baddr);
+        dev = [[IOBluetoothDevice deviceWithAddress:&baddr] retain];
+    });
+    *out = NULL;
+    if (!dev) return 0;
+    QBSDPHelper *sdp = [[QBSDPHelper alloc] init];
+    __block IOReturn q_ret = kIOReturnSuccess;
+    bt_sync(^{ q_ret = [dev performSDPQuery:sdp]; });
+    if (q_ret == kIOReturnSuccess) {
+        [sdp->cond lock];
+        NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:6.0];
+        while (!sdp->done) {
+            if (![sdp->cond waitUntilDate:deadline]) break;
+        }
+        [sdp->cond unlock];
+    }
+    [sdp release];
+    __block size_t n = 0;
+    bt_sync(^{
+        n = copy_service_uuids(dev, out);
+        [dev release];
+    });
+    return n;
+}
+
+void qb_bt_bring_up(uint64_t addr) {
+    bt_sync(^{
+        BluetoothDeviceAddress baddr;
+        addr_to_bt(addr, &baddr);
+        IOBluetoothDevice *dev = [IOBluetoothDevice deviceWithAddress:&baddr];
+        if (dev && ![dev isConnected]) {
+            [dev openConnection:nil];
+        }
+    });
+}
+
+static QBChannelHolder *open_channel(IOBluetoothDevice *dev, BluetoothRFCOMMChannelID ch_id, char **out_err) {
+    QBChannelHolder *holder = [[QBChannelHolder alloc] init];
+    __block IOReturn sync_err = kIOReturnSuccess;
+    __block IOBluetoothRFCOMMChannel *chan = nil;
+    bt_sync(^{
+        sync_err = [dev openRFCOMMChannelAsync:&chan withChannelID:ch_id delegate:holder];
+        if (sync_err == kIOReturnSuccess && chan) {
+            // openRFCOMMChannelAsync returns a retained channel per Apple header docs.
+            [holder->cond lock];
+            holder->channel = chan;
+            if ([chan isOpen]) {
+                holder->openStatus = kIOReturnSuccess;
+                holder->openDone = YES;
+            }
+            [holder->cond unlock];
+        }
+    });
+    if (sync_err != kIOReturnSuccess || !chan) {
+        if (out_err) {
+            NSString *msg = [NSString stringWithFormat:@"openRFCOMMChannelAsync channel %u: 0x%08x", ch_id, sync_err];
+            *out_err = dup_cstr(msg);
+        }
+        [holder release];
+        return nil;
+    }
+    [holder->cond lock];
+    NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:8.0];
+    while (!holder->openDone && !holder->closed) {
+        if (![holder->cond waitUntilDate:deadline]) break;
+    }
+    BOOL opened = holder->openDone && holder->openStatus == kIOReturnSuccess && !holder->closed;
+    IOReturn st = holder->openStatus;
+    BOOL timed_out = !holder->openDone && !holder->closed;
+    [holder->cond unlock];
+
+    if (!opened) {
+        if (out_err) {
+            NSString *msg = timed_out
+                ? [NSString stringWithFormat:@"open RFCOMM channel %u: timed out", ch_id]
+                : [NSString stringWithFormat:@"open RFCOMM channel %u: 0x%08x", ch_id, st];
+            *out_err = dup_cstr(msg);
+        }
+        bt_sync(^{
+            [holder->cond lock];
+            holder->closing = YES;
+            [holder->cond unlock];
+            [holder->channel setDelegate:nil];
+            [holder->channel closeChannel];
+        });
+        [holder release];
+        return nil;
+    }
+    return holder;
+}
+
+/// A link on the first of [uuids] (16 bytes each, in order) that the device offers and that opens. [fallback_16be]
+/// (may be NULL) is tried only when the device offers none of [uuids].
+void *qb_bt_connect(
+    uint64_t addr,
+    const uint8_t *vendor_uuids_16be,
+    size_t vendor_count,
+    const uint8_t *plain_spp_uuid_16be,
+    char **out_err
+) {
+    __block IOBluetoothDevice *dev = nil;
+    __block BOOL is_connected = NO;
+    __block BOOL needs_sdp = NO;
+    __block NSArray<IOBluetoothSDPUUID *> *vendor_uuids = nil;
+    __block IOBluetoothSDPUUID *plain_uuid = nil;
+
+    bt_sync(^{
+        BluetoothDeviceAddress baddr;
+        addr_to_bt(addr, &baddr);
+        dev = [[IOBluetoothDevice deviceWithAddress:&baddr] retain];
+        if (!dev) return;
+        is_connected = [dev isConnected];
+        vendor_uuids = [make_uuids(vendor_uuids_16be, vendor_count) retain];
+        plain_uuid = plain_spp_uuid_16be ? [[IOBluetoothSDPUUID uuidWithBytes:plain_spp_uuid_16be length:16] retain] : nil;
+        BOOL have_vendor = NO;
+        for (IOBluetoothSDPUUID *u in vendor_uuids) {
+            if ([dev getServiceRecordForUUID:u]) {
+                have_vendor = YES;
+                break;
+            }
+        }
+        needs_sdp = !have_vendor;
+    });
+
+    if (!dev) {
+        if (out_err) *out_err = strdup("device not found");
+        return NULL;
+    }
+    if (!is_connected) {
+        bt_sync(^{
+            [dev release];
+            [vendor_uuids release];
+            [plain_uuid release];
+        });
+        if (out_err) *out_err = strdup("device is not connected");
+        return NULL;
+    }
+
+    BOOL offered = NO;
+    NSString *last_err = @"no RFCOMM service found";
+
+    if (needs_sdp) {
+        QBSDPHelper *sdp = [[QBSDPHelper alloc] init];
+        NSMutableArray *all_uuids = [NSMutableArray arrayWithArray:vendor_uuids];
+        if (plain_uuid) [all_uuids addObject:plain_uuid];
+        __block IOReturn q_ret = kIOReturnSuccess;
+        bt_sync(^{
+            q_ret = [dev performSDPQuery:sdp uuids:all_uuids];
+        });
+        if (q_ret != kIOReturnSuccess) {
+            offered = YES;
+            last_err = [NSString stringWithFormat:@"performSDPQuery: 0x%08x", q_ret];
+        } else {
+            [sdp->cond lock];
+            NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:6.0];
+            while (!sdp->done) {
+                if (![sdp->cond waitUntilDate:deadline]) break;
+            }
+            BOOL ok = sdp->done && sdp->status == kIOReturnSuccess;
+            IOReturn st = sdp->status;
+            BOOL timed_out = !sdp->done;
+            [sdp->cond unlock];
+            if (!ok) {
+                offered = YES;
+                last_err = timed_out
+                    ? @"SDP query timed out"
+                    : [NSString stringWithFormat:@"SDP query failed: 0x%08x", st];
+            }
+        }
+        [sdp release];
+    }
+
+    for (NSUInteger i = 0; i < vendor_uuids.count; i++) {
+        IOBluetoothSDPUUID *u = vendor_uuids[i];
+        __block BOOL found = NO;
+        __block BluetoothRFCOMMChannelID ch = 0;
+        bt_sync(^{
+            IOBluetoothSDPServiceRecord *rec = [dev getServiceRecordForUUID:u];
+            if (rec && [rec getRFCOMMChannelID:&ch] == kIOReturnSuccess) {
+                found = YES;
+            }
+        });
+        if (found) {
+            offered = YES;
+            char *ch_err = NULL;
+            QBChannelHolder *holder = open_channel(dev, ch, &ch_err);
+            if (holder) {
+                bt_sync(^{
+                    [dev release];
+                    [vendor_uuids release];
+                    [plain_uuid release];
+                });
+                return (void *)holder;
+            }
+            if (ch_err) {
+                last_err = [NSString stringWithUTF8String:ch_err];
+                free(ch_err);
+            }
+        }
+    }
+
+    if (!offered && plain_uuid) {
+        __block BOOL found = NO;
+        __block BluetoothRFCOMMChannelID ch = 0;
+        bt_sync(^{
+            IOBluetoothSDPServiceRecord *rec = [dev getServiceRecordForUUID:plain_uuid];
+            if (!rec) rec = [dev getServiceRecordForUUID:[IOBluetoothSDPUUID uuid16:0x1101]];
+            if (rec && [rec getRFCOMMChannelID:&ch] == kIOReturnSuccess) {
+                found = YES;
+            }
+        });
+        if (found) {
+            char *ch_err = NULL;
+            QBChannelHolder *holder = open_channel(dev, ch, &ch_err);
+            if (holder) {
+                bt_sync(^{
+                    [dev release];
+                    [vendor_uuids release];
+                    [plain_uuid release];
+                });
+                return (void *)holder;
+            }
+            if (ch_err) {
+                last_err = [NSString stringWithUTF8String:ch_err];
+                free(ch_err);
+            }
+        } else {
+            last_err = [NSString stringWithFormat:@"%@, no plain SPP service", last_err];
+        }
+    }
+
+    if (out_err) *out_err = dup_cstr(last_err);
+    bt_sync(^{
+        [dev release];
+        [vendor_uuids release];
+        [plain_uuid release];
+    });
+    return NULL;
+}
+
+int qb_bt_read(void *handle, uint8_t *buf, size_t len, int timeout_ms, char **out_err) {
+    if (!handle) {
+        if (out_err) *out_err = strdup("null handle");
+        return -1;
+    }
+    QBChannelHolder *holder = (QBChannelHolder *)handle;
+    [holder->cond lock];
+    if (holder->rxBuf.length == 0 && !holder->closed) {
+        NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:((double)timeout_ms) / 1000.0];
+        while (holder->rxBuf.length == 0 && !holder->closed) {
+            if (![holder->cond waitUntilDate:deadline]) break;
+        }
+    }
+    if (holder->rxBuf.length > 0) {
+        size_t n = holder->rxBuf.length < len ? holder->rxBuf.length : len;
+        memcpy(buf, holder->rxBuf.bytes, n);
+        [holder->rxBuf replaceBytesInRange:NSMakeRange(0, n) withBytes:NULL length:0];
+        [holder->cond unlock];
+        return (int)n;
+    }
+    if (holder->closed) {
+        [holder->cond unlock];
+        if (out_err) *out_err = strdup("closed by the buds");
+        return -1;
+    }
+    [holder->cond unlock];
+    return 0;
+}
+
+int qb_bt_write(void *handle, const uint8_t *data, size_t len, char **out_err) {
+    if (!handle) {
+        if (out_err) *out_err = strdup("null handle");
+        return -1;
+    }
+    QBChannelHolder *holder = (QBChannelHolder *)handle;
+    __block UInt16 mtu = 0;
+    bt_sync(^{
+        if (holder->channel) mtu = [holder->channel getMTU];
+    });
+    if (mtu == 0) mtu = 128;
+
+    size_t offset = 0;
+    while (offset < len) {
+        size_t remain = len - offset;
+        UInt16 chunk = remain > (size_t)mtu ? mtu : (UInt16)remain;
+        [holder->cond lock];
+        if (holder->closed) {
+            [holder->cond unlock];
+            if (out_err) *out_err = strdup("closed by the buds");
+            return -1;
+        }
+        holder->writeDone = NO;
+        holder->writeStatus = kIOReturnSuccess;
+        [holder->cond unlock];
+
+        __block IOReturn sync_ret = kIOReturnSuccess;
+        const uint8_t *ptr = data + offset;
+        bt_sync(^{
+            sync_ret = [holder->channel writeAsync:(void *)ptr length:chunk refcon:NULL];
+        });
+        if (sync_ret != kIOReturnSuccess) {
+            if (out_err) {
+                NSString *msg = [NSString stringWithFormat:@"writeAsync: 0x%08x", sync_ret];
+                *out_err = dup_cstr(msg);
+            }
+            return -1;
+        }
+
+        [holder->cond lock];
+        NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:5.0];
+        while (!holder->writeDone && !holder->closed) {
+            if (![holder->cond waitUntilDate:deadline]) break;
+        }
+        BOOL ok = holder->writeDone && holder->writeStatus == kIOReturnSuccess && !holder->closed;
+        IOReturn st = holder->writeStatus;
+        BOOL closed = holder->closed;
+        BOOL timed_out = !holder->writeDone && !holder->closed;
+        [holder->cond unlock];
+        if (!ok) {
+            if (out_err) {
+                NSString *msg = closed ? @"closed by the buds"
+                    : timed_out ? @"write timed out"
+                    : [NSString stringWithFormat:@"write failed: 0x%08x", st];
+                *out_err = dup_cstr(msg);
+            }
+            return -1;
+        }
+        offset += chunk;
+    }
+    return 0;
+}
+
+void qb_bt_close(void *handle) {
+    if (!handle) return;
+    QBChannelHolder *holder = (QBChannelHolder *)handle;
+    bt_sync(^{
+        [holder->cond lock];
+        holder->closing = YES;
+        holder->closed = YES;
+        [holder->cond broadcast];
+        [holder->cond unlock];
+        if (holder->channel) {
+            [holder->channel setDelegate:nil];
+            [holder->channel closeChannel];
+        }
+    });
+    [holder release];
+}
+
+void qb_bt_free_str(char *s) {
+    free(s);
+}

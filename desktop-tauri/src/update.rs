@@ -16,7 +16,8 @@ fn appimage() -> Option<PathBuf> { if cfg!(windows) { None } else { std::env::va
 
 /// The release file this build updates from: an installed Windows copy takes the installer, a portable one the zip.
 fn asset() -> &'static str {
-    if installed() { "-windows-x64-setup.exe" } else if cfg!(windows) { "-windows-x64.zip" } else { "-linux-x64.AppImage" }
+    if installed() { "-windows-x64-setup.exe" } else if cfg!(windows) { "-windows-x64.zip" }
+    else if cfg!(target_os = "macos") { "-macos.dmg" } else { "-linux-x64.AppImage" }
 }
 
 /// Windows: the installer (packaging/windows/quickbuds.iss) put this copy in place. Its uninstaller sits beside it.
@@ -105,6 +106,7 @@ fn old(exe: &Path) -> PathBuf { exe.with_extension("old") }
 
 /// Whether [install] can replace the running binary: its folder is writable. On Linux only an AppImage updates itself.
 pub fn can_install() -> bool {
+    if cfg!(target_os = "macos") { return false; }
     if !cfg!(windows) && appimage().is_none() { return false; }
     let Some(dir) = exe().and_then(|e| e.parent().map(Path::to_path_buf)) else { return false };
     let probe = dir.join(".quickbuds-write-test");
@@ -273,7 +275,9 @@ pub fn open_page() { open_url(PAGE); }
 
 /// Opens [url] in the browser.
 pub fn open_url(url: &str) {
-    let _ = if cfg!(windows) { quiet("explorer").arg(url).spawn() } else { host("xdg-open").arg(url).spawn() };
+    let _ = if cfg!(windows) { quiet("explorer").arg(url).spawn() }
+        else if cfg!(target_os = "macos") { quiet("open").arg(url).spawn() }
+        else { host("xdg-open").arg(url).spawn() };
 }
 
 /// A command for a program outside the AppImage: without the GTK paths its AppRun sets for the bundled GTK

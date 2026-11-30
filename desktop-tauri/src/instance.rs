@@ -13,17 +13,24 @@ const TIMEOUT: Duration = Duration::from_secs(1);
 
 pub enum Listener {
     Tcp(std::net::TcpListener),
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     Unix(std::os::unix::net::UnixListener),
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 fn socket_path() -> Option<std::path::PathBuf> {
-    std::env::var_os("XDG_RUNTIME_DIR").filter(|d| !d.is_empty()).map(|d| std::path::Path::new(&d).join("quickbuds.sock"))
+    #[cfg(target_os = "linux")]
+    {
+        std::env::var_os("XDG_RUNTIME_DIR").filter(|d| !d.is_empty()).map(|d| std::path::Path::new(&d).join("quickbuds.sock"))
+    }
+    #[cfg(target_os = "macos")]
+    {
+        Some(std::env::temp_dir().join("quickbuds.sock"))
+    }
 }
 
 /// Binds the socket at `path`. A socket file that no copy answers is left over from a copy that ended: it is replaced.
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 fn bind_unix(path: &std::path::Path) -> Option<std::os::unix::net::UnixListener> {
     use std::os::unix::net::{UnixListener, UnixStream};
     match UnixListener::bind(path) {
@@ -37,7 +44,7 @@ fn bind_unix(path: &std::path::Path) -> Option<std::os::unix::net::UnixListener>
 }
 
 fn bind() -> Option<Listener> {
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     if let Some(p) = socket_path() { return bind_unix(&p).map(Listener::Unix); }
     std::net::TcpListener::bind(TCP_ADDR).ok().map(Listener::Tcp)
 }
@@ -58,7 +65,7 @@ fn answer<S: Read + Write>(mut c: S) -> bool {
 
 /// True when another copy answers and shows its window.
 fn ask_first_copy() -> bool {
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     if let Some(p) = socket_path() {
         return std::os::unix::net::UnixStream::connect(p)
             .is_ok_and(|c| c.set_read_timeout(Some(TIMEOUT)).is_ok() && ask(c));
@@ -89,14 +96,14 @@ pub fn serve(l: Listener, show: impl Fn() + Send + 'static) {
         Listener::Tcp(l) => for c in l.incoming().flatten() {
             if c.set_read_timeout(Some(TIMEOUT)).is_ok() && answer(c) { show(); }
         },
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         Listener::Unix(l) => for c in l.incoming().flatten() {
             if c.set_read_timeout(Some(TIMEOUT)).is_ok() && answer(c) { show(); }
         },
     });
 }
 
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
 mod tests {
     use super::*;
     use std::os::unix::net::UnixStream;

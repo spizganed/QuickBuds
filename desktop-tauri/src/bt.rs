@@ -278,7 +278,7 @@ mod imp {
 /// Linux: BlueZ's D-Bus API for the paired list, kernel sockets for the rest. The RFCOMM channel comes
 /// from the buds' own SDP record (one ServiceSearchAttribute request over L2CAP), so nothing is
 /// registered with bluetoothd and no daemon or async runtime is involved.
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
 mod imp {
     use super::{listed_channel, services, Brand, Device, OPPO_SERVICES, PLAIN_SPP};
     use dbus::arg::{prop_cast, PropMap};
@@ -567,5 +567,119 @@ mod sdp_tests {
     #[test]
     fn short_bytes_are_no_record() {
         assert!(services(&[0x35, 0x09, 0x09]).is_empty());
+    }
+}
+
+/// macOS: IOBluetooth through a small Objective-C bridge (`bt_macos.m`) on its own run loop thread.
+#[cfg(target_os = "macos")]
+mod imp {
+    use super::{Brand, Device, OPPO_SERVICES, PLAIN_SPP};
+    use std::ffi::{c_char, c_int, c_void, CStr};
+
+    /// One paired device from the bridge: the service class UUIDs of its cached SDP records, 16 bytes each.
+    #[repr(C)]
+    struct QBBtDevice {
+        addr: u64,
+        name: *mut c_char,
+        connected: bool,
+        uuids: *mut u8,
+        uuid_count: usize,
+    }
+
+    extern "C" {
+        fn qb_bt_paired(out_devices: *mut *mut QBBtDevice) -> usize;
+        fn qb_bt_free_paired(devices: *mut QBBtDevice, count: usize);
+        fn qb_bt_services(addr: u64, out: *mut *mut u8) -> usize;
+        fn qb_bt_free_bytes(p: *mut u8);
+        fn qb_bt_bring_up(addr: u64);
+        fn qb_bt_connect(addr: u64, uuids_16be: *const u8, count: usize, fallback_16be: *const u8, out_err: *mut *mut c_char) -> *mut c_void;
+        fn qb_bt_read(handle: *mut c_void, buf: *mut u8, len: usize, timeout_ms: c_int, out_err: *mut *mut c_char) -> c_int;
+        fn qb_bt_write(handle: *mut c_void, data: *const u8, len: usize, out_err: *mut *mut c_char) -> c_int;
+        fn qb_bt_close(handle: *mut c_void);
+        fn qb_bt_free_str(s: *mut c_char);
+    }
+
+    pub struct Link(*mut c_void);
+
+    // SAFETY: the bridge serializes every read, write and close (`NSCondition` and its own IOBluetooth thread).
+    unsafe impl Send for Link {}
+
+    impl Drop for Link {
+        fn drop(&mut self) {
+            if !self.0.is_null() {
+                unsafe { qb_bt_close(self.0); }
+                self.0 = std::ptr::null_mut();
+            }
+        }
+    }
+
+    unsafe fn take_err(ptr: *mut c_char, fallback: &str) -> String {
+        if ptr.is_null() { return fallback.into(); }
+        let s = CStr::from_ptr(ptr).to_string_lossy().into_owned();
+        qb_bt_free_str(ptr);
+        s
+    }
+
+    impl Link {
+        /// Ok(0) on a timeout (50 ms), Err when the link is gone.
+        pub fn read(&mut self, buf: &mut [u8]) -> Result<usize, String> {
+            let mut err_ptr: *mut c_char = std::ptr::null_mut();
+            let n = unsafe { qb_bt_read(self.0, buf.as_mut_ptr(), buf.len(), 50, &mut err_ptr) };
+            if n >= 0 { Ok(n as usize) } else { Err(unsafe { take_err(err_ptr, "recv failed") }) }
+        }
+
+        pub fn write(&mut self, data: &[u8]) -> Result<(), String> {
+            let mut err_ptr: *mut c_char = std::ptr::null_mut();
+            let rc = unsafe { qb_bt_write(self.0, data.as_ptr(), data.len(), &mut err_ptr) };
+            if rc == 0 { Ok(()) } else { Err(unsafe { take_err(err_ptr, "send failed") }) }
+        }
+    }
+
+    /// 16-byte big-endian UUIDs as numbers.
+    unsafe fn uuids(p: *const u8, n: usize) -> Vec<u128> {
+        if p.is_null() { return Vec::new(); }
+        std::slice::from_raw_parts(p, n * 16).chunks_exact(16)
+            .map(|c| u128::from_be_bytes(c.try_into().expect("16 bytes"))).collect()
+    }
+
+    pub fn paired() -> Vec<Device> {
+        let mut ptr: *mut QBBtDevice = std::ptr::null_mut();
+        let count = unsafe { qb_bt_paired(&mut ptr) };
+        if ptr.is_null() { return Vec::new(); }
+        let out = unsafe { std::slice::from_raw_parts(ptr, count) }.iter().map(|d| {
+            let name = if d.name.is_null() { String::new() } else { unsafe { CStr::from_ptr(d.name) }.to_string_lossy().into_owned() };
+            let brand = Brand::detect(&unsafe { uuids(d.uuids, d.uuid_count) }, &name);
+            Device { addr: d.addr, name, connected: d.connected, brand }
+        }).collect();
+        unsafe { qb_bt_free_paired(ptr, count); }
+        out
+    }
+
+    pub fn bring_up(addr: u64) {
+        unsafe { qb_bt_bring_up(addr); }
+    }
+
+    /// A link on the first of `wanted` that opens; `fallback` only when the buds offer none of them.
+    fn open(addr: u64, wanted: &[u128], fallback: Option<u128>) -> Result<Link, String> {
+        let bytes: Vec<u8> = wanted.iter().flat_map(|u| u.to_be_bytes()).collect();
+        let fb = fallback.map(u128::to_be_bytes);
+        let mut err_ptr: *mut c_char = std::ptr::null_mut();
+        let handle = unsafe {
+            qb_bt_connect(addr, bytes.as_ptr(), wanted.len(), fb.as_ref().map_or(std::ptr::null(), |b| b.as_ptr()), &mut err_ptr)
+        };
+        if handle.is_null() { Err(unsafe { take_err(err_ptr, "connect failed") }) } else { Ok(Link(handle)) }
+    }
+
+    /// OPPO: its two services, plain SPP only when the buds offer neither (issue #49), as on Linux.
+    pub fn connect_oppo(addr: u64) -> Result<Link, String> { open(addr, &OPPO_SERVICES, Some(PLAIN_SPP)) }
+
+    /// Another brand: its services from a fresh SDP query (`Brand::services`).
+    pub fn connect_listed(addr: u64, brand: Brand) -> Result<Link, String> {
+        let mut ptr: *mut u8 = std::ptr::null_mut();
+        let n = unsafe { qb_bt_services(addr, &mut ptr) };
+        let offered = unsafe { uuids(ptr, n) };
+        unsafe { qb_bt_free_bytes(ptr); }
+        let wanted = brand.services(&offered);
+        open(addr, &wanted, None).map_err(|e| format!("{e} ({} service)", brand.id()))
     }
 }

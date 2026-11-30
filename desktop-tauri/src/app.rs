@@ -27,7 +27,7 @@ pub fn ping() {
     let today = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() / 86_400).unwrap_or(0);
     if st["usage_ping_day"].as_u64() == Some(today) { return; }
     let body = json!({
-        "platform": if cfg!(windows) { "Windows" } else { "Linux" },
+        "platform": if cfg!(windows) { "Windows" } else if cfg!(target_os = "macos") { "macOS" } else { "Linux" },
         "version": env!("CARGO_PKG_VERSION"),
         "id": crate::report::app_id(),
     });
@@ -93,15 +93,20 @@ pub fn open_url(url: String) {
 
 // ---- starting with the computer ----
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
 fn autostart_file() -> Option<std::path::PathBuf> {
     let dir = std::env::var_os("XDG_CONFIG_HOME").map(std::path::PathBuf::from)
         .or_else(|| std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".config")))?;
     Some(dir.join("autostart").join("quickbuds.desktop"))
 }
 
+#[cfg(target_os = "macos")]
+fn autostart_file() -> Option<std::path::PathBuf> {
+    std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join("Library/LaunchAgents/app.quickbuds.desktop.plist"))
+}
+
 fn autostart_on() -> bool {
-    #[cfg(not(windows))]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     { autostart_file().is_some_and(|f| f.exists()) }
     #[cfg(windows)]
     { update::quiet("reg").args(["query", r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "/v", "QuickBuds"]).output().is_ok_and(|o| o.status.success()) }
@@ -113,11 +118,30 @@ pub fn set_autostart(on: bool) {
     let Ok(exe) = std::env::current_exe() else { return };
     // An AppImage runs from its own file, not from the unpacked binary.
     let exe = std::env::var_os("APPIMAGE").map(std::path::PathBuf::from).unwrap_or(exe);
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
     if let Some(f) = autostart_file() {
         if on {
             if let Some(d) = f.parent() { let _ = std::fs::create_dir_all(d); }
             let _ = std::fs::write(&f, format!("[Desktop Entry]\nType=Application\nName=QuickBuds\nExec=\"{}\" --tray\nTerminal=false\n", exe.display()));
+        } else {
+            let _ = std::fs::remove_file(f);
+        }
+    }
+    #[cfg(target_os = "macos")]
+    if let Some(f) = autostart_file() {
+        if on {
+            if let Some(d) = f.parent() { let _ = std::fs::create_dir_all(d); }
+            let escaped = exe.display().to_string().replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+            let plist = format!(
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
+                <!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n\
+                <plist version=\"1.0\">\n<dict>\n\
+                \t<key>Label</key>\n\t<string>app.quickbuds.desktop</string>\n\
+                \t<key>ProgramArguments</key>\n\t<array>\n\t\t<string>{escaped}</string>\n\t\t<string>--tray</string>\n\t</array>\n\
+                \t<key>RunAtLoad</key>\n\t<true/>\n\
+                </dict>\n</plist>\n"
+            );
+            let _ = std::fs::write(&f, plist);
         } else {
             let _ = std::fs::remove_file(f);
         }

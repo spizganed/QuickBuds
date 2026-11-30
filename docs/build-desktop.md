@@ -1,9 +1,11 @@
 # Build the desktop app
 
-The same code builds on Linux and on Windows. You need Rust (stable, from [rustup.rs](https://rustup.rs)).
+The same code builds on Linux, Windows and macOS. You need Rust (stable, from [rustup.rs](https://rustup.rs)).
 
 - **Linux:** also BlueZ and the development packages below.
 - **Windows:** rustup's default MSVC toolchain needs the Visual Studio C++ Build Tools; rustup offers them. The app needs the WebView2 runtime. Windows 11 has it.
+- **macOS (12 or newer):** the Xcode command line tools (`xcode-select --install`). `build.rs` compiles the IOBluetooth
+  bridge `src/bt_macos.m`. The first connect asks for Bluetooth access (`Info.plist`).
 
 | Distribution | Packages |
 |---|---|
@@ -40,3 +42,8 @@ The Windows installer `QuickBuds<version>-windows-x64-setup.exe` comes only from
 administrator rights. The `AppId` in the script must not change: with it, a new installer updates the installed copy.
 An uninstall by hand asks if it also deletes the settings. The answer "No" is the default.
 `scripts/installer-art.sh` makes the installer art and `desktop-tauri/icons/` from the launcher icon of the phone app.
+
+The macOS DMG comes only from the Build workflow (job `macos`): `tauri build --target universal-apple-darwin --bundles dmg`
+on a macOS runner gives one app for Apple silicon and Intel, `QuickBuds<version>-macos.dmg`. The bundle settings for macOS
+are in `tauri.macos.conf.json`, so the Linux and Windows bundles do not change. The app is ad-hoc signed, not notarized:
+macOS asks once before the first start. The macOS app does not replace itself; the update page opens the release page.

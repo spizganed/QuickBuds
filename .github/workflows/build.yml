@@ -140,10 +140,36 @@ jobs:
           path: out/*
           retention-days: 14
 
+  macos:
+    # The macOS app as a DMG for Apple silicon and Intel (one universal binary). Ad-hoc signed, not notarized.
+    if: ${{ !inputs.appimage_only }}
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Rust and the Tauri CLI
+        run: |
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          npm install -g @tauri-apps/cli@2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: desktop-tauri -> target
+      - name: DMG
+        run: |
+          ver=$(sed -n 's/^version = "\(.*\)"/\1/p' desktop-tauri/Cargo.toml | head -1)
+          cd desktop-tauri
+          tauri build --target universal-apple-darwin --bundles dmg
+          mkdir -p ../out
+          cp target/universal-apple-darwin/release/bundle/dmg/*.dmg "../out/QuickBuds$ver-macos.dmg"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos
+          path: out/*
+          retention-days: 14
+
   checksums:
     # One SHA256SUMS for the whole release: the updater and the Linux installer verify against it.
-    needs: [android, desktop, windows-installer]
-    if: ${{ always() && needs.desktop.result == 'success' && (inputs.appimage_only || (needs.android.result == 'success' && needs.windows-installer.result == 'success')) }}
+    needs: [android, desktop, windows-installer, macos]
+    if: ${{ always() && needs.desktop.result == 'success' && (inputs.appimage_only || (needs.android.result == 'success' && needs.windows-installer.result == 'success' && needs.macos.result == 'success')) }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
