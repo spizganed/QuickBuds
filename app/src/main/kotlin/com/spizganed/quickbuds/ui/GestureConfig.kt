@@ -575,8 +575,11 @@ object GestureConfigStore {
         if (model.perBudHold) {
             for (side in GestureSide.values()) {
                 val fn = deviceEntryFor(table, side, Gesture.TAP_HOLD.keyFnAction)?.function ?: continue
-                val actions = if (fn == 0x08) model.holdActions(masks[model.holdType(side)] ?: continue)
+                var actions = if (fn == 0x08) model.holdActions(masks[model.holdType(side)] ?: continue)
                     else listOfNotNull(model.holdChoiceFor(fn))
+                // The voice assistant function is "Open app" when the hold has an app.
+                if (actions == listOf(GestureAction.VOICE_ASSISTANT) && AssistantGesture.app(context, side, Gesture.TAP_HOLD) != null)
+                    actions = listOf(GestureAction.OPEN_APP)
                 if (actions.isNotEmpty()) save(context, side, Gesture.TAP_HOLD, actions)
             }
             return

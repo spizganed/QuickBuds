@@ -535,21 +535,30 @@ class GestureActivity : Activity() {
     private fun showHoldChoiceDialog() {
         val current = GestureConfigStore.load(this, side, Gesture.TAP_HOLD)
         val noise = current.any { it.holdModeType >= 0 }
-        val choices = model.holdChoices
+        // Null is the noise cycle. "Open app" follows Voice assistant, as on the other rows.
+        val choices: List<GestureAction?> = model.holdChoices.flatMap { bit ->
+            if (bit == GestureModel.HOLD_NOISE) listOf(null)
+            else GestureAction.values().first { it.supportBit == bit }.let {
+                if (it == GestureAction.VOICE_ASSISTANT) listOf(it, GestureAction.OPEN_APP) else listOf(it)
+            }
+        }
         choose(
             getString(Gesture.TAP_HOLD.labelRes),
-            choices.map { bit -> if (bit == GestureModel.HOLD_NOISE) getString(R.string.anc_section) else getString(GestureAction.values().first { it.supportBit == bit }.labelRes) },
-            choices.indexOfFirst { bit -> if (bit == GestureModel.HOLD_NOISE) noise else current == listOf(GestureAction.values().first { it.supportBit == bit }) },
+            choices.map { a -> if (a == null) getString(R.string.anc_section) else getString(a.labelRes) },
+            choices.indexOfFirst { a -> if (a == null) noise else current == listOf(a) },
             always = true
         ) { i ->
-            val bit = choices[i]
-            // Noise control opens the mode dialog; the others commit here.
-            if (bit == GestureModel.HOLD_NOISE) showActionDialog(Gesture.TAP_HOLD, noiseModes = true)
-            else {
-                val action = GestureAction.values().first { it.supportBit == bit }
-                GestureConfigStore.save(this, side, Gesture.TAP_HOLD, listOf(action))
-                writeToBuds(Gesture.TAP_HOLD, listOf(action))
-                render()
+            val action = choices[i]
+            // Noise control opens the mode dialog, "Open app" the app picker; the others commit here.
+            when (action) {
+                null -> showActionDialog(Gesture.TAP_HOLD, noiseModes = true)
+                GestureAction.OPEN_APP -> showAppPicker(Gesture.TAP_HOLD)
+                else -> {
+                    AssistantGesture.setApp(this, side, Gesture.TAP_HOLD, null)
+                    GestureConfigStore.save(this, side, Gesture.TAP_HOLD, listOf(action))
+                    writeToBuds(Gesture.TAP_HOLD, listOf(action))
+                    render()
+                }
             }
         }
     }
