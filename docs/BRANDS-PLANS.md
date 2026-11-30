@@ -93,4 +93,7 @@ Such a fact counts only when a second project agrees.
   `0cf12d31-fac3-4553-bd80-d6832e7xxxxx` or a name that starts with "soundcore", and the Rust engine drives them.
   The settings each model has: [SOUNDCORE-PROTOCOL.md](./SOUNDCORE-PROTOCOL.md). The desktop app connects to them
   too (Windows, Linux).
-
+- Samsung: `core/src/samsung/` (framing, the status and extended status layouts, a table of 13 models, a sans-IO
+  driver: noise control, low latency, equalizer preset, find my earbuds). Sources: GalaxyBudsClient and Gadgetbridge
+  (facts only). Wire format: [SAMSUNG-PROTOCOL.md](./SAMSUNG-PROTOCOL.md). No shell detects Galaxy Buds yet: the
+  brand joins `Brand::ALL` with its pages. No owner has tested it.

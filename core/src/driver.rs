@@ -6,6 +6,7 @@ use std::any::Any;
 use serde_json::{json, Value};
 
 use crate::model::Common;
+use crate::samsung::models::{SPP_LEGACY, SPP_NEW};
 use crate::types::HearingEv;
 
 /// What the shell does for the driver, in order.
@@ -39,6 +40,8 @@ pub enum Brand {
     Oppo,
     /// Anker Soundcore: `soundcore::driver`.
     Soundcore,
+    /// Samsung Galaxy Buds: `samsung::driver`.
+    Samsung,
 }
 
 /// The OPPO control services. 079A first: the one Buds 4 answers. 1107 for other models.
@@ -53,6 +56,9 @@ fn is_soundcore_service(u: u128) -> bool { u >> 20 == 0x0CF12D31_FAC3_4553_BD80_
 
 impl Brand {
     /// Every brand, in the order [`detect`](Self::detect) tries them.
+    ///
+    /// `Brand::Samsung` joins this list when the shells have its pages: until then `detect` must not claim Galaxy
+    /// Buds, or a shell would open a link it has no screen for. [`from_id`](Self::from_id) finds it already.
     pub const ALL: [Brand; 2] = [Brand::Soundcore, Brand::Oppo];
 
     /// A new driver for this brand. The OPPO driver starts with the default settings.
@@ -60,6 +66,7 @@ impl Brand {
         match self {
             Brand::Oppo => Box::new(crate::oppo::driver::Driver::new(Default::default())),
             Brand::Soundcore => Box::new(crate::soundcore::driver::Driver::new()),
+            Brand::Samsung => Box::new(crate::samsung::driver::Driver::new()),
         }
     }
 
@@ -68,16 +75,21 @@ impl Brand {
         match self {
             Brand::Oppo => "oppo",
             Brand::Soundcore => "soundcore",
+            Brand::Samsung => "samsung",
         }
     }
 
-    pub fn from_id(id: &str) -> Option<Brand> { Self::ALL.into_iter().find(|b| b.id() == id) }
+    /// The brand with this id: every brand that has a driver, also one that is not in [`ALL`](Self::ALL) yet.
+    pub fn from_id(id: &str) -> Option<Brand> {
+        Self::ALL.into_iter().chain([Brand::Samsung]).find(|b| b.id() == id)
+    }
 
     /// This brand's control services in the system's cached service list.
     fn owns(self, u: u128) -> bool {
         match self {
             Brand::Oppo => OPPO_SERVICES.contains(&u),
             Brand::Soundcore => is_soundcore_service(u),
+            Brand::Samsung => u == SPP_NEW || u == SPP_LEGACY,
         }
     }
 
@@ -87,6 +99,11 @@ impl Brand {
         match self {
             Brand::Oppo => false,
             Brand::Soundcore => prefix("soundcore"),
+            // Buds2 and later can carry a name of their own, so a name is a hint, not a proof.
+            Brand::Samsung => {
+                name.to_ascii_lowercase().contains("galaxy buds")
+                    || ["Buds2", "Buds3", "Buds4", "Buds FE", "Buds Core"].into_iter().any(prefix)
+            }
         }
     }
 
@@ -99,6 +116,7 @@ impl Brand {
     /// The services a connect tries, in order, from the ones the buds list (`offered`, empty when unknown).
     /// OPPO: its two services, then plain SPP when the buds list services but neither of them (issue #49).
     /// Soundcore: its vendor services, else plain SPP. Buds with a vendor service do not answer on SPP (OpenSCQ30).
+    /// Samsung: the new service (Buds2 and later), else the legacy one (Buds 2019), else plain SPP (Buds+, Live, Pro).
     pub fn services(self, offered: &[u128]) -> Vec<u128> {
         match self {
             Brand::Oppo => {
@@ -108,6 +126,10 @@ impl Brand {
             Brand::Soundcore => {
                 let own: Vec<u128> = offered.iter().copied().filter(|&u| self.owns(u)).collect();
                 if own.is_empty() { vec![PLAIN_SPP] } else { own }
+            }
+            Brand::Samsung => {
+                let pick = [SPP_NEW, SPP_LEGACY].into_iter().find(|u| offered.contains(u));
+                vec![pick.unwrap_or(PLAIN_SPP)]
             }
         }
     }
@@ -213,6 +235,28 @@ mod tests {
         assert_eq!(Brand::Oppo.services(&[]), OPPO_SERVICES.to_vec());
         assert_eq!(Brand::Oppo.services(&[OPPO_SERVICES[1]]), OPPO_SERVICES.to_vec());
         assert_eq!(Brand::Oppo.services(&[PLAIN_SPP]), vec![OPPO_SERVICES[0], OPPO_SERVICES[1], PLAIN_SPP]);
+    }
+
+    #[test]
+    fn samsung_rules() {
+        let b = Brand::Samsung;
+        assert!(b.owns(SPP_NEW) && b.owns(SPP_LEGACY) && !b.owns(PLAIN_SPP));
+        assert!(!b.owns(OPPO_SERVICES[0]));
+        for n in ["Galaxy Buds2 Pro (1A2B)", "Galaxy Buds+ (1234)", "Buds2", "buds3 pro", "Buds4 Pro", "Buds FE", "Buds Core"] {
+            assert!(b.named(n), "{n}");
+        }
+        for n in ["OnePlus Buds 4", "soundcore Liberty 5", "Buds Pro", "My buds", ""] {
+            assert!(!b.named(n), "{n}");
+        }
+        assert_eq!(b.services(&[PLAIN_SPP, SPP_NEW, SPP_LEGACY]), vec![SPP_NEW]);
+        assert_eq!(b.services(&[PLAIN_SPP, SPP_LEGACY]), vec![SPP_LEGACY]);
+        assert_eq!(b.services(&[PLAIN_SPP]), vec![PLAIN_SPP]);
+        assert_eq!(b.services(&[]), vec![PLAIN_SPP]);
+        assert_eq!(b.id(), "samsung");
+        assert_eq!(Brand::from_id("samsung"), Some(Brand::Samsung));
+        // Not in ALL yet: `detect` leaves Galaxy Buds to the shells' fallback.
+        assert_eq!(Brand::detect(&[SPP_NEW], "Galaxy Buds2 (1)"), None);
+        assert_eq!(b.driver().brand(), Brand::Samsung);
     }
 
     #[test]

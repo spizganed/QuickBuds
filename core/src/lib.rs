@@ -9,6 +9,7 @@ mod json;
 pub mod model;
 pub mod msg;
 pub mod oppo;
+pub mod samsung;
 pub mod soundcore;
 pub mod wire;
 
