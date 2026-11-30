@@ -2,15 +2,18 @@
 
 # QuickBuds
 
-**An alternative to HeyMelody and realme Link for your OnePlus, OPPO and realme earbuds. Also controls Soundcore earbuds on Android.**
+**Control your earbuds without the vendor app.**
+
+OnePlus · OPPO · realme · DIZO · Soundcore
 
 Android · Windows · Linux
 
-[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](./LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Android%208%2B%20%7C%20Windows%20%7C%20Linux-3DDC84.svg)](#install)
-[![Release](https://img.shields.io/badge/Release-latest-blue.svg)](https://github.com/spizganed/QuickBuds/releases/latest)
-[![Ko-fi](https://img.shields.io/badge/Ko--fi-Support-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/spizganed)
+[![Stable](https://img.shields.io/github/v/release/spizganed/QuickBuds?label=stable&color=3DDC84)](https://github.com/spizganed/QuickBuds/releases/latest)
+[![Beta](https://img.shields.io/github/v/release/spizganed/QuickBuds?include_prereleases&label=beta&color=7c8cff)](https://github.com/spizganed/QuickBuds/releases)
+[![Downloads](https://img.shields.io/github/downloads/spizganed/QuickBuds/total?color=blue)](https://github.com/spizganed/QuickBuds/releases)
+[![Website](https://img.shields.io/badge/Website-QuickBuds-7c8cff)](https://spizganed.github.io/QuickBuds/)
 [![Discord](https://img.shields.io/badge/Discord-Chat-5865F2?logo=discord&logoColor=white)](https://discord.gg/pvsnEf9TrZ)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-Support-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/spizganed)
 
 <img src="docs/images/hero.png" width="800" alt="QuickBuds on a phone and on a PC">
 
@@ -18,8 +21,8 @@ Android · Windows · Linux
 
 </div>
 
-QuickBuds is an open-source app for OnePlus, OPPO and realme earbuds. It replaces HeyMelody and realme Link.
-On Android, it also controls 40 Soundcore earbuds and headphones.
+QuickBuds is an open-source app for OnePlus, OPPO, realme and DIZO earbuds and for 40 Soundcore earbuds and
+headphones. It replaces HeyMelody, realme Link and the Soundcore app, on the phone and on the PC.
 It shows only the controls your model has. The phone has home screen widgets and Quick Settings tiles.
 The PC has a tray icon. It is a hobby project. You can support it on [Ko-fi](https://ko-fi.com/spizganed).
 
