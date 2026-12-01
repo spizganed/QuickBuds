@@ -1080,6 +1080,8 @@ if(window.__TAURI__){
     const rowOf=k=>{const e=document.querySelector(`#win .sw[data-k="${k}"]`);return e&&e.closest('.row');};
     [['ll',has.game],['hq',has.hq],['sp',has.sp],['hp',has.hp],['dual',has.dual],['wear',has.wear],['bass',has.eq&&s.eq.bass.has],['wind',ex.wind.has]].forEach(([k,v])=>{const r=rowOf(k);if(r)r.hidden=!v;});
     document.querySelectorAll('#win .nav').forEach(n=>{const v=n.dataset.v;if(v==='eq')n.hidden=!has.eq;if(v==='gestures')n.hidden=!has.controls;if(v==='hearing')n.hidden=!has.hp;});
+    document.querySelectorAll('#win [data-page=overview] .row[data-act=page][data-v=eq]').forEach(r=>r.hidden=!has.eq);
+    document.querySelectorAll('#win [data-page=overview] .col').forEach(c=>c.hidden=![...c.querySelectorAll('.group>.row')].some(r=>!r.hidden));
     rowPick('hq',ex.hq.picker?(ex.hq.codec||'—'):null,'codec');
     rowPick('sp',ex.spatial.head?ex.spatial.label:null,'spatialtype');
     const hq=document.querySelector('#win .sw[data-k="hq"]');if(hq)hq.style.opacity=ex.hq.locked?.4:'',hq&&(hq.style.pointerEvents=ex.hq.locked?'none':'');
