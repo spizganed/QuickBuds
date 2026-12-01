@@ -15,12 +15,13 @@ implement `BudsDriver` (`core/src/driver.rs`):
 | `on_bytes(now, unix, bytes)` | Bytes from the socket. |
 | `command(now, json)` | A request from the UI, as `{"c": <name>, ...}`. None: the brand has no such command. |
 | `tick(now)` | The clock. The shell calls it at `next_wake()` or sooner. |
-| `disconnected(now)` | The link is gone. |
+| `disconnected(now)` | The link is gone. The OPPO state keeps the last buds' model, bitmap and switches, so the rows stay. |
 | `case_stand_in(now, level, charging)` | A case level from the BLE advertisement, after `CaseUnknown`. |
 
 Each input returns a list of effects (`driver::Effect`): `Send(bytes)`, `Log`, `State` (the state changed),
 `Save(key, value)`, `Ready`, and the effects of one brand (`Hearing`, `FindPhone`, `LidClose`, `CaseUnknown`,
 `Fallen`). `common()` gives the brand-neutral state, `app_state()` the JSON that the Android app reads.
+In the OPPO JSON, `switches` is null until the `0x810D` reply of the link arrives. The phone then keeps its saved reply.
 A wait between two frames is a step in the driver's queue.
 
 `Brand::driver()` makes the driver of a brand. Both shells keep one driver for each brand across links and give
