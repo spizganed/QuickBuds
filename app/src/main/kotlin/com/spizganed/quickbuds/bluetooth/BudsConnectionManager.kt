@@ -1222,9 +1222,9 @@ class BudsConnectionManager(private val context: Context) {
         if (changed("anc")) st.optString("anc").takeIf { !st.isNull("anc") }?.let { m -> calls += { it.onAncModeState(m) } }
         if (changed("ancRefused") && prev != null && st.optInt("ancRefused") > prev.optInt("ancRefused"))
             handler.post { Toast.makeText(context, R.string.anc_need_ear, Toast.LENGTH_SHORT).show() }
-        if (changed("switches")) {
-            val o = st.optJSONObject("switches")
-            val map = o?.keys()?.asSequence()?.associate { it.toInt() to o.getInt(it) }.orEmpty()
+        // Null until the buds answer the status read: the saved reply of the last link stays, so the rows stay.
+        if (changed("switches")) st.optJSONObject("switches")?.let { o ->
+            val map = o.keys().asSequence().associate { it.toInt() to o.getInt(it) }
             featureStates = map
             val game = Capabilities.gameModeId(context)
             calls += { l -> l.onFeatureStates(map); map[game]?.let { l.onGameModeState(it == 1) } }

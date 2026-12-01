@@ -142,6 +142,9 @@ pub struct Snapshot {
     pub bass_bands: [Option<i8>; 3],
     /// `0x810D`: every feature id the buds listed, with its value.
     pub features: Vec<(u8, u8)>,
+    /// A `0x810D` reply arrived on this link. Until then [`Snapshot::features`] is empty because nothing is read,
+    /// not because the buds have no switches: the phone keeps its saved reply.
+    pub features_read: bool,
     pub alert_volume: Option<u8>,
     /// (level, the buds' default)
     pub tap_level: Option<(u8, u8)>,
@@ -447,7 +450,12 @@ impl Driver {
         self.steps.clear();
         self.wait_until = None;
         self.pending.clear();
-        self.s = Snapshot { busy: self.busy.clone(), notice: self.notice, ..Default::default() };
+        // The rows of the last buds stay, dimmed by the app, until other buds connect. `features_read` goes, so the
+        // phone keeps its saved reply.
+        let last = std::mem::take(&mut self.s);
+        self.s = Snapshot { busy: self.busy.clone(), notice: self.notice, detected: last.detected, model: last.model,
+            manual: last.manual, modes: last.modes, caps: last.caps, features: last.features, firmware: last.firmware,
+            ..Default::default() };
         self.out.push(Effect::State);
         std::mem::take(&mut self.out)
     }
@@ -812,6 +820,7 @@ impl Driver {
         // memory bytes as more ids (realme Buds Air 3 Neo, report 126): those are not features.
         let e = match e {
             Event::Features(f) => {
+                s.features_read = true;
                 let asked = status_query(s.model);
                 Event::Features(f.into_iter().filter(|x| asked.contains(&x.0)).collect())
             }

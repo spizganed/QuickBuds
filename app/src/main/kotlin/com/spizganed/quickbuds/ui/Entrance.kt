@@ -47,10 +47,12 @@ object Entrance : Application.ActivityLifecycleCallbacks {
         // Quick: the whole entrance ends in about half a second. Each card rises past its place and settles (the wow), and the first cards lead.
         val kids = (0 until column.childCount).map { column.getChildAt(it) }.filter { it.visibility == View.VISIBLE }.take(10)
         kids.forEachIndexed { i, v ->
+            // Fade in to the card's own alpha: a dimmed card (home screen with no buds) stays dimmed.
+            val rest = v.alpha
             v.alpha = 0f
             v.translationY = rise
             v.scaleX = 0.96f; v.scaleY = 0.96f
-            v.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f).setStartDelay(i * 28L).setDuration(300)
+            v.animate().alpha(rest).translationY(0f).scaleX(1f).scaleY(1f).setStartDelay(i * 28L).setDuration(300)
                 .setInterpolator(OvershootInterpolator(1.4f)).start()
         }
     }

@@ -76,7 +76,8 @@ pub fn state(d: &Driver) -> Value {
         "eq": s.eq_current,
         "eqCustom": custom,
         "bass": s.bass_level,
-        "switches": switches,
+        // Null until the first `0x810D` reply of the link: an empty map would erase the phone's saved reply.
+        "switches": if s.features_read { Value::Object(switches) } else { Value::Null },
         "tap": s.tap_level.map(|(l, d)| [l, d]),
         "alert": s.alert_volume,
         "devices": devices,

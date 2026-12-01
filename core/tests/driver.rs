@@ -206,3 +206,16 @@ fn find_phone_rings_only_on_a_find_phone_model() {
     assert!(rings(Some("050812")));
     assert!(!rings(None));
 }
+
+#[test]
+fn switches_stay_null_until_the_status_read_answers() {
+    // An empty map would erase the phone's saved reply, and with it the home rows of the last buds.
+    use buds_core::oppo::app_json::state;
+    let mut d = Driver::new(Settings::default());
+    d.connected(0, "X".into());
+    assert!(state(&d)["switches"].is_null());
+    d.on_bytes(5, 0, &build_packet(0x810D, 1, &[0, 1, 0x04, 1]));
+    assert_eq!(state(&d)["switches"]["4"], 1);
+    d.disconnected(10);
+    assert!(state(&d)["switches"].is_null());
+}
