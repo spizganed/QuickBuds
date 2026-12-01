@@ -623,6 +623,7 @@ function setSeg(key,idx){document.querySelectorAll(`.seg[data-seg="${key}"]`).fo
   s.querySelectorAll('.cell').forEach((c,i)=>c.setAttribute('aria-checked',String(i===idx)));});}
 function sync(p){
   segShow('anc',S.ancHas);segShow('level',S.lvHas);
+  document.querySelectorAll('.seg[data-seg=anc]').forEach(s=>{const c=s.closest('.card');if(c)c.hidden=!!S.ancHas&&!S.ancHas.some(Boolean);});
   setSeg('anc',S.anc);setSeg('level',S.level);document.querySelectorAll('.seg.lvls').forEach(x=>slide(x,S.anc===1&&lvMany()));
   setSeg('style',STYLES.indexOf(S.style));setSeg('colorMode',MODES.indexOf(S.colorMode));setSeg('theme',S.colorMode==='palette'?-1:THEMES.indexOf(activeId()));setSeg('fbtab',S.page==='test'?1:0);
   document.querySelectorAll('.sw[data-k],.qt[data-k]').forEach(b=>b.setAttribute('aria-checked',String(!!S[b.dataset.k])));
