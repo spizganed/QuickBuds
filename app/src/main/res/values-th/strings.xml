@@ -460,6 +460,7 @@
     <string name="golden_stopped_wear">หูฟังหลุดออก ใส่ทั้งสองข้างแล้วลองอีกครั้ง</string>
     <string name="golden_scan_failed">การสแกนหูไม่เสร็จ ลองอีกครั้ง</string>
     <string name="golden_refused">หูฟังไม่เริ่มการทดสอบ ลองอีกครั้ง</string>
+    <string name="test_busy_other_device">หูฟังกำลังใช้งานกับอุปกรณ์อื่นที่เชื่อมต่ออยู่ หยุดเสียงชั่วคราวหรือยกเลิกการเชื่อมต่ออุปกรณ์นั้น แล้วลองอีกครั้ง</string>
     <string name="golden_again">ลองอีกครั้ง</string>
     <string name="golden_boost">การเพิ่มเสียง</string>
     <string name="pnc_title">การตัดเสียงรบกวนเฉพาะบุคคล</string>

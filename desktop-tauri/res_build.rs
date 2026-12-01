@@ -80,7 +80,7 @@ const STRINGS: &[&str] = &[
     "feature_applying", "feature_refused_missing", "feature_refused_now", "feature_not_changed", "feature_no_answer",
     "golden_test_title", "golden_prepare", "golden_start", "golden_scanning", "golden_scan_hint", "golden_left",
     "golden_right", "golden_step", "golden_next", "golden_finish", "golden_loud", "golden_creating", "golden_saved",
-    "golden_saved_msg", "golden_stopped", "golden_stopped_music", "golden_stopped_wear", "golden_scan_failed", "golden_refused",
+    "golden_saved_msg", "golden_stopped", "golden_stopped_music", "golden_stopped_wear", "golden_scan_failed", "golden_refused", "test_busy_other_device",
     "golden_again", "golden_boost", "eq_delete_confirm",
     "gesture_title", "gesture_section_not_in_call", "gesture_section_on_call", "gesture_write_note", "gesture_single",
     "gesture_double", "gesture_triple", "gesture_slide", "gesture_hold", "gesture_extra_long", "gesture_on_call_double_tap",

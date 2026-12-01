@@ -458,6 +458,7 @@
     <string name="golden_stopped_wear">Sluchátko bylo vyjmuto. Nasaďte obě a zkuste to znovu.</string>
     <string name="golden_scan_failed">Sken uší nebyl dokončen. Zkuste to znovu.</string>
     <string name="golden_refused">Sluchátka test nespustila. Zkuste to znovu.</string>
+    <string name="test_busy_other_device">Sluchátka jsou zaneprázdněna jiným připojeným zařízením. Pozastavte na něm zvuk nebo ho odpojte a zkuste to znovu.</string>
     <string name="golden_again">Zkusit znovu</string>
     <string name="golden_boost">Zesílení</string>
     <string name="pnc_title">Personalizované potlačení hluku</string>

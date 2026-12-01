@@ -460,6 +460,7 @@
     <string name="golden_stopped_wear">Một tai nghe đã bị tháo. Đeo cả hai rồi thử lại.</string>
     <string name="golden_scan_failed">Quét tai chưa hoàn tất. Hãy thử lại.</string>
     <string name="golden_refused">Tai nghe không bắt đầu bài kiểm tra. Hãy thử lại.</string>
+    <string name="test_busy_other_device">Tai nghe đang bận với một thiết bị khác đã kết nối. Hãy tạm dừng âm thanh hoặc ngắt kết nối thiết bị đó, rồi thử lại.</string>
     <string name="golden_again">Thử lại</string>
     <string name="golden_boost">Mức tăng cường</string>
     <string name="pnc_title">Chống ồn cá nhân hóa</string>

@@ -458,6 +458,7 @@
     <string name="golden_stopped_wear">Un écouteur a été retiré. Placez les deux et réessayez.</string>
     <string name="golden_scan_failed">L\'analyse des oreilles n\'a pas abouti. Réessayez.</string>
     <string name="golden_refused">Les écouteurs n\'ont pas lancé le test. Réessayez.</string>
+    <string name="test_busy_other_device">Vos écouteurs sont occupés par un autre appareil connecté. Mettez son audio en pause ou déconnectez-le, puis réessayez.</string>
     <string name="golden_again">Réessayer</string>
     <string name="golden_boost">Amplification</string>
     <string name="pnc_title">Réduction de bruit personnalisée</string>

@@ -100,8 +100,8 @@ class PersonalNoiseFlow(
         onApplied()
     }
 
-    /** A rejected write fails the test as well (HeyMelody names status 15, another device busy). */
-    fun ack(status: Int) { if (testing && status != 0) fail(0) }
+    /** A rejected write fails the test as well. Status 15: another connected device is busy. */
+    fun ack(status: Int) { if (testing && status != 0) fail(if (status == 15) BUSY else 0) }
 
     private fun fail(result: Int) {
         testing = false
@@ -112,9 +112,15 @@ class PersonalNoiseFlow(
             3 -> R.string.pnc_fail_wind
             4 -> R.string.pnc_fail_still
             5 -> R.string.pnc_fail_audio
+            BUSY -> R.string.test_busy_other_device
             else -> 0
         }
         sheet?.title(s(R.string.pnc_failed))?.message(if (reason == 0) null else s(reason))
             ?.confirm(s(R.string.pnc_retry)) { test() }
+    }
+
+    private companion object {
+        /** The write status of a refused start: another connected device is busy. Not a result push value (0-5). */
+        const val BUSY = 15
     }
 }

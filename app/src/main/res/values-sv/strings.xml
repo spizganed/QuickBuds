@@ -458,6 +458,7 @@
     <string name="golden_stopped_wear">En hörlur togs ut. Sätt i båda och försök igen.</string>
     <string name="golden_scan_failed">Öronskanningen blev inte klar. Försök igen.</string>
     <string name="golden_refused">Hörlurarna startade inte testet. Försök igen.</string>
+    <string name="test_busy_other_device">Hörlurarna är upptagna av en annan ansluten enhet. Pausa ljudet där eller koppla från den och försök igen.</string>
     <string name="golden_again">Försök igen</string>
     <string name="golden_boost">Förstärkning</string>
     <string name="pnc_title">Personlig brusreducering</string>

@@ -1133,7 +1133,7 @@ if(window.__TAURI__){
     dialog(`<h3></h3><div class="s" id="pMsg" style="text-align:center;margin:0"></div><div class="acts two"><button class="btn press" id="pLeft"></button><button class="btn pri press" id="pGo"></button></div>`,(d,close)=>{
       const h3=d.querySelector('h3'),msg=d.querySelector('#pMsg'),l=d.querySelector('#pLeft'),go=d.querySelector('#pGo');
       const paint=()=>{h3.textContent=$t(['pnc_title','pnc_stored_title','pnc_test_title','pnc_title','pnc_failed','pnc_title','pnc_title'][state]);
-        const why=['','pnc_fail_quiet','pnc_fail_fit','pnc_fail_wind','pnc_fail_still','pnc_fail_audio'][reason<=5?reason:0];
+        const why=reason===15?'test_busy_other_device':['','pnc_fail_quiet','pnc_fail_fit','pnc_fail_wind','pnc_fail_still','pnc_fail_audio'][reason<=5?reason:0];
         msg.textContent=[$t('conn_connecting'),$t('pnc_stored_body'),$t('pnc_test_body'),$t('pnc_testing'),why?$t(why):'',$t('pnc_wear'),$t('pnc_done')][state];
         l.textContent=$t(state===1?'pnc_test_again':state===6?'dialog_close':'dialog_cancel');
         go.textContent=[1,2,4,5].includes(state)?$t(state===1?'pnc_use':state===2?'pnc_start':'pnc_retry'):'';go.style.visibility=go.textContent?'':'hidden';};
@@ -1145,7 +1145,7 @@ if(window.__TAURI__){
       timer=setInterval(()=>{const p=QBLIVE.ex.pncState;
         if(p.seq!==seq){seq=p.seq;const k=p.kind,v=p.value;
           if(k===1&&state===0){state=v?1:2;deadline=0;}
-          if(k===2&&state===3&&v){reason=0;state=4;}
+          if(k===2&&state===3&&v){reason=v===15?15:0;state=4;}
           if(k===3&&state===3){if(v===0){state=6;send({t:'status_read'});}else{reason=v;state=4;}}
           paint();}
         if(deadline&&Date.now()>=deadline){deadline=0;if(state===0)state=2;else if(state===3){reason=0;state=4;}paint();}},250);

@@ -460,6 +460,7 @@
     <string name="golden_stopped_wear">有耳機被取下。請戴好兩隻耳機後重試。</string>
     <string name="golden_scan_failed">耳道掃描未完成。請重試。</string>
     <string name="golden_refused">耳機未啟動測試。請重試。</string>
+    <string name="test_busy_other_device">耳機正被另一台已連線的裝置佔用。請暫停該裝置的音訊或中斷連線，然後再試一次。</string>
     <string name="golden_again">重試</string>
     <string name="golden_boost">增強幅度</string>
     <string name="pnc_title">個人化降噪</string>

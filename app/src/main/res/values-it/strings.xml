@@ -458,6 +458,7 @@
     <string name="golden_stopped_wear">Un auricolare è stato tolto. Indossali entrambi e riprova.</string>
     <string name="golden_scan_failed">La scansione delle orecchie non è terminata. Riprova.</string>
     <string name="golden_refused">Gli auricolari non hanno avviato il test. Riprova.</string>
+    <string name="test_busy_other_device">Gli auricolari sono occupati con un altro dispositivo connesso. Metti in pausa il suo audio o scollegalo, poi riprova.</string>
     <string name="golden_again">Riprova</string>
     <string name="golden_boost">Amplificazione</string>
     <string name="pnc_title">Cancellazione del rumore personalizzata</string>

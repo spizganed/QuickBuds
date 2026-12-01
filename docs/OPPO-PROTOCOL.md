@@ -1058,7 +1058,7 @@ by the phone), 12 hearing values, 168 bytes of ear-scan data. A hearing value is
 | Filters | `0x0116 0C <12 values> <id>` → `00 <id> 04 <count LE> <packet> <enhance type> <floats>`; `0x011F A8 00 <scan> <id>` → `00 <id> 04 <rate LE> <count LE> <packet> <floats>` |
 
 - Floats are little endian, left ear first, then right. A count is a multiple of 12. They are biquads `a0 a1 a2 b0 b1 b2`: 60 floats = 5 per ear, 72 = 6. The `0x0116` filter rate is 44100.
-- A refused write (`0x840D` or `0x840E` with a non-zero status) ends the step.
+- A refused write (`0x840D` or `0x840E` with a non-zero status) ends the step `[VENDOR]`. Status `08` or `09`: audio plays. `0F`: another connected device is busy; the OnePlus Buds 3 sent it to a hearing-test start with dual connection on (report #248) `[CAPTURE]`.
 - The OPPO Enco Air5 Pro refuses an ear-scan start (`0x040D 04 01 <id>`) with status `01` on Windows (6 times, report #44). The cause is unknown. The wear state is a guess `[CAPTURE]`.
 - `0x040F 01` in the capture is an unrelated camera feature.
 - Slider: 25 stops `-120 -88 -55 -52 -49 -45 -41 -38 -35 -30 -25 -22 -19 -15 -11 -8 -5 -1 3 5 7 10 13 15 17`. Each move plays a tone, at most every 300 ms, starting near `-30`. The saved value is the stop snapped to the nearest of `-55 -49 -41 -35 -25 -19 -11 -5 3 7 13 17`. A loudness warning shows once at 10 or more.
@@ -1080,7 +1080,7 @@ It needs event `04` subscribed.
 | Step | Frame |
 |---|---|
 | Is a result stored? | `0x011A` → `811A 00 <exist>`; non-zero = yes |
-| Test, use the stored result, cancel | `0x0412 01`, `02`, `03`; reply status `15` = another device is busy |
+| Test, use the stored result, cancel | `0x0412 01`, `02`, `03`; reply status `0F` = another connected device is busy |
 | Result | push `0B <r>`: `0` applied, `1` too quiet, `2` poor fit, `3` wind, `4` movement, `5` audio or call |
 | Off | `0x0403 0C 00`. The buds set `0C` on themselves when a result applies |
 

@@ -460,6 +460,7 @@
     <string name="golden_stopped_wear">एक ईयरबड निकल गया। दोनों लगाएं और फिर से कोशिश करें।</string>
     <string name="golden_scan_failed">कान का स्कैन पूरा नहीं हुआ। फिर से कोशिश करें।</string>
     <string name="golden_refused">ईयरबड ने टेस्ट शुरू नहीं किया। फिर से कोशिश करें।</string>
+    <string name="test_busy_other_device">आपके ईयरबड किसी दूसरे कनेक्टेड डिवाइस में व्यस्त हैं। उसका ऑडियो रोकें या उसे डिस्कनेक्ट करें, फिर दोबारा कोशिश करें।</string>
     <string name="golden_again">फिर से कोशिश करें</string>
     <string name="golden_boost">बूस्ट</string>
     <string name="pnc_title">पर्सनलाइज़्ड नॉइज़ कैंसलेशन</string>

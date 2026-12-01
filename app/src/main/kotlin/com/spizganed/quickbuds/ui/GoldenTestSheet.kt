@@ -167,9 +167,14 @@ class GoldenTestSheet(
         }
     }
 
-    /** The buds acked a start or a tone with a non-zero status. */
-    fun refused() {
-        if (state == State.SCAN || state == State.TEST) stop(R.string.golden_refused)
+    /** The buds acked a start or a tone with a non-zero status: 8 or 9 audio plays, 15 another connected device is busy. */
+    fun refused(status: Int) {
+        if (state != State.SCAN && state != State.TEST) return
+        stop(when (status) {
+            8, 9 -> R.string.golden_stopped_music
+            15 -> R.string.test_busy_other_device
+            else -> R.string.golden_refused
+        })
     }
 
     private fun stop(reason: Int) {

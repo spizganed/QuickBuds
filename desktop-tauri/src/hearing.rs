@@ -206,7 +206,11 @@ fn event(e: HearingEv) {
                 _ => {}
             }
         }
-        HearingEv::Refused(_) => { if matches!(st(|t| t.step), Step::Scan | Step::Test) { stop_test("golden_refused"); } }
+        // A refused start or tone: 8 or 9 audio plays, 15 another connected device is busy.
+        HearingEv::Refused(status) => {
+            if !matches!(st(|t| t.step), Step::Scan | Step::Test) { return; }
+            stop_test(match status { 8 | 9 => "golden_stopped_music", 15 => "test_busy_other_device", _ => "golden_refused" });
+        }
         // The scan is done: stop it and start the hearing test.
         HearingEv::EarScan(uid, data) => {
             if st(|t| t.step != Step::Scan || t.uid != uid) { return; }

@@ -458,6 +458,7 @@
     <string name="golden_stopped_wear">Er is een oordopje uitgehaald. Doe beide in en probeer het opnieuw.</string>
     <string name="golden_scan_failed">De oorscan is niet voltooid. Probeer het opnieuw.</string>
     <string name="golden_refused">De oordopjes zijn de test niet gestart. Probeer het opnieuw.</string>
+    <string name="test_busy_other_device">Je oordopjes zijn bezig met een ander verbonden apparaat. Pauzeer daar de audio of verbreek de verbinding en probeer het opnieuw.</string>
     <string name="golden_again">Opnieuw proberen</string>
     <string name="golden_boost">Versterking</string>
     <string name="pnc_title">Persoonlijke ruisonderdrukking</string>

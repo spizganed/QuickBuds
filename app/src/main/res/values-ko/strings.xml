@@ -458,6 +458,7 @@
     <string name="golden_stopped_wear">이어버드가 빠졌습니다. 양쪽을 착용하고 다시 시도하세요.</string>
     <string name="golden_scan_failed">귀 스캔이 완료되지 않았습니다. 다시 시도하세요.</string>
     <string name="golden_refused">이어버드가 테스트를 시작하지 않았습니다. 다시 시도하세요.</string>
+    <string name="test_busy_other_device">이어버드가 연결된 다른 기기에서 사용 중입니다. 해당 기기의 오디오를 일시정지하거나 연결을 끊은 후 다시 시도하세요.</string>
     <string name="golden_again">다시 시도</string>
     <string name="golden_boost">부스트</string>
     <string name="pnc_title">맞춤형 노이즈 캔슬링</string>
