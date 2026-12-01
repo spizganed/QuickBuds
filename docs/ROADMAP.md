@@ -6,13 +6,13 @@ The parked and unverified work. Finished work leaves this file. Protocol finding
 
 ## Planned
 
-- **Confirm more models.** The goal is about 100 models, or 80% of the list, confirmed. Today 46 are. Fix what the
+- **Confirm more models.** The goal is about 100 models, or 80% of the list, confirmed. Today 51 are. Fix what the
   model tests and the issues report. A missing feature needs a snoop log and a screen recording
   ([PACKET-CAPTURE.md](./PACKET-CAPTURE.md#send-a-snoop-log-for-a-missing-feature)).
 - **Protocol: merge each verified finding into the one layer.** The layer is `protocol/`. Build a facts ledger. It lists
   every command, push and feature against every model, with the gaps marked. Then add each verified fact to the layer and
   to `docs/OPPO-PROTOCOL.md`.
-- **Desktop (Tauri):** test the app on Windows.
+- **Desktop (Tauri):** macOS is in beta. It needs a test by an owner.
 - **Captures wanted:**
   - Buds push `0x050E` and answer `0x012C` (realme Air6, Air7 Pro and Air8): the layouts are unknown, so QuickBuds does
     not use them.
