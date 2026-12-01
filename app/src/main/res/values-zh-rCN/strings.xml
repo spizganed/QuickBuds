@@ -110,6 +110,7 @@
     <string name="row_sleep_title">睡眠时暂停</string>
     <string name="row_sleep_sub">入睡时停止播放音乐</string>
     <string name="row_lost_title">丢失提醒</string>
+    <string name="row_lost_title_experimental">丢失提醒（实验性）</string>
     <string name="row_lost_sub">耳机可能丢失时提醒你</string>
     <string name="row_find_phone_title">查找手机</string>
     <string name="row_find_phone_sub">耳机手势让这部手机响铃</string>

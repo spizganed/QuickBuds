@@ -110,6 +110,7 @@
     <string name="row_sleep_title">Szünet alváskor</string>
     <string name="row_sleep_sub">Leállítja a zenét, ha elalszol</string>
     <string name="row_lost_title">Elvesztés-emlékeztető</string>
+    <string name="row_lost_title_experimental">Elvesztés-emlékeztető (kísérleti)</string>
     <string name="row_lost_sub">Szól, ha egy fülhallgató elveszhet</string>
     <string name="row_find_phone_title">Telefon keresése</string>
     <string name="row_find_phone_sub">Egy fülhallgató-mozdulat megcsörgeti ezt a telefont</string>

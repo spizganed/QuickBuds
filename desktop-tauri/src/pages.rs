@@ -117,6 +117,8 @@ pub fn earbud_json(s: &Snapshot) -> Value {
                 "choices": ([0u8, 1].into_iter().filter_map(|v| Some(json!({ "v": v, "label": head_label(v)? }))).collect::<Vec<_>>()) })),
             _ => None,
         };
+        // HeyMelody lists the lost reminder only on some models. Other buds that report switch 16 get "experimental".
+        let title = if id == 0x16 && !crate::profile::Profile(s.model).lost_reminder() { "row_lost_title_experimental" } else { title };
         rows.push(json!({ "id": id, "icon": icon_key(icon), "title": tr(title), "sub": tr(sub), "on": v == 1, "busy": s.busy.contains(&id),
             "confirm": confirm.map(tr), "confirmOff": confirm_off, "pick": pick }));
     }

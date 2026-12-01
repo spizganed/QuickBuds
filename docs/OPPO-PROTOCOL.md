@@ -853,7 +853,7 @@ plays AAC. It accepts the same write while the phone plays LHDC V5.
 | `0F` | Zen mode | not built; asked on 6 OnePlus and OPPO models, and no code reads the reply `[VENDOR]` |
 | `11` | Dual connection | section 19 `[CAPTURE]` |
 | `13` | Sound record | in both default id lists; asked on 5 models `[VENDOR]` |
-| `16` | Lost reminder | HeyMelody calls it Earbud fall detection; switch `0x0403 16`; asked on 2 models (OPPO Enco Clip2, OnePlus Buds Clip) and on the Buds 4 (a test); wear bit 3, section 13 `[VENDOR]` |
+| `16` | Lost reminder | HeyMelody calls it Earbud fall detection; switch `0x0403 16`; asked on 2 models (OPPO Enco Clip2, OnePlus Buds Clip, flag `lostReminder`) and on the Buds 4 and Enco X3i (the row says experimental); wear bit 3, section 13 `[VENDOR]` |
 | `17` | Power saving | Either write restarts the buds; the link returns about 12 s later `[CAPTURE]` |
 | `18` | Hi-Res | the apps call it High-quality audio; a quality switch, not a codec switch; a model with a codec list refuses it unless the phone plays LDAC or LHDC `[CAPTURE]` |
 | `1A` | Wind noise reduction | Only models with the `windMode` flag; realme Link writes `0x0403 1A`; unverified on our buds `[VENDOR]` |

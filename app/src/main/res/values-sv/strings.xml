@@ -110,6 +110,7 @@
     <string name="row_sleep_title">Pausa vid sömn</string>
     <string name="row_sleep_sub">Stoppar musiken om du somnar</string>
     <string name="row_lost_title">Förlustpåminnelse</string>
+    <string name="row_lost_title_experimental">Förlustpåminnelse (experimentell)</string>
     <string name="row_lost_sub">Påminner dig när en hörsnäcka kan gå förlorad</string>
     <string name="row_find_phone_title">Hitta telefonen</string>
     <string name="row_find_phone_sub">En gest på hörsnäckan får telefonen att ringa</string>

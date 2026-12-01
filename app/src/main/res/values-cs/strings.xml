@@ -110,6 +110,7 @@
     <string name="row_sleep_title">Pauza při usnutí</string>
     <string name="row_sleep_sub">Zastaví hudbu, když usnete</string>
     <string name="row_lost_title">Upozornění na ztrátu</string>
+    <string name="row_lost_title_experimental">Upozornění na ztrátu (experimentální)</string>
     <string name="row_lost_sub">Připomene, když se sluchátko může ztratit</string>
     <string name="row_find_phone_title">Najít telefon</string>
     <string name="row_find_phone_sub">Gesto na sluchátku rozezvoní tento telefon</string>

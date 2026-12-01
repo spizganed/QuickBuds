@@ -136,6 +136,7 @@
     <string name="row_sleep_title">Pause when asleep</string>
     <string name="row_sleep_sub">Stops music if you fall asleep</string>
     <string name="row_lost_title">Lost reminder</string>
+    <string name="row_lost_title_experimental">Lost reminder (experimental)</string>
     <string name="row_lost_sub">Reminds you when an earbud may be lost</string>
     <string name="row_find_phone_title">Find phone</string>
     <string name="row_find_phone_sub">An earbud gesture rings this phone</string>

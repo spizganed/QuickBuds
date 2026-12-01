@@ -110,6 +110,7 @@
     <string name="row_sleep_title">I-pause kapag tulog</string>
     <string name="row_sleep_sub">Hinihinto ang musika kapag nakatulog ka</string>
     <string name="row_lost_title">Paalala sa pagkawala</string>
+    <string name="row_lost_title_experimental">Paalala sa pagkawala (eksperimental)</string>
     <string name="row_lost_sub">Nagpapaalala kapag maaaring mawala ang isang earbud</string>
     <string name="row_find_phone_title">Hanapin ang phone</string>
     <string name="row_find_phone_sub">Pinapatunog ng isang galaw sa earbud ang phone na ito</string>

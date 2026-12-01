@@ -110,6 +110,7 @@
     <string name="row_sleep_title">Пауза во сне</string>
     <string name="row_sleep_sub">Останавливает музыку, если вы уснули</string>
     <string name="row_lost_title">Напоминание о потере</string>
+    <string name="row_lost_title_experimental">Напоминание о потере (экспериментальное)</string>
     <string name="row_lost_sub">Напоминает, если наушник может потеряться</string>
     <string name="row_find_phone_title">Найти телефон</string>
     <string name="row_find_phone_sub">Жест на наушнике включает звонок этого телефона</string>

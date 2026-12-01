@@ -22,6 +22,7 @@ import com.spizganed.quickbuds.protocol.Capabilities
 import com.spizganed.quickbuds.protocol.OpoProtocol
 import com.spizganed.quickbuds.protocol.RowRules
 import com.spizganed.quickbuds.protocol.Feature
+import com.spizganed.quickbuds.protocol.ModelCatalog
 
 /**
  * Earbud settings — the hub for everything about the buds themselves rather than the sound
@@ -265,8 +266,10 @@ class EarbudSettingsActivity : Activity(), BudsConnectionManager.Listener {
             R.string.row_adaptive_ear_title, R.string.row_adaptive_ear_sub)
         syncSwitch(RowRules.SLEEP_PAUSE, Feature.SLEEP_PAUSE, R.drawable.ic_earbud,
             R.string.row_sleep_title, R.string.row_sleep_sub)
+        // HeyMelody lists the lost reminder only on some models. Other buds that report switch 16 get "experimental".
         syncSwitch(RowRules.LOST_REMINDER, Feature.LOST_REMIND, R.drawable.ic_find_buds,
-            R.string.row_lost_title, R.string.row_lost_sub)
+            if (ModelCatalog.profile(this).lostReminder) R.string.row_lost_title else R.string.row_lost_title_experimental,
+            R.string.row_lost_sub)
         syncSwitch(RowRules.SPEECH_PERCEPTION, Feature.SPEECH_PERCEPTION, R.drawable.ic_transparency,
             R.string.row_speech_title, R.string.row_speech_sub)
         syncSwitch(RowRules.HEARING_OPTIMIZE, Feature.HEARING_OPTIMIZE, R.drawable.ic_hearing,

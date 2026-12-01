@@ -110,6 +110,7 @@
     <string name="row_sleep_title">Jeda semasa tidur</string>
     <string name="row_sleep_sub">Menghentikan muzik jika anda tertidur</string>
     <string name="row_lost_title">Peringatan kehilangan</string>
+    <string name="row_lost_title_experimental">Peringatan kehilangan (eksperimen)</string>
     <string name="row_lost_sub">Mengingatkan apabila earbud mungkin hilang</string>
     <string name="row_find_phone_title">Cari telefon</string>
     <string name="row_find_phone_sub">Gerak isyarat earbud membunyikan telefon ini</string>

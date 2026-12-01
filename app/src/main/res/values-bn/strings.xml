@@ -110,6 +110,7 @@
     <string name="row_sleep_title">ঘুমালে বিরতি</string>
     <string name="row_sleep_sub">ঘুমিয়ে পড়লে গান থামায়</string>
     <string name="row_lost_title">হারানোর সতর্কতা</string>
+    <string name="row_lost_title_experimental">হারানোর সতর্কতা (পরীক্ষামূলক)</string>
     <string name="row_lost_sub">ইয়ারবাড হারিয়ে যেতে পারলে মনে করিয়ে দেয়</string>
     <string name="row_find_phone_title">ফোন খুঁজুন</string>
     <string name="row_find_phone_sub">ইয়ারবাডের জেসচারে এই ফোন বাজে</string>

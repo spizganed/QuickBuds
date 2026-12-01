@@ -110,6 +110,7 @@
     <string name="row_sleep_title">Pause en cas de sommeil</string>
     <string name="row_sleep_sub">Arrête la musique si vous vous endormez</string>
     <string name="row_lost_title">Rappel de perte</string>
+    <string name="row_lost_title_experimental">Rappel de perte (expérimental)</string>
     <string name="row_lost_sub">Te prévient quand un écouteur risque d\'être perdu</string>
     <string name="row_find_phone_title">Trouver le téléphone</string>
     <string name="row_find_phone_sub">Un geste sur l\'écouteur fait sonner ce téléphone</string>

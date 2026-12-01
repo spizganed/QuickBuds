@@ -110,6 +110,7 @@
     <string name="row_sleep_title">Uykuda duraklat</string>
     <string name="row_sleep_sub">Uyuyakalırsanız müziği durdurur</string>
     <string name="row_lost_title">Kayıp hatırlatıcısı</string>
+    <string name="row_lost_title_experimental">Kayıp hatırlatıcısı (deneysel)</string>
     <string name="row_lost_sub">Bir kulaklık kaybolabilirse seni uyarır</string>
     <string name="row_find_phone_title">Telefonu bul</string>
     <string name="row_find_phone_sub">Kulaklık hareketi bu telefonu çaldırır</string>

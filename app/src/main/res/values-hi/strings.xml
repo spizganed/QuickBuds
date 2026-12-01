@@ -110,6 +110,7 @@
     <string name="row_sleep_title">सोने पर रोकें</string>
     <string name="row_sleep_sub">सो जाने पर संगीत रोकता है</string>
     <string name="row_lost_title">खोने की याद दिलाना</string>
+    <string name="row_lost_title_experimental">खोने की याद दिलाना (प्रायोगिक)</string>
     <string name="row_lost_sub">इयरबड खो सकता हो तो याद दिलाता है</string>
     <string name="row_find_phone_title">फ़ोन खोजें</string>
     <string name="row_find_phone_sub">इयरबड जेस्चर से यह फ़ोन बजता है</string>

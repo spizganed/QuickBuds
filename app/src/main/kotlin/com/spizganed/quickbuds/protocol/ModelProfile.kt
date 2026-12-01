@@ -47,6 +47,8 @@ class ModelProfile(val json: JSONObject?) {
     // --- Rows ---
     val noFind get() = flag("noFind")
     val tapLevel get() = flag("tapLevel")
+    /** HeyMelody lists the lost reminder. Other buds that report switch 16 show it as experimental. */
+    val lostReminder get() = flag("lostReminder")
     /** Write-only rows: the buds do not report them. */
     val volumeEnhancer get() = flag("volumeEnhancer")
     val autoAnswer get() = flag("autoAnswer")

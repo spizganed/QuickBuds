@@ -110,6 +110,7 @@
     <string name="row_sleep_title">Pause beim Einschlafen</string>
     <string name="row_sleep_sub">Stoppt die Musik, wenn du einschläfst</string>
     <string name="row_lost_title">Verlustwarnung</string>
+    <string name="row_lost_title_experimental">Verlustwarnung (experimentell)</string>
     <string name="row_lost_sub">Erinnert dich, wenn ein Ohrhörer verloren gehen könnte</string>
     <string name="row_find_phone_title">Telefon finden</string>
     <string name="row_find_phone_sub">Eine Ohrhörer-Geste lässt dieses Telefon klingeln</string>

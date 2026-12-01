@@ -110,6 +110,7 @@
     <string name="row_sleep_title">หยุดชั่วคราวเมื่อหลับ</string>
     <string name="row_sleep_sub">หยุดเพลงเมื่อคุณหลับ</string>
     <string name="row_lost_title">เตือนการสูญหาย</string>
+    <string name="row_lost_title_experimental">เตือนการสูญหาย (ทดลอง)</string>
     <string name="row_lost_sub">เตือนเมื่อหูฟังอาจหายไป</string>
     <string name="row_find_phone_title">ค้นหาโทรศัพท์</string>
     <string name="row_find_phone_sub">ท่าทางบนหูฟังทำให้โทรศัพท์เครื่องนี้ดัง</string>

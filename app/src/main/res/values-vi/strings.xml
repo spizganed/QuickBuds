@@ -110,6 +110,7 @@
     <string name="row_sleep_title">Tạm dừng khi ngủ</string>
     <string name="row_sleep_sub">Dừng nhạc nếu bạn ngủ thiếp đi</string>
     <string name="row_lost_title">Nhắc nhở thất lạc</string>
+    <string name="row_lost_title_experimental">Nhắc nhở thất lạc (thử nghiệm)</string>
     <string name="row_lost_sub">Nhắc bạn khi tai nghe có thể bị thất lạc</string>
     <string name="row_find_phone_title">Tìm điện thoại</string>
     <string name="row_find_phone_sub">Cử chỉ trên tai nghe làm điện thoại này đổ chuông</string>

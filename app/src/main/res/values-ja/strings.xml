@@ -110,6 +110,7 @@
     <string name="row_sleep_title">睡眠時に一時停止</string>
     <string name="row_sleep_sub">眠ってしまったら音楽を停止</string>
     <string name="row_lost_title">紛失リマインダー</string>
+    <string name="row_lost_title_experimental">紛失リマインダー（試験運用）</string>
     <string name="row_lost_sub">イヤホンを紛失しそうなときに知らせます</string>
     <string name="row_find_phone_title">スマホを探す</string>
     <string name="row_find_phone_sub">イヤホンの操作でこのスマホを鳴らします</string>

@@ -110,6 +110,7 @@
     <string name="row_sleep_title">Pauza podczas snu</string>
     <string name="row_sleep_sub">Zatrzymuje muzykę, gdy zaśniesz</string>
     <string name="row_lost_title">Przypomnienie o zgubieniu</string>
+    <string name="row_lost_title_experimental">Przypomnienie o zgubieniu (eksperymentalne)</string>
     <string name="row_lost_sub">Przypomina, gdy słuchawka może się zgubić</string>
     <string name="row_find_phone_title">Znajdź telefon</string>
     <string name="row_find_phone_sub">Gest na słuchawce włącza dzwonek tego telefonu</string>

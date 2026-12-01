@@ -110,6 +110,7 @@
     <string name="row_sleep_title">Pauzeren bij slapen</string>
     <string name="row_sleep_sub">Stopt de muziek als je in slaap valt</string>
     <string name="row_lost_title">Verliesmelding</string>
+    <string name="row_lost_title_experimental">Verliesmelding (experimenteel)</string>
     <string name="row_lost_sub">Herinnert je als een oordopje kwijt kan raken</string>
     <string name="row_find_phone_title">Telefoon zoeken</string>
     <string name="row_find_phone_sub">Een gebaar op het oordopje laat deze telefoon overgaan</string>

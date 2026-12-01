@@ -110,6 +110,7 @@
     <string name="row_sleep_title">Pausa nel sonno</string>
     <string name="row_sleep_sub">Ferma la musica se ti addormenti</string>
     <string name="row_lost_title">Promemoria smarrimento</string>
+    <string name="row_lost_title_experimental">Promemoria smarrimento (sperimentale)</string>
     <string name="row_lost_sub">Ti avvisa quando un auricolare potrebbe andare perso</string>
     <string name="row_find_phone_title">Trova telefono</string>
     <string name="row_find_phone_sub">Un gesto sull\'auricolare fa squillare questo telefono</string>

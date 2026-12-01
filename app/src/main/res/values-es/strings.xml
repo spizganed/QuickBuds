@@ -110,6 +110,7 @@
     <string name="row_sleep_title">Pausa al dormir</string>
     <string name="row_sleep_sub">Detiene la música si te duermes</string>
     <string name="row_lost_title">Aviso de pérdida</string>
+    <string name="row_lost_title_experimental">Aviso de pérdida (experimental)</string>
     <string name="row_lost_sub">Te avisa cuando un auricular podría perderse</string>
     <string name="row_find_phone_title">Buscar teléfono</string>
     <string name="row_find_phone_sub">Un gesto del auricular hace sonar este teléfono</string>

@@ -110,6 +110,7 @@
     <string name="row_sleep_title">Pauză la adormire</string>
     <string name="row_sleep_sub">Oprește muzica dacă adormi</string>
     <string name="row_lost_title">Memento de pierdere</string>
+    <string name="row_lost_title_experimental">Memento de pierdere (experimental)</string>
     <string name="row_lost_sub">Te anunță când o cască ar putea fi pierdută</string>
     <string name="row_find_phone_title">Găsește telefonul</string>
     <string name="row_find_phone_sub">Un gest pe cască face acest telefon să sune</string>
