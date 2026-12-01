@@ -47,6 +47,8 @@ impl<'a> Profile<'a> {
     pub fn triple_device(&self) -> bool { self.flag("tripleDevice") }
     /// The model offers this dual-connection function (`setPriorityDevice`, `connectDisconnectDevice`, ...).
     pub fn dual_device(&self, f: &str) -> bool { self.has_str("dualDevice", f) }
+    /// realme Link manages the devices of this model with `0x040B` (its dual-connection page).
+    pub fn device_action(&self) -> bool { self.flag("deviceAction") }
     pub fn hearing_scan(&self) -> bool { self.flag("hearingScan") }
     pub fn codecs(&self) -> Option<&'a Vec<Value>> { self.array("codecs") }
     pub fn known_issue(&self, key: &str) -> bool { self.has_str("knownIssues", key) }

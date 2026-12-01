@@ -207,9 +207,10 @@ fn dual_has(s: &Snapshot, f: &str) -> bool {
     crate::profile::Profile(s.model).dual_device(f) && (s.caps.supports(CMD_MULTI_CONNECT) || s.manual)
 }
 
-/// An action on another device works: HeyMelody's `0x0429` (the model lists `f`) or realme Link's `0x040B`.
+/// An action on another device works: HeyMelody's `0x0429` (the model lists `f`) or realme Link's `0x040B` (its models).
 fn dual_can(s: &Snapshot, f: &str) -> bool {
-    device_route(crate::profile::Profile(s.model).dual_device(f), |c| s.caps.supports(c) || s.manual).is_some()
+    let p = crate::profile::Profile(s.model);
+    device_route(p.dual_device(f), p.device_action(), |c| s.caps.supports(c) || s.manual).is_some()
 }
 
 /// The rows shown: only connected devices, every device with the device manager.

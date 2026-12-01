@@ -138,8 +138,8 @@ pub fn rows(i: &Input) -> BTreeSet<&'static str> {
     add(has(FEATURE_DUAL), DUAL_DEVICES);
     let priority = p.dual_device("setPriorityDevice");
     add(has(FEATURE_DUAL) && priority && accepts(CMD_MULTI_CONNECT), DUAL_PRIORITY);
-    add(has(FEATURE_DUAL) && device_route(p.dual_device("connectDisconnectDevice"), accepts).is_some(), DUAL_MANAGE);
-    add(has(FEATURE_DUAL) && device_route(p.dual_device("unpairDevice"), accepts).is_some(), DUAL_FORGET);
+    add(has(FEATURE_DUAL) && device_route(p.dual_device("connectDisconnectDevice"), p.device_action(), accepts).is_some(), DUAL_MANAGE);
+    add(has(FEATURE_DUAL) && device_route(p.dual_device("unpairDevice"), p.device_action(), accepts).is_some(), DUAL_FORGET);
     out
 }
 
@@ -297,16 +297,20 @@ mod tests {
         let plain = serde_json::json!({ "id": "X" });
         let none = row(&plain, &[]);
         assert!(none.contains(DUAL_DEVICES) && !none.contains(DUAL_MANAGE) && !none.contains(DUAL_FORGET));
-        // realme Link's form: the bitmap alone decides.
-        let tl = row(&plain, &[CMD_DEVICE_ACTION]);
+        // realme Link's form: its models only. The bit is shared with 0x0112 (OnePlus Buds 4 ignore 0x040B).
+        assert!(!row(&plain, &[CMD_DEVICE_ACTION]).contains(DUAL_MANAGE));
+        let realme = serde_json::json!({ "id": "Z", "deviceAction": 1 });
+        let tl = row(&realme, &[CMD_DEVICE_ACTION]);
         assert!(tl.contains(DUAL_MANAGE) && tl.contains(DUAL_FORGET));
         // HeyMelody's form needs the model's function and the command.
         let hm = serde_json::json!({ "id": "Y", "dualDevice": ["connectDisconnectDevice"] });
         let got = row(&hm, &[CMD_MULTI_CONNECT]);
         assert!(got.contains(DUAL_MANAGE) && !got.contains(DUAL_FORGET));
-        assert_eq!(device_route(true, |c| c == CMD_MULTI_CONNECT || c == CMD_DEVICE_ACTION), Some(CMD_MULTI_CONNECT));
-        assert_eq!(device_route(false, |c| c == CMD_MULTI_CONNECT || c == CMD_DEVICE_ACTION), Some(CMD_DEVICE_ACTION));
-        assert_eq!(device_route(true, |_| false), None);
+        let both = |c| c == CMD_MULTI_CONNECT || c == CMD_DEVICE_ACTION;
+        assert_eq!(device_route(true, true, both), Some(CMD_MULTI_CONNECT));
+        assert_eq!(device_route(false, true, both), Some(CMD_DEVICE_ACTION));
+        assert_eq!(device_route(false, false, both), None);
+        assert_eq!(device_route(true, true, |_| false), None);
     }
 
     #[test]

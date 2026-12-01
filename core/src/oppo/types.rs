@@ -122,15 +122,16 @@ pub const CMD_MULTI_CONNECT: u16 = 0x0429;
 
 pub const CMD_QUERY_PREFERRED: u16 = 0x0132;
 
-/// realme Link's device action (OPPO-PROTOCOL.md section 19, unverified): `01 <MAC> <00 disconnect | 01 connect |
-/// 02 forget>`. The MAC is in list order. realme Link sends it to every buds whose bitmap has it (bit 29, with `0x0112`).
+/// realme Link's device action (OPPO-PROTOCOL.md section 19): `01 <MAC> <00 disconnect | 01 connect | 02 forget>`.
+/// The MAC is in list order. Bitmap bit 29 also covers `0x0112`, so the bit does not prove it: OnePlus Buds 4 list
+/// it and do not answer. Only the models realme Link manages with it (`deviceAction`) get it.
 pub const CMD_DEVICE_ACTION: u16 = 0x040B;
 
-/// The command for one action on another device: HeyMelody's `0x0429` where the model lists `function` and the
-/// buds take it, else realme Link's `0x040B` where the buds take it. `None`: the buds take neither.
-pub fn device_route(listed: bool, accepts: impl Fn(u16) -> bool) -> Option<u16> {
+/// The command for one action on another device: HeyMelody's `0x0429` where the model lists the function
+/// (`listed`) and the buds take it, else realme Link's `0x040B` on its models (`realme`). `None`: neither.
+pub fn device_route(listed: bool, realme: bool, accepts: impl Fn(u16) -> bool) -> Option<u16> {
     if listed && accepts(CMD_MULTI_CONNECT) { Some(CMD_MULTI_CONNECT) }
-    else if accepts(CMD_DEVICE_ACTION) { Some(CMD_DEVICE_ACTION) }
+    else if realme && accepts(CMD_DEVICE_ACTION) { Some(CMD_DEVICE_ACTION) }
     else { None }
 }
 

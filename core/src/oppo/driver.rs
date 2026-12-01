@@ -1019,7 +1019,8 @@ impl Driver {
             Cmd::DeviceAct(mac, act) => {
                 let f = if act == cmd::DeviceAct::Forget { "unpairDevice" } else { "connectDisconnectDevice" };
                 let caps = &self.s.caps;
-                let frame = match device_route(Profile(self.s.model).dual_device(f), |c| caps.supports(c)) {
+                let p = Profile(self.s.model);
+                let frame = match device_route(p.dual_device(f), p.device_action(), |c| caps.supports(c)) {
                     Some(CMD_MULTI_CONNECT) => cmd::device_manager(mac, act),
                     Some(_) => cmd::device_action(mac, act),
                     None => return vec![],

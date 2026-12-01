@@ -154,8 +154,8 @@ object RowRules {
         if (has(Feature.DUAL_DEVICE)) {
             out += DUAL_DEVICES
             if (dualPriority(model) && accepts(OpoProtocol.CMD_MULTI_CONNECT)) out += DUAL_PRIORITY
-            if (deviceRoute("connectDisconnectDevice" in p.dualDevice, accepts) != null) out += DUAL_MANAGE
-            if (deviceRoute("unpairDevice" in p.dualDevice, accepts) != null) out += DUAL_FORGET
+            if (deviceRoute("connectDisconnectDevice" in p.dualDevice, p.deviceAction, accepts) != null) out += DUAL_MANAGE
+            if (deviceRoute("unpairDevice" in p.dualDevice, p.deviceAction, accepts) != null) out += DUAL_FORGET
         }
         return out
     }
@@ -277,12 +277,13 @@ object RowRules {
     private fun dualPriority(model: JSONObject?): Boolean = "setPriorityDevice" in ModelProfile(model).dualDevice
 
     /**
-     * The command for one action on another device: HeyMelody's `0x0429` where the model lists the function and the
-     * buds take it, else realme Link's `0x040B` where the buds take it. Null: the buds take neither. As `device_route`.
+     * The command for one action on another device: HeyMelody's `0x0429` where the model lists the function
+     * (`listed`) and the buds take it, else realme Link's `0x040B` on its models (`realme`). Null: neither.
+     * As `device_route`.
      */
-    fun deviceRoute(listed: Boolean, accepts: (Int) -> Boolean): Int? = when {
+    fun deviceRoute(listed: Boolean, realme: Boolean, accepts: (Int) -> Boolean): Int? = when {
         listed && accepts(OpoProtocol.CMD_MULTI_CONNECT) -> OpoProtocol.CMD_MULTI_CONNECT
-        accepts(OpoProtocol.CMD_DEVICE_ACTION) -> OpoProtocol.CMD_DEVICE_ACTION
+        realme && accepts(OpoProtocol.CMD_DEVICE_ACTION) -> OpoProtocol.CMD_DEVICE_ACTION
         else -> null
     }
 

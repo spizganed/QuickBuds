@@ -62,6 +62,8 @@ class ModelProfile(val json: JSONObject?) {
     val tripleDevice get() = flag("tripleDevice")
     /** The dual-connection functions the model offers (`setPriorityDevice`, `connectDisconnectDevice`, ...). */
     val dualDevice: List<String> get() = strings("dualDevice")
+    /** realme Link manages the devices of this model with `0x040B` (its dual-connection page). */
+    val deviceAction get() = flag("deviceAction")
     val hearingScan get() = flag("hearingScan")
     val codecs: List<String> get() = strings("codecs")
     val knownIssues: List<String> get() = strings("knownIssues")
