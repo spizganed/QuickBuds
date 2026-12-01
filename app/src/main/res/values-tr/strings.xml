@@ -487,6 +487,7 @@
     <string name="dual_not_connected">Bağlı değil</string>
     <string name="dual_connect_q">%1$s bağlansın mı?</string>
     <string name="dual_disconnect_q">%1$s bağlantısı kesilsin mi?</string>
+    <string name="dual_forget_body">Kulaklık bu cihazı kaldırır. Yeniden kullanmak için tekrar eşleştirin.</string>
     <string name="dual_preferred">Tercih edilen cihaz</string>
     <string name="dual_preferred_auto">Otomatik</string>
     <string name="dual_preferred_sub">Menzildeyken kulaklıklar önce bu cihaza bağlanır.</string>

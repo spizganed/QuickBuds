@@ -487,6 +487,7 @@
     <string name="dual_not_connected">Tidak disambungkan</string>
     <string name="dual_connect_q">Sambung %1$s?</string>
     <string name="dual_disconnect_q">Putuskan %1$s?</string>
+    <string name="dual_forget_body">Fon telinga akan membuang peranti ini. Untuk menggunakannya lagi, gandingkan semula.</string>
     <string name="dual_preferred">Peranti pilihan</string>
     <string name="dual_preferred_auto">Automatik</string>
     <string name="dual_preferred_sub">Apabila dalam julat, fon telinga menyambung kepadanya dahulu.</string>

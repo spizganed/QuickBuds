@@ -487,6 +487,7 @@
     <string name="dual_not_connected">未接続</string>
     <string name="dual_connect_q">%1$s に接続しますか？</string>
     <string name="dual_disconnect_q">%1$s を切断しますか？</string>
+    <string name="dual_forget_body">イヤホンからこのデバイスが削除されます。再び使うには、もう一度ペアリングしてください。</string>
     <string name="dual_preferred">優先デバイス</string>
     <string name="dual_preferred_auto">自動</string>
     <string name="dual_preferred_sub">範囲内にあるとき、イヤホンはまずこのデバイスに接続します。</string>

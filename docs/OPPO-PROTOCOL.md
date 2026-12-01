@@ -421,7 +421,7 @@ Details in the sections cited. `—` = empty payload.
 | `0x0407` | Volume enhancer (realme Buds T01; T310 and T500 Pro untested) | `<01 on, 00 off>` | 22 |
 | `0x0408` | Related-device list | `<hostType> <host MAC 6> <count>`, then `<type> <MAC 6> <state>` per device; at most 6 | 22 |
 | `0x0409` | Unused | — | 22 |
-| `0x040B` | Unused | — | 22 |
+| `0x040B` | Device action (realme Link) | `01 <MAC> <00 disconnect \| 01 connect \| 02 forget>` | 19 |
 | `0x040D` | Golden Sound ear scan / hearing test | `04 01 <id>` / `04 00 <id>` / `02 01` / `02 00` | 20 |
 | `0x040E` | Golden Sound tone / record | see section 20 | 20 |
 | `0x040F` | Camera state | `<state>` | 22 |
@@ -1027,7 +1027,9 @@ The entry layout is `[CAPTURE]`.
 - Flags: bit 0 this phone, bit 1 main audio device, bit 2 playing, bits 3-5 device type `[VENDOR]`.
 - Toggle: `0x0403 11 <00|01>`, then `0x0413` with auto switch: `08 00 01` after off, `08 00 00` after on. The app sends it also when the screen opens `[CAPTURE]`. The app repeats the frame verbatim.
 - `0x0413 <flags> 00 <values>`: the phone's state. One byte for each set flag, in bit order. Bit 0 protocol version, bit 1 screen on, bit 2 held by hand, bit 3 auto switch on, bit 4 music playing `[VENDOR]`. A `0` flag byte with no values (`00 00`) is valid. So `08 00 01` = auto switch on.
-- Device manager `[VENDOR]`, wired, unverified: models whose `dualDevice` lists it (11 models; bitmap bit 59 `0x0429` `0x0132`. Buds 4 lacks it). `0x0429 01 <MAC>` connect, `02 <MAC>` disconnect, `03 <MAC>` unpair (unused). The MAC is in written order, the reverse of the list. Preferred device: `0x0429 04 00` automatic, `04 01 <MAC>`. Read `0x0132 02` → `00 02 <00 | 01 <MAC>>`.
+- Device manager `[VENDOR]`, wired, unverified: models whose `dualDevice` lists it (13 models; bitmap bit 59 `0x0429` `0x0132`. Buds 4 lacks it). `0x0429 01 <MAC>` connect, `02 <MAC>` disconnect, `03 <MAC>` unpair (`unpairDevice`, on all 13). The MAC is in written order, the reverse of the list. Preferred device: `0x0429 04 00` automatic, `04 01 <MAC>`. Read `0x0132 02` → `00 02 <00 | 01 <MAC>>`.
+- Device action `[VENDOR]`, wired, unverified: realme Link's form. `0x040B 01 <MAC> <action>`: `00` disconnect, `01` connect, `02` forget. The MAC is in list order. realme Link sends it to every buds whose bitmap has `0x040B` (bit 29, with `0x0112`). HeyMelody does not send it. The bitmap lists it on most models from 2023 on, OnePlus and OPPO too (D1 reports: 26 models). The app reads `0x0112` again after the write.
+- QuickBuds sends `0x0429` where the model lists the function and the buds take it, else `0x040B` where the buds take it (`device_route`). The row keys are `dualManage` and `dualForget`.
 - Related-device push `0D` (section 10) and the handheld device in push `0F` bit 2 belong to the same automatic switching. QuickBuds does not use them.
 
 Per-model dual rules are in section 21.11.
@@ -1215,7 +1217,7 @@ Every rule in this section names the model id, the byte and the value. A topic s
 
 - OnePlus Buds 4 `065414`: after off, `0x0413 08 00 01`; after on, `08 00 00` `[CAPTURE]`. `08 00 01` = auto switch on.
 - Triple connection: realme Link item `ITEM_TRIBBLE_DEVICE_CONNECT_CONFIG` on 6 models (flag `tripleDevice`). The buds keep 3 devices. The switch is `11`, the same as dual. With 2 other devices connected, realme Link asks to disconnect one before it connects a third `[VENDOR]`. QuickBuds changes only the row names.
-- realme Buds T500 Pro `066452`, firmware 1.1.0.89: no `0x0429` or `0x0132` in the bitmap `[REPORT]`. QuickBuds cannot connect or disconnect other devices on it.
+- realme Buds T500 Pro `066452`, firmware 1.1.0.89: no `0x0429` or `0x0132` in the bitmap `[REPORT]`. It has `0x040B`, so QuickBuds uses the realme Link form.
 
 **Code:** `protocol/ModelCatalog.kt`, `protocol/AncModes.kt`, `protocol/RowRules.kt`,
 `protocol/Gestures.kt`; `core/src/cmd.rs`.

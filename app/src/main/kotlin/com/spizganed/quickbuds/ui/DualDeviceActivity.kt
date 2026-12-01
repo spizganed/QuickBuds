@@ -17,6 +17,7 @@ import com.spizganed.quickbuds.bluetooth.BudsConnectionManager
 import com.spizganed.quickbuds.bluetooth.BudsService
 import com.spizganed.quickbuds.protocol.Capabilities
 import com.spizganed.quickbuds.protocol.ModelCatalog
+import com.spizganed.quickbuds.protocol.RowRules
 import com.spizganed.quickbuds.protocol.OpoProtocol
 import com.spizganed.quickbuds.protocol.Feature
 
@@ -24,8 +25,9 @@ import com.spizganed.quickbuds.protocol.Feature
  * Dual connection, as HeyMelody has it (`[CAPTURE]` 2026-09-25, OPPO-PROTOCOL.md §19): one switch
  * (`0x0403` feature `0x11`) and the devices the buds are connected to (`0x0112`, pushed as
  * `0x0204` subType `06`). "Add device" is only pairing instructions, as in HeyMelody.
- * On models whose HeyMelody entry has the device manager (`multiConnect`), every paired device is
- * listed, a tap connects or disconnects it and a preferred device can be set (`0x0429`, OPPO-PROTOCOL.md §19).
+ * On buds with a device manager, every paired device is listed, a tap connects or disconnects it and a
+ * button forgets it: HeyMelody's `0x0429` or realme Link's `0x040B` (OPPO-PROTOCOL.md §19, [RowRules.deviceRoute]).
+ * A preferred device can be set on models whose HeyMelody entry lists it (`0x0429`).
  */
 class DualDeviceActivity : Activity(), BudsConnectionManager.Listener {
 
@@ -42,7 +44,8 @@ class DualDeviceActivity : Activity(), BudsConnectionManager.Listener {
         if (fn !in ModelCatalog.profile(this).dualDevice) return false
         return Capabilities.supports(this, OpoProtocol.CMD_MULTI_CONNECT) || ModelCatalog.manual(this) != null
     }
-    private val manages by lazy { has("connectDisconnectDevice") }
+    private val manages by lazy { RowRules.DUAL_MANAGE in MainActivity.rowsOf(this) }
+    private val forgets by lazy { RowRules.DUAL_FORGET in MainActivity.rowsOf(this) }
 
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
@@ -124,10 +127,9 @@ class DualDeviceActivity : Activity(), BudsConnectionManager.Listener {
         list.filter { it.connected || manages }.forEach { d ->
             val self = d.thisPhone || d.name == own
             if (deviceCard.childCount > 0) deviceCard.addView(SettingRowFactory.buildDivider(this))
-            deviceCard.addView(LinearLayout(this).apply {
+            val texts = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                minimumHeight = dp(56f)
-                setPadding(dp(18f), dp(10f), dp(14f), dp(10f))
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 addView(TextView(this@DualDeviceActivity).apply {
                     text = d.name
                     setTextColor(ThemeRes.color(this@DualDeviceActivity, R.attr.appColorTextPrimary))
@@ -144,6 +146,18 @@ class DualDeviceActivity : Activity(), BudsConnectionManager.Listener {
                     textSize = 12f
                     setPadding(0, dp(2f), 0, 0)
                 })
+            }
+            deviceCard.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                minimumHeight = dp(56f)
+                setPadding(dp(18f), dp(10f), dp(14f), dp(10f))
+                addView(texts)
+                if (forgets && !self) {
+                    addView(SettingRowFactory.iconButton(this@DualDeviceActivity, R.drawable.ic_delete, R.string.sc_device_forget) {
+                        confirmForget(d)
+                    }.apply { (layoutParams as LinearLayout.LayoutParams).marginStart = dp(8f) })
+                }
                 if (manages && !self) {
                     background = ThemeRes.ripple(context)
                     setOnClickListener { confirmConnect(d) }
@@ -164,7 +178,15 @@ class DualDeviceActivity : Activity(), BudsConnectionManager.Listener {
         val on = !d.connected
         ConfirmDialog.show(this, getString(if (on) R.string.dual_connect_q else R.string.dual_disconnect_q, d.name), null,
             getString(if (on) R.string.conn_action_connect else R.string.conn_action_disconnect)) {
-            manager?.connectDevice(d.mac, on)
+            manager?.deviceAct(d.mac, if (on) "connect" else "disconnect")
+        }
+    }
+
+    /** Forget another device: the buds drop its pairing. A destructive action, so it is asked first. */
+    private fun confirmForget(d: BudsConnectionManager.PairedDevice) {
+        ConfirmDialog.show(this, getString(R.string.sc_forget_q, d.name), getString(R.string.dual_forget_body),
+            getString(R.string.sc_device_forget)) {
+            manager?.deviceAct(d.mac, "forget")
         }
     }
 

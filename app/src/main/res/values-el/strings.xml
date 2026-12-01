@@ -487,6 +487,7 @@
     <string name="dual_not_connected">Μη συνδεδεμένη</string>
     <string name="dual_connect_q">Σύνδεση με %1$s;</string>
     <string name="dual_disconnect_q">Αποσύνδεση από %1$s;</string>
+    <string name="dual_forget_body">Τα ακουστικά αφαιρούν αυτή τη συσκευή. Για να τη χρησιμοποιήσεις ξανά, κάνε ξανά σύζευξη.</string>
     <string name="dual_preferred">Προτιμώμενη συσκευή</string>
     <string name="dual_preferred_auto">Αυτόματα</string>
     <string name="dual_preferred_sub">Όταν είναι εντός εμβέλειας, τα ακουστικά συνδέονται πρώτα σε αυτήν.</string>

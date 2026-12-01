@@ -593,6 +593,7 @@
     <string name="dual_not_connected">Not connected</string>
     <string name="dual_connect_q">Connect %1$s?</string>
     <string name="dual_disconnect_q">Disconnect %1$s?</string>
+    <string name="dual_forget_body">The earbuds remove this device. To use it again, pair it again.</string>
     <string name="dual_preferred">Preferred device</string>
     <string name="dual_preferred_auto">Automatic</string>
     <string name="dual_preferred_sub">When it is in range, the earbuds connect to it first.</string>

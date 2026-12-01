@@ -487,6 +487,7 @@
     <string name="dual_not_connected">Nepřipojeno</string>
     <string name="dual_connect_q">Připojit %1$s?</string>
     <string name="dual_disconnect_q">Odpojit %1$s?</string>
+    <string name="dual_forget_body">Sluchátka toto zařízení odeberou. Chcete-li ho znovu použít, znovu ho spárujte.</string>
     <string name="dual_preferred">Preferované zařízení</string>
     <string name="dual_preferred_auto">Automaticky</string>
     <string name="dual_preferred_sub">Když je v dosahu, sluchátka se připojí nejdřív k němu.</string>

@@ -66,6 +66,10 @@ object RowRules {
     // Dual connection screen parts.
     const val DUAL_PRIORITY = "dualPriority"
     const val DUAL_DEVICES = "dualDevices"
+    /** Connect and disconnect another device on the list. */
+    const val DUAL_MANAGE = "dualManage"
+    /** Forget another device on the list. */
+    const val DUAL_FORGET = "dualForget"
 
     /** The two game-mode ids: the buds use one of them as their switch. Both are asked. */
     private val GAME_IDS = intArrayOf(Feature.GAME_MODE, Feature.GAME_MODE_MAIN)
@@ -150,6 +154,8 @@ object RowRules {
         if (has(Feature.DUAL_DEVICE)) {
             out += DUAL_DEVICES
             if (dualPriority(model) && accepts(OpoProtocol.CMD_MULTI_CONNECT)) out += DUAL_PRIORITY
+            if (deviceRoute("connectDisconnectDevice" in p.dualDevice, accepts) != null) out += DUAL_MANAGE
+            if (deviceRoute("unpairDevice" in p.dualDevice, accepts) != null) out += DUAL_FORGET
         }
         return out
     }
@@ -269,6 +275,16 @@ object RowRules {
         !productAnc.isNullOrEmpty() || (ModelProfile(model).ancModes?.length() ?: 0) > 0
 
     private fun dualPriority(model: JSONObject?): Boolean = "setPriorityDevice" in ModelProfile(model).dualDevice
+
+    /**
+     * The command for one action on another device: HeyMelody's `0x0429` where the model lists the function and the
+     * buds take it, else realme Link's `0x040B` where the buds take it. Null: the buds take neither. As `device_route`.
+     */
+    fun deviceRoute(listed: Boolean, accepts: (Int) -> Boolean): Int? = when {
+        listed && accepts(OpoProtocol.CMD_MULTI_CONNECT) -> OpoProtocol.CMD_MULTI_CONNECT
+        accepts(OpoProtocol.CMD_DEVICE_ACTION) -> OpoProtocol.CMD_DEVICE_ACTION
+        else -> null
+    }
 
     /** The ids that a model flag or the game-mode rule adds to the model's own list. */
     private fun askExtras(model: JSONObject?): Set<Int> {

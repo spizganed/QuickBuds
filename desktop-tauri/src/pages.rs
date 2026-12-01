@@ -3,6 +3,7 @@
 
 use crate::gesture_logic::*;
 use crate::home_logic::{self, ROWS};
+use crate::cmd::DeviceAct;
 use crate::icons;
 use crate::session::{Cmd, Snapshot};
 use crate::tr;
@@ -206,15 +207,21 @@ fn dual_has(s: &Snapshot, f: &str) -> bool {
     crate::profile::Profile(s.model).dual_device(f) && (s.caps.supports(CMD_MULTI_CONNECT) || s.manual)
 }
 
+/// An action on another device works: HeyMelody's `0x0429` (the model lists `f`) or realme Link's `0x040B`.
+fn dual_can(s: &Snapshot, f: &str) -> bool {
+    device_route(crate::profile::Profile(s.model).dual_device(f), |c| s.caps.supports(c) || s.manual).is_some()
+}
+
 /// The rows shown: only connected devices, every device with the device manager.
 fn dual_shown(s: &Snapshot) -> Vec<&PairedDevice> {
-    let manages = dual_has(s, "connectDisconnectDevice");
+    let manages = dual_can(s, "connectDisconnectDevice");
     s.devices.iter().filter(|d| d.connected || manages).collect()
 }
 
 /// Dual connection: the devices the buds list, and on models with the device manager the preferred device.
 pub fn dual_json(s: &Snapshot) -> Value {
-    let manages = dual_has(s, "connectDisconnectDevice");
+    let manages = dual_can(s, "connectDisconnectDevice");
+    let forgets = dual_can(s, "unpairDevice");
     let idx = s.preferred.and_then(|m| s.devices.iter().position(|d| d.mac == m));
     let preferred = match (s.preferred, idx) {
         (None, _) => tr("dual_preferred_auto"),
@@ -227,6 +234,7 @@ pub fn dual_json(s: &Snapshot) -> Value {
         "preferredChoices": std::iter::once(tr("dual_preferred_auto")).chain(s.devices.iter().map(|d| d.name.clone())).collect::<Vec<_>>(),
         "devices": dual_shown(s).iter().map(|d| json!({
             "name": d.name, "connected": d.connected, "this": d.this_device, "can": manages && !d.this_device,
+            "forget": forgets && !d.this_device, "forgetAsk": tr("sc_forget_q").replace("%1$s", &d.name),
             "state": tr(if d.this_device { "dual_connected_this" } else if d.connected { "dual_connected" } else { "dual_not_connected" }),
             "ask": tr(if d.connected { "dual_disconnect_q" } else { "dual_connect_q" }).replace("%1$s", &d.name),
             "action": tr(if d.connected { "conn_action_disconnect" } else { "conn_action_connect" }),
@@ -271,8 +279,13 @@ pub fn commands(s: &Snapshot, cmd: &Value) -> Option<Vec<Cmd>> {
         "dual_open" => vec![Cmd::DualReads(dual_has(s, "setPriorityDevice"))],
         "dev_toggle" => {
             let d = *dual_shown(s).get(cmd["i"].as_u64()? as usize)?;
-            if !dual_has(s, "connectDisconnectDevice") || d.this_device { return None; }
-            vec![Cmd::ConnectDevice(d.mac, !d.connected)]
+            if !dual_can(s, "connectDisconnectDevice") || d.this_device { return None; }
+            vec![Cmd::DeviceAct(d.mac, if d.connected { DeviceAct::Disconnect } else { DeviceAct::Connect })]
+        }
+        "dev_forget" => {
+            let d = *dual_shown(s).get(cmd["i"].as_u64()? as usize)?;
+            if !dual_can(s, "unpairDevice") || d.this_device { return None; }
+            vec![Cmd::DeviceAct(d.mac, DeviceAct::Forget)]
         }
         // 0 = automatic, else a device of the list, 1-based.
         "preferred" => {

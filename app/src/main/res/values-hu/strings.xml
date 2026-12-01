@@ -487,6 +487,7 @@
     <string name="dual_not_connected">Nincs csatlakoztatva</string>
     <string name="dual_connect_q">Csatlakozol ehhez: %1$s?</string>
     <string name="dual_disconnect_q">Leválasztod ezt: %1$s?</string>
+    <string name="dual_forget_body">A fülhallgató eltávolítja ezt az eszközt. Az újbóli használathoz párosítsd újra.</string>
     <string name="dual_preferred">Előnyben részesített eszköz</string>
     <string name="dual_preferred_auto">Automatikus</string>
     <string name="dual_preferred_sub">Ha hatótávon belül van, a fülhallgató először ehhez csatlakozik.</string>

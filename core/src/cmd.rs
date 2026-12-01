@@ -182,8 +182,23 @@ pub fn personal_anc_stored() -> Frame { (0x011A, vec![]) }
 // --- Dual connection (OPPO-PROTOCOL.md section 19) ---
 
 pub fn devices_read() -> Frame { (0x0112, vec![]) }
-/// `0x0429 01|02 <MAC>`: connect or disconnect a device. The MAC is in written order.
-pub fn device_connect(mac: [u8; 6], on: bool) -> Frame { (0x0429, [&[if on { 1 } else { 2 }][..], &mac].concat()) }
+/// An action on another device on the dual-connection list.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum DeviceAct { Connect, Disconnect, Forget }
+
+/// `0x0429 01|02|03 <MAC>`: HeyMelody's device manager: connect, disconnect, unpair. The MAC is in written order.
+pub fn device_manager(mac: [u8; 6], act: DeviceAct) -> Frame {
+    let a = match act { DeviceAct::Connect => 1, DeviceAct::Disconnect => 2, DeviceAct::Forget => 3 };
+    (0x0429, [&[a][..], &mac].concat())
+}
+/// `0x040B 01 <MAC> <action>`: realme Link's: 00 disconnect, 01 connect, 02 forget. The MAC is in list order,
+/// the reverse of the written order.
+pub fn device_action(mac: [u8; 6], act: DeviceAct) -> Frame {
+    let a = match act { DeviceAct::Disconnect => 0, DeviceAct::Connect => 1, DeviceAct::Forget => 2 };
+    let mut rev = mac;
+    rev.reverse();
+    (0x040B, [&[1][..], &rev, &[a]].concat())
+}
 /// `0x0429 04 00` automatic, `04 01 <MAC>` a chosen device.
 pub fn preferred_set(mac: Option<[u8; 6]>) -> Frame {
     (0x0429, match mac { None => vec![4, 0], Some(m) => [&[4, 1][..], &m].concat() })
@@ -246,6 +261,18 @@ mod tests {
     use crate::wire::{encode, Message, BUDGET};
 
     fn packet(m: &Message) -> Vec<u8> { encode(m, BUDGET).remove(0) }
+
+    #[test]
+    fn device_actions_in_both_forms() {
+        use super::{device_action, device_manager, DeviceAct};
+        let mac = [0x11, 0x22, 0x33, 0x44, 0x55, 0x66];
+        assert_eq!(device_manager(mac, DeviceAct::Forget), (0x0429, vec![3, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66]));
+        assert_eq!(device_manager(mac, DeviceAct::Disconnect).1[0], 2);
+        // realme Link: the MAC in list order, the action last.
+        assert_eq!(device_action(mac, DeviceAct::Disconnect), (0x040B, vec![1, 0x66, 0x55, 0x44, 0x33, 0x22, 0x11, 0]));
+        assert_eq!(device_action(mac, DeviceAct::Connect).1[7], 1);
+        assert_eq!(device_action(mac, DeviceAct::Forget).1[7], 2);
+    }
 
     /// The builders fix the sequence: the battery read `F0`, the wearing read `F2` (OPPO-PROTOCOL.md section 13).
     #[test]

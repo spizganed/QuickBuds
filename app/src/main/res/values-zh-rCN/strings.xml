@@ -489,6 +489,7 @@
     <string name="dual_not_connected">未连接</string>
     <string name="dual_connect_q">连接 %1$s？</string>
     <string name="dual_disconnect_q">断开 %1$s？</string>
+    <string name="dual_forget_body">耳机将移除此设备。如需再次使用，请重新配对。</string>
     <string name="dual_preferred">优先设备</string>
     <string name="dual_preferred_auto">自动</string>
     <string name="dual_preferred_sub">在范围内时，耳机会优先连接此设备。</string>

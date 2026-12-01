@@ -228,4 +228,20 @@ class RowRulesTest {
         assertTrue(RowRules.WIND in RowRules.rows(m, reply, emptySet(), firmware = "1.2.0.1"))
         assertTrue(RowRules.WIND in RowRules.rows(JSONObject("""{"windMode":1}"""), reply, emptySet()))
     }
+
+    /** As the core's `device_rows_follow_the_route`. */
+    @Test
+    fun deviceRowsFollowTheRoute() {
+        val reply = mapOf(Feature.DUAL_DEVICE to 1)
+        val plain = JSONObject("""{"id":"X"}""")
+        val none = RowRules.rows(plain, reply, emptySet())
+        assertTrue(RowRules.DUAL_DEVICES in none)
+        assertFalse(RowRules.DUAL_MANAGE in none || RowRules.DUAL_FORGET in none)
+        val tl = RowRules.rows(plain, reply, setOf(OpoProtocol.CMD_DEVICE_ACTION))
+        assertTrue(RowRules.DUAL_MANAGE in tl && RowRules.DUAL_FORGET in tl)
+        val hm = JSONObject("""{"id":"Y","dualDevice":["connectDisconnectDevice"]}""")
+        val got = RowRules.rows(hm, reply, setOf(OpoProtocol.CMD_MULTI_CONNECT))
+        assertTrue(RowRules.DUAL_MANAGE in got)
+        assertFalse(RowRules.DUAL_FORGET in got)
+    }
 }

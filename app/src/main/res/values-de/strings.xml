@@ -487,6 +487,7 @@
     <string name="dual_not_connected">Nicht verbunden</string>
     <string name="dual_connect_q">%1$s verbinden?</string>
     <string name="dual_disconnect_q">%1$s trennen?</string>
+    <string name="dual_forget_body">Die Earbuds entfernen dieses Gerät. Um es wieder zu nutzen, kopple es erneut.</string>
     <string name="dual_preferred">Bevorzugtes Gerät</string>
     <string name="dual_preferred_auto">Automatisch</string>
     <string name="dual_preferred_sub">Wenn es in Reichweite ist, verbinden sich die Ohrhörer zuerst damit.</string>

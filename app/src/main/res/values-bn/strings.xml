@@ -487,6 +487,7 @@
     <string name="dual_not_connected">সংযুক্ত নয়</string>
     <string name="dual_connect_q">%1$s সংযুক্ত করবেন?</string>
     <string name="dual_disconnect_q">%1$s বিচ্ছিন্ন করবেন?</string>
+    <string name="dual_forget_body">ইয়ারবাড এই ডিভাইসটি সরিয়ে দেবে। আবার ব্যবহার করতে আবার পেয়ার করুন।</string>
     <string name="dual_preferred">পছন্দের ডিভাইস</string>
     <string name="dual_preferred_auto">স্বয়ংক্রিয়</string>
     <string name="dual_preferred_sub">কাছাকাছি থাকলে ইয়ারবাড আগে এটির সাথে সংযুক্ত হয়।</string>

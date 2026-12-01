@@ -122,6 +122,18 @@ pub const CMD_MULTI_CONNECT: u16 = 0x0429;
 
 pub const CMD_QUERY_PREFERRED: u16 = 0x0132;
 
+/// realme Link's device action (OPPO-PROTOCOL.md section 19, unverified): `01 <MAC> <00 disconnect | 01 connect |
+/// 02 forget>`. The MAC is in list order. realme Link sends it to every buds whose bitmap has it (bit 29, with `0x0112`).
+pub const CMD_DEVICE_ACTION: u16 = 0x040B;
+
+/// The command for one action on another device: HeyMelody's `0x0429` where the model lists `function` and the
+/// buds take it, else realme Link's `0x040B` where the buds take it. `None`: the buds take neither.
+pub fn device_route(listed: bool, accepts: impl Fn(u16) -> bool) -> Option<u16> {
+    if listed && accepts(CMD_MULTI_CONNECT) { Some(CMD_MULTI_CONNECT) }
+    else if accepts(CMD_DEVICE_ACTION) { Some(CMD_DEVICE_ACTION) }
+    else { None }
+}
+
 /// Game mode's `0x0403` switch: `0x28` on buds with game sound (`0x0423`), `0x06` elsewhere (OPPO-PROTOCOL.md section 16).
 pub const FEATURE_GAME_MODE: u8 = 0x06;
 
@@ -875,6 +887,7 @@ pub fn cmd_name(cmd: u16) -> Option<&'static str> {
         CMD_HEARING_ACTIVE_SCAN => "Query hearing profile ear scan",
         CMD_DUAL_FOLLOWUP => "Dual follow-up",
         CMD_MULTI_CONNECT => "Device manager",
+        CMD_DEVICE_ACTION => "Device action",
         CMD_QUERY_PREFERRED => "Query preferred device",
         _ => return None,
     })

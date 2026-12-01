@@ -623,9 +623,9 @@ class BudsConnectionManager(private val context: Context) {
 
     fun refreshDevices() { rust?.command("dualReads", "preferred" to false) }
 
-    /** Connects or disconnects another device on the list; the buds push the new list. */
-    fun connectDevice(mac: String, on: Boolean) {
-        rust?.command("connectDevice", "mac" to mac, "on" to on)
+    /** `connect`, `disconnect` or `forget` another device on the list; the core reads the list back. */
+    fun deviceAct(mac: String, act: String) {
+        rust?.command("deviceAct", "mac" to mac, "act" to act)
     }
 
     fun setPreferred(mac: String?) { rust?.command("preferred", "mac" to mac) }

@@ -144,7 +144,12 @@ pub fn command(v: &Value) -> Option<Cmd> {
         "statusRead" => Cmd::StatusRead,
         "dual" => Cmd::Dual(b("on")?),
         "dualReads" => Cmd::DualReads(b("preferred")?),
-        "connectDevice" => Cmd::ConnectDevice(mac_bytes(v["mac"].as_str()?)?, b("on")?),
+        "deviceAct" => Cmd::DeviceAct(mac_bytes(v["mac"].as_str()?)?, match v["act"].as_str()? {
+            "connect" => crate::cmd::DeviceAct::Connect,
+            "disconnect" => crate::cmd::DeviceAct::Disconnect,
+            "forget" => crate::cmd::DeviceAct::Forget,
+            _ => return None,
+        }),
         "preferred" => Cmd::Preferred(match v["mac"].as_str() { Some(m) => Some(mac_bytes(m)?), None => None }),
         "controlsReads" => Cmd::ControlsReads(v["types"].as_array()?.iter().filter_map(|t| t.as_u64().map(|t| t as u8)).collect()),
         "gesture" => Cmd::Gesture(u("dev")?, u("act")?, u("fn")?),
@@ -205,7 +210,7 @@ mod tests {
         assert!(ok(r#"{"c":"anc","mode":"ANC-Max"}"#));
         assert!(ok(r#"{"c":"features","list":[[17,true],[12,false]]}"#));
         assert!(ok(r#"{"c":"preferred","mac":null}"#));
-        assert!(ok(r#"{"c":"connectDevice","mac":"AA:BB:CC:DD:EE:FF","on":true}"#));
+        assert!(ok(r#"{"c":"deviceAct","mac":"AA:BB:CC:DD:EE:FF","act":"forget"}"#));
         assert!(ok(r#"{"c":"golden","ops":[{"op":"hearingTest","on":true}]}"#));
         assert!(ok(r#"{"c":"gameEqState","inGame":true}"#));
         assert!(ok(r#"{"c":"volumeEnhancer","on":false}"#));

@@ -489,6 +489,7 @@
     <string name="dual_not_connected">Chưa kết nối</string>
     <string name="dual_connect_q">Kết nối %1$s?</string>
     <string name="dual_disconnect_q">Ngắt kết nối %1$s?</string>
+    <string name="dual_forget_body">Tai nghe sẽ xóa thiết bị này. Để dùng lại, hãy ghép nối lại.</string>
     <string name="dual_preferred">Thiết bị ưu tiên</string>
     <string name="dual_preferred_auto">Tự động</string>
     <string name="dual_preferred_sub">Khi ở trong phạm vi, tai nghe sẽ kết nối với thiết bị này trước.</string>

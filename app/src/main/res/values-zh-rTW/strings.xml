@@ -489,6 +489,7 @@
     <string name="dual_not_connected">未連線</string>
     <string name="dual_connect_q">連線 %1$s？</string>
     <string name="dual_disconnect_q">中斷 %1$s？</string>
+    <string name="dual_forget_body">耳機會移除此裝置。如要再次使用，請重新配對。</string>
     <string name="dual_preferred">優先裝置</string>
     <string name="dual_preferred_auto">自動</string>
     <string name="dual_preferred_sub">在範圍內時，耳機會優先連線此裝置。</string>

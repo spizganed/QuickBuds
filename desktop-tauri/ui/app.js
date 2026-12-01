@@ -793,6 +793,7 @@ document.addEventListener('click',ev=>{
       pickDialog(p.title,p.choices.map(c=>[c.v,c.label]),p.cur==null?-2:p.cur,x=>{if(x!=='-2')QBLIVE.send({t:p.kind===1?'game_sound':'head_motion',v:+x});});return;}
     if(a==='codec'){const h=QBLIVE.ex.hq;pickDialog($t('row_hires_title'),h.choices.map(c=>[c.v,c.label]),h.cur==null?-2:h.cur,x=>{if(x!=='-2')QBLIVE.send({t:'codec',v:+x});});return;}
     if(a==='spatialtype'){const p=QBLIVE.ex.spatial;pickDialog($t('row_spatial_title'),p.choices.map(c=>[c.v,c.label]),p.cur,x=>QBLIVE.send({t:'spatial',v:+x}));return;}
+    if(a==='devforget'){QBLIVE.devForget(+b.dataset.i);return;}
     if(a==='devtoggle'){QBLIVE.devAsk(+b.dataset.i);return;}
     if(a==='devadd'){infoDialog($t('dual_add_title'),$t('dual_add_message'));return;}
     if(a==='devpref'){QBLIVE.prefDialog();return;}
@@ -1093,10 +1094,11 @@ if(window.__TAURI__){
     const tri=!!d.triple;byId('dualLbl').textContent=$t(tri?'row_triple_title':'dual_title');
     document.querySelectorAll('#win .sw[data-k="dual"]').forEach(e=>{const r=e.closest('.row');if(!r)return;const t=r.querySelector('.t'),u=r.querySelector('.s');
       if(t)t.textContent=$t(tri?'row_triple_title':r.closest('#dualW')?'dual_title':'row_dual_title');if(u)u.textContent=$t(tri?'triple_switch_sub':'dual_switch_sub');});
-    box.innerHTML=(d.devices.length?'':`<div class="devempty">${ic('devices')}<div class="s">${esc($t('desktop_dual_empty'))}</div></div>`)+d.devices.map((v,i)=>`<${v.can?'button':'div'} class="dev${v.can?' press':''}" ${v.can?`data-act="devtoggle" data-i="${i}"`:''}><span class="dd" style="${v.connected?'':'background:var(--text2)'}"></span><div class="txt"><div class="t">${esc(v.name)}</div><div class="s">${esc(v.state)}</div></div>${v.can?`<span class="v">${esc(v.action)}</span>`:''}</${v.can?'button':'div'}>`).join('')
+    box.innerHTML=(d.devices.length?'':`<div class="devempty">${ic('devices')}<div class="s">${esc($t('desktop_dual_empty'))}</div></div>`)+d.devices.map((v,i)=>`<${v.can?'button':'div'} class="dev${v.can?' press':''}" ${v.can?`data-act="devtoggle" data-i="${i}"`:''}><span class="dd" style="${v.connected?'':'background:var(--text2)'}"></span><div class="txt"><div class="t">${esc(v.name)}</div><div class="s">${esc(v.state)}</div></div>${v.can?`<span class="v">${esc(v.action)}</span>`:''}${v.forget?`<span class="btn icon press devx" role="button" tabindex="0" data-act="devforget" data-i="${i}" title="${esc($t('sc_device_forget'))}" aria-label="${esc($t('sc_device_forget'))}">${ic('del')}</span>`:''}</${v.can?'button':'div'}>`).join('')
       +(d.manages?`<button class="dev add press" data-act="devadd">${ic('plus')}<div class="txt"><div class="t">${esc($t('dual_add_title'))}</div><div class="s">${esc($t('dual_add_sub'))}</div></div>${ic('chev','ch')}</button>`:'')
       +(d.hasPreferred?`<button class="dev press" data-act="devpref">${ic('devices')}<div class="txt"><div class="t">${esc($t('dual_preferred'))}</div><div class="s">${esc(d.preferred)}</div></div>${ic('chev','ch')}</button>`:'');
     pixelize(box);}
+  QBLIVE.devForget=function(i){const v=this.dual.devices[i];if(v)confirmDialog(v.name,v.forgetAsk+'\n'+$t('dual_forget_body'),$t('sc_device_forget'),()=>send({t:'dev_forget',i}));};
   QBLIVE.devAsk=function(i){const v=this.dual.devices[i];if(v)confirmDialog(v.name,v.ask,v.action,()=>send({t:'dev_toggle',i}));};
   QBLIVE.prefDialog=function(){const d=this.dual;pickDialog($t('dual_preferred'),d.preferredChoices.map((n,i)=>[i,n]),d.preferredCur,v=>send({t:'preferred',v:+v}));};
   // Find my earbuds
@@ -1319,17 +1321,17 @@ if(window.__TAURI__){
     if(s.serial)ab.push(navR('i.serial',$t('sc_serial_title'),s.serial,null));
     return[B,[{lbl:$t('sc_section_about'),rows:ab}]];}
   // Dual connection: the switch (the Overview's `dual` switch command) and the devices the buds know.
-  function deviceDialog(d){const mac=d.mac,name=d.name||mac,dev=a=>send({t:'sc_device',action:a,mac});
-    scChoose(name,[['t',$t(d.connected?'conn_action_disconnect':'conn_action_connect')],['f',$t('sc_device_forget')]],-2,v=>{
-      if(v==='f')confirmDialog(name,fmt('sc_forget_q',name),$t('sc_device_forget'),()=>dev('forget'));
-      else if(d.connected)confirmDialog(name,fmt('dual_disconnect_q',name),$t('conn_action_disconnect'),()=>dev('disconnect'));
-      else dev('connect');});}
+  // A tap connects or disconnects; the row's button forgets, as on the OPPO page.
+  function deviceDialog(d,forget){const mac=d.mac,name=d.name||mac,dev=a=>send({t:'sc_device',action:a,mac});
+    if(forget)confirmDialog(name,fmt('sc_forget_q',name)+'\n'+$t('dual_forget_body'),$t('sc_device_forget'),()=>dev('forget'));
+    else if(d.connected)confirmDialog(name,fmt('dual_disconnect_q',name),$t('conn_action_disconnect'),()=>dev('disconnect'));
+    else dev('connect');}
   function scDual(s){const box=byId('scDualBox');if(!box)return;box.hidden=s.dual===undefined;if(box.hidden)return;
     const list=arr(s.devices),on=!!s.dual&&list.length>0,dv=byId('scDevs');
     byId('scDualW').classList.toggle('off',!s.dual);dv.hidden=byId('scDevLbl').hidden=!on;
     const sig=JSON.stringify(list);if(dv._k===sig)return;dv._k=sig;
-    dv.innerHTML=list.map((d,i)=>{QBLIVE.scGo['d.'+i]=()=>deviceDialog(d);
-      return `<button class="dev press" data-act="scrow" data-rid="d.${i}"><span class="dd" style="${d.connected?'':'background:var(--text2)'}"></span><div class="txt"><div class="t">${esc(d.name||d.mac)}</div><div class="s">${esc($t(d.connected?'dual_connected':'dual_not_connected'))}</div></div></button>`;}).join('');
+    dv.innerHTML=list.map((d,i)=>{QBLIVE.scGo['d.'+i]=()=>deviceDialog(d);QBLIVE.scGo['f.'+i]=()=>deviceDialog(d,true);
+      return `<button class="dev press" data-act="scrow" data-rid="d.${i}"><span class="dd" style="${d.connected?'':'background:var(--text2)'}"></span><div class="txt"><div class="t">${esc(d.name||d.mac)}</div><div class="s">${esc($t(d.connected?'dual_connected':'dual_not_connected'))}</div></div><span class="btn icon press devx" role="button" tabindex="0" data-act="scrow" data-rid="f.${i}" title="${esc($t('sc_device_forget'))}" aria-label="${esc($t('sc_device_forget'))}">${ic('del')}</span></button>`;}).join('');
     pixelize(dv);}
   // Gestures: one table per button group, a row per press, a column per earbud.
   const PRESS={single:['gesture_single','tap1'],double:['gesture_double','tap2'],triple:['gesture_triple','tap3'],slideUp:['sc_press_slide_up','slide'],slideDown:['sc_press_slide_down','slide'],hold:['gesture_hold','hold']};

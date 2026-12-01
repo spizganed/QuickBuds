@@ -487,6 +487,7 @@
     <string name="dual_not_connected">Не підключено</string>
     <string name="dual_connect_q">Підключити %1$s?</string>
     <string name="dual_disconnect_q">Відключити %1$s?</string>
+    <string name="dual_forget_body">Навушники видалять цей пристрій. Щоб знову ним користуватися, виконайте спарювання ще раз.</string>
     <string name="dual_preferred">Бажаний пристрій</string>
     <string name="dual_preferred_auto">Автоматично</string>
     <string name="dual_preferred_sub">Коли він поруч, навушники підключаються до нього насамперед.</string>

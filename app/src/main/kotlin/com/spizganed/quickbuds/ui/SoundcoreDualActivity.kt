@@ -7,7 +7,7 @@ import org.json.JSONObject
 
 /**
  * Dual connection of Soundcore buds: the switch and the devices the buds know (`0b 01`). A tap on a device
- * connects or disconnects it, or forgets it.
+ * connects or disconnects it; its button forgets it, as on the OPPO screen ([DualDeviceActivity]).
  */
 class SoundcoreDualActivity : SoundcoreScreen() {
 
@@ -36,7 +36,8 @@ class SoundcoreDualActivity : SoundcoreScreen() {
         devices.removeAllViews()
         for (i in 0 until (list?.length() ?: 0)) {
             val d = list!!.getJSONObject(i)
-            val row = SettingRowFactory.build(this, R.drawable.ic_devices, 0, 0, null) { act(d) }
+            val forget = SettingRowFactory.iconButton(this, R.drawable.ic_delete, R.string.sc_device_forget) { forget(d) }
+            val row = SettingRowFactory.build(this, R.drawable.ic_devices, 0, 0, forget) { act(d) }
             row.findViewWithTag<android.widget.TextView>(SettingRowFactory.TITLE_TAG)?.text = d.optString("name").ifEmpty { d.optString("mac") }
             SettingRowFactory.subtitle(this, row).setText(if (d.optBoolean("connected")) R.string.dual_connected else R.string.dual_not_connected)
             SettingRowFactory.addRow(devices, row)
@@ -45,24 +46,24 @@ class SoundcoreDualActivity : SoundcoreScreen() {
 
     private fun act(d: JSONObject) {
         val mac = d.optString("mac")
-        val connected = d.optBoolean("connected")
         val name = d.optString("name").ifEmpty { mac }
-        val sheet = BottomSheetDialog(this)
-        sheet.title(name).items(listOf(
-            BottomSheetDialog.Item(getString(if (connected) R.string.conn_action_disconnect else R.string.conn_action_connect), false) {
-                if (connected) confirm(getString(R.string.dual_disconnect_q, name), R.string.conn_action_disconnect) { manager?.soundcoreDevice("disconnect", mac) }
-                else manager?.soundcoreDevice("connect", mac)
-            },
-            BottomSheetDialog.Item(getString(R.string.sc_device_forget), false) {
-                confirm(getString(R.string.sc_forget_q, name), R.string.sc_device_forget) { manager?.soundcoreDevice("forget", mac) }
-            },
-        )).show()
+        if (d.optBoolean("connected")) confirm(getString(R.string.dual_disconnect_q, name), null, R.string.conn_action_disconnect) {
+            manager?.soundcoreDevice("disconnect", mac)
+        } else manager?.soundcoreDevice("connect", mac)
+    }
+
+    private fun forget(d: JSONObject) {
+        val mac = d.optString("mac")
+        val name = d.optString("name").ifEmpty { mac }
+        confirm(getString(R.string.sc_forget_q, name), getString(R.string.dual_forget_body), R.string.sc_device_forget) {
+            manager?.soundcoreDevice("forget", mac)
+        }
     }
 
     /** Disconnect and forget can cut this phone's own link: they ask first. */
-    private fun confirm(question: String, label: Int, action: () -> Unit) {
+    private fun confirm(question: String, body: String?, label: Int, action: () -> Unit) {
         val sheet = BottomSheetDialog(this)
-        sheet.title(question)
+        sheet.title(question).message(body)
             .confirm(getString(label)) { action(); sheet.close() }
             .cancel(getString(R.string.dialog_cancel)) { sheet.close() }
             .show()

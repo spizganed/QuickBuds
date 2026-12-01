@@ -487,6 +487,7 @@
     <string name="dual_not_connected">Inte ansluten</string>
     <string name="dual_connect_q">Ansluta %1$s?</string>
     <string name="dual_disconnect_q">Koppla från %1$s?</string>
+    <string name="dual_forget_body">Hörlurarna tar bort den här enheten. Parkoppla den igen för att använda den igen.</string>
     <string name="dual_preferred">Föredragen enhet</string>
     <string name="dual_preferred_auto">Automatiskt</string>
     <string name="dual_preferred_sub">När den är inom räckhåll ansluter hörlurarna till den först.</string>

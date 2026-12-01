@@ -489,6 +489,7 @@
     <string name="dual_not_connected">कनेक्ट नहीं है</string>
     <string name="dual_connect_q">%1$s कनेक्ट करें?</string>
     <string name="dual_disconnect_q">%1$s डिस्कनेक्ट करें?</string>
+    <string name="dual_forget_body">ईयरबड्स इस डिवाइस को हटा देंगे। फिर से इस्तेमाल करने के लिए इसे फिर से पेयर करें।</string>
     <string name="dual_preferred">पसंदीदा डिवाइस</string>
     <string name="dual_preferred_auto">अपने आप</string>
     <string name="dual_preferred_sub">रेंज में होने पर ईयरबड पहले इससे कनेक्ट होते हैं।</string>

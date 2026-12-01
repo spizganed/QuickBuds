@@ -44,6 +44,8 @@ object OpoProtocol {
      */
     const val CMD_MULTI_CONNECT = 0x0429
     const val CMD_QUERY_PREFERRED = 0x0132
+    /** realme Link's device action: `01 <MAC> <00 disconnect | 01 connect | 02 forget>` (OPPO-PROTOCOL.md §19). */
+    const val CMD_DEVICE_ACTION = 0x040B
 
     /**
      * setKeyFunction — write the gesture bindings back.

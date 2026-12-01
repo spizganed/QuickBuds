@@ -487,6 +487,7 @@
     <string name="dual_not_connected">Hindi nakakonekta</string>
     <string name="dual_connect_q">Ikonekta ang %1$s?</string>
     <string name="dual_disconnect_q">Idiskonekta ang %1$s?</string>
+    <string name="dual_forget_body">Aalisin ng earbuds ang device na ito. Para magamit ulit, i-pair ito ulit.</string>
     <string name="dual_preferred">Paboritong device</string>
     <string name="dual_preferred_auto">Awtomatiko</string>
     <string name="dual_preferred_sub">Kapag abot-kaya, dito unang kumokonekta ang earbuds.</string>

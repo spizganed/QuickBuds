@@ -487,6 +487,7 @@
     <string name="dual_not_connected">Não conectado</string>
     <string name="dual_connect_q">Conectar %1$s?</string>
     <string name="dual_disconnect_q">Desconectar %1$s?</string>
+    <string name="dual_forget_body">Os fones removem este dispositivo. Para usá-lo de novo, pareie-o novamente.</string>
     <string name="dual_preferred">Dispositivo preferido</string>
     <string name="dual_preferred_auto">Automático</string>
     <string name="dual_preferred_sub">Quando estiver ao alcance, os fones se conectam a ele primeiro.</string>

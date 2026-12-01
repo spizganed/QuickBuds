@@ -82,8 +82,8 @@ pub enum Cmd {
     Dual(bool),
     /// Dual connection opened: the device list, the status, and the preferred device if shown.
     DualReads(bool),
-    /// Connect (true) or disconnect another device on the list.
-    ConnectDevice([u8; 6], bool),
+    /// Connect, disconnect or forget another device on the list; the list is read back after.
+    DeviceAct([u8; 6], cmd::DeviceAct),
     /// None = automatic.
     Preferred(Option<[u8; 6]>),
     /// Controls opened: the gesture table and the hold cycles of these noise types.
@@ -1016,7 +1016,17 @@ impl Driver {
                 }
                 st
             }
-            Cmd::ConnectDevice(mac, on) => vec![tx(cmd::device_connect(mac, on))],
+            Cmd::DeviceAct(mac, act) => {
+                let f = if act == cmd::DeviceAct::Forget { "unpairDevice" } else { "connectDisconnectDevice" };
+                let caps = &self.s.caps;
+                let frame = match device_route(Profile(self.s.model).dual_device(f), |c| caps.supports(c)) {
+                    Some(CMD_MULTI_CONNECT) => cmd::device_manager(mac, act),
+                    Some(_) => cmd::device_action(mac, act),
+                    None => return vec![],
+                };
+                // A connect takes the buds a few seconds; the push `0204 06` shows it. The read shows a refused write.
+                vec![tx(frame), Step::Wait(800), tx(cmd::devices_read())]
+            }
             Cmd::Preferred(mac) => vec![tx(cmd::preferred_set(mac)), Step::Wait(250), tx(cmd::preferred_read())],
             // As `writeThenRead`: shown at once, then read back.
             Cmd::GameSoundType(t) => {

@@ -487,6 +487,7 @@
     <string name="dual_not_connected">Neconectat</string>
     <string name="dual_connect_q">Conectezi %1$s?</string>
     <string name="dual_disconnect_q">Deconectezi %1$s?</string>
+    <string name="dual_forget_body">Căștile elimină acest dispozitiv. Pentru a-l folosi din nou, asociază-l din nou.</string>
     <string name="dual_preferred">Dispozitiv preferat</string>
     <string name="dual_preferred_auto">Automat</string>
     <string name="dual_preferred_sub">Când este în raza de acțiune, căștile se conectează mai întâi la el.</string>

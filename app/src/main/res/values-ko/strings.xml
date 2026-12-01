@@ -487,6 +487,7 @@
     <string name="dual_not_connected">연결 안 됨</string>
     <string name="dual_connect_q">%1$s에 연결할까요?</string>
     <string name="dual_disconnect_q">%1$s 연결을 해제할까요?</string>
+    <string name="dual_forget_body">이어버드에서 이 기기가 삭제됩니다. 다시 사용하려면 다시 페어링하세요.</string>
     <string name="dual_preferred">우선 기기</string>
     <string name="dual_preferred_auto">자동</string>
     <string name="dual_preferred_sub">범위 안에 있으면 이어버드가 이 기기에 먼저 연결됩니다.</string>
