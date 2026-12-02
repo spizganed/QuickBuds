@@ -1,5 +1,5 @@
 //! The state of the pages beyond the Overview (gestures, Earbud settings, models) as JSON, and their commands.
-//! The rules are the ones of `desktop-egui`; the logic is `gesture_logic` and `home_logic`.
+//! The rules are in `gesture_logic`, `home_logic`, and `row_rules`.
 
 use crate::gesture_logic::*;
 use crate::home_logic::{self, ROWS};

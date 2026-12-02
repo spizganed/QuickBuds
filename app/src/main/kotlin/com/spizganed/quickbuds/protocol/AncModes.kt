@@ -6,9 +6,8 @@ import org.json.JSONArray
 /**
  * The noise-control modes one model has and the `0x0404` bit of each (OPPO-PROTOCOL.md §14).
  *
- * `[VENDOR]` HeyMelody's per-model list, `ancModes` in `assets/models.json`: a tree of
- * `{modeType, protocolIndex, childrenMode}`. A SET sends a mode's own `protocolIndex` as a bit;
- * a report's bit is looked up in the same tree,
+ * Per-model `ancModes` list in `assets/models.json`: a tree of `{mode, slot, variants}`.
+ * A SET sends a mode's own `slot` as a bit; a report's bit is looked up in the same tree,
  * parents first, then children. That is why Off is SET as bit 0 but reported as bit 3
  * on Buds 4: bit 3 is Off's child, not a second table.
  *
@@ -37,7 +36,7 @@ class AncModes private constructor(
         val LEVELS = listOf("ANC-Light", "ANC-Medium", "ANC-Deep", SMART)
         private const val NC = "ANC"
 
-        /** HeyMelody's `modeType` -> our name. */
+        /** Numeric mode id -> app mode name. */
         private fun nameOf(modeType: Int): String? = when (modeType) {
             1 -> OFF
             2 -> TRANSPARENCY
@@ -58,8 +57,7 @@ class AncModes private constructor(
                 val top = modes.getJSONObject(i)
                 val name = nameOf(top.getInt("mode")) ?: continue
                 val shown = if (name == "Voice") TRANSPARENCY else name
-                // decideByEarDevice: HeyMelody shows it only if a per-bud support read says so,
-                // which we do not make. Only "Voice" carries it today.
+                // Skip modes flagged `decideByEarDevice` (requires a per-bud support read we do not make; only "Voice" uses it).
                 if (!top.optBoolean("decideByEarDevice")) set.putIfAbsent(name, top.getInt("slot"))
                 report[top.getInt("slot")] = shown
                 val children = top.optJSONArray("variants") ?: JSONArray()

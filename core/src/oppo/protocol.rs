@@ -1,26 +1,9 @@
 //! The wire format (docs/OPPO-PROTOCOL.md section 2): `AA <TotalLen LEB128> 00 00 <cmd lo> <cmd hi> <seq> <len lo> <len hi> <payload>`.
 //! TotalLen counts everything after itself: 7 + payload.
-//! Framing, the decode bridge to `buds_core::msg`, and the answers. The old builders also stay as the
-//! reference of the core tests; the senders use `buds_core::cmd`. Shared ids and types are in `types.rs`.
-#![allow(dead_code)]
+//! Framing, the decode bridge to `buds_core::msg`, and the answers. Shared ids and types are in `types.rs`.
 
 use crate::types::*;
 use serde_json::Value;
-
-/// `0x0404 01 01 <bit as LE bitmask>`; the bit is the model's SET `slot`, never a list position (OPPO-PROTOCOL.md section 14).
-pub fn anc_payload(bit: u8) -> Vec<u8> {
-    let mut p = vec![0; 2 + bit as usize / 8 + 1];
-    p[0] = 1;
-    p[1] = 1;
-    p[2 + bit as usize / 8] = 1 << (bit % 8);
-    p
-}
-
-/// `0x0205` payload: count, then the ids.
-pub fn register_payload(ids: &[u8]) -> Vec<u8> { [&[ids.len() as u8][..], ids].concat() }
-
-/// `<codec> <hiRes> 00`: Hi-Res only with LDAC (3) or LHDC V5 (8), as HeyMelody sends it.
-pub fn codec_payload(codec: u8, hires: bool) -> [u8; 3] { [codec, (hires && (codec == 3 || codec == 8)) as u8, 0] }
 
 /// The 24-bit product id as text, colour variants folded.
 pub fn product_text(id: u32) -> String {
@@ -32,53 +15,6 @@ pub fn product_text(id: u32) -> String {
         x => x,
     };
     format!("{id:06X}")
-}
-
-/// 12 x `<side> <freq> <value>`: left 1..6 then right 1..6.
-fn hearing_info(values: &[i8; 12]) -> Vec<u8> {
-    (0..12).flat_map(|i| [i as u8 / 6 + 1, i as u8 % 6 + 1, values[i] as u8]).collect()
-}
-
-/// Ear scan start / stop `04 01|00 <uid>`; the result is push `0E`.
-pub fn ear_scan(on: bool, uid: u32) -> Frame { (CMD_GOLDEN_DETECT, [&[4, on as u8][..], &uid.to_be_bytes()].concat()) }
-
-pub fn hearing_test(on: bool) -> Frame { (CMD_GOLDEN_DETECT, vec![2, on as u8]) }
-
-/// A tone on one bud, side 1 L / 2 R, freq 1..6; `tone_stop` goes before every new level.
-pub fn hearing_tone(side: u8, freq: u8, value: i8) -> Frame { (CMD_HEARING_RECORD, vec![3, 1, side, freq, value as u8]) }
-
-pub fn hearing_tone_stop() -> Frame { (CMD_HEARING_RECORD, vec![4]) }
-
-/// The filter of a result; the `0x8116` reply carries the enhance type.
-pub fn hearing_filter(uid: u32, values: &[i8; 12]) -> Frame {
-    (CMD_HEARING_FILTER, [vec![0x0C], hearing_info(values), uid.to_be_bytes().to_vec()].concat())
-}
-
-pub fn hearing_scan_filter(uid: u32, data: &[u8]) -> Frame {
-    (CMD_HEARING_SCAN_FILTER, [&(data.len() as u16).to_le_bytes()[..], data, &uid.to_be_bytes()].concat())
-}
-
-/// Applies a record: description id, record, ear scan (if any), then the switch on (HeyMelody's order).
-pub fn hearing_apply(uid: u32, name: &str, values: &[i8; 12], scan: &[u8], desc: u8) -> Vec<Frame> {
-    let mut out = Vec::new();
-    if desc > 0 { out.push((CMD_HEARING_RESTORE, vec![1, 1, 1, 0, desc])); }
-    out.push((CMD_HEARING_RECORD, [vec![3, 0x0C], hearing_info(values), uid.to_be_bytes().to_vec(), name.as_bytes().to_vec()].concat()));
-    if !scan.is_empty() {
-        out.push((CMD_HEARING_SCAN_DATA, [&[3][..], &(scan.len() as u16).to_le_bytes(), scan, &uid.to_be_bytes()].concat()));
-    }
-    out.push((CMD_SET_FEATURE, vec![FEATURE_HEARING, 1]));
-    out
-}
-
-/// `0x0401 <count> <entries>`.
-pub fn key_function_payload(table: &[[u8; 4]]) -> Vec<u8> {
-    std::iter::once(table.len() as u8).chain(table.iter().flatten().copied()).collect()
-}
-
-/// `0x0404 02 <type> <mask LE, 1-4 bytes>`: which modes the hold cycles (the mask uses SET_ANC's bits).
-pub fn hold_modes_payload(mask: u32, kind: u8) -> Vec<u8> {
-    let len = (1..=4).rev().find(|&n| n == 1 || mask >> ((n - 1) * 8) & 0xFF != 0).unwrap();
-    [&[2, kind][..], &mask.to_le_bytes()[..len]].concat()
 }
 
 /// One frame as an [`Event`]. `buds_core::msg::decode` is the only parser; this maps its message to what the
@@ -143,18 +79,6 @@ pub fn decode(p: &[u8]) -> Option<Event> {
         _ => return None,
     })
 }
-
-/// `0x012F` payload (OPPO-PROTOCOL.md "Batch query", section 12): `<count>`, then `<cmd LE> <len LE> <payload>` per query.
-pub fn batch_payload(queries: &[(u16, Vec<u8>)]) -> Vec<u8> {
-    let mut b = vec![queries.len() as u8];
-    for (cmd, pl) in queries {
-        b.extend_from_slice(&cmd.to_le_bytes());
-        b.extend_from_slice(&(pl.len() as u16).to_le_bytes());
-        b.extend_from_slice(pl);
-    }
-    b
-}
-
 
 /// HeyMelody's answer `(cmd, payload)` to a frame the buds send on their own, or `None`
 /// (OPPO-PROTOCOL.md section 11 "Requests from the buds and replies"). `[VENDOR]`
@@ -242,6 +166,52 @@ impl Framer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn anc_payload(bit: u8) -> Vec<u8> {
+        let mut p = vec![0; 2 + bit as usize / 8 + 1];
+        p[0] = 1;
+        p[1] = 1;
+        p[2 + bit as usize / 8] = 1 << (bit % 8);
+        p
+    }
+
+    fn register_payload(ids: &[u8]) -> Vec<u8> { [&[ids.len() as u8][..], ids].concat() }
+
+    fn codec_payload(codec: u8, hires: bool) -> [u8; 3] { [codec, (hires && (codec == 3 || codec == 8)) as u8, 0] }
+
+    fn hearing_info(values: &[i8; 12]) -> Vec<u8> {
+        (0..12).flat_map(|i| [i as u8 / 6 + 1, i as u8 % 6 + 1, values[i] as u8]).collect()
+    }
+
+    fn hearing_apply(uid: u32, name: &str, values: &[i8; 12], scan: &[u8], desc: u8) -> Vec<Frame> {
+        let mut out = Vec::new();
+        if desc > 0 { out.push((CMD_HEARING_RESTORE, vec![1, 1, 1, 0, desc])); }
+        out.push((CMD_HEARING_RECORD, [vec![3, 0x0C], hearing_info(values), uid.to_be_bytes().to_vec(), name.as_bytes().to_vec()].concat()));
+        if !scan.is_empty() {
+            out.push((CMD_HEARING_SCAN_DATA, [&[3][..], &(scan.len() as u16).to_le_bytes(), scan, &uid.to_be_bytes()].concat()));
+        }
+        out.push((CMD_SET_FEATURE, vec![FEATURE_HEARING, 1]));
+        out
+    }
+
+    fn key_function_payload(table: &[[u8; 4]]) -> Vec<u8> {
+        std::iter::once(table.len() as u8).chain(table.iter().flatten().copied()).collect()
+    }
+
+    fn hold_modes_payload(mask: u32, kind: u8) -> Vec<u8> {
+        let len = (1..=4).rev().find(|&n| n == 1 || mask >> ((n - 1) * 8) & 0xFF != 0).unwrap();
+        [&[2, kind][..], &mask.to_le_bytes()[..len]].concat()
+    }
+
+    fn batch_payload(queries: &[(u16, Vec<u8>)]) -> Vec<u8> {
+        let mut b = vec![queries.len() as u8];
+        for (cmd, pl) in queries {
+            b.extend_from_slice(&cmd.to_le_bytes());
+            b.extend_from_slice(&(pl.len() as u16).to_le_bytes());
+            b.extend_from_slice(pl);
+        }
+        b
+    }
 
     fn rx(cmd: u16, payload: &[u8]) -> Option<Event> { decode(&build_packet(cmd, 1, payload)) }
 

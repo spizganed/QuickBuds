@@ -15,7 +15,7 @@ import java.net.URL
 
 /**
  * The problem report, filled by [ReportActivity]: JSON to the report Worker (report-worker/). The desktop app does
- * the same (desktop/src/report.rs).
+ * the same (desktop-tauri/src/report.rs).
  */
 object ProblemReport {
 

@@ -33,12 +33,12 @@ import com.spizganed.quickbuds.widget.WidgetStateStore
  * cycle through them on each use; every other gesture takes exactly one. The
  * on-call rows are a plain two-item None/action dialog — see [showOnCallDialog].
  *
- * THE SELECTIONS ARE WRITTEN TO THE BUDS. Each save sends a `0x0401` setKeyFunction
- * write (see BudsConnectionManager.writeGestureBinding), then reads the table back
- * and diffs it, because a wrong command number fails in complete silence. The
+ * THE SELECTIONS ARE WRITTEN TO THE BUDS. Each save sends a `0x0401` key-function
+ * write through `BudsConnectionManager.writeGestureBinding` to the Rust core, which reads the
+ * table back and diffs it, because a wrong command number fails in complete silence. The
  * `function` bytes in [GestureAction] are MEASURED, not guessed — see [GestureConfig]
- * and OPPO-PROTOCOL.md §15. The on-call writes ([OnCallGesture]) are a single small entry
- * instead of a full-table rewrite — see BudsConnectionManager.sendOnCall().
+ * and OPPO-PROTOCOL.md §15. The on-call writes ([OnCallGesture]) send a single small entry
+ * through `BudsConnectionManager.sendOnCall()` instead of a full-table rewrite.
  */
 class GestureActivity : Activity() {
 
@@ -146,8 +146,8 @@ class GestureActivity : Activity() {
     /**
      * Repaints on every return to this screen, not just on create. The
      * local record this screen reads ([GestureConfigStore]/[OnCallConfigStore]) is kept in
-     * sync with the buds' own table on every connect (see `BudsConnectionManager`'s `0x8108`/
-     * `0x010C` handling), but only `onResume` — never `onCreate` alone — catches a sync that
+     * sync with the buds' own table on every connect (the Rust core reads `0x8108`/`0x010C` and
+     * `BudsConnectionManager` applies the state), but only `onResume` — never `onCreate` alone — catches a sync that
      * happened while this Activity was merely backgrounded (e.g. a reconnect while the user was
      * on another screen), since Android does not recreate an Activity just for that.
      */
@@ -184,20 +184,20 @@ class GestureActivity : Activity() {
      * and the manager, and an Activity that bound the service itself would need its own
      * lifecycle handling for no gain.
      *
-     * This is fire-and-forget on purpose. The write is confirmed by the SERVICE re-reading
-     * the table and logging the resulting diff (`KEYFN DIFF:`), not by a callback into
+     * This is fire-and-forget on purpose. The write is confirmed by the Rust core re-reading
+     * the table and `BudsConnectionManager` logging the resulting diff (`KEYFN DIFF:`), not by a callback into
      * this screen — the write crosses a socket to a device that may be asleep, and a UI
      * that waited for it would either lie about success or stall. If no table has been read
      * yet the manager REFUSES the write and says so in the log, rather than inventing the
      * other entries; that refusal is deliberate, not a silent no-op.
      *
-     * WHICH BUTTON GROUPS ARE WRITTEN is NOT decided here or in [Gesture]. The manager reads
+     * WHICH BUTTON GROUPS ARE WRITTEN is NOT decided here or in [Gesture]. The Rust core reads
      * the buds' own table and writes every slot that bud actually has for this action, which
      * is the only rule that survives what the hardware does: slide has been seen inside
      * `btn 0x01` on one bud and split across `btn 0x02`/`0x03` on the other, in the SAME
      * capture. Both a hardcoded `0x01` and a hardcoded `0x02,0x03` are wrong half the time,
      * and each failure is silent — which is exactly how slide looked "broken but sometimes
-     * working" for a session. See BudsConnectionManager.writeGestureBinding().
+     * working" for a session. See `BudsConnectionManager.writeGestureBinding()` and the core driver.
      *
      * THE HOLD'S EMPTY CASE SENDS NOTHING AT ALL, and that is deliberate too. Measured on
      * the device: clearing the hold's function byte to `0x00` does NOT stop the ANC cycle —
@@ -216,7 +216,7 @@ class GestureActivity : Activity() {
      * `fn`. Writing only the currently-selected side would leave the OTHER bud's table entry
      * disagreeing with what the cycle actually does on it. A third write, to
      * [BudsService.ACTION_SET_HOLD_MODES], carries WHICH modes are in the cycle
-     * ([GestureModel.holdMask], `setSupportNoiseReduction`, `[CAPTURE]` 2026-09-22) — that
+     * ([GestureModel.holdMask], `0x0404` action `02`, `[CAPTURE]` 2026-09-22) — that
      * command has no per-side concept at all, so there is only ever one of it. Three separate
      * commands, kept separate here too, so a failure in any one is attributable — see
      * [GestureConfigStore] and OPPO-PROTOCOL.md §14.
@@ -529,8 +529,8 @@ class GestureActivity : Activity() {
     }
 
     /**
-     * A per-bud hold's first sheet (`[VENDOR]` `CustomLongPressPreferenceFragment`): one choice
-     * among [GestureModel.holdChoices]. Noise control opens the mode sheet, the others commit here.
+     * A per-bud hold's first sheet: one choice among [GestureModel.holdChoices].
+     * Noise control opens the mode sheet; the others commit here.
      */
     private fun showHoldChoiceDialog() {
         val current = GestureConfigStore.load(this, side, Gesture.TAP_HOLD)

@@ -19,7 +19,7 @@ CREATE INDEX IF NOT EXISTS reports_sender_at ON reports (sender, at);
 -- Active installs per day: one count per app start per day, no ID (the /ping route).
 CREATE TABLE IF NOT EXISTS daily_use (
   day TEXT NOT NULL,         -- UTC date
-  platform TEXT NOT NULL,    -- Android, Windows, Linux
+  platform TEXT NOT NULL,    -- Android, Windows, Linux, macOS
   version TEXT NOT NULL,
   n INTEGER NOT NULL,
   PRIMARY KEY (day, platform, version)

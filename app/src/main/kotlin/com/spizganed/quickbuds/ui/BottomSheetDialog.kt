@@ -167,8 +167,6 @@ class BottomSheetDialog(private val activity: Activity) {
 
         // Created unconditionally and hidden when empty, so a later updateMessage()
         // has a view to write into without rebuilding the sheet.
-        // Created unconditionally and hidden when empty, so a later updateMessage()
-        // has a view to write into without rebuilding the sheet.
         val msgView = TextView(activity).apply {
             setTextColor(ThemeRes.color(activity, R.attr.appColorTextSecondary))
             textSize = if (glass) 14f else 13f

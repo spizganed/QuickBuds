@@ -34,7 +34,6 @@ fn settings(addr: u64) -> Settings {
         phone_spatial: false,
         case_level: all["case_levels"][format!("{addr:012X}")].as_u64().map(|l| l as u8),
         // The desktop pages show the EQ at once: the init sequence reads it.
-        eq_on_connect: true,
         eq_saved: None,
     }
 }

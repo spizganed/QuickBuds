@@ -1,6 +1,6 @@
 [package]
 name = "quickbuds-tauri"
-version = "6.5.1"
+version = "6.5.2-beta.1"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "QuickBuds for Windows and Linux, Tauri UI"
@@ -18,7 +18,6 @@ sys-locale = "0.3"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
-resvg = { version = "0.48", default-features = false }
 cc = "1"
 
 [profile.release]
@@ -53,4 +52,5 @@ windows-sys = { version = "0.59", features = [
     "Win32_System_SystemInformation",
     "Win32_System_Console",
     "Win32_UI_WindowsAndMessaging",
+    "Win32_Graphics_Gdi",
 ] }

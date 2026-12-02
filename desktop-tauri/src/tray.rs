@@ -1,5 +1,5 @@
 //! The Linux tray icon (StatusNotifierItem). The Tauri tray reports no clicks on Linux, so this one does.
-//! A left click and a right click both open the quick panel; there is no menu.
+//! A left click opens the quick panel; a right click shows the menu (Quick access, Open QuickBuds, Quit). StatusNotifierItem has no double click.
 //! The panel opens in the screen corner nearest to the click point, or at the top right with no point (`main.rs` `corner`).
 
 use tauri::AppHandle;
@@ -15,6 +15,11 @@ impl Tray {
         let app = self.app.clone();
         let _ = self.app.run_on_main_thread(move || crate::show_panel(&app));
     }
+
+    fn open_main(&self) {
+        let app = self.app.clone();
+        let _ = self.app.run_on_main_thread(move || crate::open_main(app));
+    }
 }
 
 impl ksni::Tray for Tray {
@@ -22,11 +27,13 @@ impl ksni::Tray for Tray {
     fn title(&self) -> String { "QuickBuds".into() }
     fn icon_pixmap(&self) -> Vec<ksni::Icon> { vec![ksni::Icon { width: self.icon.width, height: self.icon.height, data: self.icon.data.clone() }] }
     fn activate(&mut self, x: i32, y: i32) { crate::tray_click(x as f64, y as f64); self.open_panel(); }
-    // The host asks for the menu on a right click. The menu is empty, so the panel opens instead.
-    // The right click sends no point: the panel keeps the corner of the last left click, or the top right.
-    fn menu_about_to_show(&mut self) {
-        crate::session::log("NOTE", Vec::new(), Some("TRAY RIGHT CLICK: no position".into()));
-        self.open_panel();
+    fn menu(&self) -> Vec<ksni::MenuItem<Self>> {
+        use ksni::menu::StandardItem;
+        vec![
+            StandardItem { label: crate::tr("tray_quick"), activate: Box::new(|t: &mut Self| t.open_panel()), ..Default::default() }.into(),
+            StandardItem { label: crate::tr("tray_open"), activate: Box::new(|t: &mut Self| t.open_main()), ..Default::default() }.into(),
+            StandardItem { label: crate::tr("tray_quit"), activate: Box::new(|t: &mut Self| t.app.exit(0)), ..Default::default() }.into(),
+        ]
     }
 }
 

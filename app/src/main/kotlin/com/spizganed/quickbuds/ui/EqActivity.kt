@@ -41,7 +41,7 @@ import org.json.JSONObject
  * Every command is `[CAPTURE]` 2026-09-23 (OPPO-PROTOCOL.md §17).
  *
  * The screen shows the BUDS' state, never its own guess: it binds the service, reads the EQ on
- * open, and every write is followed by a re-read ([Equalizer]) that
+ * open, and every write is followed by a re-read by the Rust core that
  * repaints through [onEqState]. Tapping a custom preset selects it AND opens its editor sheet
  * ([showEditor]), because `0x0418` selects and saves in the same frame — a preset that is not
  * selected cannot be edited. Create / delete are the same command, action `01` / `03`.
@@ -49,10 +49,10 @@ import org.json.JSONObject
 class EqActivity : Activity(), BudsConnectionManager.Listener {
 
     companion object {
-        /** `[VENDOR]` HeyMelody: the model's `customEqualizer` flag and `0x0418` in the command bitmap ([RowRules]). */
+        /** Whether the model supports custom equalizer presets and `0x0418` is in the command bitmap ([RowRules]). */
         fun hasCustom(context: Context) = RowRules.EQ_CUSTOM in MainActivity.rowsOf(context)
 
-        /** `[VENDOR]` HeyMelody: the model's `bassEngineSupport` flag and `0x041B` in the command bitmap ([RowRules]). */
+        /** Whether the model supports BassWave and `0x041B` is in the command bitmap ([RowRules]). */
         fun hasBassWave(context: Context) = RowRules.BASS_WAVE in MainActivity.rowsOf(context)
 
         /** `[VENDOR]` realme Link's dynamic sound: three sliders with a band byte (`bassBands` 3). */
@@ -61,21 +61,21 @@ class EqActivity : Activity(), BudsConnectionManager.Listener {
         /** `[VENDOR]` HeyMelody's EQ row: the model has EQ data and the buds accept its command ([RowRules]). */
         fun hasEq(context: Context) = RowRules.EQ in MainActivity.rowsOf(context)
 
-        /** `[VENDOR]` `customEqMax`, else HeyMelody's default of 3. */
+        /** Custom preset limit for the model, defaulting to 3. */
         fun maxCustom(context: Context) =
             ModelCatalog.profile(context).customEqLimit
 
-        /** `[VENDOR]` `customEqFrequency` (10 bands on 8 models), else HeyMelody's six. */
+        /** Custom equalizer band frequencies for the model (10 bands on 8 models), or the default six. */
         fun modelFreqs(context: Context): List<Int> =
             ModelCatalog.profile(context).customEqBands
                 ?.let { a -> (0 until a.length()).map { a.getInt(it) } } ?: EqCodec.DEFAULT_FREQS
     }
 
     /**
-     * `[VENDOR]` HeyMelody's list: `equalizerModeCompat`, then `equalizerModeByVersion` (its app-version
-     * gate is always met here), then `equalizerMode`, less any entry whose `minFirmVersion` is above the
-     * buds' firmware, stably sorted by `order` (0 when absent). The firmware number is the lower of the
-     * two buds' versions (the first two parts of "138.138.105"); unknown firmware counts as 0.
+     * Model built-in presets in order: compatibility presets, then firmware-gated presets, then base
+     * presets, excluding any whose minimum firmware version exceeds the buds' firmware, stably sorted
+     * by `order` (0 when absent). The firmware number is the lower of the two buds' versions (the first
+     * two parts of "138.138.105"); unknown firmware counts as 0.
      */
     private fun modelModes(json: JSONObject, firmware: String?): List<JSONObject> {
         val parts = firmware?.split('.')?.map { it.toIntOrNull() ?: 0 }.orEmpty()
@@ -90,10 +90,10 @@ class EqActivity : Activity(), BudsConnectionManager.Listener {
     private fun freqs() = manager?.eqCustom?.firstOrNull()?.freqs ?: modelFreqs(this)
 
     /**
-     * The model's built-in presets as (`0x0406` id, name), in HeyMelody's order. `[VENDOR]` its per-model
-     * `eqPresets` (`assets/models.json`): each `modeType` names a preset and its `protocolIndex` is
-     * the id, so the same id is a different preset on another model (Nord Buds 2R: 1 = Bold). Names
-     * are `DisplayContentUtils.d()`. Nothing detected yet = Buds 4; a model without the list gets none.
+     * The model's built-in presets as (`0x0406` id, name), in display order, from `eqPresets` in
+     * `assets/models.json`. Each entry's mode identifies the preset and its protocol slot is the id,
+     * so the same id can mean a different preset on another model (Nord Buds 2R: 1 = Bold).
+     * Nothing detected yet defaults to Buds 4; a model without the list gets none.
      */
     private fun builtInPresets(): List<Pair<Int, Int>> {
         val model = ModelCatalog.current(this)
@@ -103,7 +103,7 @@ class EqActivity : Activity(), BudsConnectionManager.Listener {
             else -> JSONArray("""[{"mode":11,"slot":0},{"mode":14,"slot":1},{"mode":12,"slot":2}]""")
                 .let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
         }
-        // Types 1-4 have other names on these models (`f(name) == 2` is the `equalizer` field).
+        // Types 1-4 use alternate preset names on models flagged with alternate naming or eqKind 2.
         val alt = model != null && (model.profile.eqAltNames || model.profile.eqKind == 2)
         return modes.mapNotNull { mode ->
             val name = when (mode.getInt("mode")) {
@@ -491,7 +491,7 @@ class EqActivity : Activity(), BudsConnectionManager.Listener {
             ).apply { topMargin = dp(8f) }
         })
 
-        // Duplicate and Delete, 48dp, bottom right.
+        // Delete button, 48dp, bottom right.
         val fortyEight = { v: android.view.View -> v.layoutParams = LinearLayout.LayoutParams(dp(48f), dp(48f)); v.setPadding(dp(13f), dp(13f), dp(13f), dp(13f)) }
         root.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL

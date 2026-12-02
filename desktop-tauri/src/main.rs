@@ -1,6 +1,5 @@
 //! QuickBuds for the desktop, Tauri UI. The frontend is in `ui/`.
 #![cfg_attr(windows, windows_subsystem = "windows")]
-#![allow(dead_code)]
 
 mod bt;
 mod devlog;
@@ -32,7 +31,7 @@ pub mod strings { include!(concat!(env!("OUT_DIR"), "/strings.rs")); }
 
 use tauri::{AppHandle, Manager, PhysicalPosition, RunEvent, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 
-// ---- helpers `session` expects at the crate root (the same as in `desktop`) ----
+// ---- helpers `session` expects at the crate root ----
 
 #[cfg(not(windows))]
 fn local_now() -> [u32; 7] {
@@ -69,7 +68,7 @@ fn wear_sensor_seen(s: &session::Snapshot) -> bool {
     true
 }
 
-/// `settings.json` in the user's config folder, shared with the other desktop apps.
+/// `settings.json` in the user's config folder.
 fn settings_path() -> Option<std::path::PathBuf> {
     #[cfg(windows)]
     let dir = std::env::var_os("APPDATA").map(|d| std::path::PathBuf::from(d).join("QuickBuds"));
@@ -377,11 +376,28 @@ fn main_size(app: AppHandle, width: f64, height: f64) {
     });
 }
 
+/// Windows: the Acrylic blur fills the whole rectangular window, so it showed as a dark box outside the card's rounded corners.
+/// A window region cuts the window to the card's shape (`radius`). The region follows each size, so it is set again on every fit.
+#[cfg(windows)]
+fn round_panel(p: &WebviewWindow, width: f64, height: f64) {
+    use windows_sys::Win32::Graphics::Gdi::CreateRoundRectRgn;
+    use windows_sys::Win32::UI::WindowsAndMessaging::SetWindowRgn;
+    let Ok(hwnd) = p.hwnd() else { return };
+    let scale = p.scale_factor().unwrap_or(1.0);
+    let (w, h, r) = ((width * scale).round() as i32, (height * scale).ceil() as i32, (f64::from(radius("panel")) * scale).round() as i32);
+    // The system owns the region after the call.
+    unsafe { SetWindowRgn(hwnd.0 as _, CreateRoundRectRgn(0, 0, w + 1, h + 1, r * 2, r * 2), 1) };
+}
+
 /// Sizes the panel to its content. The panel has no frame, so the user cannot resize it by hand.
 #[tauri::command]
 fn fit_panel(app: AppHandle, height: f64) {
     let Some(p) = app.get_webview_window("panel") else { return };
-    let _ = p.set_size(tauri::LogicalSize::new(350.0, height));
+    // Whole physical pixels, rounded up: a logical size that rounds down at 125 % or 150 % scale leaves the content 1 px too tall for the window.
+    let scale = p.scale_factor().unwrap_or(1.0);
+    let _ = p.set_size(tauri::PhysicalSize::new((350.0 * scale).round() as u32, (height * scale).ceil() as u32));
+    #[cfg(windows)]
+    round_panel(&p, 350.0, height);
     // A layer-shell surface takes its size from the size request.
     #[cfg(target_os = "linux")]
     {
@@ -437,18 +453,37 @@ fn main() {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
 
-            // Windows and macOS: the icon opens the panel on a left or a right click. Linux has `tray.rs`.
+            // Windows and macOS: a left click opens the panel, a double click opens the app, a right click shows the menu. Linux has `tray.rs`.
             #[cfg(any(windows, target_os = "macos"))]
-            tauri::tray::TrayIconBuilder::new()
-                .icon(tauri::image::Image::from_bytes(include_bytes!("../icons/tray.png")).expect("tray icon"))
-                .tooltip("QuickBuds")
-                .on_tray_icon_event(|tray, e| {
-                    if let tauri::tray::TrayIconEvent::Click { button_state: tauri::tray::MouseButtonState::Up, position, .. } = e {
-                        tray_click(position.x, position.y);
-                        show_panel(tray.app_handle());
-                    }
-                })
-                .build(app)?;
+            {
+                use tauri::menu::{Menu, MenuItem};
+                use tauri::tray::{MouseButton, MouseButtonState, TrayIconEvent};
+                let menu = Menu::with_items(app, &[
+                    &MenuItem::with_id(app, "quick", tr("tray_quick"), true, None::<&str>)?,
+                    &MenuItem::with_id(app, "open", tr("tray_open"), true, None::<&str>)?,
+                    &MenuItem::with_id(app, "quit", tr("tray_quit"), true, None::<&str>)?,
+                ])?;
+                tauri::tray::TrayIconBuilder::new()
+                    .icon(tauri::image::Image::from_bytes(include_bytes!("../icons/tray.png")).expect("tray icon"))
+                    .tooltip("QuickBuds")
+                    .menu(&menu)
+                    .show_menu_on_left_click(false)
+                    .on_menu_event(|app, e| match e.id.as_ref() {
+                        "quick" => show_panel(app),
+                        "open" => open_main(app.clone()),
+                        _ => quit(app.clone()),
+                    })
+                    .on_tray_icon_event(|tray, e| match e {
+                        // The first click of a double click opens the panel; the second closes it again, then the app opens.
+                        TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, position, .. } => {
+                            tray_click(position.x, position.y);
+                            show_panel(tray.app_handle());
+                        }
+                        TrayIconEvent::DoubleClick { button: MouseButton::Left, .. } => open_main(tray.app_handle().clone()),
+                        _ => {}
+                    })
+                    .build(app)?;
+            }
             #[cfg(target_os = "linux")]
             tray::start(app.handle());
 

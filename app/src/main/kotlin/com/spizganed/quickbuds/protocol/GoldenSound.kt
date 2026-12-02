@@ -23,8 +23,8 @@ object GoldenSound {
     fun snap(value: Int): Int = RESULTS.minByOrNull { Math.abs(it - value) }!!
 
     /**
-     * `[VENDOR]` `generateRandomDescribe`: a description id picked at random from the enhance
-     * type's group (0 low 1..6, 1 middle 7..12, else high 13..20). The buds only store it.
+     * Picks a random description id from the enhance type's group (0 low 1..6, 1 middle 7..12,
+     * else high 13..20). The buds only store it.
      */
     fun descId(enhanceType: Int): Int = when (enhanceType) {
         0 -> (1..6).random()

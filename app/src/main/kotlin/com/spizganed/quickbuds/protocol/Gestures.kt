@@ -60,7 +60,7 @@ object KeyFunctionParser {
      * (`btn=0x01` on both buds), so it is where the user's taps and holds live.
      *
      * It is NOT the only group a gesture writes to, and treating it as such was a real bug
-     * — see [BUTTON_ON_CALL] and `writeGestureBinding()`.
+     * — see [BUTTON_ON_CALL] and `BudsConnectionManager.writeGestureBinding()`.
      */
     const val BUTTON_PRIMARY = 0x01
 
@@ -88,8 +88,8 @@ object KeyFunctionParser {
      * `act 0x02` and `act 0x03` also exist in `btn 0x01` (the primary group) with UNRELATED
      * meanings (primary double tap / triple tap). A write that matched on (side, action)
      * alone, ignoring the button group, would silently re-bind the wrong gesture — which is
-     * exactly why [BUTTON_PRIMARY]-scoped writes ([writeGestureBinding]) and on-call writes
-     * ([Commands.setOnCall]) are separate code
+     * exactly why [BUTTON_PRIMARY]-scoped writes (via `BudsConnectionManager.writeGestureBinding()`)
+     * and on-call writes (via `BudsConnectionManager.sendOnCall()`) are separate code
      * paths that never share a table diff.
      */
     const val BUTTON_ON_CALL = 0x06
@@ -100,7 +100,7 @@ object KeyFunctionParser {
      * entries, and the very next `0x8108` read-back always expanded it into identical `fn`
      * values on BOTH `dev=0x01` and `dev=0x02` — never `dev=0x04` itself on a READ.
      *
-     * The hold's ANC-cycle membership (`setSupportNoiseReduction`, OPPO-PROTOCOL.md §14) is a
+     * The hold's ANC-cycle membership (`0x0404` action `02`, OPPO-PROTOCOL.md §14) is a
      * DIFFERENT command with no `deviceType` byte in its payload at all — its shared-both-buds
      * behaviour is a property of that command itself, not this alias. Do not assume the two
      * are the same mechanism.

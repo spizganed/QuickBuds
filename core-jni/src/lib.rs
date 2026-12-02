@@ -105,7 +105,6 @@ pub extern "system" fn Java_com_spizganed_quickbuds_protocol_RustDriver_nativeSe
         clear_battery: clear_battery != 0,
         phone_spatial: phone_spatial != 0,
         case_level: u8::try_from(case_level).ok().filter(|&l| l > 0),
-        eq_on_connect: false,
         eq_saved: text(&mut env, &eq).and_then(|t| eq_saved(&t)),
     };
     link(h, |l| {

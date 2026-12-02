@@ -1,7 +1,6 @@
 // Shares the phone app's resources instead of copying them:
 // - icons: Android vector drawables -> SVG strings (`icons.rs`)
 // - strings: `values*/strings.xml` for the keys below -> one table per locale (`strings.rs`)
-// - Windows: the launcher icon as the exe's icon resource (Explorer, taskbar, Alt+Tab)
 
 use std::{env, fmt::Write, fs, path::Path};
 
@@ -15,7 +14,7 @@ const ICONS: &[&str] = &[
     "ic_chevron_right", "ic_anc", "ic_plus", "ic_volume", "ic_power", "ic_transparency", "ic_info", "ic_find_buds", "ic_volume_off",
     "ic_tap_single", "ic_tap_double", "ic_tap_triple", "ic_hold", "ic_update", "ic_hires", "ic_spatial", "ic_language", "ic_palette",
     "ic_pencil", "ic_copy", "ic_delete", "ic_warning", "ic_chevron_down", "ic_battery", "ic_eye", "ic_eye_off", "ic_check",
-    "ic_github", "ic_kofi", "ic_chat", "ic_launcher_foreground",
+    "ic_github", "ic_kofi", "ic_chat",
 ];
 
 const STRINGS: &[&str] = &[
@@ -115,7 +114,7 @@ const STRINGS: &[&str] = &[
     "crash_saved_to", "crash_share", "crash_share_title", "perm_title", "perm_body", "perm_action",
     "about_privacy_reply", "about_privacy_reset_sub", "about_privacy_reset_done", "issues_dialog_body", "issues_dialog_action",
     // The desktop tray menu.
-    "tray_open", "tray_quit",
+    "tray_open", "tray_quit", "tray_quick",
     // Desktop-only rows and the Tauri pages.
     "desktop_autostart_title", "desktop_autostart_sub", "desktop_devtools_sub", "desktop_copy_log", "desktop_dual_empty", "about_privacy_reset", "problem_capture_hint", "row_dual_title",
     "row_triple_title", "triple_switch_sub",
@@ -225,43 +224,7 @@ fn numeric_entities(s: &str) -> String {
     out
 }
 
-/// The launcher SVG as a PNG-in-ICO file, compiled by mingw's windres (`WINDRES` overrides) and linked in.
-/// Without windres the exe builds with no icon and a warning: a native Windows build needs only Rust.
-fn exe_icon(svg: &str, out: &str) {
-    let tree = resvg::usvg::Tree::from_str(svg, &Default::default()).unwrap();
-    let sizes = [16u32, 24, 32, 48, 64, 256];
-    let pngs: Vec<Vec<u8>> = sizes.iter().map(|&n| {
-        let mut pm = resvg::tiny_skia::Pixmap::new(n, n).unwrap();
-        let s = n as f32 / tree.size().width();
-        resvg::render(&tree, resvg::tiny_skia::Transform::from_scale(s, s), &mut pm.as_mut());
-        pm.encode_png().unwrap()
-    }).collect();
-    // ICONDIR, one ICONDIRENTRY per size (0 = 256 px), then the PNGs.
-    let mut ico = vec![0, 0, 1, 0, sizes.len() as u8, 0];
-    let mut offset = 6 + 16 * sizes.len();
-    for (&n, png) in sizes.iter().zip(&pngs) {
-        let b = if n >= 256 { 0 } else { n as u8 };
-        ico.extend([b, b, 0, 0, 1, 0, 32, 0]);
-        ico.extend((png.len() as u32).to_le_bytes());
-        ico.extend((offset as u32).to_le_bytes());
-        offset += png.len();
-    }
-    for png in &pngs { ico.extend(png); }
-    let dir = Path::new(out);
-    fs::write(dir.join("quickbuds.ico"), ico).unwrap();
-    fs::write(dir.join("icon.rc"), "1 ICON \"quickbuds.ico\"\n").unwrap();
-    let windres = env::var("WINDRES").unwrap_or_else(|_| "x86_64-w64-mingw32-windres".into());
-    let ok = std::process::Command::new(&windres).current_dir(dir)
-        .args(["icon.rc", "-O", "coff", "-o", "icon.o"]).status().is_ok_and(|s| s.success());
-    println!("cargo:rerun-if-env-changed=WINDRES");
-    if !ok {
-        println!("cargo:warning={windres} failed: the exe has no icon. Install mingw-w64 or set WINDRES.");
-        return;
-    }
-    println!("cargo:rustc-link-arg-bins={}", dir.join("icon.o").display());
-}
-
-/// Icons, strings and the Windows exe icon from the phone app's resources.
+/// Icons and strings from the phone app's resources. (`tauri_build::build()` embeds `icons/icon.ico` on Windows.)
 fn generate() {
     let out = env::var("OUT_DIR").unwrap();
 
@@ -272,15 +235,6 @@ fn generate() {
         let svg = vector_to_svg(&fs::read_to_string(&path).unwrap());
         writeln!(icons, "pub const {}: &str = {svg:?};", name.trim_start_matches("ic_").to_uppercase()).unwrap();
     }
-    // The launcher icon: the adaptive foreground on its black background, cut to the 72-unit safe
-    // zone with the rounded-square mask.
-    let fg_path = format!("{RES}/drawable/ic_launcher_foreground.xml");
-    println!("cargo:rerun-if-changed={fg_path}");
-    let fg = vector_to_svg(&fs::read_to_string(&fg_path).unwrap());
-    let body = &fg[fg.find('>').unwrap() + 1..];
-    let launcher = format!(r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="72" height="72"><rect x="18" y="18" width="72" height="72" rx="16" fill="#000000"/>{body}"##);
-    writeln!(icons, "pub const LAUNCHER: &str = {launcher:?};").unwrap();
-    if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") && env::var("CARGO_PKG_NAME").as_deref() != Ok("quickbuds-tauri") { exe_icon(&launcher, &out); }
     fs::write(Path::new(&out).join("icons.rs"), icons).unwrap();
 
     // (locale tag, values) per `values-*` folder; "" is the English default.

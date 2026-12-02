@@ -266,7 +266,7 @@ pub fn get_strings() -> Value { crate::pages::strings() }
 #[tauri::command]
 pub fn get_snapshot(link: State<Link>) -> Value { link.last.lock().unwrap().1.clone() }
 
-/// One command from the UI, as `{ "t": "...", ... }`. Each one is the same write the other desktop apps send.
+/// One command from the UI, as `{ "t": "...", ... }`.
 #[tauri::command]
 pub fn send(link: State<Link>, cmd: Value) {
     let (snap, last) = link.last.lock().unwrap().clone();

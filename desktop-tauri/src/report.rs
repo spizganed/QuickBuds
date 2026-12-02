@@ -1,25 +1,13 @@
 //! The report path for Feedback and Test my earbuds: header, scrubbed packet log, preview, Worker post.
 
-//! 
-
-
-
 use crate::session::{Line, Snapshot, LOG};
-
 use crate::types::*;
-
 use std::io::Write;
-
 use std::process::Stdio;
-
-
 
 const WORKER: &str = "https://quickbuds-report.spizganed.workers.dev/report";
 /// The Category options, in the Worker's own words; it drops any other value (report-worker/src/index.js).
 pub const CATEGORIES: [&str; 6] = ["UI", "Lag", "Connection", "Feature not working", "Battery", "Other"];
-/// Their labels, the phone's `problem_cat_*` strings.
-pub const CATEGORY_KEYS: [&str; 6] = ["problem_cat_ui", "problem_cat_lag", "problem_cat_connection",
-    "problem_cat_feature", "problem_cat_battery", "problem_cat_other"];
 
 /// The first line of a sent or exported log: app, computer, system, buds model and firmware.
 pub fn header(s: &Snapshot) -> String {
@@ -103,12 +91,10 @@ fn device_bytes(l: &Line) -> bool {
         || (cmd_of(&l.bytes) == EVT_PUSH && matches!(pl.first(), Some(&0x06) | Some(&0xF2)))
 }
 
-
 /// The log as sent: header, every line, without addresses, device data or this computer's name.
 pub fn log_text(s: &Snapshot) -> String {
     scrub(header(s) + "\n" + &lines(&LOG.lock().unwrap()))
 }
-
 
 fn lines(log: &[Line]) -> String { log.iter().map(|l| line_text(l) + "\n").collect() }
 
@@ -193,7 +179,6 @@ pub fn app_id() -> String {
     crate::save_setting("app_id", id.clone().into());
     id
 }
-
 
 /// Posts [d] to the Worker.
 /// Returns (sent, the Worker's answer text when it refused the report).

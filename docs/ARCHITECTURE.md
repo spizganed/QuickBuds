@@ -1,6 +1,6 @@
 # Architecture
 
-QuickBuds has four parts. This file shows how they connect and why. The wire format is in
+QuickBuds has five parts. This file shows how they connect and why. The wire format is in
 [OPPO-PROTOCOL.md](./OPPO-PROTOCOL.md). The setting engine is in [FEATURE-SYNC.md](./FEATURE-SYNC.md).
 
 ## The parts
@@ -53,7 +53,7 @@ The UI (`desktop-tauri/ui/app.js`) then shows the Equalizer, Gestures and Earbud
 A page changes its rows only when the row list changes. A new value changes the switch, the value text or the subtitle in place.
 A write goes out as the command `sc` (`key`, `value`), `sc_reset` or `sc_device`. The driver changes its copy at once and a new snapshot follows. The Overview, the Hearing and the Test pages of the OPPO protocol are hidden or reduced on a Soundcore link.
 
-Both apps decode a frame in one place: `buds_core::msg::decode`, mapped to the driver's `Event` in `core/src/oppo/protocol.rs`. The Dev tools log shows the core's text for each frame (`protocol/LogDecoder.kt`); a frame without that text is one the core does not decode.
+Both apps decode a frame in one place: `buds_core::msg::decode` (`core/src/msg.rs`), with `core/src/oppo/protocol.rs` mapping each message to `Event` for `core/src/oppo/driver.rs`. The Dev tools log shows the core's text for each frame (`protocol/LogDecoder.kt`); a frame without that text is one the core does not decode.
 
 One setting does not go to the buds. Buds whose bitmap lacks `0xEF03` cannot make 3D audio; the phone does.
 `app/.../bluetooth/PhoneSpatial.kt` reads the Android `Spatializer` and writes an OPLUS audio parameter. Only OPPO,
@@ -120,10 +120,10 @@ The buds are the only source of truth. The app is a remote control.
    notification registration.
 4. Reads follow, and only for commands that the model lists (`Capabilities`): status, ANC, battery, wearing, gestures,
    spatial type, codec, game sound. Models with the batch command get these reads in one frame.
-5. Replies arrive as frames. `Decode` and `Messages` turn them into typed values. The manager tells its listeners:
+5. Replies arrive as frames. `core/src/wire.rs` reassembles them, `core/src/msg.rs` turns them into typed messages, and `core/src/oppo/driver.rs` updates its state and emits effects. The manager tells its listeners:
    `BudsService` (notification, chip), the activities, the widgets and the tiles.
-   The Android manager reads the battery again every 5 min while the link is up, and when the lid closes.
-   Some buds push no case change (issue #47). The desktop does not do this yet.
+   `core/src/oppo/driver.rs` reads the battery (`core/src/cmd.rs`) every 5 min while the link is up, and when the lid closes.
+   Some buds push no case change (issue #47). Both Android and the desktop run this driver logic.
    Every brand reports levels to `BudsService.onBattery`. `LowBatteryWarner` decides there when to warn: the lower
    earbud against the user's threshold, once per discharge. It warns again only after the level rose 5 % above the
    threshold, and not while the earbud charges. `LowBatteryAlert` shows the notification and
@@ -155,7 +155,7 @@ waits for the first report after the reconnect.
 
 ### The desktop tray panel
 
-A click on the tray icon opens the quick panel (`desktop-tauri/src/tray.rs`, `main.rs`). On Linux a layer-shell
+A left click on the tray icon opens the quick panel. A right click shows a menu: Quick access, Open QuickBuds, Quit. On Windows and macOS a double click opens the app. On Windows a window region cuts the panel to the card's rounded shape, because Acrylic fills the whole window (`desktop-tauri/src/tray.rs`, `main.rs`). On Linux a layer-shell
 compositor pins it to a screen corner. App settings › Panel corner picks the corner, or Automatic: the half of the
 screen with the click point the tray host sent. On Linux, a host that sends no point (0, 0, or a right click before
 any left click) gets the top right. On Wayland only the bar knows where the icon is: an app cannot read the pointer

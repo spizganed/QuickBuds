@@ -126,7 +126,6 @@ class ModelActivity : Activity() {
         show()
     }
 
-    /** Accent label and the sliding outline on the manual model's row (Automatic when none). */
     /** The picked model: an OPPO, OnePlus or realme id, else a Soundcore id; null for Automatic. */
     private fun pick(): String? = ModelCatalog.manual(this) ?: Soundcore.manual(this)
 

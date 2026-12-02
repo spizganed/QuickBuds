@@ -608,7 +608,6 @@ object ThemeRes {
         override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
     }
 
-    /** The standard card: `card` fill, 1dp `outline` stroke. */
     /**
      * The selection mark (an outline, never a check), set as a row's or tile's foreground:
      * a 2dp [color] outline, in the dot style one cell of dots. 24dp is the card's radius in both styles, so the corner rows
@@ -686,7 +685,6 @@ object ThemeRes {
 
     private var snapshot: android.graphics.Bitmap? = null
 
-    /** recreate() with a cross-fade: the old screen is kept as a picture, drawn over the new one and faded out ([fadeInFromSnapshot]). */
     /** True from [recreateFaded] until the new screen has resumed: it must not run its entrance, or it ghosts over the fading picture. */
     @Volatile var justRecreated = false
 
@@ -783,7 +781,6 @@ object ThemeRes {
         return if (active) shape(context, p.accent, null, 10f) else shape(context, p.card, p.outline, 10f)
     }
 
-    /** Bottom sheet window: rounded top corners only. */
     /** Glass: the sheet floats, inset from the screen edges, every corner rounded (Apple's Liquid Glass sheet). */
     fun floatingSheet(context: Context): Drawable {
         val rgb = if (palette(context).glassLight) 0xF4F6FF else if (palette(context).id == PaletteStore.DARK) 0x20222E else if (glassGradient(context)) 0x0F0F22 else 0x181818

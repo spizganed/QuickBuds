@@ -829,11 +829,11 @@ class BudsConnectionManager(private val context: Context) {
     fun setAlertVolume(level: Int) { rust?.command("alertVolume", "level" to level) }
 
     /**
-     * The hold's ANC-cycle membership — `setSupportNoiseReduction`, `[CAPTURE]` 2026-09-22
-     * (OPPO-PROTOCOL.md §14). `mask` bits use [OpoProtocol.anc]'s numbering (Off 0, On 1,
-     * Transparency 2, Adaptive 11). Verified the same way every gesture write is: re-read after a delay and log
-     * the diff, because a wrong command number here would be ignored exactly as silently as
-     * everywhere else in this protocol.
+     * The hold's ANC-cycle membership — `0x0404` action `02`, `[CAPTURE]` 2026-09-22
+     * (OPPO-PROTOCOL.md §14). `mask` bits come from each mode's `slot` in `assets/models.json`
+     * (Off 0, On 1, Transparency 2, Adaptive 11 on Buds 4). Verified by the Rust core the same way
+     * every gesture write is: re-read after a delay and log the diff, because a wrong command
+     * number here would be ignored exactly as silently as everywhere else in this protocol.
      */
     fun sendHoldAncModes(mask: Int, type: Int) { rust?.command("holdModes", "mask" to mask, "type" to type) }
 
@@ -869,7 +869,7 @@ class BudsConnectionManager(private val context: Context) {
     /**
      * The most recent `0x8108` table, i.e. the buds' own view of their bindings.
      *
-     * Kept because a `setKeyFunction` write takes the COMPLETE list: to change one slot
+     * Kept because a `0x0401` key-function write takes the COMPLETE list: to change one slot
      * we must send every entry back, and the untouched ones have to come from somewhere
      * truthful. Inventing them from our own UI would wipe the bindings we do not model
      * (the `btn 0x06` group, `act 0x06`, and anything else the firmware carries), so the

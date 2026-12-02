@@ -633,6 +633,7 @@
     <string name="connect_gave_up">%1$d বার চেষ্টার পরও সংযোগ হয়নি। আবার চেষ্টা করতে Connect ট্যাপ করুন।</string>
     <string name="connect_held_by_other">অন্য একটি ডিভাইস বা অ্যাপ ইয়ারবাড ব্যবহার করছে। সেখানে সংযোগ বিচ্ছিন্ন করুন বা সেই অ্যাপ বন্ধ করুন, তারপর Connect ট্যাপ করুন।</string>
     <string name="tray_open">QuickBuds খুলুন</string>
+    <string name="tray_quick">দ্রুত অ্যাক্সেস</string>
     <string name="tray_quit">প্রস্থান</string>
     <string name="eq_bass_boost_plus">Bass Boost+</string>
     <string name="eq_bright">উজ্জ্বল</string>

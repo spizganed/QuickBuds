@@ -106,10 +106,6 @@ class BudsStatusView(context: Context) : View(context) {
 
     /** Glass: a lit glass disc in the ring, a soft light along the arc and a gradient arc, as the design's rings. */
     private val glass = p.glass && !nothing
-    private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = dp(13f); strokeCap = Paint.Cap.ROUND }
-    private val discPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = dp(1f) }
-    private val sweepMatrix = android.graphics.Matrix()
     private val semibold = ThemeRes.medium(context)
 
     /** 90dp, shrunk only if three columns cannot fit on a very narrow screen. */
@@ -159,8 +155,6 @@ class BudsStatusView(context: Context) : View(context) {
     }
 
     private fun pctText(level: Int) = if (level < 0 || !connected) "—" else if (nothing) "$level" else "$level%"
-
-    private fun withA(color: Int, a: Float) = (color and 0x00FFFFFF) or ((((color ushr 24) and 0xFF) * (0.35f + 0.65f * a)).toInt() shl 24)
 
     /** Glass glyphs are white: bright in the ear and for the case, softer out of the ear, softest in the case. */
     private fun glassTint(isCase: Boolean, status: Int): Int = Palette.withAlpha(p.ink, when {

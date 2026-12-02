@@ -1,6 +1,6 @@
 # Add or fix a model
 
-Each earbud model is one line in `app/src/main/assets/models.json`. The app and the desktop apps read the same file.
+Each earbud model is one line in `app/src/main/assets/models.json`. The Android app and the desktop app read the same file.
 
 ## Find the data
 

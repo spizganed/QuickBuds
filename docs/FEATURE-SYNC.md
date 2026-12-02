@@ -69,10 +69,9 @@ Assumption to check on a real device: the buds answer in order. A late reply to 
   service shares one engine with the app, the widget and the notification.
 - Tests: `core/tests/feature_sync_scenarios.json`. A change of the rule changes that file first.
 
-## Removed when it works
-- `setSwitchQuiet`
-- the `syncingFeatures` flags outside the engine's listener
-- `audioAfterRestart` as a flag (it becomes `restarts`)
+## Shell flags kept for UI or Android audio
+- `setSwitchQuiet` and `syncingFeatures` (`MainActivity.kt`) suppress UI change listeners while painting state from the driver
+- `audioAfterRestart` (`BudsConnectionManager.kt`) restores the phone's A2DP audio link after a `restarts` write reconnects; the core engine uses `restarts` on the operation
 
 ## Scenarios
 The file `core/tests/feature_sync_scenarios.json` is the contract. It holds 29 scenarios, and the core must pass all of them.

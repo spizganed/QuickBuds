@@ -273,7 +273,7 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
      * Single source of truth for ANC + game mode, fed by the widget store.
      *
      * The store is what the buds' own push events write into (see
-     * BudsConnectionManager.onGameModeState), so updating from it — rather than
+     * BudsService.onGameModeState), so updating from it — rather than
      * from what we last sent — is what makes the buttons follow a gesture made on
      * the earbuds. That was already true before this redesign and must stay true:
      * do not "simplify" this into updating state at the call site of a command.

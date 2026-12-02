@@ -494,7 +494,6 @@ class AncSegmentedView(
 
     private val plate = ThemeRes.GlassDrawable(context, 24f, flat = true)
     private val litPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
     /**
      * Glass: one plate with the card's corner radius. A lit glass pill glides under the selected mode (it follows [pos]);

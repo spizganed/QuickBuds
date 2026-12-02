@@ -37,10 +37,6 @@ pub(crate) fn spatial_by_type(s: &Snapshot) -> bool { crate::row_rules::spatial_
 /// (OPPO-PROTOCOL.md section 16).
 pub(crate) fn game_id(s: &Snapshot) -> u8 { buds_core::oppo::driver::game_id(s) }
 
-/// A OnePlus or OPPO model whose bitmap lacks `0xEF03`: the phone makes the 3D effect, and only OPPO and OnePlus
-/// phones can (OPPO-PROTOCOL.md section 18). The `1B` switch then does nothing audible, so the row is hidden.
-pub(crate) fn phone_spatial(s: &Snapshot) -> bool { crate::row_rules::phone_spatial(s.model, s.caps.0.as_deref()) }
-
 /// The model's `spatialModes` has `2`: Off / Fixed / Head tracking instead of a plain switch.
 pub(crate) fn head_tracking(s: &Snapshot) -> bool { crate::row_rules::spatial_head_tracking(s.model) }
 

@@ -219,3 +219,22 @@ fn switches_stay_null_until_the_status_read_answers() {
     d.disconnected(10);
     assert!(state(&d)["switches"].is_null());
 }
+
+#[test]
+fn the_init_reads_the_eq() {
+    // Issue D1 #260: with no EQ read on connect, a custom EQ was gone after re-entering the app.
+    // The default caps list nothing, so the reads go in one 0x012F batch: each entry is cmd (u16 LE), length 0.
+    let mut d = Driver::new(Settings::default());
+    d.connected(0, "X".into());
+    let (mut batch, mut now) = (Vec::new(), 0);
+    while let Some(t) = d.next_wake() {
+        if t > 60_000 { break; }
+        now = t.max(now + 1);
+        for e in d.tick(now) {
+            if let Effect::Send(p) = e { if cmd_of(&p) == 0x012F { batch = p; } }
+        }
+    }
+    let has = |c: u16| { let b = [c.to_le_bytes()[0], c.to_le_bytes()[1], 0, 0]; batch.windows(4).any(|w| w == b) };
+    assert!(has(0x010F), "EQ read missing: {batch:x?}");
+    assert!(has(0x0122), "custom EQ read missing: {batch:x?}");
+}

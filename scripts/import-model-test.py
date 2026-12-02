@@ -44,8 +44,15 @@ def header(report):
 
 
 def platform(report):
-    text = (report.get("app") or "") + " " + header(report)
-    return "Windows" if "Windows" in text else "Android"
+    app = report.get("app") or ""
+    head = header(report)
+    for source in (app, head):
+        for name in ("Windows", "macOS", "Linux", "Android"):
+            if name in source:
+                return name
+    if "(kernel " in head:
+        return "Linux"
+    return "Android"
 
 
 def entry(report, t):

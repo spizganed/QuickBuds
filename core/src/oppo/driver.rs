@@ -232,8 +232,6 @@ pub struct Settings {
     pub phone_spatial: bool,
     /// The last real case level of these buds. A case level 0 (a closed case) shows it (issue #47).
     pub case_level: Option<u8>,
-    /// The init sequence reads the EQ. Android reads it when the EQ screen opens (one read set per link).
-    pub eq_on_connect: bool,
     /// The EQ saved for these buds: the state shows it until the buds answer.
     pub eq_saved: Option<EqSaved>,
 }
@@ -647,8 +645,8 @@ impl Driver {
     /// A status read with the generic sequence byte `00`.
     fn status_read(&self) -> Step { Step::Tx(CMD_QUERY_STATUS, Some(0x00), status_query(self.s.model)) }
 
-    /// Init, after the handshake, the product id and the broadcast codes have had their answers. The reads and their
-    /// order are the Android app's (`BudsConnectionManager.runInitSequence`); each goes out only if the buds list it.
+    /// Init, after the handshake, the product id and the broadcast codes have had their answers.
+    /// Each read goes out in order only if the buds list it.
     fn init_reads(&mut self) -> Vec<Step> {
         let mut st = Vec::new();
         let caps = self.s.caps.clone();
@@ -675,9 +673,8 @@ impl Driver {
         for c in [CMD_QUERY_FIRMWARE, CMD_QUERY_SPATIAL_TYPE, CMD_QUERY_CODEC_LIST, CMD_QUERY_CODEC, CMD_QUERY_GAME_SOUND, CMD_QUERY_HEAD_MOTION] {
             queries.push((c, None, vec![]));
         }
-        if self.settings.eq_on_connect {
-            for c in [CMD_QUERY_EQ, CMD_QUERY_EQ_ALL, CMD_QUERY_BASSWAVE, CMD_QUERY_BASS_BANDS] { queries.push((c, None, vec![])); }
-        }
+        // The EQ, so a saved or changed EQ shows after a reconnect.
+        for c in [CMD_QUERY_EQ, CMD_QUERY_EQ_ALL, CMD_QUERY_BASSWAVE, CMD_QUERY_BASS_BANDS] { queries.push((c, None, vec![])); }
         // Buds with the `0x012F` batch get the reads in one frame, as HeyMelody sends them.
         let batch = caps.supports(CMD_BATCH);
         let mut reads = Vec::new();

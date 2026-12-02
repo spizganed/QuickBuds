@@ -39,7 +39,7 @@ class DualDeviceActivity : Activity(), BudsConnectionManager.Listener {
     private var preferredText: TextView? = null
     private var preferred: String? = null
 
-    /** A device-manager function of this model (`[VENDOR]` `multiConnectFunctions`), on buds that take `0x0429`. */
+    /** Whether this model supports a dual-connection device-manager function, on buds that take `0x0429`. */
     private fun has(fn: String): Boolean {
         if (fn !in ModelCatalog.profile(this).dualDevice) return false
         return Capabilities.supports(this, OpoProtocol.CMD_MULTI_CONNECT) || ModelCatalog.manual(this) != null

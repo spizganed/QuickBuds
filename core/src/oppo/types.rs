@@ -2,7 +2,6 @@
 //! either decoder produces), `Caps`, `AncModes`, equalizer and hearing helpers, and the packet log's text.
 //! No decoding of typed messages here: that is `protocol.rs` (legacy) and `buds_core` (new). The packet bytes are built here.
 // The ids stay listed in full, used or not.
-#![allow(dead_code)]
 
 use serde_json::Value;
 
@@ -172,7 +171,7 @@ pub const EVT_SPATIAL_TYPE: u16 = 0x0510;
 pub const CMD_SPATIAL_SOURCE: u16 = 0x041E;
 
 /// Codec picker (`hiRes` models): current codec `0x0114` -> `00 <codec>`, offered `0x0123` ->
-/// `00 <u16 LE mask>`, write `0x041A` ([codec_payload]); the buds restart after a write. `[VENDOR]`
+/// `00 <u16 LE mask>`, write `0x041A` ([crate::cmd::codec]); the buds restart after a write. `[VENDOR]`
 pub const CMD_QUERY_CODEC: u16 = 0x0114;
 
 pub const CMD_QUERY_CODEC_LIST: u16 = 0x0123;
@@ -188,20 +187,6 @@ pub fn codecs_of(mask: u16) -> Vec<u8> {
 pub fn codec_name(codec: u8) -> String {
     ["SBC", "AAC", "LDAC", "aptX", "aptX HD", "aptX Adaptive", "LHDC", "LHDC"].get(codec as usize - 1)
         .map_or(format!("#{codec}"), |n| n.to_string())
-}
-
-/// The high-quality codecs of `models.json`, best first, with the names the UI shows
-/// (`ModelCatalog.HIRES_CODECS`).
-pub const HIRES_NAMES: [(&str, &str); 6] = [
-    ("lhdc5", "LHDC 5.0"), ("lhdc", "LHDC"), ("ldac", "LDAC"),
-    ("aptx-adaptive", "aptX Adaptive"), ("aptx-hd", "aptX HD"), ("aptx", "aptX"),
-];
-
-/// The model's own best high-quality codec (`ModelCatalog.bestHiResCodec`). None when the model has no
-/// `codecs` key or lists none of them.
-pub fn best_hires_codec(model: Option<&Value>) -> Option<&'static str> {
-    let tokens = model?.get("codecs")?.as_array()?;
-    HIRES_NAMES.iter().find(|(token, _)| tokens.iter().any(|v| v.as_str() == Some(token))).map(|(_, name)| *name)
 }
 
 /// `0x010D`: count, then the feature ids ([`crate::row_rules::ask_ids`], the phone's `RowRules.askQuery`).

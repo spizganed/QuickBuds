@@ -403,7 +403,6 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
         private fun bgRes(c: Context) =
             if (WidgetSettings.nothingStyle(c)) R.drawable.widget_bg_n else R.drawable.widget_bg
 
-        /** A panel or button inside the box, its corners parallel to the box's in the Nothing style. */
         /** Widget [id]'s box; Material without [WidgetSettings.background]: none, the content on the wallpaper. */
         private fun boxBg(c: Context, v: RemoteViews, p: Palette, id: Int) {
             if (!WidgetSettings.background(c, id)) return v.setImageViewResource(R.id.w_bg, android.R.color.transparent)
@@ -520,8 +519,7 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
                 v.setImageViewResource(b.stroke, android.R.color.transparent)
                 if (!selected) return v.setImageViewResource(b.bg, android.R.color.transparent)
                 v.setInt(b.bg, "setColorFilter",
-                    if (p.glass) p.accent   // Glass: the lit button is the accent, as in the app
-                    else if (WidgetSettings.systemRoles(c) && android.os.Build.VERSION.SDK_INT >= 31) WidgetSettings.systemSelected(c, p.isLight)
+                    if (WidgetSettings.systemRoles(c) && android.os.Build.VERSION.SDK_INT >= 31) WidgetSettings.systemSelected(c, p.isLight)
                     else Palette.blend(panelColor(c, p), p.accent, 0.35f))
                 return
             }
@@ -689,12 +687,6 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
         }
 
         /**
-         * The ring size. 2x2: drawn large enough and shrunk to the panel by the layout. 4x2:
-         * the largest ring the panel holds at the widget's real size (portrait: min width, max
-         * height), so ring and texts fill the panel as one centred group instead of a small ring
-         * over a gap.
-         */
-        /**
          * 2x2 neckband: the ring's height cap. The widget height (portrait: max height, landscape: min height) less the
          * page padding (14dp), the panel padding (7dp), the level text (25.4dp), the wear label (13.8dp, only where
          * shown) and a 4dp margin.
@@ -723,7 +715,7 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             }
             // Page padding 12 across, 20 down; panel padding 8; texts: percentage + label lines.
             val texts = if (WidgetSettings.materialStyle(context)) 24f * 1.3f + 2f
-                else if (WidgetSettings.nothingStyle(context)) 20f * 1.3f + 2f else 18f * 1.3f + 12f * 1.3f + 2f
+                else 18f * 1.3f + 12f * 1.3f + 2f
             val byHeight = h - 20f - 8f - texts - 6f
             val byWidth = (w - 12f - 6f * 2) / 3 - 8f
             return minOf(byHeight, byWidth).coerceIn(28f, 120f)
@@ -1381,13 +1373,6 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             return out
         }
 
-        /**
-         * The 2x2 / 3x3 battery's case bar, 70% of the case icon's height, the level inside it. Classic: `outline`
-         * track, `accent` fill, corners rounded at a third of its height, the number cut out of it. Nothing
-         * style: dot rows 1.4x the widget's pitch, 70% of the case icon's height, the percentage cut out of the dots ([GLYPHS]),
-         * lit column by column up to the level, the corner dots left out so the corners are round. Drawn exactly as wide as its slot ([barDp]), so the dots
-         * are never scaled.
-         */
         /** Glass: the case level as a capsule like the app's ring track: faint with a hairline rim, the accent fill, the number in the ink. */
         private fun glassBar(context: Context, p: Palette, level: Int, w: Int, h: Int): Bitmap {
             val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)

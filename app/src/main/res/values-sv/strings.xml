@@ -633,6 +633,7 @@
     <string name="connect_gave_up">Det gick inte att ansluta efter %1$d försök. Tryck på Anslut för att försöka igen.</string>
     <string name="connect_held_by_other">En annan enhet eller app använder hörlurarna. Koppla från dem där eller stäng appen och tryck sedan på Anslut.</string>
     <string name="tray_open">Öppna QuickBuds</string>
+    <string name="tray_quick">Snabbåtkomst</string>
     <string name="tray_quit">Avsluta</string>
     <string name="eq_bass_boost_plus">Bass Boost+</string>
     <string name="eq_bright">Ljus</string>

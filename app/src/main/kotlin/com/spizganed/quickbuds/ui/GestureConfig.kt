@@ -31,11 +31,11 @@ import org.json.JSONObject
  * That byte says only "the hold cycles ANC" — it does NOT carry which modes.
  *
  * WHICH MODES THE CYCLE CONTAINS is settable through a DIFFERENT command —
- * `setSupportNoiseReduction` (`0x0404` action `02`, payload `[02][01][modeMask LE]`,
- * `[CAPTURE]` 2026-09-22 — see [GestureModel.holdMask] and OPPO-PROTOCOL.md §14), with `0x010C`
- * `02 01` reading the mask back. `GestureActivity.writeToBuds()` sends this as a SEPARATE
- * write from the key-function bind, deliberately: two commands, so a failure in either is
- * attributable, never merged into one "save".
+ * `0x0404` action `02`, payload `[02][01][modeMask LE]` (`[CAPTURE]` 2026-09-22 — see
+ * [GestureModel.holdMask] and OPPO-PROTOCOL.md §14), with `0x010C` `02 01` reading the mask back.
+ * `GestureActivity`'s `writeToBuds` sends this via `BudsService` as a SEPARATE write from the
+ * key-function bind, deliberately: two commands, so a failure in either is attributable, never
+ * merged into one "save".
  *
  * The write's payload layout is `[OSS]`, and the device ignores a WRONG command number in
  * complete silence, so a write is verified by READING THE KEY-FUNCTION TABLE BACK rather
@@ -49,10 +49,9 @@ enum class GestureSide(val labelRes: Int, val deviceType: Int) {
 /**
  * A physical gesture on one bud.
  *
- * @param reportBytes the 0x0204 subType 0xF1 `action` byte(s) this gesture raises.
- *                    `[CAPTURE]`+`[OSS]` — from `UserInteractionParser`'s action
- *                    table (0x00 single, 0x02 double, 0x03 triple, 0x04 long press,
- *                    0x07 slide up, 0x08 slide down).
+ * @param reportBytes the 0x0204 subType 0xF1 `action` byte(s) this gesture raises, from the
+ *                    `0x0204` interaction-event action table (0x00 single, 0x02 double, 0x03 triple,
+ *                    0x04 long press, 0x07 slide up, 0x08 slide down).
  * @param multiSelect true if more than one action may be bound, so the gesture
  *                    CYCLES through them on each use. Only tap-and-hold, by request.
  */
@@ -61,7 +60,7 @@ enum class Gesture(
     val reportBytes: IntArray,
     val multiSelect: Boolean,
     /**
-     * The `buttonAction` byte this gesture carries in a `setKeyFunction` write.
+     * The `buttonAction` byte this gesture carries in a `0x0401` key-function write.
      *
      * *** THIS IS NOT [reportBytes], AND THE TWO NUMBERINGS GENUINELY DIFFER. ***
      * They are easy to confuse because both start at 1-ish and both look ordinal, and
@@ -81,9 +80,9 @@ enum class Gesture(
      */
     val keyFnAction: Int = 0,
     /**
-     * `[VENDOR]` The `action` values of HeyMelody's per-model `control` list that are this row
-     * (`[VENDOR]`: 16/17/18 are the stem-press models' 1/2/3, and 11, 20 and 27 are
-     * all the hold's ANC cycle on `act 0x04`). See [GestureModel].
+     * Gesture entry codes from the model's gesture list (`gestures` in `assets/models.json`) that
+     * map to this row (16/17/18 are stem-press equivalents of 1/2/3, and 11, 20, and 27 all map
+     * to the hold ANC cycle on `act 0x04`). See [GestureModel].
      */
     val controlActions: IntArray = intArrayOf()
 ) {
@@ -108,9 +107,9 @@ enum class Gesture(
      * slide is in `btn 0x01` — the log line was `NO SLOT MATCHED for dev=0x01`. Both
      * hardcodings are wrong half the time.
      *
-     * THE FIX IS THAT NEITHER THIS ENUM NOR THE UI DECIDES. `writeGestureBinding()` reads
-     * the buds' own table and writes EVERY slot that bud has for `act 0x05`, so whichever
-     * shape is in front of it is the shape it writes.
+     * THE FIX IS THAT NEITHER THIS ENUM NOR THE UI DECIDES. `BudsConnectionManager.writeGestureBinding()`
+     * delegates to the Rust core, which reads the buds' own table and writes EVERY slot that bud
+     * has for `act 0x05`, so whichever shape is in front of it is the shape it writes.
      *
      * AND THE DEVICE THEN NORMALISES IT — captured, not assumed: after that right-bud write
      * the re-read showed the two split groups GONE and `dev=0x02/btn=0x01[.. 05:07]` in
@@ -156,7 +155,7 @@ enum class GestureAction(
     val labelRes: Int,
     val shortLabelRes: Int = 0,
     /**
-     * The `function` byte a `setKeyFunction` write stores for this action.
+     * The `function` byte a `0x0401` key-function write stores for this action.
      *
      * EVERY VALUE HERE IS MEASURED, NOT GUESSED. The enum was filled in from a
      * `0x8108` diff: he rebound slots in the vendor app and reported what he set each
@@ -167,14 +166,14 @@ enum class GestureAction(
      */
     val functionByte: Int = 0x00,
     /**
-     * `[VENDOR]` This action's bit in a `control` entry's `support` mask.
-     * 0 = not offered through `support` (the ANC modes).
+     * This action's bit in a gesture entry's `options` bitmask (`assets/models.json`).
+     * 0 = not offered through that bitmask (the ANC modes).
      */
     val supportBit: Int = 0,
     /**
-     * The ANC mode's HeyMelody `modeType` (as in [com.spizganed.quickbuds.protocol.AncModes]), or -1
-     * for every action that is not an ANC mode. Its bit in the hold's cycle mask is that mode's
-     * `protocolIndex`, which differs per model — see [GestureModel.holdBits].
+     * The ANC mode's numeric mode id (as in [com.spizganed.quickbuds.protocol.AncModes]), or -1
+     * for any non-ANC action. Its bit in the hold's cycle mask is that mode's protocol slot,
+     * which differs per model — see [GestureModel.holdBits].
      */
     val holdModeType: Int = -1
 ) {
@@ -201,8 +200,8 @@ enum class GestureAction(
     // He once set his hold to just "adaptive + ANC off" (TWO modes) and the byte stayed
     // 0x08; another time, same byte, the same gesture cycled FOUR modes. So the cycle's
     // MEMBERSHIP was never stored in this byte — it lives in a DIFFERENT command,
-    // `setSupportNoiseReduction` (`0x0404` action `02`), confirmed `[CAPTURE]` 2026-09-22
-    // (OPPO-PROTOCOL.md §14). `GestureActivity.writeToBuds()` sends BOTH writes for the hold: the
+    // `0x0404` action `02`, confirmed `[CAPTURE]` 2026-09-22 (OPPO-PROTOCOL.md §14).
+    // `GestureActivity` sends BOTH writes for the hold via `BudsService`: the key-function bind
     // key-function bind (`functionByte`, bind/unbind the gesture to "cycles ANC" at all) and the
     // mask ([GestureModel.holdMask], which modes it cycles through) — two separate commands on
     // purpose, so a failure in either is attributable, never merged into one "save".
@@ -234,18 +233,16 @@ enum class GestureAction(
 }
 
 /**
- * Which gesture rows the current model has and what each may be bound to — `[VENDOR]`, from
- * HeyMelody's per-model `control` / `callControl` lists (copied into `assets/models.json`,
- * OPPO-PROTOCOL.md §15). A row is a `control` entry; its options are the [GestureAction.supportBit]s in
- * its `support` mask, in HeyMelody's own order. For Buds 4
- * this gives exactly the rows and options the screen had when they were hand-written from
- * HeyMelody's UI.
+ * Which gesture rows the current model has and what each may be bound to, from the per-model
+ * `gestures` / `callGestures` lists in `assets/models.json` (OPPO-PROTOCOL.md §15). A row is a
+ * gesture entry whose options are the [GestureAction.supportBit] flags in its `options` bitmask,
+ * in display order. For Buds 4 this matches the rows and options originally captured from the UI.
  *
  * The hold ([Gesture.TAP_HOLD]) offers the model's top-level noise modes, and its cycle mask
- * uses each mode's `protocolIndex`, so the
- * bits differ per model (Buds 4: ANC 1, Adaptive 11, Transparency 2, Off 0, as captured).
- * Models with `longPressType` set give each bud its own hold ([perBudHold]): a choice of
- * [holdChoices], one of them the noise cycle with its own mask per bud (noise type 3 / 4).
+ * uses each mode's protocol slot, so the bits differ per model (Buds 4: ANC 1, Adaptive 11,
+ * Transparency 2, Off 0, as captured). Models with a non-zero per-bud hold mask give each bud its
+ * own hold ([perBudHold]): a choice of [holdChoices], one of them the noise cycle with its own
+ * mask per bud (noise type 3 / 4).
  */
 class GestureModel private constructor(
     /** Rows in [Gesture] order, each with its options. */
@@ -256,14 +253,14 @@ class GestureModel private constructor(
     val onCall: List<OnCallGesture>,
     /** `oldTrackBytes` (OnePlus Buds, Buds Z): previous / next track are 4 / 5 (see [functionByte]). */
     private val oldTrackBytes: Boolean,
-    /** `[VENDOR]` `longPressType` set: each bud has its own hold, written and read per side. */
+    /** Whether each bud has its own hold configuration, written and read per side. */
     val perBudHold: Boolean = false,
     /**
-     * `[VENDOR]` The per-bud hold's choices, `longPressType` bits in HeyMelody's order:
+     * The per-bud hold's choices, hold-option bits in display order:
      * 512 none, 128 the noise cycle, 1 voice assistant, 8192 game mode.
      */
     val holdChoices: List<Int> = emptyList(),
-    /** `[VENDOR]` The fewest noise modes the hold may cycle (`CustomMultiSelectPreference`). */
+    /** Minimum number of noise modes the hold cycle must keep selected. */
     val holdMin: Int = 1,
     /**
      * `[VENDOR]` OnePlus Buds Pro only: its ANC levels are top-level modes shown as one "ANC"
@@ -283,8 +280,8 @@ class GestureModel private constructor(
     val isEmpty get() = rows.isEmpty() && onCall.isEmpty()
 
     /**
-     * `[VENDOR]` `getFunctionCommand`: previous / next track are 4 / 5 on "OnePlus Buds" and
-     * "OnePlus Buds Z", 5 / 6 everywhere else.
+     * Maps a gesture action to its protocol function byte: previous/next track are 4/5 on
+     * "OnePlus Buds" and "OnePlus Buds Z", and 5/6 everywhere else.
      */
     fun functionByte(action: GestureAction): Int = when {
         oldTrackBytes && action == GestureAction.PREV_TRACK -> 0x04
@@ -337,7 +334,7 @@ class GestureModel private constructor(
         private const val BUDS4 = "065414"
         /** The noise cycle's bit among [holdChoices]. */
         const val HOLD_NOISE = 128
-        /** `[VENDOR]` HeyMelody's option order (`f2769a`), limited to the options the app has. */
+        /** Display order for gesture action options supported by the app. */
         private val ORDER = intArrayOf(512, 4, 32, 64, 1, 8, 16, 1024, 2048, 4096, 8192)
         private val EMPTY = GestureModel(emptyMap(), emptyMap(), emptyList(), false)
 
@@ -383,7 +380,7 @@ class GestureModel private constructor(
                     if (options.isNotEmpty()) rows[gesture] = options
                 }
             }
-            // `[VENDOR]` a callControl row is only a choice if it offers None (512); the others
+            // An on-call gesture row is only configurable if it offers None (512); the others
             // (36 / 37 and the 32 / 33 of four models) are fixed, with nothing to write.
             val call = p.callGestures ?: JSONArray()
             fun hasCall(action: Int) = (0 until call.length()).map { call.getJSONObject(it) }
@@ -407,7 +404,7 @@ class GestureModel private constructor(
             val bits = LinkedHashMap<GestureAction, Int>()
             for (i in 0 until modes.length()) {
                 val mode = modes.getJSONObject(i)
-                // HeyMelody shows these only if a per-bud read says so, which we do not make.
+                // Skip modes gated on a per-bud capability read, which we do not make.
                 if (mode.optBoolean("decideByEarDevice")) continue
                 if (levelBits != null && mode.getInt("mode") in intArrayOf(3, 4, 7)) {
                     levelBits += mode.getInt("slot")
@@ -504,11 +501,12 @@ object GestureConfigStore {
 
     /**
      * The slot a (side, gesture) binding actually lives in on the buds — NOT restricted to
-     * [KeyFunctionParser.BUTTON_PRIMARY]. Mirrors `BudsConnectionManager.writeGestureBinding()`'s
-     * own matching rule on purpose: a gesture's button GROUP is not fixed (slide has been seen
-     * split across `btn 0x02`/`0x03` on one bud and inside `btn 0x01` on the other, in the same
-     * capture — OPPO-PROTOCOL.md §15), so reading has to use the same "any group but on-call" rule the
-     * write does, or the two could disagree about where a binding lives.
+     * [KeyFunctionParser.BUTTON_PRIMARY]. Mirrors the Rust core's gesture-write matching rule
+     * (invoked via `BudsConnectionManager.writeGestureBinding()`) on purpose: a gesture's button
+     * GROUP is not fixed (slide has been seen split across `btn 0x02`/`0x03` on one bud and inside
+     * `btn 0x01` on the other, in the same capture — OPPO-PROTOCOL.md §15), so reading has to use
+     * the same "any group but on-call" rule the write does, or the two could disagree about where
+     * a binding lives.
      */
     private fun deviceEntryFor(
         table: KeyFunctionParser.Table,
@@ -520,8 +518,8 @@ object GestureConfigStore {
     }
 
     /**
-     * Overwrites the LOCAL record from the buds' own table. Called by
-     * `BudsConnectionManager` after every `0x8108` read (every connect, and after any write's
+     * Overwrites the LOCAL record from the buds' own table. Called by `BudsConnectionManager`
+     * when the Rust core reports a `0x8108` read (every connect, and after any write's
      * verify-read), so this screen shows what the buds are actually doing rather than whatever
      * we last wrote ourselves. Without this, a binding changed by HeyMelody, another phone, or a
      * PC tool while we were disconnected would keep showing our stale local guess indefinitely —
@@ -559,8 +557,8 @@ object GestureConfigStore {
      * Hold's local record needs BOTH signals together: whether it is bound at all (the
      * key-function `fn`, `0x08` vs `0x00`) and, if bound, which modes (the separate cycle mask —
      * see [GestureModel.holdMask] and OPPO-PROTOCOL.md §14). Called whenever either one arrives
-     * with the other already cached, from either `0x8108` or `0x010C` `02 01` handling in
-     * `BudsConnectionManager`.
+     * with the other already cached, from `0x8108` or `0x010C` `02 01` state updates delivered by
+     * the Rust core to `BudsConnectionManager`.
      *
      * An unbound hold (`fn` not `0x08` on either side) syncs to the empty selection, same as
      * [defaultFor]. A bound hold with a mask of `0` is left ALONE rather than synced to empty —
@@ -620,11 +618,11 @@ enum class OnCallGesture(
     val serviceRow: String,
     val act: Int,
     val enabledFn: Int,
-    /** `[VENDOR]` The model list's `callControl` action for this row. */
+    /** The model table's on-call gesture code for this row. */
     val callAction: Int,
     val button: Int = KeyFunctionParser.BUTTON_ON_CALL
 ) {
-    /** `[VENDOR]` callControl 32: single tap answers / ends (Buds Pro 3, Enco X3). */
+    /** On-call gesture code 32: single tap answers / ends (Buds Pro 3, Enco X3). */
     SINGLE_TAP(
         R.string.gesture_single, R.string.gesture_on_call_answer_end, "single_tap",
         OpoProtocol.ON_CALL_ACT_SINGLE_TAP, OpoProtocol.ON_CALL_FN_ANSWER_END, 32
@@ -633,7 +631,7 @@ enum class OnCallGesture(
         R.string.gesture_on_call_double_tap, R.string.gesture_on_call_answer_end, "double_tap",
         OpoProtocol.ON_CALL_ACT_DOUBLE_TAP, OpoProtocol.ON_CALL_FN_ANSWER_END, 29
     ),
-    /** `[VENDOR]` callControl 33: double tap declines, where single tap answers. */
+    /** On-call gesture code 33: double tap declines, where single tap answers. */
     DOUBLE_TAP_DECLINE(
         R.string.gesture_on_call_double_tap, R.string.gesture_on_call_decline, "double_tap_decline",
         OpoProtocol.ON_CALL_ACT_DOUBLE_TAP, OpoProtocol.ON_CALL_FN_DECLINE, 33

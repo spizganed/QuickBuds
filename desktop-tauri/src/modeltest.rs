@@ -51,8 +51,6 @@ const RECONNECT_GAP: Duration = Duration::from_millis(1500);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(25);
 /// After the connect, the handshake's reads (battery, `0x8100`, `0x810D`) arrive within this time.
 const HANDSHAKE: Duration = Duration::from_secs(6);
-/// After a connect, the prompt waits for the reads that decide which features show.
-const ASK_DELAY: Duration = Duration::from_secs(3);
 
 /// The row rule ([`row_rules`]) of one row key.
 fn row(s: &Snapshot, key: &str) -> bool { row_rules::of(s).contains(key) }

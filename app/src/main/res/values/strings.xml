@@ -740,6 +740,7 @@
     <string name="connect_gave_up">Could not connect after %1$d tries. Tap Connect to try again.</string>
     <string name="connect_held_by_other">Another device or app holds the earbuds. Disconnect them there or close that app, then tap Connect.</string>
     <string name="tray_open">Open QuickBuds</string>
+    <string name="tray_quick">Quick access</string>
     <string name="tray_quit">Quit</string>
     <string name="support_kofi_title">Enjoying QuickBuds?</string>
     <string name="support_kofi_body">QuickBuds is free and made by one person. If it helps you, a small tip on Ko-fi keeps it going.</string>

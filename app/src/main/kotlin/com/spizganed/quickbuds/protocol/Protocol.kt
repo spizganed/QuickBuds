@@ -27,7 +27,7 @@ package com.spizganed.quickbuds.protocol
 object OpoProtocol {
 
     const val CMD_FIND_BUDS = 0x0400
-    /** Earbud fit test, `01` start / `00` stop. `[VENDOR]` `switchCompactnessDetectionStatus` (OPPO-PROTOCOL.md §20). */
+    /** Earbud fit test, `01` start / `00` stop (OPPO-PROTOCOL.md §20). */
     const val CMD_FIT_TEST = 0x0405
     const val CMD_SET_ANC = 0x0404
     /** Firmware version, empty payload -> `0x8105`. `[CAPTURE]` 2026-09-27 (OPPO-PROTOCOL.md §7). */
@@ -48,7 +48,7 @@ object OpoProtocol {
     const val CMD_DEVICE_ACTION = 0x040B
 
     /**
-     * setKeyFunction — write the gesture bindings back.
+     * Gesture-binding write command.
      *
      * **`0x0401` IS CONFIRMED ON THE DEVICE.** Every write is acked
      * immediately — `RX AA 08 00 00 01 84 .. 01 00 00`, payload `00` = success — and the
@@ -60,9 +60,8 @@ object OpoProtocol {
      *     0x8108 read-back still showed the old table. **A wrong command number fails
      *     silently** — "it worked" and "it did nothing" are indistinguishable without
      *     reading the table back, which is why every write re-reads and diffs.
-     *   - `0x0401` is what the Melody-derived setting tables list for `setKeyFunction`
-     *     (`BtOperate.m2699L`), and those tables run 0x0400, 0x0401, 0x0403, 0x0404 —
-     *     0x0402 does not appear among them at all.
+     *   - `0x0401` is the gesture-binding write command in the vendor setting table, which
+     *     runs 0x0400, 0x0401, 0x0403, 0x0404 — 0x0402 does not appear among them at all.
      *   - OppoPodsManager mentions 0x0402 only inside a COMMENT on its 0x0108 query line,
      *     and defines no constant for it. An earlier note here took that comment as a table
      *     entry, which is how the wrong number got in — and it cost a session.
@@ -91,9 +90,8 @@ object OpoProtocol {
     const val CMD_GOLDEN_SCAN_DATA = 0x0415   // v0: ear-scan data
 
     /**
-     * The hold cycle's noise type, the second byte of [Commands.holdAncModes] and [Commands.queryNoiseSwitchModes].
-     * `[VENDOR]`: 1 for one cycle shared by both buds, 3 (left) / 4
-     * (right) on models whose `longPressType` gives each bud its own hold.
+     * The hold cycle's noise type, the second byte of `0x0404 02 <type> <mask>` and `0x010C 02 <type>`.
+     * 1 for one cycle shared by both buds, 3 (left) / 4 (right) on models where each bud has its own hold.
      */
     const val HOLD_TYPE_SHARED = 1
     const val HOLD_TYPE_LEFT = 3
@@ -105,8 +103,9 @@ object OpoProtocol {
      * bytes are exactly what shipped from the vendor app; the ENGLISH LABEL ("double tap")
      * is `[TESTED]` on a real call — see [KeyFunctionParser.BUTTON_ON_CALL].
      *
-     * Named (not inlined) so [com.spizganed.quickbuds.ui.OnCallConfigStore] can reverse-map a
-     * device reading back to a row without duplicating these numbers.
+     * Named (not inlined) so [com.spizganed.quickbuds.ui.OnCallGesture] and
+     * [com.spizganed.quickbuds.ui.OnCallConfigStore] can reverse-map a device reading back to a
+     * row without duplicating these numbers.
      */
     const val ON_CALL_ACT_DOUBLE_TAP = 0x02
     const val ON_CALL_FN_ANSWER_END = 0x1D
@@ -121,7 +120,7 @@ object OpoProtocol {
     const val ON_CALL_FN_DECLINE = 0x1C
 
     /**
-     * `[VENDOR]`: callControl 28 / 32 are `act 0x01` (single tap),
+     * On-call gesture codes 28 / 32 are `act 0x01` (single tap),
      * 29 / 33 / 36 `act 0x02`, 30 / 34 `act 0x03`, 31 / 35 `act 0x06`; all `btn 0x06`, `dev 0x04`.
      */
     const val ON_CALL_ACT_SINGLE_TAP = 0x01

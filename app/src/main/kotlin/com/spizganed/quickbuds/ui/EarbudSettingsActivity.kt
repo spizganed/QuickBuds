@@ -411,8 +411,8 @@ class EarbudSettingsActivity : Activity(), BudsConnectionManager.Listener {
     private fun cardView() = SettingRowFactory.card(this)
 
     /**
-     * Tap sensitivity 1..5 (`0x042D`, read `0x0133`), where HeyMelody's model list has `tapLevelSetting`;
-     * the warning shows below the buds' default, as in HeyMelody (OPPO-PROTOCOL.md §18).
+     * Tap sensitivity 1..5 (`0x042D`, read `0x0133`) for models with tap-level support (`tapLevel`);
+     * the warning shows below the buds' default (OPPO-PROTOCOL.md §18).
      */
     private fun tapSensitivity(root: LinearLayout) {
         val dp = { v: Float -> ThemeRes.dp(this, v) }

@@ -11,7 +11,7 @@ object Feature {
     const val HIRES_CODEC = 0x18
     /** BassWave on/off. Level is its own command, the BassWave level command. `[CAPTURE]` 2026-09-23. */
     const val BASSWAVE = 0x1D
-    /** Golden Sound (hearing enhancement) on/off. `[VENDOR]` `setSwitchFeature(11)` (OPPO-PROTOCOL.md §16). */
+    /** Golden Sound (hearing enhancement) on/off (OPPO-PROTOCOL.md §16). */
     const val GOLDEN_SOUND = 0x0B
     /**
      * Game mode's switch on buds whose `0x8100` bitmap has the game sound command `0x0423`: HeyMelody writes and reads

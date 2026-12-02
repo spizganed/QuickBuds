@@ -145,7 +145,7 @@ class GoldenSoundActivity : Activity(), BudsConnectionManager.Listener {
         ?.drop(1)?.map { e -> e.split(",").map { it.toFloat() }.toFloatArray() }
 
     private fun startTest() {
-        // Ear scan only where HeyMelody's model list has it (`earScan`, OPPO-PROTOCOL.md §20).
+        // Ear scan only on models with hearing-scan support (OPPO-PROTOCOL.md §20).
         val scan = ModelCatalog.profile(this).hearingScan &&
             Capabilities.supports(this, OpoProtocol.CMD_GOLDEN_SCAN_DATA)
         testSheet = GoldenTestSheet(this, scan, { manager?.golden(*it) }) { r ->

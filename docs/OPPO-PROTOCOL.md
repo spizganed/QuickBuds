@@ -1,11 +1,9 @@
 # OPPO-PROTOCOL.md — the OPPO, OnePlus and realme wire format
 
-Matches QuickBuds 5.4.5 (version code 52).
-
-This is the wire format of the OPPO / OnePlus / realme earbud RFCOMM link. One protocol layer
-implements it in Kotlin: `protocol/`, which the Android app runs. Each section names its code file.
-The desktop apps decode with `core/src/oppo/protocol.rs` and build commands with `core/src/cmd.rs`; their feature
-sync is `core/src/feature_sync.rs`. Phase E moves the rest of the decoding into `core/`, the Rust port of `protocol/`.
+This is the wire format of the OPPO, OnePlus and realme earbud RFCOMM link.
+The Rust `core/` engine implements this protocol (`core/src/wire.rs`, `core/src/msg.rs`, `core/src/cmd.rs`,
+`core/src/feature_sync.rs`, and `core/src/oppo/`). Both the Android app and the desktop app run it.
+Each section names its code files.
 
 Each fact comes from a capture, from our own buds, or from the vendor apps' behaviour (studied for
 interoperability only). This file describes the code. It does not describe the vendor apps.
@@ -101,8 +99,7 @@ A battery byte is the level 0-100; `7F` = not known; bit 7 = charging. When ever
 `read ret -1` (another holder) and SDP lists the stream, QuickBuds opens it and shows the battery only. It writes nothing.
 With the normal link up, QuickBuds does not open the stream. Google Play Services holds it, and a read fails at once with `read ret -1` (Buds 4, 2026-11-13) `[CAPTURE]`. Was: one short read for a missing case level. Is: the BLE scan below.
 
-**Code:** `protocol/Protocol.kt` holds the UUID constants. The socket code is in `bluetooth/`.
-The core crate has no transport code.
+**Code:** `core/src/driver.rs` holds the UUID constants and connect order. The socket code is in `bluetooth/` (Android) and `desktop-tauri/src/bt.rs` (desktop).
 
 ---
 
@@ -149,7 +146,7 @@ AA  <TotalLen>  <Slice> 00  <Fsn>  <part of Cmd/Seq/PayLen/Payload>
 - `Fsn` (slice counter, from `00`) is present in every slice, never in a whole message. `TotalLen` is then `3 + data`, not `2 + data`.
 - The receiver joins the slice data in order. It parses the message when `Slice` is `03`. A middle or last slice with no first slice before it is dropped. A declared `PayLen` larger than the bytes present cuts the payload to the bytes present `[VENDOR]`.
 - A slice frame has `TotalLen` 4 or more. A whole message has `TotalLen` 7 or more.
-- The receiver reads a byte stream, not separate reads. It discards bytes before `AA`, reads `TotalLen`, and waits for that many bytes. The Kotlin framer treats a `TotalLen` below 4 (slice) or 7 (whole message) as noise: it drops the `AA` and searches on. It drops a frame above 2048 bytes. The core framer drops a `Len` below 2 or above 4096.
+- The receiver reads a byte stream, not separate reads. It discards bytes before `AA`, reads `TotalLen`, and waits for that many bytes. The core framer drops a `Len` below 2 or above 4096.
 - A read that starts with `AA` begins a new frame. Any other read continues the frame in progress.
 - The sender splits a message when it exceeds the frame budget. The budget is 660 bytes by default. For the upgrade data command `0x0302`, a value of 1-659 from the buds replaces it `[VENDOR]`. Some bulk transfers use a larger budget. QuickBuds sends none.
 - `Slice` bit 3 (`0x08`) adds 2 bytes after the payload, probably a check value `[FIRMWARE]` (Buds 4). QuickBuds never sets it.
@@ -195,7 +192,7 @@ The sender picks `Seq`. The reply repeats it `[CAPTURE]`. QuickBuds uses these r
 `0x01F0` and `0x01F2` are not commands. Each is a command byte welded to its Seq. Battery is `0x0106`;
 wearing is `0x0109`.
 
-**Code:** `protocol/Protocol.kt`; `core/src/msg.rs`.
+**Code:** `core/src/cmd.rs`, `core/src/msg.rs`.
 
 ---
 
@@ -304,7 +301,8 @@ Init sequence `[CAPTURE]` (Buds 4, both apps): wait 300 ms, then one message eve
 With bitmap bit 56, every read after the subscription goes out in one `0x012F` frame. A later status
 read goes alone. The read order starts with `0x010D`, `0x010C 01 01` and `0x010C 04 01` on Smart
 models. Then `0x0130`, `0x0106`, `0x0109`, `0x0108` and the hold-cycle reads. Then `0x0105`,
-`0x012A`, `0x0123`, `0x0114`, `0x012B` and `0x0134`. A model with `spatialToggle` gets `0x041E 00`
+`0x012A`, `0x0123`, `0x0114`, `0x012B` and `0x0134`. The reads end with the EQ reads (`0x010F`, `0x0122`, BassWave level, bass bands), each only if the buds list it.
+A model with `spatialToggle` gets `0x041E 00`
 after the reads.
 
 The app does not poll after that. Battery, wearing, ANC and game mode arrive as pushes `[TESTED]`.
@@ -326,7 +324,7 @@ Was: a keep-alive poll. Is: none. No stale link seen `[TESTED]`.
 
 Per-model product id and bitmap rules are in sections 21.1 and 21.2.
 
-**Code:** `protocol/Capabilities.kt`, `protocol/ModelCatalog.kt`; `core/src/cmd.rs`.
+**Code:** `core/src/oppo/driver.rs`, `core/src/oppo/profile.rs`, `core/src/cmd.rs`, `core/src/msg.rs`.
 
 ---
 
@@ -401,7 +399,7 @@ Details in the sections cited. `—` = empty payload.
 - The app asks for `01 02 03`. It adds `04` when the bitmap has `0x0405`, `08` when it has `0x040D`, and `0B` when it has `0x0412`. It keeps only the codes the buds offered `[VENDOR]`.
 - The `0x8205` ack is `01 <count>` then `<code> 00` per code `[GUESS]`. The vendor app reads none of it. The reply ends the setup.
 
-**Code:** `protocol/Protocol.kt`; `core/src/cmd.rs`.
+**Code:** `core/src/cmd.rs`, `core/src/msg.rs`.
 
 ---
 
@@ -551,7 +549,7 @@ Every answer repeats the request's `Seq` and sets bit 15 of its command.
 | a command outside groups `01`-`05` and `0F` | `01` | Unknown request |
 
 - The vendor app does not answer any other push. This includes battery, wearing, ANC and `06`. `0x0501`, `0x0502` and `0x0504` get no answer.
-- The vendor app adds `<zone offset seconds s32 LE>` to the time answer for models its list flags `utcTimeZone`. The list flags none, so the 4-byte form goes out for every model. A newer list may flag some.
+- The vendor app adds `<zone offset seconds s32 LE>` to the time answer for models flagged for UTC timezone. Its list flags none, so the 4-byte form goes out for every model. A newer list may flag some.
 - Buds 4 `[CAPTURE]`: `0x0500` answered within 5 ms, link unchanged.
 - `0x0501` and `0x0502` are the camera state and shutter requests in HeyMelody. HeyMelody passes every `0x0502` to its camera feature (decided against).
 - realme Link reads `0x0502 <action>` as a request from the buds `[VENDOR]`: `05` ring the phone, `06` stop the ring. The ring is the default ringtone on the alarm stream at one step below full volume, with vibration. realme Buds T200 Lite sent `0x0502 06` 23 times in report #189 `[CAPTURE]`; its meaning there is not proven.
@@ -605,7 +603,7 @@ Every part must be `1`-`3`.
 | `3`, `7` | In the ear (lid closed, lid open) |
 | `4` | In the case, lid open |
 
-- **No in-ear sensor** `[CAPTURE]` (report #46, and the logs of the T200, T200x and Nord Buds 3r): these models answer `1` (out) for a bud in every state. They answer `0` or `4` when it sits in the case. The vendor's `wearDetection` flag does not tell. The Bullets Wireless Z3 and the Buds Ace lack it and report `3`. The app therefore shows `1` and `5` as in the ear, with no wear label, until the buds report `3` or `7` once. It remembers that per model.
+- **No in-ear sensor** `[CAPTURE]` (report #46, and the logs of the T200, T200x and Nord Buds 3r): these models answer `1` (out) for a bud in every state. They answer `0` or `4` when it sits in the case. The vendor wear-detection flag does not tell. The Bullets Wireless Z3 and the Buds Ace lack it and report `3`. The app therefore shows `1` and `5` as in the ear, with no wear label, until the buds report `3` or `7` once. It remembers that per model.
 - Lid close `[CAPTURE]`: about 1 s before the socket drops, the pushes fall to `0`, ending with `01 00 02 00 03 00`. No lasting "closed" state exists. The app logs `Case closed` and skips the reconnect retries. Opening the lid brings `04 04 04` and the case battery.
 
 ### Other battery sources `[VENDOR]`
@@ -639,7 +637,7 @@ Open: which models send these, and if the Air3i case level (report #184) is in t
 
 Per-model battery and wearing rules are in section 21.8.
 
-**Code:** `protocol/Battery.kt`, `protocol/FastPairAdvert.kt`; `core/src/msg.rs`.
+**Code:** `core/src/msg.rs`, `core/src/oppo/driver.rs`; `protocol/FastPairAdvert.kt` (Android BLE scan).
 
 ---
 
@@ -708,7 +706,7 @@ The report table is not the SET table `[CAPTURE]`. A report names a child of the
 - **realme models** `[VENDOR]`: the write table and the report table are the same. Off `01`, Transparency `02`, Light `04`, Deep and plain ANC `08`, Medium `10`, Smart `20`. The Air7 Pro's owner confirms them `[TESTED]`. The others are unverified. The Air7 Pro log's `0x810C 01 01` value `02` = Transparency.
 - With no bud in an ear, the buds refuse a SET. The reply `0x8404` has status `0E` `[CAPTURE]`. One bud in an ear is enough. The app then reads `0x010C 01 01` again, so the display shows the real mode, and says to put a bud in.
 - A push is a mode only when its two bytes after the code are `01 01`. A hold-cycle write also raises `03 02 <kind> <mask>`: that is the new cycle mask, not a mode. In the Buds 4 capture `<kind>` is `01` `[CAPTURE]`.
-- `AncEventParser` accepts a push only when bytes 1-2 are `01 01`. Was: the app decoded the hold-cycle push as a mode, and the display stuck on a false mode. Is: the app treats it as the hold-cycle mask.
+- The parser accepts an ANC mode push only when bytes 1-2 are `01 01`. Was: the app decoded the hold-cycle push as a mode, and the display stuck on a false mode. Is: the app treats it as the hold-cycle mask.
 - Smart `[CAPTURE]`: the buds ack the SET and push `0x0080`. Right after, the buds push `03 04 01 20 00` and `03 04 01 40 00`. The lowest set bit of that mask is a SET bit: `0x20` Medium, `0x40` Light on Buds 4. The app reads it on connect for models with Smart. Buds 4 answers the read with ANC Off too, and pushes right after a Smart SET. The ANC label shows it ("ANC S·M").
 - The vendor app reads a level report `01 02 <level>`. Our buds never send it. The app does not decode a mode mask `01 05 <mask>` `[GUESS]`. It does not send a level write `0x0404 01 02 <level>` `[GUESS]`.
 
@@ -737,8 +735,7 @@ setting. Clearing `fn` to `00` does not stop the cycle `[CAPTURE]`.
 
 Per-model tree shapes, realme levels and counts are in section 21.3.
 
-**Code:** `protocol/Anc.kt`, `protocol/AncModes.kt`, `core/src/msg.rs`,
-`core/src/cmd.rs`.
+**Code:** `core/src/msg.rs`, `core/src/cmd.rs`, `core/src/oppo/types.rs`; `protocol/AncModes.kt`.
 
 ---
 
@@ -811,7 +808,7 @@ act) pair, excluding only `btn 06`. It never hardcodes a button group or a count
 
 Per-model gesture menus, options and hold rules are in section 21.4.
 
-**Code:** `protocol/Gestures.kt`, `core/src/msg.rs`, `core/src/cmd.rs`.
+**Code:** `core/src/cmd.rs`, `core/src/msg.rs`, `core/src/oppo/driver.rs`, `core/src/oppo/types.rs`; `protocol/Gestures.kt`.
 
 ---
 
@@ -846,7 +843,7 @@ plays AAC. It accepts the same write while the phone plays LHDC V5.
 | `05` | ? | First id in every query; the vendor app ignores the value and never writes it `[VENDOR]` |
 | `06` | Game mode, low latency | the apps call it Low latency mode; all models except where the bitmap has `0x0423`; there it is `28` |
 | `07` | Party mode | realme Link writes `0x0403 07` (setting type 12) `[VENDOR]` |
-| `08` | Auto-answer calls | realme Link writes `0x0403 08` (setting type 16, item `ITEM_AUTO_ANSWER`, 17 of our realme models); the T310 answers `08` in the status read `[VENDOR]`. realme Link never reads it back, so QuickBuds keeps the last tap for models with the `autoAnswer` flag |
+| `08` | Auto-answer calls | realme Link writes `0x0403 08` (setting type 16, auto-answer calls, 17 of our realme models); the T310 answers `08` in the status read `[VENDOR]`. realme Link never reads it back, so QuickBuds keeps the last tap for models with the `autoAnswer` flag |
 | `09` | Vocal enhancement; realme Link calls it Enhance voices | realme Buds T310: `0x0403 09 01` on, `09 00` off, both answer `00`; the status read answers `09 00` when off. realme Link reads it only at connect `[CAPTURE]`. realme Link shows the row on 16 realme models (flag `voiceBoost`) `[VENDOR]` |
 | `0B` | Golden Sound; the apps call it Hearing profile | section 20 `[CAPTURE]` |
 | `0C` | Personalised ANC applied | the apps call it Personalised noise cancelling; the buds set it when a result applies |
@@ -862,34 +859,31 @@ plays AAC. It accepts the same write while the phone plays LHDC V5.
 | `1D` | BassWave | the apps call it Bass boost `[CAPTURE]` |
 | `1E` | Log collection | asked on 16 models; no constant in the code `[VENDOR]` |
 | `21` | Game equalizer | section 18 `[VENDOR]` |
-| `26` | Find phone | realme Link writes `0x0403 26` (setting type 42, item `ITEM_FIND_PHONE`, 22 of our realme models). The switch lets a buds gesture ring the phone; the ring request is `0x0502 05` (section 11) `[VENDOR]`. QuickBuds asks `26` only for the 21 models with the `findPhone` flag |
+| `26` | Find phone | realme Link writes `0x0403 26` (setting type 42, find phone, 22 of our realme models). The switch lets a buds gesture ring the phone; the ring request is `0x0502 05` (section 11) `[VENDOR]`. QuickBuds asks `26` only for the 21 models with the `findPhone` flag |
 | `27` | Game sound; the apps call it game sound effects | the vendor app writes `0x0403 27` when the game-sound switch moves `[VENDOR]` |
 | `28` | Game mode main switch | both default id lists ask it next to `06`; 10 models `[VENDOR]` |
 | `30` `31` `32` `35` `37` `3A` `3B` | Adaptive volume, adaptive ear, conversation awareness, hold volume, Swift Pair, pause when asleep, head gestures | `[VENDOR]`, unverified on buds |
-| `36` | Virtual bass | realme Link writes `0x0403 36` (setting type 46, item `ITEM_VIRTUAL_BASS`, realme Buds Clip) and reads it with `0x010D` id `36`; off by default `[VENDOR]`. QuickBuds asks `36` for the `virtualBass` flag |
+| `36` | Virtual bass | realme Link writes `0x0403 36` (setting type 46, virtual bass, realme Buds Clip) and reads it with `0x010D` id `36`; off by default `[VENDOR]`. QuickBuds asks `36` for the `virtualBass` flag |
 | `38` | Hearing optimisation | the vendor UI writes `0x0403 38`; the `adaptive sound` label is unverified `[VENDOR]` |
 
 - **Power saving `17`** `[CAPTURE]`: either write restarts the buds. The link returns about 12 s later and `0x810D` shows the new value. ANC, gestures, wear, codec (LHDC V5 48 kHz / 24-bit) and link parameters do not change. The buds do not bring phone audio back; the app asks for it. HeyMelody does not show this row (China-market feature `[VENDOR]`).
 - **Head gesture mapping** `[VENDOR]`: `0x0431 00` = nod answers / shake declines, `01` = the reverse. Read `0x0134` → `00 <type>`, pushed as `F5 <type>`. Bitmap bit 66. Was: "HeyMelody parses only the push". Is: it parses both.
-- **Game sound type** `[VENDOR]`: `0x0423 <type> 01`, Off (`0`) included. Read `0x012B` → `00 <selected> <count> <types>`. Types: `0` Off, `1` a Chinese game, `3` shooting games. Offered: the model's `gameSoundList` types the buds also list.
+- **Game sound type** `[VENDOR]`: `0x0423 <type> 01`, Off (`0`) included. Read `0x012B` → `00 <selected> <count> <types>`. Types: `0` Off, `1` a Chinese game, `3` shooting games. Offered: the model's game sound types that the buds also list.
 
 - **realme JieLi models** `[FIRMWARE]` (Buds T200 Lite): `0x0403` stores any id up to `0x28`, and `0x010D` reads it back. A read-back proves only the store, not the feature. The firmware handles `0x0100`-`0x0114`, `0x0120`, `0x0122`, `0x0200`-`0x0205`, `0x0400`-`0x040C` and `0x0418`.
 - **realme models** `[VENDOR]` (realme Link 5.8.811): the per-model screen lists name the rows a model shows. The `statusQuery` for 30 realme models asks only for the ids of those rows: `04` smart play/pause, `06` game mode, `0B` hearing profile, `11` dual connection, `18` Hi-Res, `1B` 3D sound. Only the Air8 Pro, Air7 Pro, Air 5 Pro and Air6 Pro list a hearing profile. The T500 Pro does not (report #21), and its buds do not answer the tones. The Air7 Pro keeps its list: its owner confirmed it `[TESTED]`.
 - A row whose id the model is not asked for does not show (HeyMelody parity: no Power saving or Personalised ANC on Buds 4).
 - Parsed into `featureStates`, logged as `FEATURES:`. The buds' list wins over the model list while connected.
 
-How HeyMelody builds the list `[VENDOR]`: `05`, then one id per `function` key, in this order. The value
-is exactly `1` unless noted:
+How HeyMelody builds the list `[VENDOR]`: `05`, then one id per supported feature, in this order:
 
-`04` wearDetection, `0B` hearingEnhancement(New), `0C` personalNoise (or
-personalNoiseCompat.personalNoise), `0D` clickTakePic(New), `0F` zenMode > 0, `11` multiDevicesConnect
-1/2, `09` vocalEnhance, `13` headSetSoundRecord, `18` highToneQuality 1/2, `17` longPowerMode, `15`
-smartCall, `16` deviceLostRemind, `14` voiceWake 1/3, `19` voiceCommand 1/2, `06` gameMode or
-gameModeList, `1B` spatialTypes, `1D` bassEngineSupport, `1C` controlAutoVolumeSupport, `1E`
-collectLogs, `21` gameEqPkgList, (`1F` OPPO / OnePlus phones only, skipped), `22 23 24` spineHealth,
-`27 28` gameSoundList or bitmap `0x0423`, `30` adaptiveVolume, `31` adaptiveEar, `32`
-speechPerception, `34` meetingAssistant, `35` longPressVolume, `37` swiftPair, `38` hearingOptimize,
-`39` incomingCallControl, `3B` headMotion, `3A` sleepDetection.
+`04` wear detection, `0B` hearing enhancement, `0C` personalised ANC, `0D` camera tap, `0F` zen mode, `11` dual
+connection, `09` vocal enhancement, `13` sound record, `18` high-quality audio, `17` power saving, `15` smart
+call, `16` lost reminder, `14` voice wakeup, `19` voice commands, `06` game mode, `1B` 3D audio, `1D` bass
+boost, `1C` smart volume, `1E` log collection, `21` game equalizer, (`1F` OPPO and OnePlus phones only, skipped),
+`22 23 24` neck health, `27 28` game sound effects (or bitmap `0x0423`), `30` adaptive volume, `31` adaptive ear,
+`32` conversation awareness, `34` meeting assistant, `35` hold volume, `37` Swift Pair, `38` hearing
+optimisation, `39` incoming-call voice control, `3B` head gestures, `3A` pause when asleep.
 
 Ids the vendor app also builds: `0D` camera tap, `14` voice wakeup, `15` smart call, `19` voice command,
 `22`-`24` neck health, `34` meeting assistant, `39` incoming-call control. Decided against: voice
@@ -898,8 +892,8 @@ wakeup `14`, voice command `19`, call control `39`, meeting assistant `34`. Plan
 
 realme Link writes the same ids: dynamic sound `1D`, enhance voice `09`, wind noise `1A`, game mode
 `06`, wear `04`, dual `11`, Hi-Res `18`, 3D sound `1B` `[VENDOR]`. A second "enhance voice" setter
-writes `0C` (ours: personalised ANC applied. Do not assume they match). It reports power saving as
-`05`. The id is unresolved. The realme items STRENGTH_VOICE, WIND_NOISE and DYNAMIC_SOUND_EFFECT map
+writes `0C` (ours: personalised ANC applied; do not assume they match). It reports power saving as
+`05`, and that id is unresolved. The realme vocal-enhancement, wind-noise and dynamic-sound settings map
 to `09`, `1A` and `1D`. No device test exists.
 
 Ids `09`-`3B` without a `[CAPTURE]` are `[VENDOR]`, wired, unverified on buds. A row shows where
@@ -933,7 +927,7 @@ leaves out an id that the buds do not have.
 
 Per-model switch lists and flags are in section 21.5.
 
-**Code:** `protocol/Feature.kt`, `protocol/RowRules.kt`; `core/src/feature_sync.rs`; `core/src/oppo/row_rules.rs`.
+**Code:** `core/src/feature_sync.rs`, `core/src/oppo/row_rules.rs`, `core/src/oppo/driver.rs`.
 
 ---
 
@@ -952,7 +946,7 @@ push 0x0506 <count> <presets>                 the custom list changed (no status
 push 0x0508 FB 05 <level> <band>              one band changed
 ```
 
-- realme dynamic sound `[CAPTURE]` (realme Buds T310): a switch (`1D`) and three sliders. Each slider write adds a band byte: `01` low, `02` medium, `03` high frequency. A model without the band byte ignores the write and still answers `00`. `models.json` marks these models with `bassBands` 3. realme Link 5.8.811 shows the three sliders on 16 models (item `ITEM_DYNAMIC_SOUND_EFFECT`) `[VENDOR]`. realme Buds T500 Pro `[CAPTURE]` (2026-11-13): the same writes. Each `0x041B` gets `841B 00 01`, then push `0x0508` with the new band. The switch is `0x0403 1D 00|01`. The buds answer `0x012C`, not `0x0124`. The status query of a `bassBands` 3 model asks `1D`, so the app reads the switch. The Wireless 5 ANC answers `0x012C` with 3 bands (report 222). Seven models get one slider without a band byte (item `ITEM_DYNAMIC_LOW_SOUND`). That is the BassWave write, so `models.json` gives them `bassEngine`.
+- realme dynamic sound `[CAPTURE]` (realme Buds T310): a switch (`1D`) and three sliders. Each slider write adds a band byte: `01` low, `02` medium, `03` high frequency. A model without the band byte ignores the write and still answers `00`. `models.json` marks these models with `bassBands` 3. realme Link 5.8.811 shows the three dynamic-sound sliders on 16 models `[VENDOR]`. realme Buds T500 Pro `[CAPTURE]` (2026-11-13): the same writes. Each `0x041B` gets `841B 00 01`, then push `0x0508` with the new band. The switch is `0x0403 1D 00|01`. The buds answer `0x012C`, not `0x0124`. The status query of a `bassBands` 3 model asks `1D`, so the app reads the switch. The Wireless 5 ANC answers `0x012C` with 3 bands (report 222). Seven models get one low-frequency slider without a band byte. That is the BassWave write, so `models.json` gives them `bassEngine`.
 - The T310 does not answer `0x0124`. It answers `0x012C` with all three bands: `00 03 FB 05 03 01 FB 05 FD 02 FB 05 02 03` is low +3, medium -3, high +2 `[CAPTURE]`. Bitmap bit 54 gates `0x012C` in realme Link; the T310 sets it. The app reads it after each EQ read.
 - A built-in preset write (`0x0406`) changes the three bands. Bass Boost on the T310 set +3, -2, +2 `[CAPTURE]`.
 
@@ -970,7 +964,7 @@ push 0x0508 FB 05 <level> <band>              one band changed
 
 Per-model preset lists are in section 21.6.
 
-**Code:** `protocol/Eq.kt`, `core/src/cmd.rs`, `core/src/msg.rs`.
+**Code:** `core/src/cmd.rs`, `core/src/msg.rs`, `core/src/oppo/driver.rs`, `core/src/oppo/eq_logic.rs`.
 
 ---
 
@@ -1092,7 +1086,7 @@ the dialog closes.
 
 Per-model Golden Sound, fit-test and personalised ANC rules are in section 21.10.
 
-**Code:** `protocol/GoldenSound.kt`, `core/src/cmd.rs`.
+**Code:** `core/src/cmd.rs`, `core/src/msg.rs`, `core/src/oppo/driver.rs`.
 
 ---
 
@@ -1122,7 +1116,7 @@ Every rule in this section names the model id, the byte and the value. A topic s
 - OPPO Enco Buds2 (model entry `064810`, reported product id `060C12`): `statusQuery` `05 06` `[TESTED]`.
 - realme Buds T310 `063C12`: the status reply uses status `01` for ids `04 0B 18 27 35`, so the buds lack them `[CAPTURE]`.
 - A model without `statusQuery` (hand-added): 23 ids `05 04 0B 11 13 18 06 1B 1C 27 28 1D 09 17 30 31 3A 32 35 37 38 3B 0C`, plus `1A` where it has `windMode` `[VENDOR]`.
-- The Enco X4 `06EC10` and Buds Pro 4 `067814`: `wearDetection` 2. Their `statusQuery` id list starts `05 04`, so the app asks for `04`.
+- The Enco X4 `06EC10` and Buds Pro 4 `067814`: `statusQuery` starts `05 04`, so the app asks for `04`.
 - The `statusQuery` lists come from 85 HeyMelody models (HeyMelody 116.9.0). All 85 match the HeyMelody 117.6.6 id rule. The lists leave out `22`-`24`, `3C` and `3D` `[VENDOR]`.
 - 30 realme models have a `statusQuery` with only the ids of the rows their realme Link screen shows: `04`, `06`, `0B`, `11`, `18`, `1B` `[VENDOR]`.
 - realme models with `dualDevice` (11 models): bitmap bit 59 `0x0429` / `0x0132`. Buds 4 lacks it `[VENDOR]`.
@@ -1200,7 +1194,7 @@ Every rule in this section names the model id, the byte and the value. A topic s
 
 - realme Buds Air7 Pro `064C12`: sends the case at level 0 with the lid closed (issue #9) `[CAPTURE]`.
 - No in-ear sensor (report #46, T200 `065452`, T200x `065852`, Nord Buds 3r `065854`): answer `1` (out) in every state; `0` or `4` in the case `[CAPTURE]`. The app shows `1` and `5` as in the ear with no wear label until the buds report `3` or `7` once. It remembers this per model.
-- The vendor's `wearDetection` flag does not tell whether a model has the sensor. The Bullets Wireless Z3 `051014` and the Buds Ace `062814` lack it and report `3` `[CAPTURE]`.
+- The vendor wear-detection flag does not tell whether a model has the sensor. The Bullets Wireless Z3 `051014` and the Buds Ace `062814` lack it and report `3` `[CAPTURE]`.
 - OnePlus Buds 4 `065414`: case and a bud inside report only with the lid open `[CAPTURE]`; closed lid returns only the outside bud `01 01 5A` `[CAPTURE]`.
 
 ### 21.9 Game mode
@@ -1217,11 +1211,10 @@ Every rule in this section names the model id, the byte and the value. A topic s
 ### 21.11 Dual connection
 
 - OnePlus Buds 4 `065414`: after off, `0x0413 08 00 01`; after on, `08 00 00` `[CAPTURE]`. `08 00 01` = auto switch on.
-- Triple connection: realme Link item `ITEM_TRIBBLE_DEVICE_CONNECT_CONFIG` on 6 models (flag `tripleDevice`). The buds keep 3 devices. The switch is `11`, the same as dual. With 2 other devices connected, realme Link asks to disconnect one before it connects a third `[VENDOR]`. QuickBuds changes only the row names.
+- Triple connection: realme Link supports 3 devices on 6 models (flag `tripleDevice`). The buds keep 3 devices. The switch is `11`, the same as dual. With 2 other devices connected, realme Link asks to disconnect one before it connects a third `[VENDOR]`. QuickBuds changes only the row names.
 - realme Buds T500 Pro `066452`, firmware 1.1.0.89: no `0x0429` or `0x0132` in the bitmap `[REPORT]`. It has `0x040B` and `deviceAction`, so QuickBuds uses the realme Link form.
 
-**Code:** `protocol/ModelCatalog.kt`, `protocol/AncModes.kt`, `protocol/RowRules.kt`,
-`protocol/Gestures.kt`; `core/src/cmd.rs`.
+**Code:** `core/src/oppo/profile.rs`, `core/src/oppo/row_rules.rs`, `core/src/oppo/types.rs`, `core/src/cmd.rs`.
 
 ---
 
@@ -1292,7 +1285,7 @@ The writes are `0x0408`, `0x0414`, `0x0419`, `0x041D`, `0x041F`, `0x042B`, `0x04
 - `0x01F0` and `0x01F2` are not commands. Each is a command byte welded to its Seq. Battery is `0x0106`, wearing `0x0109`.
 - The vendor app does not send `0x042B`, `0x042C`, `0x0430` or `0x0434` behind a bitmap bit. They are not gated by the handshake.
 
-**Code:** `protocol/Protocol.kt` (command ids), `protocol/Capabilities.kt`; `core/src/msg.rs`.
+**Code:** `core/src/msg.rs`, `core/src/cmd.rs`.
 
 ---
 
@@ -1321,4 +1314,4 @@ Dev tools shows a frame without core text in amber.
 - Switch `05`: HeyMelody never uses its value.
 - Other models' ANC bits, gesture writes and `[VENDOR]` features: unverified until an owner reads a write back.
 
-**Code:** `protocol/Anc.kt`, `protocol/Gestures.kt`; `core/src/msg.rs`.
+**Code:** `core/src/msg.rs`, `core/src/oppo/driver.rs`.
