@@ -380,8 +380,7 @@ fn main_size(app: AppHandle, width: f64, height: f64) {
 /// A window region cuts the window to the card's shape (`radius`). The region follows each size, so it is set again on every fit.
 #[cfg(windows)]
 fn round_panel(p: &WebviewWindow, width: f64, height: f64) {
-    use windows_sys::Win32::Graphics::Gdi::CreateRoundRectRgn;
-    use windows_sys::Win32::UI::WindowsAndMessaging::SetWindowRgn;
+    use windows_sys::Win32::Graphics::Gdi::{CreateRoundRectRgn, SetWindowRgn};
     let Ok(hwnd) = p.hwnd() else { return };
     let scale = p.scale_factor().unwrap_or(1.0);
     let (w, h, r) = ((width * scale).round() as i32, (height * scale).ceil() as i32, (f64::from(radius("panel")) * scale).round() as i32);
