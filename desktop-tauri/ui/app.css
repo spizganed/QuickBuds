@@ -804,6 +804,9 @@ html.native .caps{z-index:5}
 html.traywin .win,html.traywin .proto,html.traywin .taskbar{display:none!important}
 html.traywin .desk{display:block;padding:0}
 html.traywin .tray{width:100%;max-width:none;height:auto;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),inset 0 1.5px 0 rgba(255,255,255,.35);border-radius:24px;animation:none}
+/* Windows glass panel: no system blur behind it, so the page tints itself to stay readable and see-through. */
+html.winos.traywin[data-style="glass"][data-glassbg="none"] .tray{background:rgba(34,35,42,.86)}
+html.winos.traywin[data-style="glass"][data-glassbg="none"][data-light="1"] .tray{background:rgba(240,241,247,.9)}
 
 /* Quick panel footer: open the app, quit. */
 .tfoot{display:flex;gap:8px;justify-content:flex-end}
