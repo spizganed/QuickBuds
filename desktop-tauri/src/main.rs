@@ -340,7 +340,8 @@ fn main_ready(app: AppHandle) {
 }
 
 /// The panel's "Open QuickBuds" button.
-#[tauri::command]
+/// `async`: it can build the main window, and on Windows that deadlocks WebView2 inside a synchronous command (a white, frozen window).
+#[tauri::command(async)]
 fn open_main(app: AppHandle) {
     dismiss_panel(&app);
     show_main(&app);
