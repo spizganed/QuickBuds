@@ -135,6 +135,7 @@ pub fn tr(key: &str) -> String {
 // ---- windows ----
 
 /// Corner radius per window in logical px. The CSS uses the same values.
+#[cfg(not(windows))]
 fn radius(label: &str) -> i32 { if label == "panel" { 24 } else { 22 } }
 
 /// The window of this label. A window that is closed has no web engine running, so it is built again on demand.
@@ -174,8 +175,10 @@ fn style(w: &WebviewWindow, label: &str) {
     #[cfg(windows)]
     {
         use tauri::{utils::config::WindowEffectsConfig, window::Effect};
-        let _ = label;
-        let _ = w.set_effects(WindowEffectsConfig { effects: vec![Effect::Acrylic], state: None, radius: None, color: None, interactive: false });
+        // The panel gets no Acrylic: it fills the whole rectangular window, a grey box around the round card. The page tints itself (app.css).
+        if label != "panel" {
+            let _ = w.set_effects(WindowEffectsConfig { effects: vec![Effect::Acrylic], state: None, radius: None, color: None, interactive: false });
+        }
     }
     #[cfg(target_os = "macos")]
     {
@@ -377,18 +380,6 @@ fn main_size(app: AppHandle, width: f64, height: f64) {
     });
 }
 
-/// Windows: the Acrylic blur fills the whole rectangular window, so it showed as a dark box outside the card's rounded corners.
-/// A window region cuts the window to the card's shape (`radius`). The region follows each size, so it is set again on every fit.
-#[cfg(windows)]
-fn round_panel(p: &WebviewWindow, width: f64, height: f64) {
-    use windows_sys::Win32::Graphics::Gdi::{CreateRoundRectRgn, SetWindowRgn};
-    let Ok(hwnd) = p.hwnd() else { return };
-    let scale = p.scale_factor().unwrap_or(1.0);
-    let (w, h, r) = ((width * scale).round() as i32, (height * scale).ceil() as i32, (f64::from(radius("panel")) * scale).round() as i32);
-    // The system owns the region after the call.
-    unsafe { SetWindowRgn(hwnd.0 as _, CreateRoundRectRgn(0, 0, w + 1, h + 1, r * 2, r * 2), 1) };
-}
-
 /// Sizes the panel to its content. The panel has no frame, so the user cannot resize it by hand.
 #[tauri::command]
 fn fit_panel(app: AppHandle, height: f64) {
@@ -396,8 +387,6 @@ fn fit_panel(app: AppHandle, height: f64) {
     // Whole physical pixels, rounded up: a logical size that rounds down at 125 % or 150 % scale leaves the content 1 px too tall for the window.
     let scale = p.scale_factor().unwrap_or(1.0);
     let _ = p.set_size(tauri::PhysicalSize::new((350.0 * scale).round() as u32, (height * scale).ceil() as u32));
-    #[cfg(windows)]
-    round_panel(&p, 350.0, height);
     // A layer-shell surface takes its size from the size request.
     #[cfg(target_os = "linux")]
     {
