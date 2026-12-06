@@ -895,4 +895,14 @@
     <string name="lowbat_reset">Folosește tonul implicit</string>
     <string name="lowbat_msg_buds">Bateria căștilor este slabă: %1$d %%</string>
     <string name="fall_msg">Este posibil ca o cască să fi căzut. Verifică acum căștile.</string>
+    <string name="settings_privacy_sub">Funcții online și ID de instalare</string>
+    <string name="privacy_disable_all">Dezactivează toate funcțiile online</string>
+    <string name="privacy_disable_all_sub">Număr de instalări, actualizări și versiuni beta</string>
+    <string name="privacy_all_disabled">Funcțiile online au fost oprite</string>
+    <string name="settings_anc_connect_title">Mod la conectare</string>
+    <string name="settings_anc_connect_sub">Aplică un mod de zgomot la conectarea căștilor</string>
+    <string name="anc_connect_keep">Păstrează modul căștilor</string>
+    <string name="anc_connect_last">Restaurează ultimul mod</string>
+    <string name="settings_connect_popup_title">Fereastră la conectare</string>
+    <string name="settings_connect_popup_sub">Afișează cardul de baterie la conectare</string>
 </resources>

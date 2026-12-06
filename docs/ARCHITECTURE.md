@@ -155,7 +155,7 @@ waits for the first report after the reconnect.
 
 ### The desktop tray panel
 
-A left click on the tray icon opens the quick panel. A right click shows a menu: Quick access, Open QuickBuds, Quit. On Windows and macOS a double click opens the app. On Windows a window region cuts the panel to the card's rounded shape, because Acrylic fills the whole window (`desktop-tauri/src/tray.rs`, `main.rs`). On Linux a layer-shell
+A left click on the tray icon opens the quick panel. A right click shows a menu: Quick access, Open QuickBuds, Quit. On Windows and macOS a double click opens the app. On Windows the panel uses a transparent window without Acrylic (`desktop-tauri/src/main.rs`), and the page tints itself (`desktop-tauri/ui/app.css`). On Linux a layer-shell
 compositor pins it to a screen corner. App settings › Panel corner picks the corner, or Automatic: the half of the
 screen with the click point the tray host sent. On Linux, a host that sends no point (0, 0, or a right click before
 any left click) gets the top right. On Wayland only the bar knows where the icon is: an app cannot read the pointer

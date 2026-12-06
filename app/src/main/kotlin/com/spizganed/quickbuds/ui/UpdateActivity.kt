@@ -134,7 +134,7 @@ class UpdateActivity : Activity() {
                 UpdateChecker.setBeta(this@UpdateActivity, on)
                 if (!busy && downloadedApk == null) check()
             }
-            addView(SettingRowFactory.build(this@UpdateActivity, R.drawable.ic_update, R.string.update_beta_title, R.string.update_beta_sub, betaSwitch) { betaSwitch.performClick() })
+            addView(SettingRowFactory.build(this@UpdateActivity, R.drawable.ic_beta, R.string.update_beta_title, R.string.update_beta_sub, betaSwitch) { betaSwitch.performClick() })
         })
 
         notesLabel = SettingRowFactory.sectionLabel(this, R.string.update_notes).apply { visibility = View.GONE }

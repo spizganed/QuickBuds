@@ -895,4 +895,14 @@
     <string name="lowbat_reset">Standardton verwenden</string>
     <string name="lowbat_msg_buds">Akku der Ohrhörer niedrig: %1$d %%</string>
     <string name="fall_msg">Ein Ohrhörer ist möglicherweise herausgefallen. Prüfe jetzt deine Ohrhörer.</string>
+    <string name="settings_privacy_sub">Online-Funktionen und Installations-ID</string>
+    <string name="privacy_disable_all">Alle Online-Funktionen ausschalten</string>
+    <string name="privacy_disable_all_sub">Installationszählung, Update-Prüfungen und Betas</string>
+    <string name="privacy_all_disabled">Online-Funktionen ausgeschaltet</string>
+    <string name="settings_anc_connect_title">Modus beim Verbinden</string>
+    <string name="settings_anc_connect_sub">Geräuschmodus aktivieren, wenn Earbuds verbinden</string>
+    <string name="anc_connect_keep">Modus der Earbuds beibehalten</string>
+    <string name="anc_connect_last">Letzten Modus wiederherstellen</string>
+    <string name="settings_connect_popup_title">Verbindungs-Popup</string>
+    <string name="settings_connect_popup_sub">Akkukarte beim Verbinden anzeigen</string>
 </resources>

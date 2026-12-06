@@ -51,7 +51,15 @@ const I={
   max:'<rect x="6.5" y="6.5" width="11" height="11" rx="2.5" fill="none" stroke="#fff" stroke-width="1.6"/>',
   expand:'<path d="M14 5h5v5M19 5l-6 6M10 19H5v-5M5 19l6-6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
   tray:'<path d="M3,5h18v14H3z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M13,12h5v4h-5z" fill="#fff"/>',
-  x:'<path d="M7 7l10 10M17 7 7 17" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>'
+  x:'<path d="M7 7l10 10M17 7 7 17" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>',
+  shield:'<path d="M12,2.5L4.5,5.8v5.7c0,4.9 3.2,9.3 7.5,10.5c4.3,-1.2 7.5,-5.6 7.5,-10.5V5.8L12,2.5z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+  connectMode:'<path d="M3.5,12h10 M10,8.5L13.5,12L10,15.5 M13,4.5a7.5,7.5 0 1,1 0,15" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+  popup:'<rect x="3" y="4.5" width="18" height="15" rx="2.5" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M7,9.5h10M7,14h6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>',
+  beta:'<path d="M9,3h6 M10,3v5.5L5.2,17.8A2,2 0 0,0 7,20.5h10a2,2 0 0,0 1.8,-2.7L14,8.5V3" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.2,15.5h9.6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>',
+  reset:'<path d="M20,12a8,8 0 1,1 -2.35,-5.65L20,8.7 M20,4v4.7h-4.7" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+  eye:'<path d="M2,12C4.5,7.5 8,5 12,5s7.5,2.5 10,7c-2.5,4.5 -6,7 -10,7S4.5,16.5 2,12z M9,12a3,3 0,1 0,6 0a3,3 0,1 0,-6 0z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+  eyeOff:'<path d="M2,12C4.5,7.5 8,5 12,5s7.5,2.5 10,7c-2.5,4.5 -6,7 -10,7S4.5,16.5 2,12z M9,12a3,3 0,1 0,6 0a3,3 0,1 0,-6 0z M4,4l16,16" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+  test:'<path d="M2.5,12h4l2.5,-6.5l4,13l3,-9l2,2.5h3.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'
 };
 const BIG={
   budL:['0 0 176 272','<path d="M165.1 131.2a66 66 0 0 0 9-31 56 56 0 0 0-3.2-19.9 46 46 0 0 0-10.4-15.8 40 40 0 0 0-35-10.8 50 50 0 0 0-19 6.8 59 59 0 0 0-16.3 14 67 67 0 0 0-15.3 39.8 55 55 0 0 0 3.4 19.9A45 45 0 0 0 88.7 150a40 40 0 0 0 34.6 10.6 50 50 0 0 0 19-6.7 61 61 0 0 0 16.4-13.8 67 67 0 0 0 6.4-9M48.4 133c1.2.5 2.6.5 3.9.8q.8.7 1.1 1.7v101.1q.5 5.3 2 10.4 1 3 2.8 5.8a33 33 0 0 0 26.6 16 33 33 0 0 0 33.8-25.7q.8-3.6.8-7.2v-66.7l-1.8-2-11.8-1.4a48 48 0 0 1-19.3-9.7 47 47 0 0 1-12.9-17.5 55 55 0 0 1-4.7-22.9 68 68 0 0 1 9.5-34.9 73 73 0 0 1 24.4-25 59 59 0 0 1 21.7-8l12.4-.4 1.3-.9.6-1.6q-3-5-6.3-9.8a84 84 0 0 0-34-25.4 93 93 0 0 0-30.3-6.5Q61.7 3 55.3 4A63 63 0 0 0 32 12.2a62 62 0 0 0-19.3 18.5 67 67 0 0 0-10 23.5 59 59 0 0 0 4.7 36 79 79 0 0 0 16.1 23.4q5 5 10.5 9.4z" fill="#fff" fill-rule="evenodd"/>'],
@@ -110,7 +118,7 @@ const LANGS=['System default','English','简体中文','繁體中文','日本語
 
 /* ================= state ================= */
 const DEF={fblog:true,view:'window',page:'overview',style:'glass',theme:'oled',auto:true,autoDark:'oled',sysLight:false,colorMode:'wallpaper',accent:null,presets:[],active:null,editTok:2,
-  glassBg:'none',wall:0,uploadSeed:null,anc:1,level:1,lvLast:-1,ancPick:false,ll:false,hq:true,sp:false,hp:true,dual:false,wear:false,smart:false,svc:true,hide:false,devtools:false,tray:true,count:true,upd:true,
+  glassBg:'none',wall:0,uploadSeed:null,anc:1,level:1,lvLast:-1,ancPick:false,ll:false,hq:true,sp:false,hp:true,dual:false,wear:false,smart:false,svc:true,hide:false,devtools:false,tray:true,count:true,upd:true,beta:false,
   eqPreset:'GoodEQ',custom:['GoodEQ',null,null],cg:{GoodEQ:[-1,-1,1,3,2,6]},budState:'case',gains:[-1,-1,1,3,2,6],bass:true,bassLv:2,alert:85,showL:true,showR:true,lang:0,recent:[],model:'auto',size:'l',
   gest:{L:['none','play','none','vol','off','none','none'],R:['none','play','none','vol','off','none','none']}};
 let S=JSON.parse(JSON.stringify(DEF)), uploadUrl=null;
@@ -236,7 +244,15 @@ const HAND={
   language:bm(['..#####..','.#..#..#.','#...#...#','#########','#...#...#','#...#...#','.#..#..#.','..#####..','.........']),
   chat:bm(['.........','#########','#.......#','#.......#','#.......#','#########','..#......','.#.......','.........']),
   warn:bm(['....#....','...#.#...','...#.#...','..#.#.#..','..#.#.#..','.#..#..#.','.#.....#.','#########','.........']),
-  volume:bm(['.........','...#.....','..##..#..','.###...#.','####...#.','.###...#.','..##..#..','...#.....','.........'])
+  volume:bm(['.........','...#.....','..##..#..','.###...#.','####...#.','.###...#.','..##..#..','...#.....','.........']),
+  shield:bm(['.#######.','#.......#','#.......#','#.......#','.#.....#.','.#.....#.','..#...#..','...#.#...','....#....']),
+  connectMode:bm(['....###..','.......#.','.#......#','..#.....#','####....#','..#.....#','.#......#','.......#.','....###..']),
+  popup:bm(['.........','.#######.','#.......#','#.#####.#','#.......#','#.###...#','#.......#','.#######.','.........']),
+  beta:bm(['..#####..','...#.#...','...#.#...','..#...#..','.#.....#.','#.......#','#.#####.#','#.......#','.#######.']),
+  reset:bm(['..#####..','.#.....#.','#.....###','#......#.','#........','#.......#','#.......#','.#.....#.','..#####..']),
+  eye:bm(['.........','.........','..#####..','.#.....#.','#..###..#','.#.....#.','..#####..','.........','.........']),
+  eyeOff:bm(['.........','.#.......','..#####..','.#.#...#.','#...#...#','.#...#.#.','..#####..','.......#.','.........']),
+  test:bm(['.........','...#.....','...#.....','..#.#....','##..#..##','....#.#..','.....#...','.....#...','.........'])
 };
 Object.assign(PATTERNS,HAND);
 function patternDots(key,size){const[cols,rows,f]=PATTERNS[key];const cells=[];for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)if(f(x,y))cells.push([x,y]);
@@ -294,9 +310,9 @@ const navRow=(i,t,s,act)=>`<button class="row press" ${act}>${ic(i)}<div class="
 const srow=(t,s,ctrl,id='')=>`<div class="srow"${id?` id="${id}"`:''}><div class="txt"><div class="t">${t}</div>${s?`<div class="s">${s}</div>`:''}</div><div class="ctrl">${ctrl}</div></div>`;
 const back=(to,label)=>`<button class="btn icon press" data-act="page" data-v="${to}" aria-label="Back to ${label}">${ic('back')}</button>`;
 const PAGES=[['overview','battery','desktop_nav_overview'],['eq','eq','eq_title'],['hearing','hearing','row_golden_title'],['gestures','gesture','row_gesture_title'],['earbud','earbud','earbuds_title']];
-const APPPAGES=[['appearance','palette','settings_appearance'],['settings','cog','desktop_nav_app_settings'],['update','update','update_title'],['about','info','settings_about_title']];
+const APPPAGES=[['appearance','palette','settings_appearance'],['settings','cog','desktop_nav_app_settings'],['update','update','update_title'],['privacy','shield','about_privacy_title'],['about','info','settings_about_title']];
 const NAVOF={};
-const ORDER=['overview','eq','hearing','gestures','earbud','appearance','settings','update','about','dev','feedback','test'];
+const ORDER=['overview','eq','hearing','gestures','earbud','appearance','settings','update','privacy','about','dev','feedback','test'];
 
 /* equalizer geometry */
 const FREQS=['62','250','1k','4k','8k','16k'];
@@ -318,7 +334,7 @@ function buildWindow(){
     <div style="flex:1"></div>
     ${nav(['dev','dev','action_dev_tools'])}
     ${nav(['feedback','chat','problem_title'])}
-    ${nav(['test','earbud','test_title'])}
+    ${nav(['test','test','test_title'])}
     <div class="connf"><span class="cdot"></span><div class="txt"><div class="t" data-cn>QuickBuds</div><div class="s" data-cs>Disconnected</div></div>
       <button class="btn icon press" data-act="conn" data-conn aria-label="Connect or disconnect">${ic('power')}</button></div>
   </nav>
@@ -454,10 +470,10 @@ function buildWindow(){
       <div class="row">${ic('language')}<div class="txt"><div class="t">${$t('settings_language_title')}</div></div><button class="sel press pick" data-act="langdlg" id="langBtn" style="width:200px">${$t('language_system')}</button></div>
       ${swRow('power',$t('desktop_autostart_title','Start with your computer'),$t('desktop_autostart_sub','Opens in the tray when you sign in'),'svc')}
       <div class="row">${ic('tray')}<div class="txt"><div class="t">${$t('panel_corner_title')}</div><div class="s">${$t('panel_corner_sub')}</div></div><button class="sel press pick" data-act="cornerdlg" id="cornerBtn" style="width:200px">${$t('panel_corner_auto')}</button></div>
+      <div class="row">${ic('connectMode')}<div class="txt"><div class="t">${$t('settings_anc_connect_title','Noise control on connect')}</div><div class="s">${$t('settings_anc_connect_sub','Choose what mode to apply when earbuds connect')}</div></div><button class="sel press pick" data-act="ancconndlg" id="ancConnBtn" style="width:200px">${$t('anc_connect_keep',"Keep earbuds' mode")}</button></div>
       ${swRow('anc',$t('settings_anc_pick_title'),$t('settings_anc_pick_sub'),'ancPick')}
       ${swRow('battery',$t('settings_clear_battery_title'),$t('settings_clear_battery_sub'),'hide')}
       ${swRow('dev',$t('settings_devtools_title'),$t('desktop_devtools_sub','Show Dev tools in the menu on the left'),'devtools')}
-      ${swRow('info',$t('settings_ping_title'),$t('settings_ping_sub'),'count')}
       <button class="row press" data-act="known">${ic('warn')}<div class="txt"><div class="t">${$t('settings_issues_title')}</div><div class="s">${$t('settings_issues_sub')}</div></div>${ic('chev','ch')}</button>
     </div>
   </section>
@@ -466,9 +482,23 @@ function buildWindow(){
     <div class="ph"><h2>${$t('update_title')}</h2></div>
     <div class="card pad updc"><div class="updv"><div><div class="s">${$t('update_installed')}</div><div class="pct" id="updInst">–</div></div><div><div class="s">${$t('update_latest')}</div><div class="pct" id="updLatest">–</div></div></div>
       <div class="s" id="updStatus"></div><div class="updact"><button class="btn pri press" id="updBtn" data-act="updgo">${$t('update_check')}</button><div class="prog" id="updProg" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-    <div class="group"><div class="row">${ic('update')}<div class="txt"><div class="t">${$t('update_auto_title')}</div><div class="s">${$t('update_auto_sub')}</div></div>${sw('upd')}</div><div class="row">${ic('update')}<div class="txt"><div class="t">${$t('update_beta_title')}</div><div class="s">${$t('update_beta_sub')}</div></div>${sw('beta')}</div></div>
+    <div class="group"><div class="row">${ic('update')}<div class="txt"><div class="t">${$t('update_auto_title')}</div><div class="s">${$t('update_auto_sub')}</div></div>${sw('upd')}</div><div class="row">${ic('beta')}<div class="txt"><div class="t">${$t('update_beta_title')}</div><div class="s">${$t('update_beta_sub')}</div></div>${sw('beta')}</div></div>
     <div class="lbl">${$t('update_notes')}</div>
     <div class="card pad prose" id="updNotes">${$t('update_no_notes')}</div>
+  </section>
+
+  <section class="page" data-page="privacy" hidden>
+    <div class="ph"><h2>${$t('about_privacy_title')}</h2></div>
+    <div class="card pad prose">${$t('about_privacy_body')}</div>
+    <div class="group">
+      ${swRow('eye',$t('settings_ping_title'),$t('settings_ping_sub'),'count')}
+      ${swRow('update',$t('update_auto_title'),$t('update_auto_sub'),'upd')}
+      ${swRow('beta',$t('update_beta_title'),$t('update_beta_sub'),'beta')}
+    </div>
+    <div class="group">
+      <div class="row">${ic('eyeOff')}<div class="txt"><div class="t">${$t('privacy_disable_all','Disable all online features')}</div><div class="s">${$t('privacy_disable_all_sub','Turn off install count, automatic update checks, and beta updates')}</div></div><button class="btn press" data-act="privacyoff">${$t('privacy_disable_all','Disable all online features')}</button></div>
+      <div class="row">${ic('reset')}<div class="txt"><div class="t">${$t('about_privacy_reset')}</div><div class="s">${$t('about_privacy_reset_sub')}</div></div><button class="btn press" data-act="resetid">${$t('about_privacy_reset')}</button></div>
+    </div>
   </section>
 
   <section class="page" data-page="about" hidden>
@@ -476,11 +506,7 @@ function buildWindow(){
       <div class="herot"><div class="t" style="font-size:17px;font-weight:400">${$t('app_name')} <span class="s" id="aboutVer" style="display:inline;font-size:12px;font-weight:400"></span></div><div class="s" style="font-size:12px">${$t('about_tagline')}</div></div></div>
     <div class="btnrow"><button class="btn press" data-act="url" data-v="https://github.com/spizganed/QuickBuds">${ic('github')}GitHub</button><button class="btn press" data-act="url" data-v="https://ko-fi.com/spizganed">${ic('kofi')}Ko-fi</button><button class="btn press" data-act="url" data-v="https://discord.gg/pvsnEf9TrZ">${ic('discord')}Discord</button></div>
     <div id="replyBox" hidden><div class="lbl">${$t('reply_title')}</div><div class="card pad prose"></div></div>
-    <div class="cols st">
-      <div class="col"><div class="lbl">${$t('about_license_title')}</div><div class="card pad prose" style="flex:1">${$t('about_license_body')}</div></div>
-      <div class="col"><div class="lbl">${$t('about_privacy_title')}</div><div class="card pad prose" style="flex:1">${$t('about_privacy_body')}</div></div>
-    </div>
-    <div class="group"><div class="row">${ic('info')}<div class="txt"><div class="t">${$t('about_privacy_reset')}</div><div class="s">${$t('about_privacy_reset_sub')}</div></div><button class="btn press" data-act="resetid">${$t('about_privacy_reset')}</button></div></div>
+    <div class="col"><div class="lbl">${$t('about_license_title')}</div><div class="card pad prose">${$t('about_license_body')}</div></div>
   </section>
   </main>
   <div class="toast" role="status" aria-live="polite"></div>`;
@@ -809,6 +835,7 @@ document.addEventListener('click',ev=>{
   if(a==='model'){if(window.QBLIVE&&QBLIVE.sc)return;window.QBLIVE&&QBLIVE.models?QBLIVE.modelDialog():modelDialog();return;}
   if(a==='langdlg'){window.QBLIVE&&QBLIVE.langDialog?QBLIVE.langDialog():langPick();return;}
   if(a==='cornerdlg'){window.QBLIVE&&QBLIVE.cornerDialog&&QBLIVE.cornerDialog();return;}
+  if(a==='ancconndlg'){window.QBLIVE&&QBLIVE.ancConnDialog&&QBLIVE.ancConnDialog();return;}
   if(a==='gpick'){const i=+v,side=b.dataset.side,g=GROWS[i];pickDialog(`${g[1]} · ${side==='L'?'left':'right'} earbud`,g[2].map(x=>[x,ACTS[x]]),S.gest[side][i],x=>{S.gest[side][i]=x;save();renderGestures();pixelize(document.getElementById('gt'));toast(`${g[1]} on the ${side==='L'?'left':'right'} earbud: ${ACTS[x]}.`);});return;}
   if(a==='devreconnect'&&window.QBLIVE){QBLIVE.send({t:'disconnect'});QBLIVE.send({t:'connect'});return;}
   if(a==='devdisc'&&window.QBLIVE){QBLIVE.send({t:'disconnect'});return;}
@@ -824,6 +851,7 @@ document.addEventListener('click',ev=>{
     if(a==='url'){window.__TAURI__.core.invoke('open_url',{url:v});return;}
     if(a==='resetid'){window.__TAURI__.core.invoke('reset_install_id');toast($t('about_privacy_reset_done'));return;}
   }
+  if(a==='privacyoff'){S.count=false;S.upd=false;S.beta=false;if(window.QBLIVE&&QBLIVE.setting){QBLIVE.setting('count',false);QBLIVE.setting('upd',false);QBLIVE.setting('beta',false);}apply();toast($t('privacy_all_disabled','All online features turned off'));return;}
   if(a==='conn'){if(window.QBLIVE)QBLIVE.toggleConn();return;}
   if(a==='openwin'){setView('window');return;}
   if(a==='openapp'){if(window.__TAURI__)window.__TAURI__.core.invoke('open_main');else setView('window');return;}
@@ -901,7 +929,7 @@ if(window.__TAURI__){
     live:false,eq:null,earbud:null,
     send:c=>T.core.invoke('send',{cmd:c}),
     toggleConn(){this.send({t:snap&&snap.status==='on'?'disconnect':'connect'});},
-    sendAnc(){const m=S.anc===0?'Off':S.anc===1?(this.sc?'ANC':LV[S.level]):S.anc===2?'Adaptive':'Transparency';this.send({t:'anc',mode:m});},
+    sendAnc(){const m=S.anc===0?'Off':S.anc===1?(this.sc?'ANC':LV[S.level]):S.anc===2?'Adaptive':'Transparency';this.send({t:'anc',mode:m});saveLastAnc(m);},
     buds(){const b=snap&&snap.status==='on'&&snap.battery||[null,null,null],w=snap?snap.wear:[0,0,0];
       const one=(i)=>[b[i]?b[i].level:null,i===2?'':wearText(w[i],b[i]&&b[i].charging)];
       // A neckband (oneButton): one battery, no wear state (report 223).
@@ -951,6 +979,9 @@ if(window.__TAURI__){
     if(s.status==='on'&&QBLIVE._was!=='on'&&s.has&&s.has.dual&&!isSc)setTimeout(()=>QBLIVE.send({t:'dual_open'}),1500);
     // A support card: 3 s after the buds connect, in the main window only, when no other dialog is open.
     if(s.status==='on'&&QBLIVE._was!=='on'&&S.view!=='tray')setTimeout(()=>{if(snap&&snap.status==='on'&&!document.querySelector('.scrim'))QBLIVE.supportCard();},3000);
+    const prevStatus=QBLIVE._was;
+    if(s.status!=='on'){QBLIVE._ancPending=false;QBLIVE._ancLast=null;QBLIVE._ancExpect=null;}
+    else if(prevStatus!=='on'&&(prevStatus!==undefined||!s.anc)){QBLIVE._ancPending=true;}
     QBLIVE._was=s.status;
     const sp=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--speed'))||1,
       fade=(sel,label)=>document.querySelectorAll(sel).forEach(el=>{
@@ -963,7 +994,10 @@ if(window.__TAURI__){
     document.documentElement.classList.toggle('cing',s.status==='connecting');
     if(s.status==='on'&&s.anc){
       if(s.anc==='Off')S.anc=0;else if(s.anc.startsWith('ANC')){S.anc=1;const i=LV.indexOf(s.anc);if(i>=0)S.level=S.lvLast=i;}
-      else if(s.anc==='Adaptive')S.anc=2;else if(s.anc==='Transparency')S.anc=3;}
+      else if(s.anc==='Adaptive')S.anc=2;else if(s.anc==='Transparency')S.anc=3;
+      if(QBLIVE._ancPending&&!document.documentElement.classList.contains('traywin')){QBLIVE._ancPending=false;applyAncOnConnect(s.anc,isSc);}
+      else if(QBLIVE._ancExpect){if(s.anc===QBLIVE._ancExpect.mode||Date.now()>=QBLIVE._ancExpect.until){QBLIVE._ancExpect=null;QBLIVE._ancLast=s.anc;saveLastAnc(s.anc);}}
+      else if(s.anc!==QBLIVE._ancLast){QBLIVE._ancLast=s.anc;if(!document.documentElement.classList.contains('traywin'))saveLastAnc(s.anc);}}
     // Only the modes and levels these buds have (report 195). Not connected: all, as a preview.
     if(s.status==='on'&&s.has){S.ancHas=[s.has.off,s.has.anc,s.has.adaptive,s.has.transparency];S.lvHas=LV.map(l=>(s.levels||[]).includes(l));}
     // The tapped value holds while the buds have not answered (at least 2.5 s, longer while the engine waits).
@@ -1416,14 +1450,23 @@ if(window.__TAURI__){
   // ---- app settings, update, feedback, test, about ----
   let AS=null;   // get_settings
   const CORNERS=()=>['panel_corner_auto','panel_corner_tl','panel_corner_tr','panel_corner_bl','panel_corner_br'].map((k,i)=>[i,$t(k)]);
+  const ANC_CONN_OPTS=()=>[['',$t('anc_connect_keep',"Keep earbuds' mode")],['last',$t('anc_connect_last','Restore last mode')],['Off',$t('anc_seg_off')],['Transparency',$t('anc_seg_trans')],['ANC-Light',$t('widget_mode_anc_low')],['ANC-Medium',$t('widget_mode_anc_medium')],['ANC-Deep',$t('widget_mode_anc_high')],['ANC-Smart',$t('widget_mode_anc_smart')],['Adaptive',$t('anc_seg_adapt')]];
+  const saveLastAnc=m=>{if(!m)return;if(AS&&AS.anc_last_mode===m)return;if(AS)AS.anc_last_mode=m;T.core.invoke('set_setting',{key:'anc_last_mode',value:m});};
+  const applyAncOnConnect=(cur,isSc)=>settingsP.then(()=>{
+    if(!snap||snap.status!=='on'||!snap.anc)return;
+    const pref=(AS&&AS.anc_on_connect)||'',raw=pref==='last'?((AS&&AS.anc_last_mode)||''):pref;
+    const want=isSc&&raw.startsWith('ANC')?'ANC':raw;
+    if(want&&want!==cur){QBLIVE._ancExpect={mode:want,until:Date.now()+3000};QBLIVE._ancLast=want;QBLIVE.send({t:'anc',mode:want});saveLastAnc(want);}
+    else{QBLIVE._ancLast=cur;saveLastAnc(cur);}});
   const loadSettings=()=>T.core.invoke('get_settings').then(st=>{AS=st;
     S.ancPick=st.anc_pick_first;S.count=st.usage_ping;S.hide=st.clear_battery;S.devtools=st.dev_tools_button;S.upd=st.update_auto;S.beta=st.update_beta;S.svc=st.autostart;S.lang=st.language;
     const iv=byId('updInst');if(iv)iv.textContent=st.version;
     const cb=byId('cornerBtn');if(cb)cb.textContent=CORNERS()[st.panel_corner||0][1];
+    const acb=byId('ancConnBtn');if(acb){const o=ANC_CONN_OPTS().find(x=>x[0]===(st.anc_on_connect||''));acb.textContent=o?o[1]:st.anc_on_connect;}
     const ab=byId('aboutVer');if(ab)ab.textContent=$t('about_version').replace('%1$s',st.version);
     const rp=byId('replyBox');if(rp){rp.hidden=!st.reply;if(st.reply)rp.querySelector('.prose').textContent=st.reply;}
     apply();});
-  loadSettings();
+  const settingsP=loadSettings();
   // The last run's crash, once: the saved file, the text, and Send.
   if(!document.documentElement.classList.contains('traywin'))T.core.invoke('crash_pending').then(c=>{if(!c)return;
     dialog(`<h3>${esc($t('crash_title'))}</h3><div class="s" style="text-align:center;margin:0;word-break:break-all">${esc(c.path)}</div><pre class="devlog card pad" style="max-height:240px;overflow:auto;white-space:pre-wrap;margin:0">${esc(c.text)}</pre><div class="acts two"><button class="btn press" data-close>${esc($t('dialog_close'))}</button><button class="btn pri press" id="crSend">${esc($t('problem_send'))}</button></div>`,
@@ -1436,8 +1479,9 @@ if(window.__TAURI__){
       (d,close)=>{d.querySelector('#spOk').addEventListener('click',()=>{T.core.invoke('support_off',{card:c.card});T.core.invoke('open_url',{url:c.url});close();});
         d.querySelector('#spNever').addEventListener('click',()=>{T.core.invoke('support_off',{card:c.card});close();});});});
   const SETKEY={ancPick:'anc_pick_first',count:'usage_ping',hide:'clear_battery',devtools:'dev_tools_button',upd:'update_auto',beta:'update_beta'};
-  QBLIVE.setting=(k,on)=>{if(SETKEY[k])T.core.invoke('set_setting',{key:SETKEY[k],value:on}).then(()=>{if(k==='beta'&&!upd.dl)updCheck();});if(k==='svc')T.core.invoke('set_autostart',{on});};
+  QBLIVE.setting=(k,on)=>{if(SETKEY[k])T.core.invoke('set_setting',{key:SETKEY[k],value:on}).then(()=>{if(k==='beta'&&!upd.dl&&(S.upd||S.page==='update'))updCheck();});if(k==='svc')T.core.invoke('set_autostart',{on});};
   QBLIVE.cornerDialog=()=>pickDialog($t('panel_corner_title'),CORNERS(),AS?AS.panel_corner:0,v=>T.core.invoke('set_panel_corner',{index:+v}).then(loadSettings));
+  QBLIVE.ancConnDialog=()=>pickDialog($t('settings_anc_connect_title','Noise control on connect'),ANC_CONN_OPTS(),AS?AS.anc_on_connect||'':'',v=>T.core.invoke('set_setting',{key:'anc_on_connect',value:v}).then(loadSettings),'scroll');
   QBLIVE.langDialog=()=>pickDialog($t('settings_language_title'),LANGS.map((l,i)=>[i,i===0?$t('language_system'):l]),AS?AS.language:0,v=>T.core.invoke('set_language',{index:+v}),'scroll');
   QBLIVE.issuesDialog=function(){const list=(this.ex&&this.ex.issues)||[];
     dialog(`<h3>${esc($t('settings_issues_title'))}</h3>${list.length?`<div class="group">${list.map(i=>`<div class="row" style="align-items:flex-start;padding-block:12px">${ic('warn')}<div class="txt"><div class="t">${esc(i.title)}</div><div class="s">${esc(i.body)}</div></div></div>`).join('')}</div>`:`<div class="s" style="text-align:center;margin:0">${esc($t('issues_none'))}</div>`}<div class="acts"><button class="btn press" data-close>${esc($t('dialog_close'))}</button></div>`);};
@@ -1461,6 +1505,14 @@ if(window.__TAURI__){
     updPaint();}
   const dlText=()=>$t('update_downloading').replace('%1$d',Math.round(upd.pct)).replace('%%','%');
   T.event.listen('update_progress',e=>{if(!upd.dl)return;const{done,total}=e.payload;upd.pct=total?Math.min(100,done/total*100):upd.pct;upd.status=dlText();updPaint();});
+  T.event.listen('update-available',e=>{const r=e.payload;if(!r||!r.newer||!r.latest)return;
+    upd.latest=r.latest;upd.found=true;upd.notes=r.notes||'';upd.status=$t('update_available').replace('%1$s',r.latest);updPaint();
+    if(document.documentElement.classList.contains('traywin')||S.view==='tray'||S.page==='update')return;
+    let seen=null;try{seen=localStorage.getItem('qb-upd-prompted');}catch(_){}
+    if(seen===r.latest)return;
+    try{localStorage.setItem('qb-upd-prompted',r.latest);}catch(_){}
+    dialog(`<h3>${esc($t('update_found_title').replace('%1$s',r.latest))}</h3><div class="s" style="text-align:center;margin:0">${esc($t('update_available').replace('%1$s',r.latest))}</div><div class="acts two"><button class="btn press" data-close>${esc($t('support_later'))}</button><button class="btn pri press" id="updGoDlg">${esc($t('update_title'))}</button></div>`,
+      (d,close)=>d.querySelector('#updGoDlg').addEventListener('click',()=>{close();go('update');QBLIVE.updOpen();}));});
   async function updInstall(){upd.busy=true;upd.dl=true;upd.pct=0;upd.status=dlText();updPaint();
     const r=await T.core.invoke('update_install');upd.busy=false;upd.dl=false;
     if(r.error)upd.status=$t('update_failed').replace('%1$s',r.error);else if(r.page)upd.status=$t('update_available').replace('%1$s',upd.latest);

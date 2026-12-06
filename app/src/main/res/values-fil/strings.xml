@@ -895,4 +895,14 @@
     <string name="lowbat_reset">Gamitin ang default na tono</string>
     <string name="lowbat_msg_buds">Mahina ang baterya ng earbuds: %1$d %%</string>
     <string name="fall_msg">Maaaring nahulog ang isang earbud. Tingnan ang iyong earbuds ngayon.</string>
+    <string name="settings_privacy_sub">Mga online feature at install ID</string>
+    <string name="privacy_disable_all">I-off lahat ng online feature</string>
+    <string name="privacy_disable_all_sub">Bilang ng install, pag-check ng update, at beta</string>
+    <string name="privacy_all_disabled">Naka-off ang mga online feature</string>
+    <string name="settings_anc_connect_title">Mode sa pagkonekta</string>
+    <string name="settings_anc_connect_sub">Ilapat ang noise mode kapag kumonekta ang earbuds</string>
+    <string name="anc_connect_keep">Panatilihin ang mode ng mga earbud</string>
+    <string name="anc_connect_last">Ibalik ang huling mode</string>
+    <string name="settings_connect_popup_title">Popup sa pagkonekta</string>
+    <string name="settings_connect_popup_sub">Ipakita ang battery card sa pagkonekta</string>
 </resources>

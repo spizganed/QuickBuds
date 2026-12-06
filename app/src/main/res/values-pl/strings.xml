@@ -895,4 +895,14 @@
     <string name="lowbat_reset">Użyj tonu domyślnego</string>
     <string name="lowbat_msg_buds">Niski poziom baterii słuchawek: %1$d %%</string>
     <string name="fall_msg">Słuchawka mogła wypaść. Sprawdź teraz słuchawki.</string>
+    <string name="settings_privacy_sub">Funkcje online i ID instalacji</string>
+    <string name="privacy_disable_all">Wyłącz wszystkie funkcje online</string>
+    <string name="privacy_disable_all_sub">Liczba instalacji, sprawdzanie aktualizacji i wersje beta</string>
+    <string name="privacy_all_disabled">Wyłączono funkcje online</string>
+    <string name="settings_anc_connect_title">Tryb po połączeniu</string>
+    <string name="settings_anc_connect_sub">Ustaw tryb hałasu po połączeniu słuchawek</string>
+    <string name="anc_connect_keep">Zachowaj tryb słuchawek</string>
+    <string name="anc_connect_last">Przywróć ostatni tryb</string>
+    <string name="settings_connect_popup_title">Okno połączenia</string>
+    <string name="settings_connect_popup_sub">Pokaż kartę baterii po połączeniu</string>
 </resources>

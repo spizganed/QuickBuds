@@ -897,4 +897,14 @@
     <string name="lowbat_reset">使用預設提示音</string>
     <string name="lowbat_msg_buds">耳機電量低：%1$d %%</string>
     <string name="fall_msg">耳機可能已掉落，請立即檢查。</string>
+    <string name="settings_privacy_sub">線上功能與安裝 ID</string>
+    <string name="privacy_disable_all">關閉所有線上功能</string>
+    <string name="privacy_disable_all_sub">安裝統計、更新檢查與測試版</string>
+    <string name="privacy_all_disabled">已關閉線上功能</string>
+    <string name="settings_anc_connect_title">連線時模式</string>
+    <string name="settings_anc_connect_sub">耳機連線時套用噪音模式</string>
+    <string name="anc_connect_keep">保留耳機目前模式</string>
+    <string name="anc_connect_last">恢復上次模式</string>
+    <string name="settings_connect_popup_title">連線彈窗</string>
+    <string name="settings_connect_popup_sub">連線時顯示電量卡片</string>
 </resources>

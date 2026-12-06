@@ -895,4 +895,14 @@
     <string name="lowbat_reset">Använd standardton</string>
     <string name="lowbat_msg_buds">Lågt batteri i hörlurarna: %1$d %%</string>
     <string name="fall_msg">En hörlur kan ha ramlat ur. Kontrollera dina hörlurar nu.</string>
+    <string name="settings_privacy_sub">Onlinefunktioner och installations-ID</string>
+    <string name="privacy_disable_all">Stäng av alla onlinefunktioner</string>
+    <string name="privacy_disable_all_sub">Installationsantal, uppdateringskontroller och betor</string>
+    <string name="privacy_all_disabled">Onlinefunktioner avstängda</string>
+    <string name="settings_anc_connect_title">Läge vid anslutning</string>
+    <string name="settings_anc_connect_sub">Använd brusläge när hörlurarna ansluts</string>
+    <string name="anc_connect_keep">Behåll hörlurarnas läge</string>
+    <string name="anc_connect_last">Återställ senaste läget</string>
+    <string name="settings_connect_popup_title">Anslutningspopup</string>
+    <string name="settings_connect_popup_sub">Visa batterikort vid anslutning</string>
 </resources>

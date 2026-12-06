@@ -30,6 +30,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import com.spizganed.quickbuds.R
 import com.spizganed.quickbuds.bluetooth.BudsDevice
 import com.spizganed.quickbuds.bluetooth.BudsService
@@ -414,9 +415,6 @@ class SetupActivity : Activity() {
             val ok = batteryExempt()
             addView(SettingRowFactory.build(this@SetupActivity, R.drawable.ic_battery, R.string.setup_battery_title, R.string.setup_battery_sub, null,
                 value = pillButton(if (ok) R.string.setup_allowed else R.string.setup_allow, if (ok) null else ({ requestBatteryExemption() }))))
-            addView(switchRow(R.drawable.ic_update, R.string.update_auto_title, R.string.update_auto_sub, UpdateChecker.KEY_AUTO, true) {
-                UpdateChecker.syncBackground(this@SetupActivity)
-            })
         })
     }
 
@@ -493,8 +491,45 @@ class SetupActivity : Activity() {
             setTextColor(p.textSecondary)
             setPadding(dp(4f), 0, dp(4f), dp(12f))
         })
+        val pingSwitch = SettingRowFactory.buildSwitch(this, prefs.getBoolean(UsagePing.KEY_ENABLED, true))
+        pingSwitch.setOnCheckedChangeListener { _, on ->
+            prefs.edit().putBoolean(UsagePing.KEY_ENABLED, on).apply()
+        }
+        val autoSwitch = SettingRowFactory.buildSwitch(this, prefs.getBoolean(UpdateChecker.KEY_AUTO, true))
+        autoSwitch.setOnCheckedChangeListener { _, on ->
+            prefs.edit().putBoolean(UpdateChecker.KEY_AUTO, on).apply()
+            UpdateChecker.syncBackground(this)
+        }
+        val betaSwitch = SettingRowFactory.buildSwitch(this, UpdateChecker.beta(this))
+        betaSwitch.setOnCheckedChangeListener { _, on ->
+            UpdateChecker.setBeta(this, on)
+        }
+
         body.addView(SettingRowFactory.card(this).apply {
-            addView(switchRow(R.drawable.ic_info, R.string.settings_ping_title, R.string.settings_ping_sub, UsagePing.KEY_ENABLED, true))
+            SettingRowFactory.addRow(this, SettingRowFactory.build(
+                this@SetupActivity, R.drawable.ic_eye, R.string.settings_ping_title, R.string.settings_ping_sub, pingSwitch
+            ) { pingSwitch.performClick() })
+            SettingRowFactory.addRow(this, SettingRowFactory.build(
+                this@SetupActivity, R.drawable.ic_update, R.string.update_auto_title, R.string.update_auto_sub, autoSwitch
+            ) { autoSwitch.performClick() })
+            SettingRowFactory.addRow(this, SettingRowFactory.build(
+                this@SetupActivity, R.drawable.ic_beta, R.string.update_beta_title, R.string.update_beta_sub, betaSwitch
+            ) { betaSwitch.performClick() })
+        })
+
+        body.addView(SettingRowFactory.card(this).apply {
+            (layoutParams as LinearLayout.LayoutParams).topMargin = dp(12f)
+            SettingRowFactory.addRow(this, SettingRowFactory.build(
+                this@SetupActivity, R.drawable.ic_eye_off, R.string.privacy_disable_all, R.string.privacy_disable_all_sub, null
+            ) {
+                prefs.edit().putBoolean(UsagePing.KEY_ENABLED, false).putBoolean(UpdateChecker.KEY_AUTO, false).apply()
+                UpdateChecker.setBeta(this@SetupActivity, false)
+                UpdateChecker.cancelBackground(this@SetupActivity)
+                pingSwitch.isChecked = false
+                autoSwitch.isChecked = false
+                betaSwitch.isChecked = false
+                Toast.makeText(this@SetupActivity, R.string.privacy_all_disabled, Toast.LENGTH_SHORT).show()
+            })
         })
     }
 

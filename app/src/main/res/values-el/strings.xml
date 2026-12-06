@@ -895,4 +895,14 @@
     <string name="lowbat_reset">Χρήση προεπιλεγμένου ήχου</string>
     <string name="lowbat_msg_buds">Χαμηλή μπαταρία ακουστικών: %1$d %%</string>
     <string name="fall_msg">Ένα ακουστικό μπορεί να έπεσε. Έλεγξε τα ακουστικά σου τώρα.</string>
+    <string name="settings_privacy_sub">Διαδικτυακές λειτουργίες και αναγνωριστικό εγκατάστασης</string>
+    <string name="privacy_disable_all">Απενεργοποίηση όλων των διαδικτυακών λειτουργιών</string>
+    <string name="privacy_disable_all_sub">Μέτρηση εγκαταστάσεων, έλεγχος ενημερώσεων και beta</string>
+    <string name="privacy_all_disabled">Οι διαδικτυακές λειτουργίες απενεργοποιήθηκαν</string>
+    <string name="settings_anc_connect_title">Λειτουργία στη σύνδεση</string>
+    <string name="settings_anc_connect_sub">Εφαρμογή λειτουργίας θορύβου κατά τη σύνδεση</string>
+    <string name="anc_connect_keep">Διατήρηση λειτουργίας ακουστικών</string>
+    <string name="anc_connect_last">Επαναφορά τελευταίας λειτουργίας</string>
+    <string name="settings_connect_popup_title">Αναδυόμενο σύνδεσης</string>
+    <string name="settings_connect_popup_sub">Εμφάνιση κάρτας μπαταρίας κατά τη σύνδεση</string>
 </resources>

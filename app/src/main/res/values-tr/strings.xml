@@ -895,4 +895,14 @@
     <string name="lowbat_reset">Varsayılan tonu kullan</string>
     <string name="lowbat_msg_buds">Kulaklık pili düşük: %1$d %%</string>
     <string name="fall_msg">Bir kulaklık düşmüş olabilir. Kulaklıklarını şimdi kontrol et.</string>
+    <string name="settings_privacy_sub">Çevrimiçi özellikler ve kurulum kimliği</string>
+    <string name="privacy_disable_all">Tüm çevrimiçi özellikleri kapat</string>
+    <string name="privacy_disable_all_sub">Kurulum sayısı, güncelleme denetimi ve betalar</string>
+    <string name="privacy_all_disabled">Çevrimiçi özellikler kapatıldı</string>
+    <string name="settings_anc_connect_title">Bağlanınca mod</string>
+    <string name="settings_anc_connect_sub">Kulaklıklar bağlandığında gürültü modu uygula</string>
+    <string name="anc_connect_keep">Kulaklık modunu koru</string>
+    <string name="anc_connect_last">Son modu geri yükle</string>
+    <string name="settings_connect_popup_title">Bağlantı açılır penceresi</string>
+    <string name="settings_connect_popup_sub">Bağlanınca pil kartı göster</string>
 </resources>

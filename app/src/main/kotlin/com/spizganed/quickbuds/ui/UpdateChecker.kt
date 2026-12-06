@@ -36,6 +36,7 @@ object UpdateChecker {
     const val KEY_BETA = "updateBeta"
     private const val KEY_LAST_CHECK = "updateLastCheck"
     private const val KEY_ANNOUNCED = "updateAnnounced"
+    private const val KEY_DIALOG_SHOWN = "updateDialogShown"
 
     /** The check interval, for the in-app check and the background job. */
     const val INTERVAL_MS = 6 * 60 * 60 * 1000L
@@ -218,20 +219,24 @@ object UpdateChecker {
                     return@Thread
                 }
                 val fetchedAt = System.currentTimeMillis()
-                val announced = prefs.getString(KEY_ANNOUNCED, null)
-                if (!shouldAnnounce(installed, release.tag, release.apkUrl, announced)) {
+                val dialogShown = prefs.getString(KEY_DIALOG_SHOWN, null)
+                if (!shouldAnnounce(installed, release.tag, release.apkUrl, dialogShown)) {
                     prefs.edit().putLong(KEY_LAST_CHECK, lastCheckAfterFetch(true, fetchedAt, last)).apply()
                     return@Thread
                 }
                 Handler(Looper.getMainLooper()).post {
-                    // The background job can announce the same tag first.
-                    if (prefs.getString(KEY_ANNOUNCED, null) == release.tag) return@post
+                    // Another check can show the dialog for this tag first.
+                    if (prefs.getString(KEY_DIALOG_SHOWN, null) == release.tag) return@post
                     // Another launch prompt is up: do not record the check, so the next resume offers this release.
                     if (activity.isFinishing || activity.isDestroyed || !mayShow()) {
                         PacketLogger.log("UPDATE: announcement postponed for ${release.tag}")
                         return@post
                     }
-                    prefs.edit().putString(KEY_ANNOUNCED, release.tag).putLong(KEY_LAST_CHECK, fetchedAt).apply()
+                    prefs.edit()
+                        .putString(KEY_DIALOG_SHOWN, release.tag)
+                        .putString(KEY_ANNOUNCED, release.tag)
+                        .putLong(KEY_LAST_CHECK, fetchedAt)
+                        .apply()
                     ConfirmDialog.show(
                         activity,
                         activity.getString(R.string.update_found_title, release.tag.removePrefix("v")),
@@ -289,15 +294,23 @@ object UpdateChecker {
         val fetchedAt = System.currentTimeMillis()
         val installed = installed(c)
         val announced = prefs.getString(KEY_ANNOUNCED, null)
+        val dialogShown = prefs.getString(KEY_DIALOG_SHOWN, null)
         PacketLogger.log("UPDATE: job fetched ${release.tag}")
+        val edit = prefs.edit()
+        var changed = false
         if (shouldAnnounce(installed, release.tag, release.apkUrl, announced)) {
             if (notifyRelease(c, release)) {
-                prefs.edit().putString(KEY_ANNOUNCED, release.tag).putLong(KEY_LAST_CHECK, fetchedAt).apply()
+                edit.putString(KEY_ANNOUNCED, release.tag)
+                changed = true
             }
             // No notification permission: post nothing and record nothing, so the in-app check announces it.
-        } else {
-            prefs.edit().putLong(KEY_LAST_CHECK, fetchedAt).apply()
         }
+        // Keep KEY_LAST_CHECK untouched until the in-app dialog shows this release.
+        if (!shouldAnnounce(installed, release.tag, release.apkUrl, dialogShown)) {
+            edit.putLong(KEY_LAST_CHECK, fetchedAt)
+            changed = true
+        }
+        if (changed) edit.apply()
     }
 
     /** Posts one notification for [release]. It returns false when Android 13+ has no notification permission. */

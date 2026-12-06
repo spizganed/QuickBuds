@@ -897,4 +897,14 @@
     <string name="lowbat_reset">डिफ़ॉल्ट टोन उपयोग करें</string>
     <string name="lowbat_msg_buds">ईयरबड्स की बैटरी कम: %1$d %%</string>
     <string name="fall_msg">एक ईयरबड गिर गया हो सकता है। अभी अपने ईयरबड जाँचें।</string>
+    <string name="settings_privacy_sub">ऑनलाइन सुविधाएँ और इंस्टॉल आईडी</string>
+    <string name="privacy_disable_all">सभी ऑनलाइन सुविधाएँ बंद करें</string>
+    <string name="privacy_disable_all_sub">इंस्टॉल गिनती, अपडेट जाँच और बीटा</string>
+    <string name="privacy_all_disabled">ऑनलाइन सुविधाएँ बंद की गईं</string>
+    <string name="settings_anc_connect_title">कनेक्ट होने पर मोड</string>
+    <string name="settings_anc_connect_sub">ईयरबड्स कनेक्ट होने पर नॉइज़ मोड लागू करें</string>
+    <string name="anc_connect_keep">ईयरबड्स का मोड बनाए रखें</string>
+    <string name="anc_connect_last">पिछला मोड बहाल करें</string>
+    <string name="settings_connect_popup_title">कनेक्शन पॉप-अप</string>
+    <string name="settings_connect_popup_sub">कनेक्ट होने पर बैटरी कार्ड दिखाएँ</string>
 </resources>

@@ -18,6 +18,8 @@
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <!-- Widget taps tick through the vibrator (Haptics.tick); no view of ours is on screen then. -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Optional connect popup card: draws over other apps when earbuds connect. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <!-- Game equalizer only: which app is in the foreground. The user grants it in Settings > Usage access. -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
@@ -216,6 +218,11 @@
 
         <activity
             android:name=".ui.AboutActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
+            android:name=".ui.PrivacyActivity"
             android:exported="false"
             android:screenOrientation="portrait" />
 

@@ -895,4 +895,14 @@
     <string name="lowbat_reset">Usar el tono predeterminado</string>
     <string name="lowbat_msg_buds">Batería de los auriculares baja: %1$d %%</string>
     <string name="fall_msg">Puede que se haya caído un auricular. Revisa tus auriculares ahora.</string>
+    <string name="settings_privacy_sub">Funciones en línea e ID de instalación</string>
+    <string name="privacy_disable_all">Desactivar todas las funciones en línea</string>
+    <string name="privacy_disable_all_sub">Conteo de instalaciones, actualizaciones y betas</string>
+    <string name="privacy_all_disabled">Funciones en línea desactivadas</string>
+    <string name="settings_anc_connect_title">Modo al conectar</string>
+    <string name="settings_anc_connect_sub">Aplicar modo de ruido al conectar los auriculares</string>
+    <string name="anc_connect_keep">Mantener modo de los auriculares</string>
+    <string name="anc_connect_last">Restaurar último modo</string>
+    <string name="settings_connect_popup_title">Ventana de conexión</string>
+    <string name="settings_connect_popup_sub">Mostrar tarjeta de batería al conectar</string>
 </resources>

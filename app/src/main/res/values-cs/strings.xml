@@ -895,4 +895,14 @@
     <string name="lowbat_reset">Použít výchozí tón</string>
     <string name="lowbat_msg_buds">Slabá baterie sluchátek: %1$d %%</string>
     <string name="fall_msg">Sluchátko možná vypadlo. Zkontrolujte sluchátka.</string>
+    <string name="settings_privacy_sub">Online funkce a instalační ID</string>
+    <string name="privacy_disable_all">Vypnout všechny online funkce</string>
+    <string name="privacy_disable_all_sub">Počet instalací, kontroly aktualizací a beta verze</string>
+    <string name="privacy_all_disabled">Online funkce vypnuty</string>
+    <string name="settings_anc_connect_title">Režim po připojení</string>
+    <string name="settings_anc_connect_sub">Použít režim hluku po připojení sluchátek</string>
+    <string name="anc_connect_keep">Ponechat režim sluchátek</string>
+    <string name="anc_connect_last">Obnovit poslední režim</string>
+    <string name="settings_connect_popup_title">Okno po připojení</string>
+    <string name="settings_connect_popup_sub">Zobrazit kartu baterie po připojení</string>
 </resources>

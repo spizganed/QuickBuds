@@ -365,9 +365,14 @@ impl Driver {
     /// 0, and stays as any shown level does. A case 0 from the link takes it while it is under 5 min old.
     pub fn case_stand_in(&mut self, now: u64, level: u8, charging: bool) -> Vec<Effect> {
         self.now = now;
+        if level == 0 { return std::mem::take(&mut self.out); }
         self.stand_in = Some((level, charging, now));
         if matches!(self.link_case, None | Some(0)) && !self.case_hidden {
             self.s.battery[2] = Some((level, charging));
+            if self.settings.case_level != Some(level) {
+                self.settings.case_level = Some(level);
+                self.out.push(Effect::Save("case_level", level.into()));
+            }
             self.out.push(Effect::State);
         }
         std::mem::take(&mut self.out)
@@ -851,18 +856,26 @@ impl Driver {
             Event::Battery(v) => {
                 // Settings › Hide old battery levels: a part the report leaves out is cleared, not kept.
                 let clear = self.settings.clear_battery;
+                let prev_case = s.battery[2].filter(|&(l, _)| l > 0);
                 if clear { s.battery = [None; 3]; }
                 let case_cell = v.iter().find(|c| c.0 == 3).map(|c| c.1);
                 if case_cell.is_some() || clear { self.link_case = case_cell; }
                 self.case_hidden = clear && case_cell.is_none();
                 if matches!(self.link_case, None | Some(0)) && !self.case_hidden { self.out.push(Effect::CaseUnknown); }
+                let fresh = self.stand_in.filter(|t| now.saturating_sub(t.2) < STAND_IN_MS && t.0 > 0).map(|t| (t.0, t.1));
+                let saved = self.settings.case_level.filter(|&c| c > 0);
+                let fallback = |charging: bool| {
+                    fresh
+                        .or_else(|| saved.map(|c| (c, charging)))
+                        .or_else(|| (!clear).then_some(prev_case).flatten())
+                };
                 for (i, level, charging) in v {
                     if !(1..=3).contains(&i) { continue; }
                     // Level 0 is "not known" (a closed case). The case then shows its last real level.
                     if level == 0 {
-                        // A fresh stand-in first, then the last real level of these buds.
-                        let fresh = self.stand_in.filter(|t| now.saturating_sub(t.2) < STAND_IN_MS).map(|t| (t.0, t.1));
-                        if i == 3 { if let Some(l) = fresh.or(self.settings.case_level.map(|c| (c, charging))) { s.battery[2] = Some(l); } }
+                        if i == 3 {
+                            if let Some(l) = fallback(charging) { s.battery[2] = Some(l); }
+                        }
                         continue;
                     }
                     s.battery[i as usize - 1] = Some((level, charging));
@@ -870,6 +883,9 @@ impl Driver {
                         self.settings.case_level = Some(level);
                         self.out.push(Effect::Save("case_level", level.into()));
                     }
+                }
+                if case_cell.is_none() && !self.case_hidden && s.battery[2].is_none() {
+                    if let Some(l) = fallback(false) { s.battery[2] = Some(l); }
                 }
             }
             Event::Wear(v, _) => for (i, st) in v {
@@ -1100,5 +1116,46 @@ impl Driver {
             Cmd::BatteryRead => vec![Step::Tx(CMD_QUERY_BATTERY, None, vec![])],
             Cmd::Connect | Cmd::Disconnect => vec![],
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn case_battery_zero_keeps_known_level() {
+        let mut d = Driver::new(Settings::default());
+        d.connected(0, "X".into());
+        d.apply(Event::Battery(vec![(1, 70, false), (2, 70, false), (3, 80, false)]));
+        assert_eq!(d.snapshot().battery[2], Some((80, false)));
+
+        // Even if settings lost case_level, !clear_battery keeps the existing level on level 0.
+        d.set_settings(Settings::default());
+        d.apply(Event::Battery(vec![(1, 70, false), (2, 70, false), (3, 0, false)]));
+        assert_eq!(d.snapshot().battery[2], Some((80, false)));
+
+        // A report that omits the case cell also keeps the known level.
+        d.apply(Event::Battery(vec![(1, 65, false), (2, 65, false)]));
+        assert_eq!(d.snapshot().battery[2], Some((80, false)));
+    }
+
+    #[test]
+    fn stand_in_updates_case_level_and_ignores_zero() {
+        let mut d = Driver::new(Settings { clear_battery: true, ..Default::default() });
+        d.connected(0, "X".into());
+        d.apply(Event::Battery(vec![(1, 70, false), (2, 70, false), (3, 0, false)]));
+        let e = d.case_stand_in(10, 80, false);
+        assert!(e.iter().any(|e| matches!(e, Effect::Save("case_level", v) if *v == 80)));
+        assert_eq!(d.snapshot().battery[2], Some((80, false)));
+
+        // A zero stand-in never replaces the known level.
+        d.case_stand_in(20, 0, false);
+        assert_eq!(d.snapshot().battery[2], Some((80, false)));
+
+        // After the 5 min stand-in window, clear_battery still shows the saved case_level on level 0.
+        d.now = 10 + STAND_IN_MS + 1;
+        d.apply(Event::Battery(vec![(1, 65, false), (2, 65, false), (3, 0, false)]));
+        assert_eq!(d.snapshot().battery[2], Some((80, false)));
     }
 }

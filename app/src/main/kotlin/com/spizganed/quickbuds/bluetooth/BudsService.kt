@@ -15,14 +15,19 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.provider.Settings
 import android.util.Log
 import android.view.KeyEvent
+import com.spizganed.quickbuds.QuickBudsApp
 import com.spizganed.quickbuds.R
 import com.spizganed.quickbuds.protocol.AncModes
 import com.spizganed.quickbuds.protocol.Capabilities
 import com.spizganed.quickbuds.protocol.Feature
 import com.spizganed.quickbuds.protocol.OpoProtocol
+import com.spizganed.quickbuds.protocol.Soundcore
+import com.spizganed.quickbuds.ui.ConnectPopup
 import com.spizganed.quickbuds.ui.OnCallGesture
+import com.spizganed.quickbuds.ui.SettingsActivity
 import com.spizganed.quickbuds.ui.ThemeRes
 import com.spizganed.quickbuds.widget.AncWidgetProvider
 import com.spizganed.quickbuds.widget.WidgetSettings
@@ -557,6 +562,7 @@ class BudsService : Service(), BudsConnectionManager.Listener {
     override fun onDestroy() {
         statusLog("[SVC] onDestroy")
         handler.removeCallbacksAndMessages(null)
+        dismissConnectPopup()
         gameEq.stop()
         // Close the RFCOMM link with the service: with the background service switched off,
         // leaving the app stops the service, and a live socket must not outlive it.
@@ -570,9 +576,39 @@ class BudsService : Service(), BudsConnectionManager.Listener {
         super.onDestroy()
     }
 
+    private var connectPopup: ConnectPopup? = null
+    private var connectPopupShown = false
+
+    private fun maybeShowConnectPopup() {
+        if (connectPopupShown) return
+        if (!linkUp()) return
+        connectPopupShown = true
+        val prefs = getSharedPreferences(ThemeRes.PREFS_NAME, MODE_PRIVATE)
+        if (!prefs.getBoolean(SettingsActivity.KEY_CONNECT_POPUP, false)) return
+        if (!Settings.canDrawOverlays(this)) return
+        if (QuickBudsApp.mainForeground) return
+        val st = WidgetStateStore.read(this)
+        val name = ModelCatalog.current(this)?.name
+            ?: Soundcore.name(this)
+            ?: prefs.getString(ModelCatalog.KEY_DEVICE_NAME, null)
+            ?: getString(R.string.app_name)
+        val popup = connectPopup ?: ConnectPopup(this).also { connectPopup = it }
+        popup.show(
+            name,
+            st.leftBattery.takeIf { it >= 0 },
+            st.caseBattery.takeIf { it >= 0 },
+            st.rightBattery.takeIf { it >= 0 }
+        )
+    }
+
+    private fun dismissConnectPopup() {
+        connectPopup?.dismiss()
+        connectPopup = null
+    }
+
     override fun onConnected(connected: Boolean) {
         // Our own sleep, not a lost link: the widget keeps showing the connected state and the last levels until the unlock reconnects.
-        if (!connected && asleep) { svcLog("[SVC] Sleep: widget state kept"); updateNotification(); return }
+        if (!connected && asleep) { svcLog("[SVC] Sleep: widget state kept"); dismissConnectPopup(); updateNotification(); return }
         val st = WidgetStateStore.read(this)
         val before = st.copy()
         st.connected = connected
@@ -586,6 +622,9 @@ class BudsService : Service(), BudsConnectionManager.Listener {
             st.leftStatus = -1; st.leftInBox = false
             st.rightStatus = -1; st.rightInBox = false
         } else {
+            ancConnectApplied = false
+            connectPopupShown = false
+            dismissConnectPopup()
             statusLog("[SVC] Disconnected")
             st.leftBattery = -1
             st.caseBattery = -1
@@ -609,7 +648,12 @@ class BudsService : Service(), BudsConnectionManager.Listener {
         else AncWidgetProvider.refreshAll(this)
         gameEq.update()
         updateNotification()
-        if (connected) handler.removeCallbacks(idleCheck) else scheduleIdleCheck(IDLE_MS)
+        if (connected) {
+            handler.removeCallbacks(idleCheck)
+            maybeShowConnectPopup()
+        } else {
+            scheduleIdleCheck(IDLE_MS)
+        }
     }
 
     override fun onBattery(
@@ -625,6 +669,16 @@ class BudsService : Service(), BudsConnectionManager.Listener {
             // heartbeat: a closed lid stops these, so freshness == lid open
             if (case != null) st.caseBatteryAt = System.currentTimeMillis()
             if (right != null || clear) st.rightBattery = right ?: -1
+        }
+        if (!connectPopupShown) {
+            maybeShowConnectPopup()
+        } else if (connectPopup?.isShowing == true) {
+            val st = WidgetStateStore.read(this)
+            connectPopup?.updateBattery(
+                st.leftBattery.takeIf { it >= 0 },
+                st.caseBattery.takeIf { it >= 0 },
+                st.rightBattery.takeIf { it >= 0 }
+            )
         }
         updateNotification()
         checkLowBattery(left, right, chargingLeft, chargingRight)
@@ -721,7 +775,30 @@ class BudsService : Service(), BudsConnectionManager.Listener {
         updateNotification()
     }
 
+    private var ancConnectApplied = false
+
     override fun onAncModeState(mode: String) {
+        val prefs = getSharedPreferences(ThemeRes.PREFS_NAME, MODE_PRIVATE)
+        val anc = AncModes.of(this)
+        val normalized = if (mode == "ANC" && !anc.supports("ANC") && anc.supports("ANC-Medium")) "ANC-Medium" else mode
+        var overriding = false
+        if (!ancConnectApplied) {
+            ancConnectApplied = true
+            val setting = prefs.getString(com.spizganed.quickbuds.ui.SettingsActivity.KEY_ANC_ON_CONNECT, "") ?: ""
+            val target = when (setting) {
+                "" -> null
+                "last" -> prefs.getString(com.spizganed.quickbuds.ui.SettingsActivity.KEY_LAST_ANC_MODE, null)
+                else -> setting
+            }
+            if (target != null && target != normalized && anc.supports(target)) {
+                overriding = true
+                statusLog("[SVC] ANC on connect: $normalized -> $target")
+                manager?.sendAnc(target)
+            }
+        }
+        if (!overriding) {
+            prefs.edit().putString(com.spizganed.quickbuds.ui.SettingsActivity.KEY_LAST_ANC_MODE, normalized).apply()
+        }
         if (WidgetStateStore.read(this).ancMode == mode) return
         statusLog("[SVC] ANC mode (from buds): $mode")
         WidgetStateStore.update(this) { it.ancMode = mode }
