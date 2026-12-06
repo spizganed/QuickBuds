@@ -895,4 +895,14 @@
     <string name="lowbat_reset">Usa il tono predefinito</string>
     <string name="lowbat_msg_buds">Batteria degli auricolari scarica: %1$d %%</string>
     <string name="fall_msg">Un auricolare potrebbe essere caduto. Controlla subito gli auricolari.</string>
+    <string name="settings_privacy_sub">Funzioni online e ID di installazione</string>
+    <string name="privacy_disable_all">Disattiva tutte le funzioni online</string>
+    <string name="privacy_disable_all_sub">Conteggio installazioni, aggiornamenti e beta</string>
+    <string name="privacy_all_disabled">Funzioni online disattivate</string>
+    <string name="settings_anc_connect_title">Modalità alla connessione</string>
+    <string name="settings_anc_connect_sub">Applica una modalità rumore alla connessione</string>
+    <string name="anc_connect_keep">Mantieni modalità degli auricolari</string>
+    <string name="anc_connect_last">Ripristina ultima modalità</string>
+    <string name="settings_connect_popup_title">Popup di connessione</string>
+    <string name="settings_connect_popup_sub">Mostra scheda batteria alla connessione</string>
 </resources>

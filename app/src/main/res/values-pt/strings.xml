@@ -895,4 +895,14 @@
     <string name="lowbat_reset">Usar o tom padrão</string>
     <string name="lowbat_msg_buds">Bateria dos fones fraca: %1$d %%</string>
     <string name="fall_msg">Um fone pode ter caído. Verifique seus fones agora.</string>
+    <string name="settings_privacy_sub">Funções online e ID de instalação</string>
+    <string name="privacy_disable_all">Desativar todas as funções online</string>
+    <string name="privacy_disable_all_sub">Contagem de instalações, atualizações e betas</string>
+    <string name="privacy_all_disabled">Funções online desativadas</string>
+    <string name="settings_anc_connect_title">Modo ao ligar</string>
+    <string name="settings_anc_connect_sub">Aplicar modo de ruído ao ligar os auriculares</string>
+    <string name="anc_connect_keep">Manter modo dos auriculares</string>
+    <string name="anc_connect_last">Repor último modo</string>
+    <string name="settings_connect_popup_title">Janela de ligação</string>
+    <string name="settings_connect_popup_sub">Mostrar cartão de bateria ao ligar</string>
 </resources>

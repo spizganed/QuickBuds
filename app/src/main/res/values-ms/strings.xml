@@ -895,4 +895,14 @@
     <string name="lowbat_reset">Guna nada lalai</string>
     <string name="lowbat_msg_buds">Bateri fon telinga rendah: %1$d %%</string>
     <string name="fall_msg">Satu earbud mungkin telah terjatuh. Periksa earbud anda sekarang.</string>
+    <string name="settings_privacy_sub">Ciri dalam talian dan ID pemasangan</string>
+    <string name="privacy_disable_all">Matikan semua ciri dalam talian</string>
+    <string name="privacy_disable_all_sub">Kiraan pemasangan, semakan kemas kini dan beta</string>
+    <string name="privacy_all_disabled">Ciri dalam talian dimatikan</string>
+    <string name="settings_anc_connect_title">Mod semasa sambungan</string>
+    <string name="settings_anc_connect_sub">Gunakan mod hingar apabila earbud disambungkan</string>
+    <string name="anc_connect_keep">Kekalkan mod earbud</string>
+    <string name="anc_connect_last">Pulihkan mod terakhir</string>
+    <string name="settings_connect_popup_title">Pop timbul sambungan</string>
+    <string name="settings_connect_popup_sub">Tunjukkan kad bateri semasa sambungan</string>
 </resources>

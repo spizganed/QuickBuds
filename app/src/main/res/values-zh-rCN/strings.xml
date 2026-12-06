@@ -897,4 +897,14 @@
     <string name="lowbat_reset">使用默认提示音</string>
     <string name="lowbat_msg_buds">耳机电量低：%1$d %%</string>
     <string name="fall_msg">耳机可能已掉落，请立即检查。</string>
+    <string name="settings_privacy_sub">在线功能与安装 ID</string>
+    <string name="privacy_disable_all">关闭所有在线功能</string>
+    <string name="privacy_disable_all_sub">安装统计、更新检查和测试版</string>
+    <string name="privacy_all_disabled">已关闭在线功能</string>
+    <string name="settings_anc_connect_title">连接时模式</string>
+    <string name="settings_anc_connect_sub">耳机连接时应用噪声模式</string>
+    <string name="anc_connect_keep">保留耳机当前模式</string>
+    <string name="anc_connect_last">恢复上次模式</string>
+    <string name="settings_connect_popup_title">连接弹窗</string>
+    <string name="settings_connect_popup_sub">连接时显示电量卡片</string>
 </resources>

@@ -29,7 +29,7 @@ pub use buds_core::{cmd, msg, profile, protocol, types, wire};
 pub mod icons { include!(concat!(env!("OUT_DIR"), "/icons.rs")); }
 pub mod strings { include!(concat!(env!("OUT_DIR"), "/strings.rs")); }
 
-use tauri::{AppHandle, Manager, PhysicalPosition, RunEvent, WebviewWindow, WebviewWindowBuilder, WindowEvent};
+use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, RunEvent, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 
 // ---- helpers `session` expects at the crate root ----
 
@@ -198,6 +198,8 @@ fn style(w: &WebviewWindow, label: &str) {
 /// When the panel last closed because it lost focus. A click on the tray icon takes the focus first,
 /// so the click that closes the panel must not open it again.
 static PANEL_CLOSED: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex::new(None);
+/// When the panel last opened. On Linux a focus bounce right after opening must not close it again.
+static PANEL_OPENED: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex::new(None);
 /// What a window needs to open without a blank frame, and to give its web engine back when it stays hidden.
 struct Slot {
     /// A new window stays hidden until its page has drawn (`main_ready`, `fit_panel`).
@@ -215,6 +217,7 @@ static PANEL: Slot = Slot::new();
 fn show_panel(app: &AppHandle) {
     use std::sync::atomic::Ordering::SeqCst;
     if PANEL_CLOSED.lock().unwrap().is_some_and(|t| t.elapsed() < std::time::Duration::from_millis(300)) { return; }
+    *PANEL_OPENED.lock().unwrap() = Some(std::time::Instant::now());
     PANEL.gen.fetch_add(1, SeqCst);
     let fresh = app.get_webview_window("panel").is_none();
     let Some(p) = window(app, "panel") else { return };
@@ -302,6 +305,7 @@ fn place_panel(p: &WebviewWindow) {
         let y = if top { wa.position.y + margin } else { wa.position.y + wa.size.height as i32 - size.height as i32 - margin };
         let _ = p.set_position(PhysicalPosition::new(x, y));
     }
+    *PANEL_OPENED.lock().unwrap() = Some(std::time::Instant::now());
     let _ = p.show();
     let _ = p.set_focus();
 }
@@ -344,10 +348,14 @@ fn main_ready(app: AppHandle) {
 
 /// The panel's "Open QuickBuds" button.
 /// `async`: it can build the main window, and on Windows that deadlocks WebView2 inside a synchronous command (a white, frozen window).
+/// `run_on_main_thread`: GTK calls must run on the main thread on Linux.
 #[tauri::command(async)]
 fn open_main(app: AppHandle) {
-    dismiss_panel(&app);
-    show_main(&app);
+    let h = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        dismiss_panel(&h);
+        show_main(&h);
+    });
 }
 
 #[tauri::command]
@@ -438,6 +446,19 @@ fn main() {
             modeltest::init(app.handle());
             link::start(app.handle());
             std::thread::spawn(app::ping);
+            let update_app = app.handle().clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_secs(5));
+                loop {
+                    if load_settings()["update_auto"].as_bool().unwrap_or(true) {
+                        let res = tauri::async_runtime::block_on(app::update_check());
+                        if res["newer"].as_bool() == Some(true) {
+                            let _ = update_app.emit("update-available", res);
+                        }
+                    }
+                    std::thread::sleep(std::time::Duration::from_secs(6 * 3600));
+                }
+            });
             // macOS: no Dock icon (an accessory app); the app lives in the menu bar.
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
@@ -482,7 +503,10 @@ fn main() {
         })
         // The panel closes when the user clicks elsewhere: a closed window runs no web engine.
         .on_window_event(|w, e| match (w.label(), e) {
-            ("panel", WindowEvent::Focused(false)) => dismiss_panel(w.app_handle()),
+            ("panel", WindowEvent::Focused(false)) => {
+                if PANEL_OPENED.lock().unwrap().is_some_and(|t| t.elapsed() < std::time::Duration::from_millis(800)) { return; }
+                dismiss_panel(w.app_handle());
+            }
             // The close button hides the window; the tray keeps the app running.
             ("main", WindowEvent::CloseRequested { api, .. }) => { api.prevent_close(); hide_later(w.app_handle(), "main", &MAIN); }
             _ => {}

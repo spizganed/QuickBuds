@@ -895,4 +895,14 @@
     <string name="lowbat_reset">Використати тон за замовчуванням</string>
     <string name="lowbat_msg_buds">Низький заряд навушників: %1$d %%</string>
     <string name="fall_msg">Можливо, навушник випав. Перевірте навушники зараз.</string>
+    <string name="settings_privacy_sub">Онлайн-функції та ID встановлення</string>
+    <string name="privacy_disable_all">Вимкнути всі онлайн-функції</string>
+    <string name="privacy_disable_all_sub">Облік встановлень, перевірка оновлень і бета-версії</string>
+    <string name="privacy_all_disabled">Онлайн-функції вимкнено</string>
+    <string name="settings_anc_connect_title">Режим при підключенні</string>
+    <string name="settings_anc_connect_sub">Застосовувати режим шуму при підключенні навушників</string>
+    <string name="anc_connect_keep">Залишити режим навушників</string>
+    <string name="anc_connect_last">Відновити останній режим</string>
+    <string name="settings_connect_popup_title">Вікно підключення</string>
+    <string name="settings_connect_popup_sub">Показувати картку батареї при підключенні</string>
 </resources>

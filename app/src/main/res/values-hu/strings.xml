@@ -895,4 +895,14 @@
     <string name="lowbat_reset">Alapértelmezett hang használata</string>
     <string name="lowbat_msg_buds">Alacsony a fülhallgató töltöttsége: %1$d %%</string>
     <string name="fall_msg">Egy fülhallgató kieshetett. Most ellenőrizd a fülhallgatóidat.</string>
+    <string name="settings_privacy_sub">Online funkciók és telepítési azonosító</string>
+    <string name="privacy_disable_all">Minden online funkció kikapcsolása</string>
+    <string name="privacy_disable_all_sub">Telepítésszámlálás, frissítéskeresés és béták</string>
+    <string name="privacy_all_disabled">Online funkciók kikapcsolva</string>
+    <string name="settings_anc_connect_title">Mód csatlakozáskor</string>
+    <string name="settings_anc_connect_sub">Zajmód beállítása a fülhallgató csatlakozásakor</string>
+    <string name="anc_connect_keep">Fülhallgató módjának megtartása</string>
+    <string name="anc_connect_last">Utolsó mód visszaállítása</string>
+    <string name="settings_connect_popup_title">Csatlakozási felugró</string>
+    <string name="settings_connect_popup_sub">Akkukártya megjelenítése csatlakozáskor</string>
 </resources>

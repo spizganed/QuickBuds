@@ -895,4 +895,14 @@
     <string name="lowbat_reset">기본 소리 사용</string>
     <string name="lowbat_msg_buds">이어버드 배터리 부족: %1$d %%</string>
     <string name="fall_msg">이어버드가 빠졌을 수 있습니다. 지금 이어버드를 확인하세요.</string>
+    <string name="settings_privacy_sub">온라인 기능 및 설치 ID</string>
+    <string name="privacy_disable_all">모든 온라인 기능 끄기</string>
+    <string name="privacy_disable_all_sub">설치 집계, 업데이트 확인, 베타</string>
+    <string name="privacy_all_disabled">온라인 기능이 꺼졌습니다</string>
+    <string name="settings_anc_connect_title">연결 시 모드</string>
+    <string name="settings_anc_connect_sub">이어버드 연결 시 소음 모드 적용</string>
+    <string name="anc_connect_keep">이어버드 모드 유지</string>
+    <string name="anc_connect_last">마지막 모드 복원</string>
+    <string name="settings_connect_popup_title">연결 팝업</string>
+    <string name="settings_connect_popup_sub">연결 시 배터리 카드 표시</string>
 </resources>

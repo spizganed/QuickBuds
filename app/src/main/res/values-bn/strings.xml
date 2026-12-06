@@ -895,4 +895,14 @@
     <string name="lowbat_reset">ডিফল্ট টোন ব্যবহার করুন</string>
     <string name="lowbat_msg_buds">ইয়ারবাডের ব্যাটারি কম: %1$d %%</string>
     <string name="fall_msg">একটি ইয়ারবাড পড়ে গিয়ে থাকতে পারে। এখনই আপনার ইয়ারবাডগুলো দেখুন।</string>
+    <string name="settings_privacy_sub">অনলাইন ফিচার এবং ইনস্টল আইডি</string>
+    <string name="privacy_disable_all">সব অনলাইন ফিচার বন্ধ করুন</string>
+    <string name="privacy_disable_all_sub">ইনস্টল গণনা, আপডেট পরীক্ষা এবং বেটা</string>
+    <string name="privacy_all_disabled">অনলাইন ফিচার বন্ধ করা হয়েছে</string>
+    <string name="settings_anc_connect_title">সংযুক্ত হলে মোড</string>
+    <string name="settings_anc_connect_sub">ইয়ারবাড সংযুক্ত হলে নয়েজ মোড প্রয়োগ করুন</string>
+    <string name="anc_connect_keep">ইয়ারবাডের মোড রাখুন</string>
+    <string name="anc_connect_last">শেষ মোড ফিরিয়ে আনুন</string>
+    <string name="settings_connect_popup_title">সংযোগ পপ-আপ</string>
+    <string name="settings_connect_popup_sub">সংযুক্ত হলে ব্যাটারি কার্ড দেখান</string>
 </resources>

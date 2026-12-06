@@ -895,4 +895,14 @@
     <string name="lowbat_reset">Utiliser la tonalité par défaut</string>
     <string name="lowbat_msg_buds">Batterie des écouteurs faible : %1$d %%</string>
     <string name="fall_msg">Un écouteur est peut-être tombé. Vérifie tes écouteurs maintenant.</string>
+    <string name="settings_privacy_sub">Fonctions en ligne et ID d\'installation</string>
+    <string name="privacy_disable_all">Désactiver toutes les fonctions en ligne</string>
+    <string name="privacy_disable_all_sub">Comptage, vérification des mises à jour et bêtas</string>
+    <string name="privacy_all_disabled">Fonctions en ligne désactivées</string>
+    <string name="settings_anc_connect_title">Mode à la connexion</string>
+    <string name="settings_anc_connect_sub">Appliquer un mode de bruit à la connexion des écouteurs</string>
+    <string name="anc_connect_keep">Garder le mode des écouteurs</string>
+    <string name="anc_connect_last">Rétablir le dernier mode</string>
+    <string name="settings_connect_popup_title">Fenêtre de connexion</string>
+    <string name="settings_connect_popup_sub">Afficher la carte batterie à la connexion</string>
 </resources>

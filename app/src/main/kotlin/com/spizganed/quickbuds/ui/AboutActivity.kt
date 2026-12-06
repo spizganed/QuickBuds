@@ -87,7 +87,7 @@ class AboutActivity : Activity() {
         root.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(10f), 0, 0)
-            addView(linkButton(R.drawable.ic_chat, R.string.about_discord, R.string.about_discord_desc, DISCORD_URL))
+            addView(linkButton(R.drawable.ic_discord, R.string.about_discord, R.string.about_discord_desc, DISCORD_URL))
         })
 
         root.addView(SettingRowFactory.sectionLabel(this, R.string.about_license_title))
@@ -99,28 +99,6 @@ class AboutActivity : Activity() {
                 setTextColor(p.textSecondary)
                 setLineSpacing(0f, 1.15f)
             })
-        })
-
-        root.addView(SettingRowFactory.sectionLabel(this, R.string.about_privacy_title))
-        root.addView(SettingRowFactory.card(this).apply {
-            setPadding(dp(16f), dp(14f), dp(16f), dp(14f))
-            addView(TextView(this@AboutActivity).apply {
-                text = getString(R.string.about_privacy_body) + " " + getString(R.string.about_privacy_reply)
-                textSize = 14f
-                setTextColor(p.textSecondary)
-                setLineSpacing(0f, 1.15f)
-            })
-        })
-        // A row as the other settings: what the reset does, then what happened.
-        lateinit var resetRow: android.widget.LinearLayout
-        resetRow = SettingRowFactory.build(this, R.drawable.ic_eye, R.string.about_privacy_reset, R.string.about_privacy_reset_sub, null) {
-            UsagePing.resetId(this@AboutActivity)
-            SettingRowFactory.subtitle(this@AboutActivity, resetRow).setText(R.string.about_privacy_reset_done)
-            resetRow.isEnabled = false
-        }
-        root.addView(SettingRowFactory.card(this).apply {
-            (layoutParams as? android.widget.LinearLayout.LayoutParams)?.topMargin = dp(8f)
-            addView(resetRow)
         })
 
         setContentView(ScrollView(this).apply {

@@ -895,4 +895,14 @@
     <string name="lowbat_reset">Standaardtoon gebruiken</string>
     <string name="lowbat_msg_buds">Batterij oordopjes laag: %1$d %%</string>
     <string name="fall_msg">Er is mogelijk een oordopje uitgevallen. Controleer je oordopjes nu.</string>
+    <string name="settings_privacy_sub">Online functies en installatie-ID</string>
+    <string name="privacy_disable_all">Alle online functies uitschakelen</string>
+    <string name="privacy_disable_all_sub">Installatietelling, updatecontroles en bèta\'s</string>
+    <string name="privacy_all_disabled">Online functies uitgeschakeld</string>
+    <string name="settings_anc_connect_title">Modus bij verbinden</string>
+    <string name="settings_anc_connect_sub">Ruismodus toepassen als oordopjes verbinden</string>
+    <string name="anc_connect_keep">Modus van oordopjes behouden</string>
+    <string name="anc_connect_last">Laatste modus herstellen</string>
+    <string name="settings_connect_popup_title">Verbindingspop-up</string>
+    <string name="settings_connect_popup_sub">Batterijkaart tonen bij verbinden</string>
 </resources>

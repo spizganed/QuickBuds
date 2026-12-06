@@ -89,7 +89,7 @@ const STRINGS: &[&str] = &[
     "gesture_action_volume_down", "gesture_action_switch_device", "gesture_action_anc_on", "gesture_action_anc_adaptive",
     "gesture_action_anc_transparency", "gesture_action_anc_off", "gesture_action_anc_adaptive_short",
     "gesture_action_anc_transparency_short", "gesture_action_anc_off_short", "gesture_not_set", "gesture_hold_rule",
-    "widget_mode_anc_high", "widget_mode_anc_low",
+    "widget_mode_anc_high", "widget_mode_anc_medium", "widget_mode_anc_low", "widget_mode_anc_smart",
     // Built-in preset names (`protocol::eq_builtins`)
     "eq_balanced", "eq_clear_vocals", "eq_bass", "eq_classic", "eq_nature_balance", "eq_dynamic_bass",
     "eq_bass_boost", "eq_clear", "eq_gentle", "eq_default", "eq_dyn_simple", "eq_dyn_warm", "eq_dyn_punchy",
@@ -118,6 +118,8 @@ const STRINGS: &[&str] = &[
     // Desktop-only rows and the Tauri pages.
     "desktop_autostart_title", "desktop_autostart_sub", "desktop_devtools_sub", "desktop_copy_log", "desktop_dual_empty", "about_privacy_reset", "problem_capture_hint", "row_dual_title",
     "row_triple_title", "triple_switch_sub",
+    "privacy_disable_all", "privacy_disable_all_sub", "privacy_all_disabled", "settings_privacy_sub",
+    "settings_anc_connect_title", "settings_anc_connect_sub", "anc_connect_keep", "anc_connect_last",
     // Soundcore pages (ui/app.js)
     "row_earbuds_title", "sc_action_anka", "sc_action_answer", "sc_action_bass_up", "sc_action_change_mode", "sc_action_lights", "sc_action_nap",
     "sc_action_noise", "sc_action_translation", "sc_adaptive_title", "sc_airplane_auto", "sc_airplane_manual", "sc_airplane_title",

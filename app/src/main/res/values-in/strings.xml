@@ -897,4 +897,14 @@
     <string name="lowbat_reset">Gunakan nada default</string>
     <string name="lowbat_msg_buds">Baterai earbud lemah: %1$d %%</string>
     <string name="fall_msg">Sebuah earbud mungkin terjatuh. Periksa earbud kamu sekarang.</string>
+    <string name="settings_privacy_sub">Fitur online dan ID instalasi</string>
+    <string name="privacy_disable_all">Matikan semua fitur online</string>
+    <string name="privacy_disable_all_sub">Hitung instalasi, cek pembaruan, dan beta</string>
+    <string name="privacy_all_disabled">Fitur online dimatikan</string>
+    <string name="settings_anc_connect_title">Mode saat terhubung</string>
+    <string name="settings_anc_connect_sub">Terapkan mode bising saat earbud terhubung</string>
+    <string name="anc_connect_keep">Pertahankan mode earbud</string>
+    <string name="anc_connect_last">Pulihkan mode terakhir</string>
+    <string name="settings_connect_popup_title">Popup koneksi</string>
+    <string name="settings_connect_popup_sub">Tampilkan kartu baterai saat terhubung</string>
 </resources>

@@ -897,4 +897,14 @@
     <string name="lowbat_reset">Dùng âm mặc định</string>
     <string name="lowbat_msg_buds">Pin tai nghe yếu: %1$d %%</string>
     <string name="fall_msg">Một tai nghe có thể đã rơi ra. Hãy kiểm tra tai nghe ngay.</string>
+    <string name="settings_privacy_sub">Tính năng trực tuyến và ID cài đặt</string>
+    <string name="privacy_disable_all">Tắt tất cả tính năng trực tuyến</string>
+    <string name="privacy_disable_all_sub">Đếm cài đặt, kiểm tra cập nhật và bản beta</string>
+    <string name="privacy_all_disabled">Đã tắt tính năng trực tuyến</string>
+    <string name="settings_anc_connect_title">Chế độ khi kết nối</string>
+    <string name="settings_anc_connect_sub">Áp dụng chế độ tiếng ồn khi tai nghe kết nối</string>
+    <string name="anc_connect_keep">Giữ chế độ của tai nghe</string>
+    <string name="anc_connect_last">Khôi phục chế độ gần nhất</string>
+    <string name="settings_connect_popup_title">Cửa sổ kết nối</string>
+    <string name="settings_connect_popup_sub">Hiện thẻ pin khi kết nối</string>
 </resources>
