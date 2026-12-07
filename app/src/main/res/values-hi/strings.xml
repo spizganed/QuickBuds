@@ -300,6 +300,9 @@
     <string name="panel_corner_tr">ऊपर दाएं</string>
     <string name="panel_corner_bl">नीचे बाएं</string>
     <string name="panel_corner_br">नीचे दाएं</string>
+    <string name="qs_card_title">त्वरित सेटिंग्स के ऊपर दिखाएँ</string>
+    <string name="qs_card_sub">Windows 11: त्वरित सेटिंग्स पैनल (Win+A) के ऊपर एक QuickBuds कार्ड</string>
+    <string name="qs_anc_level">नॉइज़ कैंसलिंग स्तर</string>
     <string name="settings_behavior">व्यवहार</string>
     <string name="settings_notif_widgets">सूचनाएं और विजेट</string>
     <string name="settings_help">सहायता और फ़ीडबैक</string>

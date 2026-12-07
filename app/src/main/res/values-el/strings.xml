@@ -300,6 +300,9 @@
     <string name="panel_corner_tr">Πάνω δεξιά</string>
     <string name="panel_corner_bl">Κάτω αριστερά</string>
     <string name="panel_corner_br">Κάτω δεξιά</string>
+    <string name="qs_card_title">Εμφάνιση πάνω από τις Γρήγορες ρυθμίσεις</string>
+    <string name="qs_card_sub">Windows 11: μια κάρτα QuickBuds πάνω από τις Γρήγορες ρυθμίσεις (Win+A)</string>
+    <string name="qs_anc_level">Επίπεδο ακύρωσης θορύβου</string>
     <string name="settings_behavior">Συμπεριφορά</string>
     <string name="settings_notif_widgets">Ειδοποιήσεις και widget</string>
     <string name="settings_help">Βοήθεια και σχόλια</string>

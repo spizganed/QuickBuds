@@ -184,6 +184,24 @@ bar is at the top by default. KDE, GNOME and Waybar send the point. Why the sett
 (issue #46, report #232).
 Each click goes to the log as `TRAY CLICK` with the point or "no position".
 
+### The Windows 11 Quick Settings card
+
+The "qs" window (`desktop-tauri/src/qs_card.rs`) shows a small card next to the Quick Settings flyout (Win+A).
+The card shows the device name, the link state, the codec, the battery, the noise modes and the noise cancelling levels.
+The page is `index.html?view=qs` (`buildQs` in `desktop-tauri/ui/app.js`). It reads the same snapshot as the panel and the main window.
+App settings › Show above Quick Settings turns the card on and off. It is on by default, and only Windows 11 (build 22000 or later) shows the row.
+
+The flow:
+1. At start, a thread sets out-of-context WinEvent hooks for show, hide, location change, cloak and uncloak.
+2. Each event of a window goes through a check of the window class, the process image and, on builds before 24H2, the thread description. The flyout title is localized, so the check does not use it.
+3. When the flyout is open, the card takes the flyout's x and width (`DWMWA_EXTENDED_FRAME_BOUNDS`) and the scale of the flyout's monitor.
+4. The card goes 12 px above the flyout. With no room above (a taskbar at the top), it goes below.
+5. When the flyout closes, the card hides.
+
+The card window has `WS_EX_NOACTIVATE` and shows with `SWP_NOACTIVATE`, so a click on the card does not take the focus from the flyout.
+If the flyout closes all the same, the card stays until the mouse button is up, so the click completes.
+DWM gives the window the Acrylic backdrop and the 8 px round corners of the Windows 11 flyouts.
+
 ### A crash report
 
 Android: an uncaught-exception handler (`QuickBudsApp.kt`) writes the stack trace and the log. The next start shows it once

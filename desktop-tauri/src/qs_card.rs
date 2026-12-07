@@ -1,0 +1,308 @@
+//! Windows 11: the Quick Settings card. The "qs" window shows the QuickBuds controls next to the Quick Settings
+//! flyout (Win+A). It sits on the side of the flyout away from the taskbar, with the same x and width.
+//! It follows the flyout when the flyout moves or changes height, and it hides when the flyout closes.
+//! Windows 10 has no such flyout: below build 22000 this module does nothing.
+//!
+//! The flyout title is localized, so the card finds the flyout by window class and process image:
+//! - 24H2 and later: class `ControlCenterWindow` in ShellHost.exe. Sources: windhawk-mods PR #6229
+//!   (Taskbar Flyout Anchor, `IsQuickSettingsWindow`), windhawk-mods issue #909, vercel-labs/agent-desktop issue #644.
+//!   One report sees this class in explorer.exe (windhawk-mods issue #7452), so explorer.exe is accepted too.
+//! - Before 24H2: a `Windows.UI.Core.CoreWindow` of ShellExperienceHost.exe on the thread with the description
+//!   "QuickActions". The Notification Center has the same class on the thread "ActionCenter".
+//!   Sources: the reviews of windhawk-mods PR #6229 and PR #6481 (the check of the Shell Flyout Positions mod).
+//!
+//! ShellHost moves the flyout with SetWindowPos (PR #6229), so EVENT_OBJECT_LOCATIONCHANGE follows it.
+//! A CoreWindow opens by uncloak, so the cloak events count as show and hide.
+//!
+//! The card window has WS_EX_NOACTIVATE (`focusable: false` in tauri.conf.json) and shows with SWP_NOACTIVATE.
+//! A click on the card does not take the focus, so the flyout stays open and the click goes through.
+//! If the flyout closes all the same, the card stays until the mouse button is up, so the click completes.
+
+use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU32, AtomicU64, Ordering::SeqCst};
+use std::sync::OnceLock;
+use tauri::{AppHandle, Emitter};
+use windows_sys::Win32::Foundation::{CloseHandle, LocalFree, HWND, POINT, RECT};
+use windows_sys::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DwmSetWindowAttribute, DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND};
+use windows_sys::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromRect, MONITORINFO, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTONULL};
+use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ};
+use windows_sys::Win32::System::Threading::{GetCurrentThreadId, GetThreadDescription, OpenProcess, OpenThread, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION, THREAD_QUERY_LIMITED_INFORMATION};
+use windows_sys::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
+use windows_sys::Win32::UI::HiDpi::GetDpiForWindow;
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    DispatchMessageW, GetClassNameW, GetCursorPos, GetMessageW, GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindowVisible,
+    PostThreadMessageW, SetWindowPos, CHILDID_SELF, EVENT_OBJECT_CLOAKED, EVENT_OBJECT_HIDE, EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_SHOW,
+    EVENT_OBJECT_UNCLOAKED, HWND_TOPMOST, MSG, OBJID_WINDOW, SWP_ASYNCWINDOWPOS, SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+    SWP_NOZORDER, SWP_SHOWWINDOW, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WM_QUIT,
+};
+
+/// The space between the card and the flyout, in logical px. The flyout keeps the same space to the taskbar.
+const GAP: f64 = 12.0;
+
+static APP: OnceLock<AppHandle> = OnceLock::new();
+/// The card window (HWND as isize). 0: no card window.
+static CARD: AtomicIsize = AtomicIsize::new(0);
+/// The last window found to be the flyout. Each flyout check is then one compare.
+static FLYOUT: AtomicIsize = AtomicIsize::new(0);
+/// The card content height in CSS px, from the page (`fit_qs`). 0: the page has not drawn yet.
+static HEIGHT: AtomicU32 = AtomicU32::new(0);
+static SHOWN: AtomicBool = AtomicBool::new(false);
+/// Counts the shows and hides: a newer one stops a hide that waits for the mouse button.
+static GEN: AtomicU64 = AtomicU64::new(0);
+/// The thread of the event hooks. 0: the hooks are off.
+static HOOKS: AtomicU32 = AtomicU32::new(0);
+
+/// Windows 11 (build 22000 or later). The build number comes from the registry: GetVersionEx reports
+/// Windows 8 to an app without a compatibility manifest.
+pub fn supported() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| {
+        let key = wide(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion");
+        let name = wide("CurrentBuildNumber");
+        let mut buf = [0u16; 32];
+        let mut size = (buf.len() * 2) as u32;
+        // SAFETY: the buffer and its size in bytes are valid for the call.
+        let r = unsafe { RegGetValueW(HKEY_LOCAL_MACHINE, key.as_ptr(), name.as_ptr(), RRF_RT_REG_SZ, std::ptr::null_mut(), buf.as_mut_ptr().cast(), &mut size) };
+        r == 0 && text(&buf).parse::<u32>().is_ok_and(|b| b >= 22000)
+    })
+}
+
+/// The setting "Show above Quick Settings". On by default.
+pub fn enabled() -> bool { supported() && crate::load_settings()["qs_card"].as_bool().unwrap_or(true) }
+
+/// At app start: builds the card and starts the hooks when the setting is on.
+pub fn start(app: &AppHandle) {
+    let _ = APP.set(app.clone());
+    if enabled() { turn_on(app); }
+}
+
+/// App settings › Show above Quick Settings (`app::set_qs_card`).
+pub fn set(app: &AppHandle, on: bool) {
+    if !supported() { return; }
+    crate::save_setting("qs_card", on.into());
+    if on { turn_on(app); } else { turn_off(app); }
+}
+
+/// The page has drawn or changed its height (`app::fit_qs`). A shown card takes the new height at once.
+pub fn fit(height: f64) {
+    HEIGHT.store(height.ceil().max(0.0) as u32, SeqCst);
+    let f = FLYOUT.load(SeqCst);
+    if f != 0 { update(f as HWND); }
+}
+
+fn turn_on(app: &AppHandle) {
+    let h = app.clone();
+    // A window is built on the main thread.
+    let _ = app.run_on_main_thread(move || {
+        let Some(w) = crate::window(&h, "qs") else { return };
+        let Ok(hwnd) = w.hwnd() else { return };
+        let hwnd = hwnd.0 as HWND;
+        // The 8 px round corners of the Windows 11 flyouts. DWM clips the Acrylic backdrop to them.
+        let pref = DWMWCP_ROUND;
+        // SAFETY: a valid window and a 4-byte value of the attribute's type.
+        unsafe { DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE as u32, (&pref as *const i32).cast(), 4) };
+        CARD.store(hwnd as isize, SeqCst);
+    });
+    if HOOKS.load(SeqCst) == 0 { std::thread::spawn(run_hooks); }
+}
+
+fn turn_off(app: &AppHandle) {
+    let tid = HOOKS.swap(0, SeqCst);
+    // SAFETY: WM_QUIT ends the message loop of the hook thread.
+    if tid != 0 { unsafe { PostThreadMessageW(tid, WM_QUIT, 0, 0) }; }
+    hide_now();
+    CARD.store(0, SeqCst);
+    HEIGHT.store(0, SeqCst);
+    // `destroy`: the card's web engine stops while the setting is off.
+    let h = app.clone();
+    let _ = app.run_on_main_thread(move || { if let Some(w) = tauri::Manager::get_webview_window(&h, "qs") { let _ = w.destroy(); } });
+}
+
+/// The hook thread. Out-of-context hooks call back on this thread through its message loop.
+fn run_hooks() {
+    let flags = WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS;
+    // SAFETY: the callback is a valid `extern "system"` function; the hooks end on this thread.
+    unsafe {
+        let hooks: [HWINEVENTHOOK; 3] = [
+            SetWinEventHook(EVENT_OBJECT_SHOW, EVENT_OBJECT_HIDE, std::ptr::null_mut(), Some(on_event), 0, 0, flags),
+            SetWinEventHook(EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE, std::ptr::null_mut(), Some(on_event), 0, 0, flags),
+            SetWinEventHook(EVENT_OBJECT_CLOAKED, EVENT_OBJECT_UNCLOAKED, std::ptr::null_mut(), Some(on_event), 0, 0, flags),
+        ];
+        // The message queue exists now (SetWinEventHook makes it), so WM_QUIT from `turn_off` arrives.
+        HOOKS.store(GetCurrentThreadId(), SeqCst);
+        let mut msg: MSG = std::mem::zeroed();
+        while GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) > 0 { DispatchMessageW(&msg); }
+        for h in hooks { if !h.is_null() { UnhookWinEvent(h); } }
+    }
+}
+
+unsafe extern "system" fn on_event(_: HWINEVENTHOOK, _event: u32, hwnd: HWND, obj: i32, child: i32, _: u32, _: u32) {
+    // Only events of whole windows. The cursor and the caret send many location events of their own.
+    if hwnd.is_null() || obj != OBJID_WINDOW || child != CHILDID_SELF as i32 { return; }
+    if hwnd as isize != FLYOUT.load(SeqCst) {
+        if !is_flyout(hwnd) { return; }
+        FLYOUT.store(hwnd as isize, SeqCst);
+    }
+    update(hwnd);
+}
+
+/// The Quick Settings flyout of this Windows build (the sources are at the top of this file).
+fn is_flyout(hwnd: HWND) -> bool {
+    let mut cls = [0u16; 64];
+    // SAFETY: the buffer length is given in characters.
+    let n = unsafe { GetClassNameW(hwnd, cls.as_mut_ptr(), cls.len() as i32) };
+    let cls = String::from_utf16_lossy(&cls[..n.max(0) as usize]);
+    let core = match cls.as_str() { "ControlCenterWindow" => false, "Windows.UI.Core.CoreWindow" => true, _ => return false };
+    let mut pid = 0;
+    // SAFETY: a valid out pointer.
+    let tid = unsafe { GetWindowThreadProcessId(hwnd, &mut pid) };
+    let exe = process_name(pid).to_ascii_lowercase();
+    if core { exe == "shellexperiencehost.exe" && thread_name(tid) == "QuickActions" } else { exe == "shellhost.exe" || exe == "explorer.exe" }
+}
+
+/// The file name of a process image, "" when Windows refuses the query.
+fn process_name(pid: u32) -> String {
+    // SAFETY: the handle is checked and closed; the buffer size is given in characters.
+    unsafe {
+        let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if h.is_null() { return String::new(); }
+        let mut buf = [0u16; 260];
+        let mut len = buf.len() as u32;
+        let ok = QueryFullProcessImageNameW(h, 0, buf.as_mut_ptr(), &mut len) != 0;
+        CloseHandle(h);
+        if !ok { return String::new(); }
+        let path = String::from_utf16_lossy(&buf[..len as usize]);
+        path.rsplit('\\').next().unwrap_or("").to_string()
+    }
+}
+
+/// The description of a thread (SetThreadDescription), "" when there is none.
+fn thread_name(tid: u32) -> String {
+    // SAFETY: the handle is checked and closed; Windows allocates the text and LocalFree releases it.
+    unsafe {
+        let h = OpenThread(THREAD_QUERY_LIMITED_INFORMATION, 0, tid);
+        if h.is_null() { return String::new(); }
+        let mut p: *mut u16 = std::ptr::null_mut();
+        let mut out = String::new();
+        if GetThreadDescription(h, &mut p) >= 0 && !p.is_null() {
+            let len = (0..).take_while(|&i| *p.add(i) != 0).count();
+            out = String::from_utf16_lossy(std::slice::from_raw_parts(p, len));
+            LocalFree(p.cast());
+        }
+        CloseHandle(h);
+        out
+    }
+}
+
+/// The flyout's rectangle on the screen without its shadow, in physical px. None: the flyout is closed.
+fn flyout_rect(hwnd: HWND) -> Option<RECT> {
+    // SAFETY: valid out pointers of the sizes given.
+    unsafe {
+        if IsWindowVisible(hwnd) == 0 || IsIconic(hwnd) != 0 { return None; }
+        let mut cloaked = 0u32;
+        if DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED as u32, (&mut cloaked as *mut u32).cast(), 4) >= 0 && cloaked != 0 { return None; }
+        let mut r: RECT = std::mem::zeroed();
+        if DwmGetWindowAttribute(hwnd, DWMWA_EXTENDED_FRAME_BOUNDS as u32, (&mut r as *mut RECT).cast(), std::mem::size_of::<RECT>() as u32) < 0 {
+            GetWindowRect(hwnd, &mut r);
+        }
+        // A closed flyout can stay "visible" off every screen or with no size.
+        if r.right - r.left < 40 || r.bottom - r.top < 40 || MonitorFromRect(&r, MONITOR_DEFAULTTONULL).is_null() { return None; }
+        Some(r)
+    }
+}
+
+/// Shows the card at the flyout, or hides it when the flyout is closed.
+fn update(flyout: HWND) {
+    match flyout_rect(flyout) { Some(r) => place(flyout, r), None => hide() }
+}
+
+fn place(flyout: HWND, r: RECT) {
+    let card = CARD.load(SeqCst) as HWND;
+    let css_h = HEIGHT.load(SeqCst);
+    if card.is_null() || css_h == 0 || HOOKS.load(SeqCst) == 0 { return; }
+    GEN.fetch_add(1, SeqCst);
+    // SAFETY: valid windows and out pointers.
+    unsafe {
+        // The DPI of the flyout's monitor. The card uses the same scale there.
+        let dpi = match GetDpiForWindow(flyout) { 0 => 96, d => d };
+        let scale = f64::from(dpi) / 96.0;
+        let (w, h, gap) = (r.right - r.left, (f64::from(css_h) * scale).ceil() as i32, (GAP * scale).round() as i32);
+        let mut mi: MONITORINFO = std::mem::zeroed();
+        mi.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+        GetMonitorInfoW(MonitorFromRect(&r, MONITOR_DEFAULTTONEAREST), &mut mi);
+        let y = card_top(&r, &mi.rcWork, h, gap);
+        let flags = SWP_NOACTIVATE | SWP_SHOWWINDOW;
+        // On a monitor with another DPI the first move changes the card's DPI, and the window resizes itself for it.
+        // The second move then sets the exact size.
+        if GetDpiForWindow(card) != dpi { SetWindowPos(card, HWND_TOPMOST, r.left, y, w, h, flags); }
+        SetWindowPos(card, HWND_TOPMOST, r.left, y, w, h, flags | SWP_ASYNCWINDOWPOS);
+    }
+    // The page plays its opening animation.
+    if !SHOWN.swap(true, SeqCst) { if let Some(app) = APP.get() { let _ = app.emit_to("qs", "qs-shown", ()); } }
+}
+
+/// The card's top edge. The card goes on the side of the flyout that has room for it: above with the taskbar at the
+/// bottom, below with the taskbar at the top. With little room on both sides, the side with more room.
+fn card_top(flyout: &RECT, work: &RECT, h: i32, gap: i32) -> i32 {
+    let above = flyout.top - work.top;
+    let below = work.bottom - flyout.bottom;
+    if above >= h + gap || above >= below { flyout.top - gap - h } else { flyout.bottom + gap }
+}
+
+/// Hides the card. While the user holds the mouse button on the card, it stays until the button is up,
+/// so the click on the card completes when the flyout closes first.
+fn hide() {
+    if !SHOWN.load(SeqCst) { return; }
+    let gen = GEN.fetch_add(1, SeqCst) + 1;
+    if !pointer_on_card() { hide_now(); return; }
+    std::thread::spawn(move || {
+        let start = std::time::Instant::now();
+        // SAFETY: GetAsyncKeyState has no pointers.
+        while unsafe { GetAsyncKeyState(i32::from(VK_LBUTTON)) } < 0 && start.elapsed() < std::time::Duration::from_secs(3) {
+            std::thread::sleep(std::time::Duration::from_millis(30));
+        }
+        // The page sends the command on the click; a short wait lets it go out first.
+        std::thread::sleep(std::time::Duration::from_millis(250));
+        if GEN.load(SeqCst) == gen { hide_now(); }
+    });
+}
+
+fn hide_now() {
+    SHOWN.store(false, SeqCst);
+    let card = CARD.load(SeqCst) as HWND;
+    let flags = SWP_HIDEWINDOW | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS;
+    // SAFETY: a valid window or no call.
+    if !card.is_null() { unsafe { SetWindowPos(card, std::ptr::null_mut(), 0, 0, 0, 0, flags) }; }
+}
+
+fn pointer_on_card() -> bool {
+    let card = CARD.load(SeqCst) as HWND;
+    if card.is_null() { return false; }
+    // SAFETY: valid out pointers.
+    unsafe {
+        let (mut p, mut r): (POINT, RECT) = (std::mem::zeroed(), std::mem::zeroed());
+        GetCursorPos(&mut p) != 0 && GetWindowRect(card, &mut r) != 0 && p.x >= r.left && p.x < r.right && p.y >= r.top && p.y < r.bottom
+    }
+}
+
+fn wide(s: &str) -> Vec<u16> { s.encode_utf16().chain(std::iter::once(0)).collect() }
+
+fn text(buf: &[u16]) -> String { String::from_utf16_lossy(&buf[..buf.iter().position(|&c| c == 0).unwrap_or(buf.len())]) }
+
+#[cfg(test)]
+mod tests {
+    use super::{card_top, RECT};
+
+    fn rect(left: i32, top: i32, right: i32, bottom: i32) -> RECT { RECT { left, top, right, bottom } }
+
+    #[test]
+    fn the_card_goes_above_with_the_taskbar_at_the_bottom() {
+        // 1080p, taskbar 48 px at the bottom, flyout 500 px tall 12 px above it.
+        assert_eq!(card_top(&rect(1500, 520, 1860, 1020), &rect(0, 0, 1920, 1032), 200, 12), 308);
+    }
+
+    #[test]
+    fn the_card_goes_below_with_the_taskbar_at_the_top() {
+        assert_eq!(card_top(&rect(1500, 60, 1860, 560), &rect(0, 48, 1920, 1080), 200, 12), 572);
+    }
+}

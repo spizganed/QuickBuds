@@ -300,6 +300,9 @@
     <string name="panel_corner_tr">Prawy górny</string>
     <string name="panel_corner_bl">Lewy dolny</string>
     <string name="panel_corner_br">Prawy dolny</string>
+    <string name="qs_card_title">Pokaż nad Szybkimi ustawieniami</string>
+    <string name="qs_card_sub">Windows 11: karta QuickBuds nad panelem Szybkie ustawienia (Win+A)</string>
+    <string name="qs_anc_level">Poziom wyciszania szumów</string>
     <string name="settings_behavior">Działanie</string>
     <string name="settings_notif_widgets">Powiadomienia i widżety</string>
     <string name="settings_help">Pomoc i opinie</string>

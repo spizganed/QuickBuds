@@ -300,6 +300,9 @@
     <string name="panel_corner_tr">Kanan atas</string>
     <string name="panel_corner_bl">Kiri bawah</string>
     <string name="panel_corner_br">Kanan bawah</string>
+    <string name="qs_card_title">Tunjukkan di atas Tetapan Pantas</string>
+    <string name="qs_card_sub">Windows 11: kad QuickBuds di atas panel Tetapan Pantas (Win+A)</string>
+    <string name="qs_anc_level">Tahap pembatalan hingar</string>
     <string name="settings_behavior">Tingkah laku</string>
     <string name="settings_notif_widgets">Pemberitahuan dan widget</string>
     <string name="settings_help">Bantuan dan maklum balas</string>

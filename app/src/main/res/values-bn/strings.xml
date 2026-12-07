@@ -300,6 +300,9 @@
     <string name="panel_corner_tr">উপরে ডানে</string>
     <string name="panel_corner_bl">নিচে বাঁয়ে</string>
     <string name="panel_corner_br">নিচে ডানে</string>
+    <string name="qs_card_title">দ্রুত সেটিংসের উপরে দেখান</string>
+    <string name="qs_card_sub">Windows 11: দ্রুত সেটিংস প্যানেলের (Win+A) উপরে একটি QuickBuds কার্ড</string>
+    <string name="qs_anc_level">নয়েজ ক্যান্সেলিং লেভেল</string>
     <string name="settings_behavior">আচরণ</string>
     <string name="settings_notif_widgets">বিজ্ঞপ্তি ও উইজেট</string>
     <string name="settings_help">সাহায্য ও মতামত</string>

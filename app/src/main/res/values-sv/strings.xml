@@ -300,6 +300,9 @@
     <string name="panel_corner_tr">Uppe till höger</string>
     <string name="panel_corner_bl">Nere till vänster</string>
     <string name="panel_corner_br">Nere till höger</string>
+    <string name="qs_card_title">Visa ovanför Snabbinställningar</string>
+    <string name="qs_card_sub">Windows 11: ett QuickBuds-kort ovanför Snabbinställningar (Win+A)</string>
+    <string name="qs_anc_level">Nivå för brusreducering</string>
     <string name="settings_behavior">Beteende</string>
     <string name="settings_notif_widgets">Aviseringar och widgetar</string>
     <string name="settings_help">Hjälp och feedback</string>

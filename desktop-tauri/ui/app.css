@@ -810,6 +810,29 @@ html[data-style="glass"] .tray .seg .ind,html[data-style="glass"] .tray .seg .ce
 html.winos.traywin[data-style="glass"][data-glassbg="none"] .tray{background:rgba(34,35,42,.86)}
 html.winos.traywin[data-style="glass"][data-glassbg="none"][data-light="1"] .tray{background:rgba(240,241,247,.9)}
 
+/* Windows 11 Quick Settings card (src/qs_card.rs): the window has the flyout's Acrylic and 8 px corners from DWM,
+   so the page draws no corner and no shadow. A light tint of the theme keeps the text readable over the Acrylic. */
+html.qswin .win,html.qswin .proto,html.qswin .taskbar{display:none!important}
+html.qswin .desk{display:block;padding:0}
+html.qswin .tray{width:100%;max-width:none;height:auto;border-radius:0;box-shadow:none;padding:12px;gap:12px;
+  background:color-mix(in srgb,var(--bg) 45%,transparent);-webkit-backdrop-filter:none;backdrop-filter:none}
+html.qswin .tray.pop{animation:pop calc(240ms*var(--speed)) var(--decel)}
+.qhead{min-height:36px;padding:0 0 0 4px;gap:12px}
+.qhead>.ic{width:20px;height:20px;flex:none}
+.qhead .txt{flex:1;min-width:0}
+.qhead .t{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qhead .s{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2)}
+.qchip{padding:0 6px;border-radius:4px;line-height:18px;font-size:11px;border:1px solid var(--outline);color:var(--text)}
+.qbat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.qb{display:flex;align-items:center;gap:6px;min-width:0;padding:0 4px;font-size:12.5px}
+.qb .ic{width:16px;height:16px;flex:none}
+.qb .s{color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qb .t{margin-left:auto}
+.qanc{display:flex;flex-direction:column;gap:8px;padding:8px}
+.qlv{display:flex;flex-direction:column;gap:8px}
+.qlbl{font-size:12px;color:var(--text2);padding:0 4px}
+html.qswin .seg.txt .cell{min-height:32px}
+
 /* Quick panel footer: open the app, quit. */
 .tfoot{display:flex;gap:8px;justify-content:flex-end}
 .tfoot .btn{flex:none}

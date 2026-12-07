@@ -300,6 +300,9 @@
     <string name="panel_corner_tr">右上</string>
     <string name="panel_corner_bl">左下</string>
     <string name="panel_corner_br">右下</string>
+    <string name="qs_card_title">クイック設定の上に表示</string>
+    <string name="qs_card_sub">Windows 11: クイック設定パネル (Win+A) の上に QuickBuds カードを表示</string>
+    <string name="qs_anc_level">ノイズキャンセリングのレベル</string>
     <string name="settings_behavior">動作</string>
     <string name="settings_notif_widgets">通知とウィジェット</string>
     <string name="settings_help">ヘルプとフィードバック</string>

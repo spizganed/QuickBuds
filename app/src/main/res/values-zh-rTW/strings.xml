@@ -300,6 +300,9 @@
     <string name="panel_corner_tr">右上</string>
     <string name="panel_corner_bl">左下</string>
     <string name="panel_corner_br">右下</string>
+    <string name="qs_card_title">在快速設定上方顯示</string>
+    <string name="qs_card_sub">Windows 11：在快速設定面板 (Win+A) 上方顯示 QuickBuds 卡片</string>
+    <string name="qs_anc_level">降噪強度</string>
     <string name="settings_behavior">行為</string>
     <string name="settings_notif_widgets">通知和小工具</string>
     <string name="settings_help">說明與意見回饋</string>

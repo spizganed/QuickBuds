@@ -300,6 +300,9 @@
     <string name="panel_corner_tr">Kanan atas</string>
     <string name="panel_corner_bl">Kiri bawah</string>
     <string name="panel_corner_br">Kanan bawah</string>
+    <string name="qs_card_title">Tampilkan di atas Pengaturan Cepat</string>
+    <string name="qs_card_sub">Windows 11: kartu QuickBuds di atas panel Pengaturan Cepat (Win+A)</string>
+    <string name="qs_anc_level">Tingkat peredam bising</string>
     <string name="settings_behavior">Perilaku</string>
     <string name="settings_notif_widgets">Notifikasi dan widget</string>
     <string name="settings_help">Bantuan dan masukan</string>

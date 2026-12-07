@@ -23,6 +23,8 @@ mod support;
 mod update;
 #[cfg(target_os = "linux")]
 mod tray;
+#[cfg(windows)]
+mod qs_card;
 
 pub use buds_core::{cmd, msg, profile, protocol, types, wire};
 
@@ -439,7 +441,7 @@ fn main() {
     #[cfg(target_os = "linux")]
     gtk::glib::set_prgname(Some("quickbuds"));
     let app = tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![fit_panel, main_size, main_ready, open_main, quit, link::get_snapshot, link::get_log, link::send, link::get_strings, app::get_settings, app::set_setting, app::set_panel_corner, app::set_language, app::reset_install_id, app::open_url, app::set_autostart, app::update_check, app::update_install, app::report_preview, app::report_send, app::test_preview, app::js_log, app::crash_pending, app::crash_send, support::support_due, support::support_off])
+        .invoke_handler(tauri::generate_handler![fit_panel, main_size, main_ready, open_main, quit, link::get_snapshot, link::get_log, link::send, link::get_strings, app::get_settings, app::set_setting, app::set_panel_corner, app::set_language, app::reset_install_id, app::open_url, app::set_autostart, app::set_qs_card, app::fit_qs, app::update_check, app::update_install, app::report_preview, app::report_send, app::test_preview, app::js_log, app::crash_pending, app::crash_send, support::support_due, support::support_off])
         .setup(move |app| {
             if let Some(l) = instance { serve_instance(app.handle().clone(), l); }
             hearing::init(app.handle());
@@ -496,6 +498,9 @@ fn main() {
             }
             #[cfg(target_os = "linux")]
             tray::start(app.handle());
+            // Windows 11: the card next to the Quick Settings flyout.
+            #[cfg(windows)]
+            qs_card::start(app.handle());
 
             // `--panel` opens the quick panel at start, for tests on a desktop without tray clicks.
             if std::env::args().any(|a| a == "--panel") { show_panel(app.handle()); } else if !std::env::args().any(|a| a == "--tray") || crash::has_pending() { show_main(app.handle()); }

@@ -300,6 +300,9 @@
     <string name="panel_corner_tr">Sağ üst</string>
     <string name="panel_corner_bl">Sol alt</string>
     <string name="panel_corner_br">Sağ alt</string>
+    <string name="qs_card_title">Hızlı Ayarlar\'ın üstünde göster</string>
+    <string name="qs_card_sub">Windows 11: Hızlı Ayarlar panelinin (Win+A) üstünde bir QuickBuds kartı</string>
+    <string name="qs_anc_level">Gürültü engelleme seviyesi</string>
     <string name="settings_behavior">Davranış</string>
     <string name="settings_notif_widgets">Bildirimler ve widget\'lar</string>
     <string name="settings_help">Yardım ve geri bildirim</string>
