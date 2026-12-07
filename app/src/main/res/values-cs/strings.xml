@@ -571,7 +571,7 @@
     <string name="test_put_case">Vložte jedno sluchátko do pouzdra.</string>
     <string name="test_link_lost">Spojení se přerušilo. Nastavení se obnoví, až se sluchátka znovu připojí.</string>
     <string name="test_restoring">Obnovování nastavení…</string>
-    <string name="test_step_of">Krok %1$d z %2$d: %3$s</string>
+    <string name="test_step_of">%1$d/%2$d · %3$s</string>
     <string name="test_times">Tento krok %1$s · Celkem %2$s</string>
     <string name="test_why_refused">Sluchátka to odmítla</string>
     <string name="test_why_wrong">Sluchátka hlásila jinou hodnotu</string>

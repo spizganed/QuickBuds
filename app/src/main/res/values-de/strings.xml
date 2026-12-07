@@ -571,7 +571,7 @@
     <string name="test_put_case">Lege einen Earbud ins Case.</string>
     <string name="test_link_lost">Die Verbindung ist abgebrochen. Deine Einstellungen werden wiederhergestellt, sobald die Earbuds wieder verbunden sind.</string>
     <string name="test_restoring">Einstellungen werden wiederhergestellt…</string>
-    <string name="test_step_of">Schritt %1$d von %2$d: %3$s</string>
+    <string name="test_step_of">%1$d/%2$d · %3$s</string>
     <string name="test_times">Dieser Schritt %1$s · Gesamt %2$s</string>
     <string name="test_why_refused">Die Earbuds haben es abgelehnt</string>
     <string name="test_why_wrong">Die Earbuds meldeten einen anderen Wert</string>

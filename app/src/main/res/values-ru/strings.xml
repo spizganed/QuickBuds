@@ -571,7 +571,7 @@
     <string name="test_put_case">Положите один наушник в кейс.</string>
     <string name="test_link_lost">Связь потеряна. Настройки вернутся, когда наушники снова подключатся.</string>
     <string name="test_restoring">Возвращаем ваши настройки…</string>
-    <string name="test_step_of">Шаг %1$d из %2$d: %3$s</string>
+    <string name="test_step_of">%1$d/%2$d · %3$s</string>
     <string name="test_times">Этот шаг %1$s · Всего %2$s</string>
     <string name="test_why_refused">Наушники отклонили</string>
     <string name="test_why_wrong">Наушники сообщили другое значение</string>

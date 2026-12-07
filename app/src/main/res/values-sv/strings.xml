@@ -571,7 +571,7 @@
     <string name="test_put_case">Lägg en hörlur i fodralet.</string>
     <string name="test_link_lost">Anslutningen bröts. Dina inställningar återställs när hörlurarna ansluter igen.</string>
     <string name="test_restoring">Återställer dina inställningar…</string>
-    <string name="test_step_of">Steg %1$d av %2$d: %3$s</string>
+    <string name="test_step_of">%1$d/%2$d · %3$s</string>
     <string name="test_times">Detta steg %1$s · Totalt %2$s</string>
     <string name="test_why_refused">Hörlurarna nekade</string>
     <string name="test_why_wrong">Hörlurarna rapporterade ett annat värde</string>

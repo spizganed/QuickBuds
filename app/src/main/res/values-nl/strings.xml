@@ -571,7 +571,7 @@
     <string name="test_put_case">Leg één oordopje in de case.</string>
     <string name="test_link_lost">De verbinding is verbroken. Je instellingen worden hersteld zodra de oordopjes opnieuw verbinden.</string>
     <string name="test_restoring">Je instellingen worden hersteld…</string>
-    <string name="test_step_of">Stap %1$d van %2$d: %3$s</string>
+    <string name="test_step_of">%1$d/%2$d · %3$s</string>
     <string name="test_times">Deze stap %1$s · Totaal %2$s</string>
     <string name="test_why_refused">De oordopjes weigerden het</string>
     <string name="test_why_wrong">De oordopjes gaven een andere waarde</string>

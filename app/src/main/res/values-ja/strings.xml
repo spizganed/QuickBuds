@@ -571,7 +571,7 @@
     <string name="test_put_case">片方のイヤホンをケースに入れてください。</string>
     <string name="test_link_lost">接続が切れました。イヤホンが再接続すると設定が元に戻ります。</string>
     <string name="test_restoring">設定を元に戻しています…</string>
-    <string name="test_step_of">ステップ %1$d/%2$d: %3$s</string>
+    <string name="test_step_of">%1$d/%2$d · %3$s</string>
     <string name="test_times">このステップ %1$s · 合計 %2$s</string>
     <string name="test_why_refused">イヤホンが拒否しました</string>
     <string name="test_why_wrong">イヤホンが別の値を返しました</string>

@@ -571,7 +571,7 @@
     <string name="test_put_case">Βάλε ένα ακουστικό στη θήκη.</string>
     <string name="test_link_lost">Η σύνδεση χάθηκε. Οι ρυθμίσεις σου επανέρχονται όταν τα ακουστικά συνδεθούν ξανά.</string>
     <string name="test_restoring">Επαναφορά ρυθμίσεων…</string>
-    <string name="test_step_of">Βήμα %1$d από %2$d: %3$s</string>
+    <string name="test_step_of">%1$d/%2$d · %3$s</string>
     <string name="test_times">Αυτό το βήμα %1$s · Σύνολο %2$s</string>
     <string name="test_why_refused">Τα ακουστικά το αρνήθηκαν</string>
     <string name="test_why_wrong">Τα ακουστικά ανέφεραν άλλη τιμή</string>
