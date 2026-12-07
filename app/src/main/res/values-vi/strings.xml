@@ -300,6 +300,9 @@
     <string name="panel_corner_tr">Trên phải</string>
     <string name="panel_corner_bl">Dưới trái</string>
     <string name="panel_corner_br">Dưới phải</string>
+    <string name="qs_card_title">Hiện phía trên Cài đặt nhanh</string>
+    <string name="qs_card_sub">Windows 11: thẻ QuickBuds phía trên bảng Cài đặt nhanh (Win+A)</string>
+    <string name="qs_anc_level">Mức khử tiếng ồn</string>
     <string name="settings_behavior">Hành vi</string>
     <string name="settings_notif_widgets">Thông báo và tiện ích</string>
     <string name="settings_help">Trợ giúp và phản hồi</string>

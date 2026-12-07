@@ -300,6 +300,9 @@
     <string name="panel_corner_tr">บนขวา</string>
     <string name="panel_corner_bl">ล่างซ้าย</string>
     <string name="panel_corner_br">ล่างขวา</string>
+    <string name="qs_card_title">แสดงเหนือการตั้งค่าด่วน</string>
+    <string name="qs_card_sub">Windows 11: การ์ด QuickBuds เหนือแผงการตั้งค่าด่วน (Win+A)</string>
+    <string name="qs_anc_level">ระดับการตัดเสียงรบกวน</string>
     <string name="settings_behavior">การทำงาน</string>
     <string name="settings_notif_widgets">การแจ้งเตือนและวิดเจ็ต</string>
     <string name="settings_help">ความช่วยเหลือและความคิดเห็น</string>

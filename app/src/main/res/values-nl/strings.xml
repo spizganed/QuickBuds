@@ -300,6 +300,9 @@
     <string name="panel_corner_tr">Rechtsboven</string>
     <string name="panel_corner_bl">Linksonder</string>
     <string name="panel_corner_br">Rechtsonder</string>
+    <string name="qs_card_title">Boven Snelle instellingen tonen</string>
+    <string name="qs_card_sub">Windows 11: een QuickBuds-kaart boven Snelle instellingen (Win+A)</string>
+    <string name="qs_anc_level">Niveau ruisonderdrukking</string>
     <string name="settings_behavior">Gedrag</string>
     <string name="settings_notif_widgets">Meldingen en widgets</string>
     <string name="settings_help">Hulp en feedback</string>

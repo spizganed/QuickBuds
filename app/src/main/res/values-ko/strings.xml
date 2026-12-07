@@ -300,6 +300,9 @@
     <string name="panel_corner_tr">오른쪽 위</string>
     <string name="panel_corner_bl">왼쪽 아래</string>
     <string name="panel_corner_br">오른쪽 아래</string>
+    <string name="qs_card_title">빠른 설정 위에 표시</string>
+    <string name="qs_card_sub">Windows 11: 빠른 설정 패널(Win+A) 위에 QuickBuds 카드 표시</string>
+    <string name="qs_anc_level">노이즈 캔슬링 수준</string>
     <string name="settings_behavior">동작</string>
     <string name="settings_notif_widgets">알림 및 위젯</string>
     <string name="settings_help">도움말 및 의견</string>

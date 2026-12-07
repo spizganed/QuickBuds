@@ -300,6 +300,9 @@
     <string name="panel_corner_tr">Справа вверху</string>
     <string name="panel_corner_bl">Слева внизу</string>
     <string name="panel_corner_br">Справа внизу</string>
+    <string name="qs_card_title">Показывать над быстрыми настройками</string>
+    <string name="qs_card_sub">Windows 11: карточка QuickBuds над панелью быстрых настроек (Win+A)</string>
+    <string name="qs_anc_level">Уровень шумоподавления</string>
     <string name="settings_behavior">Поведение</string>
     <string name="settings_notif_widgets">Уведомления и виджеты</string>
     <string name="settings_help">Помощь и отзывы</string>

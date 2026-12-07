@@ -300,6 +300,9 @@
     <string name="panel_corner_tr">Itaas kanan</string>
     <string name="panel_corner_bl">Ibaba kaliwa</string>
     <string name="panel_corner_br">Ibaba kanan</string>
+    <string name="qs_card_title">Ipakita sa itaas ng Mabilisang Setting</string>
+    <string name="qs_card_sub">Windows 11: isang QuickBuds card sa itaas ng Mabilisang Setting (Win+A)</string>
+    <string name="qs_anc_level">Antas ng noise cancelling</string>
     <string name="settings_behavior">Gawi</string>
     <string name="settings_notif_widgets">Mga notification at widget</string>
     <string name="settings_help">Tulong at feedback</string>

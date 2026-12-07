@@ -1,6 +1,6 @@
 {
   "identifier": "default",
-  "windows": ["main", "panel"],
+  "windows": ["main", "panel", "qs"],
   "permissions": [
     "core:default",
     "core:window:allow-start-dragging",

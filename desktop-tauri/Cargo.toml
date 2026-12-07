@@ -1,6 +1,6 @@
 [package]
 name = "quickbuds-tauri"
-version = "6.5.2-beta.2"
+version = "6.5.2-beta.3"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "QuickBuds for Windows and Linux, Tauri UI"
@@ -52,4 +52,12 @@ windows-sys = { version = "0.59", features = [
     "Win32_System_SystemInformation",
     "Win32_System_Console",
     "Win32_UI_WindowsAndMessaging",
+    # The Quick Settings card (qs_card.rs).
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_System_Registry",
+    "Win32_System_Threading",
+    "Win32_UI_Accessibility",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
 ] }

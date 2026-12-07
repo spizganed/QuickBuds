@@ -1,12 +1,13 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "QuickBuds",
-  "version": "6.5.2-beta.2",
+  "version": "6.5.2-beta.3",
   "identifier": "app.quickbuds.desktop",
   "build": { "frontendDist": "./ui" },
   "app": {
     "windows": [{ "label": "main", "create": false, "title": "QuickBuds", "width": 800, "height": 600, "resizable": false, "maximizable": false, "transparent": true, "decorations": false, "shadow": true },
-      { "label": "panel", "create": false, "title": "QuickBuds panel", "url": "index.html?view=tray", "width": 350, "height": 430, "visible": false, "resizable": true, "maximizable": false, "minimizable": false, "decorations": false, "transparent": true, "alwaysOnTop": true, "skipTaskbar": true, "shadow": false }],
+      { "label": "panel", "create": false, "title": "QuickBuds panel", "url": "index.html?view=tray", "width": 350, "height": 430, "visible": false, "resizable": true, "maximizable": false, "minimizable": false, "decorations": false, "transparent": true, "alwaysOnTop": true, "skipTaskbar": true, "shadow": false },
+      { "label": "qs", "create": false, "title": "QuickBuds", "url": "index.html?view=qs", "width": 360, "height": 220, "visible": false, "resizable": false, "maximizable": false, "minimizable": false, "decorations": false, "transparent": true, "alwaysOnTop": true, "skipTaskbar": true, "shadow": true, "focus": false, "focusable": false }],
     "withGlobalTauri": true, "security": { "csp": null }
   },
   "bundle": { "active": true, "targets": ["appimage"], "icon": ["icons/icon.png"] }

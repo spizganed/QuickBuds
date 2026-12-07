@@ -300,6 +300,9 @@
     <string name="panel_corner_tr">Vpravo nahoře</string>
     <string name="panel_corner_bl">Vlevo dole</string>
     <string name="panel_corner_br">Vpravo dole</string>
+    <string name="qs_card_title">Zobrazit nad Rychlým nastavením</string>
+    <string name="qs_card_sub">Windows 11: karta QuickBuds nad panelem Rychlé nastavení (Win+A)</string>
+    <string name="qs_anc_level">Úroveň potlačení hluku</string>
     <string name="settings_behavior">Chování</string>
     <string name="settings_notif_widgets">Oznámení a widgety</string>
     <string name="settings_help">Nápověda a zpětná vazba</string>

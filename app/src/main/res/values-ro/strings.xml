@@ -300,6 +300,9 @@
     <string name="panel_corner_tr">Dreapta sus</string>
     <string name="panel_corner_bl">Stânga jos</string>
     <string name="panel_corner_br">Dreapta jos</string>
+    <string name="qs_card_title">Afișează deasupra Setărilor rapide</string>
+    <string name="qs_card_sub">Windows 11: un card QuickBuds deasupra panoului Setări rapide (Win+A)</string>
+    <string name="qs_anc_level">Nivel de anulare a zgomotului</string>
     <string name="settings_behavior">Comportament</string>
     <string name="settings_notif_widgets">Notificări și widgeturi</string>
     <string name="settings_help">Ajutor și feedback</string>
