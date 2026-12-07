@@ -10,10 +10,12 @@ contributions are welcome too.
 A model report confirms what QuickBuds already does. It cannot add or fix a feature. For a missing setting or a
 switch that does nothing, send a snoop log: [Send a snoop log for a missing feature](./PACKET-CAPTURE.md#send-a-snoop-log-for-a-missing-feature).
 
-The quickest way is in the app: Settings › **Test my earbuds** (desktop: App settings). Tap **Start**,
-then open each feature with **Try it now**, try it, and mark the result. The **Diagnosis** section
-lists each row that the buds' answers do not explain. The app writes one JSON line with the model, the
-replies, the rows, the marks and the unknown commands. The report carries that line, plus a fresh log
+The quickest way is in the app: Settings › **Test my earbuds** (desktop: App settings). Tap **Start**.
+The app saves your settings, sets each feature to another value, reads it back, and sets your settings
+back. It asks you only to put the buds in your ears, take one out, and put one in the case. Then open
+each feature that is not marked with **Try it now**, try it, and mark the result. The **Diagnosis**
+section lists each row that the buds' answers do not explain. The app writes one JSON line with the
+model, the replies, the rows, the marks, the automatic results (`auto`) and the unknown commands. The report carries that line, plus a fresh log
 without Bluetooth addresses. Settings › **Feedback** sends one problem with your description. For a
 longer exchange, open an [issue](https://github.com/spizganed/QuickBuds/issues) with:
 

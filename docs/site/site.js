@@ -118,17 +118,15 @@ function releaseCard(rel, beta) {
     `<details><summary>What's new</summary><div class="notes">${esc(rel.body || '')}</div></details></article>`;
 }
 
-function platformCards(stable, beta) {
+function platformCards(stable) {
   const pick = (os) => files(stable).filter((f) => f.os === os);
-  const pickBeta = (os) => files(beta).filter((f) => f.os === os);
   const card = (name, text, list, extra = '') =>
     `<article class="card glass reveal"><h3>${name}${extra}</h3><p>${text}</p>${list.length ? `<p style="margin-top:12px"><a class="btn sm" href="${list[0].url}">Download ${list[0].kind}</a></p>` : ''}</article>`;
-  const mac = pick('macOS').length ? pick('macOS') : pickBeta('macOS');
   $('#platforms').innerHTML =
     card('Android', 'Android 8 or later. Home screen widgets, Quick Settings tiles and a status chip.', pick('Android')) +
     card('Windows', 'Windows 10 and 11. An installer for your user, or a portable zip. Tray icon.', pick('Windows')) +
     card('Linux', 'One AppImage. BlueZ for Bluetooth. Also an Arch package (<a href="https://github.com/spizganed/QuickBuds/blob/main/docs/INSTALL-LINUX.md">Linux install</a>).', pick('Linux')) +
-    card('macOS', mac.length ? 'macOS 12 or later, Apple silicon and Intel. In beta: the first start needs right-click › Open.' : 'macOS 12 or later. It comes first in a beta.', mac, '<span class="chip" style="height:22px;font-size:11px">beta</span>');
+    card('macOS', 'macOS 12 or later, Apple silicon and Intel. The app is not notarized: the first start needs right-click › Open.', pick('macOS'));
   watch($('#platforms'));
 }
 
@@ -139,7 +137,7 @@ async function loadReleases() {
     const stable = pub.find((r) => !r.prerelease);
     const beta = pub.find((r) => r.prerelease && (!stable || Date.parse(r.published_at) > Date.parse(stable.published_at)));
     $('#releases').innerHTML = releaseCard(stable, false) + releaseCard(beta, true);
-    platformCards(stable, beta);
+    platformCards(stable);
     tile('stars', repo.stargazers_count);
     tile('downloads', list.reduce((s, r) => s + r.assets.reduce((t, a) => t + a.download_count, 0), 0));
   } catch (e) {

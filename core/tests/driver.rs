@@ -238,3 +238,254 @@ fn the_init_reads_the_eq() {
     assert!(has(0x010F), "EQ read missing: {batch:x?}");
     assert!(has(0x0122), "custom EQ read missing: {batch:x?}");
 }
+
+/// Buds 4: an ANC write leaves the state alone; the reply reads the mode back, and the read decides.
+#[test]
+fn an_anc_write_shows_only_what_the_buds_report() {
+    let mut d = Driver::new(Settings { model_manual: Some("065414".into()), ..Default::default() });
+    let end = init(&mut d);
+    // The buds report Off (raw 0x0008).
+    d.on_bytes(end + 1, 0, &build_packet(0x810C, 1, &[0, 1, 1, 0x08, 0]));
+    assert_eq!(d.snapshot().anc.as_deref(), Some("Off"));
+    assert_eq!(sent(&d.command(end + 2, Cmd::Anc("Transparency".into()))), [0x0404]);
+    assert_eq!(d.snapshot().anc.as_deref(), Some("Off"), "no optimistic mode");
+    // The write's reply asks for the mode.
+    assert_eq!(sent(&d.on_bytes(end + 3, 0, &build_packet(0x8404, 2, &[0]))), [0x010C]);
+    // The buds kept Off: the read wins.
+    d.on_bytes(end + 4, 0, &build_packet(0x810C, 3, &[0, 1, 1, 0x08, 0]));
+    assert_eq!(d.snapshot().anc.as_deref(), Some("Off"));
+    // Their push of the new mode sets it.
+    d.on_bytes(end + 5, 0, &build_packet(0x0204, 4, &[3, 1, 1, 0x00, 0x01]));
+    assert_eq!(d.snapshot().anc.as_deref(), Some("Transparency"));
+    // A hold-cycle reply with no mode write pending reads nothing.
+    assert!(sent(&d.on_bytes(end + 6, 0, &build_packet(0x8404, 5, &[0]))).is_empty());
+}
+
+/// The alert volume changes only from the buds: the ack's level, then the read after it.
+#[test]
+fn the_alert_volume_follows_the_ack_and_the_read() {
+    let mut d = Driver::new(Settings::default());
+    let end = init(&mut d);
+    d.on_bytes(end + 1, 0, &build_packet(0x8130, 1, &[0, 5]));
+    assert_eq!(sent(&d.command(end + 2, Cmd::AlertVolume(8))), [0x0427]);
+    assert_eq!(d.snapshot().alert_volume, Some(5), "no optimistic level");
+    assert_eq!(sent(&d.tick(end + 2 + 250)), [0x0130]);
+    d.on_bytes(end + 300, 0, &build_packet(0x8427, 2, &[0, 8]));
+    assert_eq!(d.snapshot().alert_volume, Some(8));
+    // The read shows what the buds kept.
+    d.on_bytes(end + 301, 0, &build_packet(0x8130, 3, &[0, 7]));
+    assert_eq!(d.snapshot().alert_volume, Some(7));
+}
+
+/// Runs the queued steps until `until`.
+fn run_to(d: &mut Driver, from: u64, until: u64) -> Vec<u16> {
+    let mut all = Vec::new();
+    let mut now = from;
+    while let Some(t) = d.next_wake() {
+        if t > until { break; }
+        now = t.max(now + 1);
+        all.extend(sent(&d.tick(now)));
+    }
+    all
+}
+
+/// A switch write changes nothing until the buds report; the buds' last report wins, a stale one included.
+#[test]
+fn a_switch_write_shows_only_what_the_buds_report() {
+    use buds_core::types::{FEATURE_DUAL, FEATURE_GAME_EQ};
+    let feature = |d: &Driver, id: u8| d.snapshot().features.iter().find(|x| x.0 == id).map(|x| x.1);
+    for (id, c) in [(0x04u8, Cmd::Features(vec![(0x04, true)])), (FEATURE_DUAL, Cmd::Dual(true)), (FEATURE_GAME_EQ, Cmd::GameEq(true))] {
+        let mut d = Driver::new(Settings::default());
+        let end = init(&mut d);
+        d.on_bytes(end + 1, 0, &build_packet(0x810D, 1, &[0, 1, id, 0]));
+        assert_eq!(sent(&d.command(end + 2, c))[0], 0x0403);
+        assert_eq!(feature(&d, id), Some(0), "no optimistic value for {id:02X}");
+        assert!(run_to(&mut d, end + 2, end + 2000).contains(&0x010D), "read-back for {id:02X}");
+        assert_eq!(feature(&d, id), Some(0), "still no value before the reply for {id:02X}");
+        // The read-back says on: shown.
+        d.on_bytes(end + 2001, 0, &build_packet(0x810D, 2, &[0, 1, id, 1]));
+        assert_eq!(feature(&d, id), Some(1));
+        // A later report that differs wins at once: no hold window.
+        d.on_bytes(end + 2002, 0, &build_packet(0x0503, 3, &[1, id, 0]));
+        assert_eq!(feature(&d, id), Some(0), "the buds' report wins for {id:02X}");
+    }
+}
+
+#[test]
+fn a_basswave_write_shows_only_what_the_buds_report() {
+    let mut d = Driver::new(Settings::default());
+    let end = init(&mut d);
+    d.on_bytes(end + 1, 0, &build_packet(0x810D, 1, &[0, 1, 0x1D, 0]));
+    d.command(end + 2, Cmd::BassWave(true));
+    assert_eq!(d.snapshot().bass_on, Some(false));
+    assert!(run_to(&mut d, end + 2, end + 2000).contains(&0x010D));
+    d.on_bytes(end + 2001, 0, &build_packet(0x810D, 2, &[0, 1, 0x1D, 1]));
+    assert_eq!(d.snapshot().bass_on, Some(true));
+    d.on_bytes(end + 2002, 0, &build_packet(0x810D, 3, &[0, 1, 0x1D, 0]));
+    assert_eq!(d.snapshot().bass_on, Some(false));
+}
+
+/// EQ pick and bass level: no state until the EQ read-back, which wins even when it differs.
+#[test]
+fn an_eq_write_shows_only_what_the_buds_report() {
+    let mut d = Driver::new(Settings::default());
+    let end = init(&mut d);
+    d.on_bytes(end + 1, 0, &build_packet(0x810F, 1, &[0, 1]));
+    d.on_bytes(end + 1, 0, &build_packet(0x8124, 1, &[0, 0, 0, 2]));
+    d.command(end + 2, Cmd::EqBuiltIn(3));
+    d.command(end + 3, Cmd::BassLevel(4, 0));
+    assert_eq!(d.snapshot().eq_current, Some(1), "no optimistic pick");
+    assert_eq!(d.snapshot().bass_level, Some(2), "no optimistic level");
+    assert!(run_to(&mut d, end + 3, end + 3000).contains(&0x010F));
+    assert_eq!(d.snapshot().eq_current, Some(1));
+    // The buds kept the old preset: the read wins at once.
+    d.on_bytes(end + 3001, 0, &build_packet(0x810F, 2, &[0, 1]));
+    assert_eq!(d.snapshot().eq_current, Some(1));
+    d.on_bytes(end + 3002, 0, &build_packet(0x810F, 3, &[0, 3]));
+    assert_eq!(d.snapshot().eq_current, Some(3));
+    d.on_bytes(end + 3003, 0, &build_packet(0x8124, 4, &[0, 0, 0, 4]));
+    assert_eq!(d.snapshot().bass_level, Some(4));
+}
+
+/// Game sound type, 3D audio type, head gesture type and tap level: the read-back sets them, never the write.
+#[test]
+fn typed_writes_show_only_what_the_buds_report() {
+    let mut d = Driver::new(Settings::default());
+    let end = init(&mut d);
+    d.on_bytes(end + 1, 0, &build_packet(0x812B, 1, &[0, 0, 2, 0, 3]));
+    d.on_bytes(end + 1, 0, &build_packet(0x812A, 1, &[0, 0]));
+    d.on_bytes(end + 1, 0, &build_packet(0x8134, 1, &[0, 0]));
+    d.on_bytes(end + 1, 0, &build_packet(0x8133, 1, &[0, 2, 3]));
+    for c in [Cmd::GameSoundType(3), Cmd::SpatialType(2), Cmd::HeadMotion(1), Cmd::TapLevel(4)] { d.command(end + 2, c); }
+    let reads = run_to(&mut d, end + 2, end + 5000);
+    for r in [0x012B, 0x012A, 0x0134, 0x0133] { assert!(reads.contains(&r), "read-back {r:04X} missing: {reads:04X?}"); }
+    let s = d.snapshot();
+    assert_eq!((s.game_sound.as_ref().map(|g| g.0), s.spatial_type, s.head_motion, s.tap_level), (Some(0), Some(0), Some(0), Some((2, 3))));
+    d.on_bytes(end + 5001, 0, &build_packet(0x812B, 2, &[0, 3, 2, 0, 3]));
+    d.on_bytes(end + 5001, 0, &build_packet(0x812A, 2, &[0, 2]));
+    d.on_bytes(end + 5001, 0, &build_packet(0x8134, 2, &[0, 1]));
+    d.on_bytes(end + 5001, 0, &build_packet(0x8133, 2, &[0, 4, 3]));
+    let s = d.snapshot();
+    assert_eq!((s.game_sound.as_ref().map(|g| g.0), s.spatial_type, s.head_motion, s.tap_level), (Some(3), Some(2), Some(1), Some((4, 3))));
+}
+
+/// Buds 4: a refused ANC level write keeps the old level; a level the buds took names the plain ANC report.
+#[test]
+fn an_anc_level_is_stored_only_when_the_buds_take_it() {
+    let mut d = Driver::new(Settings { model_manual: Some("065414".into()), ..Default::default() });
+    let end = init(&mut d);
+    // Plain noise cancelling (report bit 1), no level known: the first level.
+    d.on_bytes(end + 1, 0, &build_packet(0x810C, 1, &[0, 1, 1, 0x02, 0]));
+    assert_eq!(d.snapshot().anc.as_deref(), Some("ANC-Light"));
+    // Refused with no bud in an ear (status 0E): the read-back keeps the old level.
+    d.command(end + 2, Cmd::Anc("ANC-Deep".into()));
+    assert_eq!(sent(&d.on_bytes(end + 3, 0, &build_packet(0x8404, 2, &[0x0E]))), [0x010C]);
+    d.on_bytes(end + 4, 0, &build_packet(0x810C, 3, &[0, 1, 1, 0x02, 0]));
+    assert_eq!(d.snapshot().anc.as_deref(), Some("ANC-Light"));
+    // Taken (status 0): the read-back names the new level.
+    d.command(end + 5, Cmd::Anc("ANC-Deep".into()));
+    d.on_bytes(end + 6, 0, &build_packet(0x8404, 4, &[0]));
+    d.on_bytes(end + 7, 0, &build_packet(0x810C, 5, &[0, 1, 1, 0x02, 0]));
+    assert_eq!(d.snapshot().anc.as_deref(), Some("ANC-Deep"));
+    // A noise-cancelling push also means the buds took it.
+    d.command(end + 8, Cmd::Anc("ANC-Medium".into()));
+    d.on_bytes(end + 9, 0, &build_packet(0x0204, 6, &[3, 1, 1, 0x02, 0x00]));
+    assert_eq!(d.snapshot().anc.as_deref(), Some("ANC-Medium"));
+}
+
+/// A refused plain switch write raises the notice, as an engine refusal does.
+#[test]
+fn a_refused_switch_write_raises_the_notice() {
+    use buds_core::feature_sync::ToastKind;
+    let mut d = Driver::new(Settings::default());
+    let end = init(&mut d);
+    let e = d.command(end + 1, Cmd::Features(vec![(0x04, true)]));
+    let seq = e.iter().find_map(|e| match e { Effect::Send(p) if cmd_of(p) == 0x0403 => Some(buds_core::types::seq_of(p)), _ => None }).unwrap();
+    d.on_bytes(end + 2, 0, &build_packet(0x8403, seq, &[2]));
+    let n = d.snapshot().notice.expect("notice");
+    assert_eq!((n.key, n.kind), (0x04, ToastKind::RefusedNow));
+}
+
+/// The seq byte of the last frame of `cmd` in `e`.
+fn seq_sent(e: &[Effect], cmd: u16) -> u8 {
+    e.iter().rev().find_map(|e| match e { Effect::Send(p) if cmd_of(p) == cmd => Some(buds_core::types::seq_of(p)), _ => None }).unwrap()
+}
+
+/// The write's ack with status 0 applies the value; a non-zero status keeps the old one; a later read that differs wins.
+#[test]
+fn a_write_ack_applies_the_value_and_a_later_read_wins() {
+    let mut d = Driver::new(Settings::default());
+    let end = init(&mut d);
+    d.on_bytes(end + 1, 0, &build_packet(0x810D, 1, &[0, 1, 0x04, 0]));
+    d.on_bytes(end + 1, 0, &build_packet(0x812A, 1, &[0, 0]));
+    d.on_bytes(end + 1, 0, &build_packet(0x8133, 1, &[0, 2, 3]));
+    let feature = |d: &Driver| d.snapshot().features.iter().find(|x| x.0 == 0x04).map(|x| x.1);
+
+    // Refused: the old value stays.
+    let s = seq_sent(&d.command(end + 2, Cmd::Features(vec![(0x04, true)])), 0x0403);
+    d.on_bytes(end + 3, 0, &build_packet(0x8403, s, &[2]));
+    assert_eq!(feature(&d), Some(0));
+    run_to(&mut d, end + 3, end + 2000);
+    // Accepted: shown at the ack.
+    let s = seq_sent(&d.command(end + 2001, Cmd::Features(vec![(0x04, true)])), 0x0403);
+    d.on_bytes(end + 2002, 0, &build_packet(0x8403, s, &[0]));
+    assert_eq!(feature(&d), Some(1));
+    // The read-back says off: it wins.
+    d.on_bytes(end + 2003, 0, &build_packet(0x810D, 2, &[0, 1, 0x04, 0]));
+    assert_eq!(feature(&d), Some(0));
+    run_to(&mut d, end + 2003, end + 4000);
+
+    // A typed write the buds ack: shown, then the read-back wins.
+    let s = seq_sent(&d.command(end + 4001, Cmd::SpatialType(2)), 0x0422);
+    d.on_bytes(end + 4002, 0, &build_packet(0x8422, s, &[0]));
+    assert_eq!(d.snapshot().spatial_type, Some(2));
+    d.on_bytes(end + 4003, 0, &build_packet(0x812A, 3, &[0, 1]));
+    assert_eq!(d.snapshot().spatial_type, Some(1));
+    run_to(&mut d, end + 4003, end + 6000);
+    let s = seq_sent(&d.command(end + 6001, Cmd::TapLevel(4)), 0x042D);
+    d.on_bytes(end + 6002, 0, &build_packet(0x842D, s, &[1]));
+    assert_eq!(d.snapshot().tap_level, Some((2, 3)), "refused tap level keeps the old one");
+}
+
+/// A second write before the first ack replaces the waiting value: the first ack applies nothing.
+#[test]
+fn a_second_write_replaces_the_waiting_value() {
+    let mut d = Driver::new(Settings::default());
+    let end = init(&mut d);
+    d.on_bytes(end + 1, 0, &build_packet(0x810F, 1, &[0, 1]));
+    let e = d.command(end + 2, Cmd::EqBuiltIn(2));
+    let first = seq_sent(&e, 0x0406);
+    // The second pick goes out after the first one's reads.
+    let mut sent_second = None;
+    let mut now = end + 2;
+    d.command(end + 3, Cmd::EqBuiltIn(3));
+    while let Some(t) = d.next_wake() {
+        if t > end + 5000 { break; }
+        now = t.max(now + 1);
+        let e = d.tick(now);
+        if e.iter().any(|e| matches!(e, Effect::Send(p) if cmd_of(p) == 0x0406)) { sent_second = Some(seq_sent(&e, 0x0406)); }
+    }
+    let second = sent_second.expect("second pick sent");
+    d.on_bytes(now + 1, 0, &build_packet(0x8406, first, &[0]));
+    assert_eq!(d.snapshot().eq_current, Some(1), "the replaced write applies nothing");
+    d.on_bytes(now + 2, 0, &build_packet(0x8406, second, &[0]));
+    assert_eq!(d.snapshot().eq_current, Some(3));
+}
+
+/// Buds that list no read for these settings get no read; the ack alone shows the value.
+#[test]
+fn unlisted_reads_are_not_sent() {
+    let mut d = Driver::new(Settings::default());
+    let end = init(&mut d);
+    // A bitmap that lists only the commands every model has.
+    d.on_bytes(end + 1, 0, &build_packet(0x8100, 1, &[0, 0]));
+    for (i, (c, write)) in [(Cmd::HeadMotion(1), 0x0431u16), (Cmd::SpatialType(1), 0x0422), (Cmd::TapLevel(3), 0x042D), (Cmd::GameSoundType(1), 0x0423)].into_iter().enumerate() {
+        let t = end + 2 + i as u64 * 3000;
+        let e = d.command(t, c);
+        assert_eq!(sent(&e), [write]);
+        let s = seq_sent(&e, write);
+        assert!(run_to(&mut d, t, t + 2000).is_empty(), "no read after {write:04X}");
+        d.on_bytes(t + 2001, 0, &build_packet(write | 0x8000, s, &[0]));
+    }
+    assert_eq!((d.snapshot().head_motion, d.snapshot().spatial_type, d.snapshot().tap_level), (Some(1), Some(1), Some((3, 0))));
+}

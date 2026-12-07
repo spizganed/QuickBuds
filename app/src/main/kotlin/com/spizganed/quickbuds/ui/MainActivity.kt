@@ -849,7 +849,8 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
     }
 
     /**
-     * Applies an ANC mode: sends the command, updates state, repaints everything.
+     * Sends an ANC mode. The buttons keep the old mode until the buds report the new one
+     * ([storeListener]).
      *
      * Smart is an ANC level (its pill after High: near-full HeyMelody parity).
      * Adaptive is a different mode, not another name for it: the buds set them with
@@ -859,9 +860,7 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         if (!::manager.isInitialized) return
         ancAwaitingPick = false
         manager.sendAnc(mode)
-        activeAncMode = mode
-        syncWidgetState()
-        renderAnc(mode)
+        renderAnc(activeAncMode)
     }
 
     private fun toggleGameMode(next: Boolean) {
@@ -966,11 +965,6 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
             manager.refreshCodec()
             hires.postDelayed(apply, 400)
         } else apply()
-    }
-
-    /** Pushes our optimistic state to the widgets ([WidgetStateStore.update] saves and repaints). */
-    private fun syncWidgetState() {
-        WidgetStateStore.update(this) { it.ancMode = activeAncMode; it.gameMode = gameModeOn }
     }
 
     // ==================== Settings rows ====================

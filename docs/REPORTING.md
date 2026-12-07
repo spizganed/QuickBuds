@@ -10,7 +10,8 @@ feature works. They cannot show a command that QuickBuds does not know. A report
 "this switch does nothing" and no snoop log stays open until a snoop log arrives.
 
 **Own other buds? Please tell us what works.** In the app, Settings › Test my earbuds reconnects the buds.
-It runs a tour of each feature, shows a diagnosis and adds one JSON line to the report. The desktop uses App settings.
+It tests each feature it can by itself, sets your settings back and asks you only to move the buds. You mark the
+other features. It shows a diagnosis and adds one JSON line to the report. The desktop uses App settings.
 
 The app offers this test once, after the first connect to a model that is not confirmed. Settings › Feedback
 sends a description and the log, without a GitHub account. Or open an

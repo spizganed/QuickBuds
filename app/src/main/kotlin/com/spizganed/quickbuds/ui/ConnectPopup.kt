@@ -3,10 +3,7 @@ package com.spizganed.quickbuds.ui
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
-import android.content.res.ColorStateList
-import android.graphics.Color
 import android.graphics.PixelFormat
-import android.graphics.drawable.RippleDrawable
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
@@ -93,7 +90,7 @@ class ConnectPopup(private val context: Context) {
             background = cardBg
             if (!nothing) elevation = dp(8f).toFloat()
             clipToOutline = !nothing
-            setPadding(dp(18f), dp(14f), dp(12f), dp(18f))
+            setPadding(dp(18f), dp(18f), dp(18f), dp(18f))
             isClickable = true
             isFocusable = true
             setOnClickListener {
@@ -120,28 +117,10 @@ class ConnectPopup(private val context: Context) {
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                .apply { marginEnd = dp(8f) }
         }
         titleView = title
         header.addView(title)
 
-        val closeMask = ThemeRes.shape(context, Color.WHITE, null, ThemeRes.FULL)
-        val closeRipple = RippleDrawable(ColorStateList.valueOf(Palette.withAlpha(p.text, 0.12f)), null, closeMask)
-        val closeBtn = ImageView(context).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(48f), dp(48f))
-            setPadding(dp(12f), dp(12f), dp(12f), dp(12f))
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            background = closeRipple
-            setImageDrawable(ThemeRes.tint(context, R.drawable.ic_close, p.textSecondary))
-            contentDescription = context.getString(R.string.dialog_close)
-            isClickable = true
-            isFocusable = true
-            setOnClickListener {
-                Haptics.commit(it)
-                dismiss()
-            }
-        }
-        header.addView(closeBtn)
         card.addView(header)
 
         val batteryRow = LinearLayout(context).apply {
@@ -151,7 +130,6 @@ class ConnectPopup(private val context: Context) {
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
                 topMargin = dp(10f)
-                marginEnd = dp(6f)
             }
         }
 
