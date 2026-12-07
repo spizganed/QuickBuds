@@ -14,7 +14,7 @@ pub const LANGUAGES: &[&str] = &[
 
 /// The settings the page may write, with the type each one holds.
 const KEYS: &[&str] = &["anc_pick_first", "usage_ping", "clear_battery", "dev_tools_button", "update_auto", "update_beta"];
-const STR_KEYS: &[&str] = &["anc_on_connect", "anc_last_mode"];
+const STR_KEYS: &[&str] = &["anc_on_connect"];
 
 /// A reply of the developer to a report of this install, from the daily count.
 static REPLY: Mutex<Option<String>> = Mutex::new(None);
@@ -54,7 +54,6 @@ pub fn get_settings() -> Value {
         "update_auto": flag("update_auto", true),
         "update_beta": flag("update_beta", update::is_beta(env!("CARGO_PKG_VERSION"))),
         "anc_on_connect": st["anc_on_connect"].as_str().unwrap_or(""),
-        "anc_last_mode": st["anc_last_mode"].as_str().unwrap_or(""),
         "panel_corner": st["panel_corner"].as_u64().filter(|&c| c <= 4).unwrap_or(0),
         "autostart": autostart_on(),
         "reply": REPLY.lock().unwrap().clone(),

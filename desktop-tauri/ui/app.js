@@ -764,10 +764,13 @@ function knownDialog(){dialog(`<h3>Known issues</h3><div class="group"><div clas
 document.addEventListener('click',ev=>{
   const b=ev.target.closest('[data-act]');if(!b||b.tagName==='SELECT')return;const a=b.dataset.act,v=b.dataset.v,k=b.dataset.k;
   if(a==='pick'){const i=+v;
-    if(k==='anc'){const enter=i===1&&S.anc!==1;S.anc=i;
-      // ANC applies the last level. With "pick first" and more than one level, nothing goes out until a level is picked.
-      if(enter&&!(window.QBLIVE&&QBLIVE.sc))S.level=S.ancPick&&lvMany()?-1:lvLast();if(!enter||S.level>=0)window.QBLIVE&&QBLIVE.sendAnc();apply();requestAnimationFrame(()=>pixelize(document));return;}
-    if(k==='level'){S.level=S.lvLast=i;if(S.anc===1)window.QBLIVE&&QBLIVE.sendAnc();apply();return;}
+    if(k==='anc'){const enter=i===1&&S.anc!==1,sc=window.QBLIVE&&QBLIVE.sc;
+      // ANC applies the last level. With "pick first" and more than one level, ANC lights up and nothing goes out until a level is picked.
+      // A sent mode shows only when the buds report it (the snapshot). With no link (the preview) the pick shows at once.
+      const lv=enter&&!sc?(S.ancPick&&lvMany()?-1:lvLast()):S.level;
+      if(!window.QBLIVE||i===1&&!sc&&lv<0){S.anc=i;S.level=lv;}else QBLIVE.sendAnc(i,lv);
+      apply();requestAnimationFrame(()=>pixelize(document));return;}
+    if(k==='level'){if(!window.QBLIVE)S.level=S.lvLast=i;else if(S.anc===1)QBLIVE.sendAnc(1,i);apply();return;}
     if(k==='fbtab'){go(i?'test':'feedback');return;}
     if(k==='style'){reveal(ev,()=>{S.style=STYLES[i];apply();});return;}
     if(k==='colorMode'){reveal(ev,()=>{S.colorMode=MODES[i];if(S.colorMode==='palette'&&!S.active&&S.presets[0])S.active=S.presets[0].id;apply();renderColorPanel();});return;}
@@ -848,6 +851,8 @@ document.addEventListener('click',ev=>{
     if(a==='tmark'){QBLIVE.send({t:'test_mark',i:+b.dataset.i,mark:+b.dataset.m});return;}
     if(a==='tprev'){QBLIVE.testPreview();return;}
     if(a==='tsend'){QBLIVE.send({t:'test_send'});return;}
+    if(a==='tskip'){QBLIVE.send({t:'test_skip'});return;}
+    if(a==='tstop'){QBLIVE.send({t:'test_stop'});return;}
     if(a==='url'){window.__TAURI__.core.invoke('open_url',{url:v});return;}
     if(a==='resetid'){window.__TAURI__.core.invoke('reset_install_id');toast($t('about_privacy_reset_done'));return;}
   }
@@ -929,7 +934,7 @@ if(window.__TAURI__){
     live:false,eq:null,earbud:null,
     send:c=>T.core.invoke('send',{cmd:c}),
     toggleConn(){this.send({t:snap&&snap.status==='on'?'disconnect':'connect'});},
-    sendAnc(){const m=S.anc===0?'Off':S.anc===1?(this.sc?'ANC':LV[S.level]):S.anc===2?'Adaptive':'Transparency';this.send({t:'anc',mode:m});saveLastAnc(m);},
+    sendAnc(a,lv){const m=a===0?'Off':a===1?(this.sc?'ANC':LV[lv]):a===2?'Adaptive':'Transparency';if(m)this.send({t:'anc',mode:m});},
     buds(){const b=snap&&snap.status==='on'&&snap.battery||[null,null,null],w=snap?snap.wear:[0,0,0];
       const one=(i)=>[b[i]?b[i].level:null,i===2?'':wearText(w[i],b[i]&&b[i].charging)];
       // A neckband (oneButton): one battery, no wear state (report 223).
@@ -979,9 +984,6 @@ if(window.__TAURI__){
     if(s.status==='on'&&QBLIVE._was!=='on'&&s.has&&s.has.dual&&!isSc)setTimeout(()=>QBLIVE.send({t:'dual_open'}),1500);
     // A support card: 3 s after the buds connect, in the main window only, when no other dialog is open.
     if(s.status==='on'&&QBLIVE._was!=='on'&&S.view!=='tray')setTimeout(()=>{if(snap&&snap.status==='on'&&!document.querySelector('.scrim'))QBLIVE.supportCard();},3000);
-    const prevStatus=QBLIVE._was;
-    if(s.status!=='on'){QBLIVE._ancPending=false;QBLIVE._ancLast=null;QBLIVE._ancExpect=null;}
-    else if(prevStatus!=='on'&&(prevStatus!==undefined||!s.anc)){QBLIVE._ancPending=true;}
     QBLIVE._was=s.status;
     const sp=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--speed'))||1,
       fade=(sel,label)=>document.querySelectorAll(sel).forEach(el=>{
@@ -994,10 +996,7 @@ if(window.__TAURI__){
     document.documentElement.classList.toggle('cing',s.status==='connecting');
     if(s.status==='on'&&s.anc){
       if(s.anc==='Off')S.anc=0;else if(s.anc.startsWith('ANC')){S.anc=1;const i=LV.indexOf(s.anc);if(i>=0)S.level=S.lvLast=i;}
-      else if(s.anc==='Adaptive')S.anc=2;else if(s.anc==='Transparency')S.anc=3;
-      if(QBLIVE._ancPending&&!document.documentElement.classList.contains('traywin')){QBLIVE._ancPending=false;applyAncOnConnect(s.anc,isSc);}
-      else if(QBLIVE._ancExpect){if(s.anc===QBLIVE._ancExpect.mode||Date.now()>=QBLIVE._ancExpect.until){QBLIVE._ancExpect=null;QBLIVE._ancLast=s.anc;saveLastAnc(s.anc);}}
-      else if(s.anc!==QBLIVE._ancLast){QBLIVE._ancLast=s.anc;if(!document.documentElement.classList.contains('traywin'))saveLastAnc(s.anc);}}
+      else if(s.anc==='Adaptive')S.anc=2;else if(s.anc==='Transparency')S.anc=3;}
     // Only the modes and levels these buds have (report 195). Not connected: all, as a preview.
     if(s.status==='on'&&s.has){S.ancHas=[s.has.off,s.has.anc,s.has.adaptive,s.has.transparency];S.lvHas=LV.map(l=>(s.levels||[]).includes(l));}
     // The tapped value holds while the buds have not answered (at least 2.5 s, longer while the engine waits).
@@ -1451,13 +1450,6 @@ if(window.__TAURI__){
   let AS=null;   // get_settings
   const CORNERS=()=>['panel_corner_auto','panel_corner_tl','panel_corner_tr','panel_corner_bl','panel_corner_br'].map((k,i)=>[i,$t(k)]);
   const ANC_CONN_OPTS=()=>[['',$t('anc_connect_keep',"Keep earbuds' mode")],['last',$t('anc_connect_last','Restore last mode')],['Off',$t('anc_seg_off')],['Transparency',$t('anc_seg_trans')],['ANC-Light',$t('widget_mode_anc_low')],['ANC-Medium',$t('widget_mode_anc_medium')],['ANC-Deep',$t('widget_mode_anc_high')],['ANC-Smart',$t('widget_mode_anc_smart')],['Adaptive',$t('anc_seg_adapt')]];
-  const saveLastAnc=m=>{if(!m)return;if(AS&&AS.anc_last_mode===m)return;if(AS)AS.anc_last_mode=m;T.core.invoke('set_setting',{key:'anc_last_mode',value:m});};
-  const applyAncOnConnect=(cur,isSc)=>settingsP.then(()=>{
-    if(!snap||snap.status!=='on'||!snap.anc)return;
-    const pref=(AS&&AS.anc_on_connect)||'',raw=pref==='last'?((AS&&AS.anc_last_mode)||''):pref;
-    const want=isSc&&raw.startsWith('ANC')?'ANC':raw;
-    if(want&&want!==cur){QBLIVE._ancExpect={mode:want,until:Date.now()+3000};QBLIVE._ancLast=want;QBLIVE.send({t:'anc',mode:want});saveLastAnc(want);}
-    else{QBLIVE._ancLast=cur;saveLastAnc(cur);}});
   const loadSettings=()=>T.core.invoke('get_settings').then(st=>{AS=st;
     S.ancPick=st.anc_pick_first;S.count=st.usage_ping;S.hide=st.clear_battery;S.devtools=st.dev_tools_button;S.upd=st.update_auto;S.beta=st.update_beta;S.svc=st.autostart;S.lang=st.language;
     const iv=byId('updInst');if(iv)iv.textContent=st.version;
@@ -1466,7 +1458,7 @@ if(window.__TAURI__){
     const ab=byId('aboutVer');if(ab)ab.textContent=$t('about_version').replace('%1$s',st.version);
     const rp=byId('replyBox');if(rp){rp.hidden=!st.reply;if(st.reply)rp.querySelector('.prose').textContent=st.reply;}
     apply();});
-  const settingsP=loadSettings();
+  loadSettings();
   // The last run's crash, once: the saved file, the text, and Send.
   if(!document.documentElement.classList.contains('traywin'))T.core.invoke('crash_pending').then(c=>{if(!c)return;
     dialog(`<h3>${esc($t('crash_title'))}</h3><div class="s" style="text-align:center;margin:0;word-break:break-all">${esc(c.path)}</div><pre class="devlog card pad" style="max-height:240px;overflow:auto;white-space:pre-wrap;margin:0">${esc(c.text)}</pre><div class="acts two"><button class="btn press" data-close>${esc($t('dialog_close'))}</button><button class="btn pri press" id="crSend">${esc($t('problem_send'))}</button></div>`,
@@ -1532,14 +1524,19 @@ if(window.__TAURI__){
   // Test my earbuds
   let testSig='';
   function renderTest(){const t=QBLIVE.test,box=byId('testBox');if(!box)return;
-    const foot=byId('testFoot');
-    const sig=JSON.stringify([t.started,t.busy,t.status,t.body&&t.body.rows.map(r=>[r.title,r.mark]),t.body&&t.body.checks,t.body&&t.body.diagnosis]);
+    const foot=byId('testFoot'),run=t.run;
+    const sig=JSON.stringify([t.started,t.busy,t.status,t.body&&t.body.rows.map(r=>[r.title,r.mark]),t.body&&t.body.checks,t.body&&t.body.diagnosis,t.body&&t.body.auto,t.body&&t.body.restore,run&&[run.title,run.physical,run.prompt]]);
     if(sig!==testSig){testSig=sig;
       if(!t.started)box.innerHTML=`<div class="card pad prose">${esc($t('test_intro'))}</div>`;
       else{const b=t.body;
-        box.innerHTML=`<div class="cols st"><div class="col"><div class="lbl">${esc($t('test_section_check'))}</div><div class="group">${b.checks.map(c=>`<div class="row"><div class="txt"><div class="t">${esc(c.title)}</div></div><span class="v">${esc(c.sub)}</span></div>`).join('')}${b.diagnosis.length?`<div class="row"><div class="txt"><div class="t">${esc($t('test_section_diff'))}</div><div class="s">${esc(b.diagnosis.join('; '))}</div></div></div>`:''}</div></div>
+        // The live step of the automatic test: its number and name, its timers, the physical instruction, Skip and Stop.
+        const live=run?`<div class="lbl">${esc($t('test_auto_section'))}</div><div class="card pad fcol" id="testRun"><div class="t">${esc(run.title)}</div><div class="s" id="testRunTime">${esc(run.time)}</div>${run.prompt?`<div class="t">${esc(run.prompt)}</div>`:''}<div class="acts">${run.physical?`<button class="btn press" data-act="tskip">${esc($t('test_skip'))}</button>`:''}${run.title!==$t('test_restoring')?`<button class="btn press" data-act="tstop">${esc($t('test_stop'))}</button>`:''}</div></div>`:'';
+        const auto=b.auto.length?`<div class="lbl">${esc($t('test_auto_section'))}</div><div class="group">${b.auto.map(r=>`<div class="row"><div class="txt"><div class="t">${esc(r.title)}</div><div class="s">${esc(r.sub)}</div></div></div>`).join('')}${b.restore?`<div class="row"><div class="txt"><div class="s">${esc(b.restore)}</div></div></div>`:''}</div>`:'';
+        box.innerHTML=`${live}<div class="cols st"><div class="col"><div class="lbl">${esc($t('test_section_check'))}</div><div class="group">${b.checks.map(c=>`<div class="row"><div class="txt"><div class="t">${esc(c.title)}</div></div><span class="v">${esc(c.sub)}</span></div>`).join('')}${b.diagnosis.length?`<div class="row"><div class="txt"><div class="t">${esc($t('test_section_diff'))}</div><div class="s">${esc(b.diagnosis.join('; '))}</div></div></div>`:''}</div>${auto}</div>
           <div class="col"><div class="lbl">${esc($t('test_section_features'))}</div><div class="group">${b.rows.map((r,i)=>`<div class="row tight" style="flex-wrap:wrap"><div class="txt"><div class="t">${esc(r.title)}</div><div class="s">${esc(r.sub)}</div></div>${[[1,'test_works'],[2,'test_broken'],[3,'test_skip']].map(([m,k])=>`<button class="btn press mk" data-act="tmark" data-i="${i}" data-m="${m}" aria-pressed="${r.mark===m}">${esc($t(k))}</button>`).join('')}${r.mark===2?`<input class="field" data-note="${i}" style="flex-basis:100%" placeholder="${esc($t('test_broken_hint'))}" value="${esc(r.note)}">`:''}</div>`).join('')}</div></div></div>`;
         pixelize(box);}}
+    // The timers change each half second: only their text changes, not the page.
+    if(run){const rt=byId('testRunTime');if(rt)setText(rt,run.time);}
     setText(byId('testNote'),t.status||t.note||'');
     const st=byId('testStart');st.textContent=$t(t.started?'test_restart':'test_start');st.disabled=t.busy;
     byId('testPrev').hidden=!t.started;byId('testSend').hidden=!t.started;byId('testSend').textContent=$t('problem_send');byId('testSend').disabled=t.busy||!!t.note;

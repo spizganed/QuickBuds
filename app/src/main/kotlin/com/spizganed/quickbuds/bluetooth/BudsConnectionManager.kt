@@ -149,6 +149,15 @@ class BudsConnectionManager(private val context: Context) {
         /** A setting the user touched is being applied on the buds: its row shows "Applying…" while `on`. */
         fun onSettingBusy(key: Int, on: Boolean) {}
 
+        /** The core's failure notice for setting [key]: [kind] `refused_missing`, `refused_now`, `not_changed` or `no_answer`. */
+        fun onNotice(key: Int, kind: String) {}
+
+        /** The buds refused a noise mode write with no bud in an ear; the app shows its own message for it. */
+        fun onAncRefused() {}
+
+        /** The init sequence of this link is done: the buds took the first reads. */
+        fun onReady() {}
+
         /** Any EQ reading changed — see [eqCurrent], [eqCustom], [bassWaveLevel]. */
         fun onEqState() {}
 
@@ -823,6 +832,14 @@ class BudsConnectionManager(private val context: Context) {
     @Volatile var alertVolume: Int? = null
         private set
 
+    /** The noise mode the buds last reported, a store ANC name; null until they report one on this link. */
+    @Volatile var ancMode: String? = null
+        private set
+
+    /** The tap sensitivity (1..5) the buds last reported; null until read. */
+    @Volatile var tapLevel: Int? = null
+        private set
+
     fun refreshAlertVolume() { rust?.command("earbudReads") }
 
     /** The core writes the level, then reads it back, as HeyMelody does after every change. */
@@ -1156,6 +1173,7 @@ class BudsConnectionManager(private val context: Context) {
         override fun ready() {
             log("RUST: init done")
             if (linkBrand != Brand.OPPO) Brand.setLast(context, linkBrand)
+            handler.post { listeners.forEach { it.onReady() } }
         }
         override fun findPhone(ring: Boolean) {
             if (ring) PhoneRinger.ring(context) else PhoneRinger.stop(context)
@@ -1219,9 +1237,13 @@ class BudsConnectionManager(private val context: Context) {
             val w = ints("wearRaw").map { it ?: -1 }
             calls += { it.onWearState(w.getOrElse(0) { -1 }, w.getOrElse(1) { -1 }, w.getOrElse(2) { -1 }) }
         }
+        ancMode = st.optString("anc").takeIf { !st.isNull("anc") && st.has("anc") }
+        tapLevel = st.optJSONArray("tap")?.optInt(0)
         if (changed("anc")) st.optString("anc").takeIf { !st.isNull("anc") }?.let { m -> calls += { it.onAncModeState(m) } }
-        if (changed("ancRefused") && prev != null && st.optInt("ancRefused") > prev.optInt("ancRefused"))
+        if (changed("ancRefused") && prev != null && st.optInt("ancRefused") > prev.optInt("ancRefused")) {
             handler.post { Toast.makeText(context, R.string.anc_need_ear, Toast.LENGTH_SHORT).show() }
+            calls += { it.onAncRefused() }
+        }
         // Null until the buds answer the status read: the saved reply of the last link stays, so the rows stay.
         if (changed("switches")) st.optJSONObject("switches")?.let { o ->
             val map = o.keys().asSequence().associate { it.toInt() to o.getInt(it) }
@@ -1236,8 +1258,11 @@ class BudsConnectionManager(private val context: Context) {
             for (k in before - now) calls += { it.onSettingBusy(k, false) }
         }
         if (changed("notice")) st.optJSONObject("notice")?.let { n ->
-            val text = toastText(n.optInt("key"), n.optString("kind"))
+            val key = n.optInt("key")
+            val kind = n.optString("kind")
+            val text = toastText(key, kind)
             handler.post { Toast.makeText(context, text, Toast.LENGTH_LONG).show() }
+            calls += { it.onNotice(key, kind) }
         }
         if (changed("eqPresets") || changed("eq") || changed("bass") || changed("bassBands")) {
             val presets = st.optJSONArray("eqPresets")?.let { a ->

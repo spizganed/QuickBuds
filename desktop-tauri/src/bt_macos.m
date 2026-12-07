@@ -146,6 +146,8 @@ static size_t copy_service_uuids(IOBluetoothDevice *dev, uint8_t **out) {
 - (void)connectionComplete:(IOBluetoothDevice *)device status:(IOReturn)s {
     (void)device; (void)s;
 }
+// IOBluetooth does not retain the target of performSDPQuery:. The caller gives the query one extra
+// reference (start_sdp_query), and this callback releases it, so a late callback never hits a freed helper.
 - (void)sdpQueryComplete:(IOBluetoothDevice *)device status:(IOReturn)s {
     (void)device;
     [cond lock];
@@ -153,8 +155,21 @@ static size_t copy_service_uuids(IOBluetoothDevice *dev, uint8_t **out) {
     done = YES;
     [cond broadcast];
     [cond unlock];
+    [self release];
 }
 @end
+
+/// Starts an SDP query on the bt thread. On success the query owns one reference to [sdp] until its callback.
+static IOReturn start_sdp_query(IOBluetoothDevice *dev, QBSDPHelper *sdp, NSArray *uuids) {
+    __block IOReturn ret = kIOReturnSuccess;
+    bt_sync(^{
+        [sdp retain];
+        ret = uuids ? [dev performSDPQuery:sdp uuids:uuids] : [dev performSDPQuery:sdp];
+        // On an error no callback comes, so give the reference back here.
+        if (ret != kIOReturnSuccess) [sdp release];
+    });
+    return ret;
+}
 
 @interface QBChannelHolder : NSObject <IOBluetoothRFCOMMChannelDelegate> {
 @public
@@ -167,6 +182,10 @@ static size_t copy_service_uuids(IOBluetoothDevice *dev, uint8_t **out) {
     BOOL closing;
     BOOL writeDone;
     IOReturn writeStatus;
+    // The chunk the writer waits for (its refcon).
+    void *writeRefcon;
+    // Chunks that writeAsync may still read. Touched only on the bt thread.
+    NSMutableArray<NSData *> *pendingWrites;
 }
 @end
 
@@ -182,11 +201,15 @@ static size_t copy_service_uuids(IOBluetoothDevice *dev, uint8_t **out) {
         closing = NO;
         writeDone = NO;
         writeStatus = kIOReturnSuccess;
+        writeRefcon = NULL;
+        pendingWrites = [[NSMutableArray alloc] init];
     }
     return self;
 }
+// shutdown_holder releases the channel on the bt thread first, so channel is nil here.
 - (void)dealloc {
     [channel release];
+    [pendingWrites release];
     [rxBuf release];
     [cond release];
     [super dealloc];
@@ -215,15 +238,40 @@ static size_t copy_service_uuids(IOBluetoothDevice *dev, uint8_t **out) {
     [cond broadcast];
     [cond unlock];
 }
+// Runs on the bt thread. [refcon] is the NSData of the chunk, which writeAsync no longer reads.
 - (void)rfcommChannelWriteComplete:(IOBluetoothRFCOMMChannel *)rfcommChannel refcon:(void *)refcon status:(IOReturn)error {
-    (void)rfcommChannel; (void)refcon;
+    (void)rfcommChannel;
     [cond lock];
-    writeStatus = error;
-    writeDone = YES;
-    [cond broadcast];
+    // A late callback of a timed-out chunk does not complete the current chunk.
+    if (refcon == writeRefcon) {
+        writeStatus = error;
+        writeDone = YES;
+        [cond broadcast];
+    }
     [cond unlock];
+    [pendingWrites removeObjectIdenticalTo:(NSData *)refcon];
 }
 @end
+
+/// Closes the channel and drops [holder]'s reference. Call it only inside bt_sync: the delegate callbacks
+/// run on the bt thread, so after setDelegate:nil no callback can reach the holder, and IOBluetooth
+/// objects are released only on that thread.
+static void shutdown_holder(QBChannelHolder *holder) {
+    [holder->cond lock];
+    holder->closing = YES;
+    holder->closed = YES;
+    [holder->cond broadcast];
+    [holder->cond unlock];
+    IOBluetoothRFCOMMChannel *chan = holder->channel;
+    holder->channel = nil;
+    if (chan) {
+        [chan setDelegate:nil];
+        [chan closeChannel];
+        [chan release];
+    }
+    [holder->pendingWrites removeAllObjects];
+    [holder release];
+}
 
 size_t qb_bt_paired(QBBtDevice **out_devices) {
     __block QBBtDevice *arr = NULL;
@@ -263,6 +311,7 @@ void qb_bt_free_bytes(uint8_t *p) { free(p); }
 /// A fresh SDP query of a connected device, then its service class UUIDs ([copy_service_uuids]). On a failed
 /// or slow query the cached records answer.
 size_t qb_bt_services(uint64_t addr, uint8_t **out) {
+  @autoreleasepool {
     __block IOBluetoothDevice *dev = nil;
     bt_sync(^{
         BluetoothDeviceAddress baddr;
@@ -272,8 +321,7 @@ size_t qb_bt_services(uint64_t addr, uint8_t **out) {
     *out = NULL;
     if (!dev) return 0;
     QBSDPHelper *sdp = [[QBSDPHelper alloc] init];
-    __block IOReturn q_ret = kIOReturnSuccess;
-    bt_sync(^{ q_ret = [dev performSDPQuery:sdp]; });
+    IOReturn q_ret = start_sdp_query(dev, sdp, nil);
     if (q_ret == kIOReturnSuccess) {
         [sdp->cond lock];
         NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:6.0];
@@ -289,6 +337,7 @@ size_t qb_bt_services(uint64_t addr, uint8_t **out) {
         [dev release];
     });
     return n;
+  }
 }
 
 void qb_bt_bring_up(uint64_t addr) {
@@ -303,16 +352,18 @@ void qb_bt_bring_up(uint64_t addr) {
 }
 
 static QBChannelHolder *open_channel(IOBluetoothDevice *dev, BluetoothRFCOMMChannelID ch_id, char **out_err) {
+  @autoreleasepool {
     QBChannelHolder *holder = [[QBChannelHolder alloc] init];
     __block IOReturn sync_err = kIOReturnSuccess;
     __block IOBluetoothRFCOMMChannel *chan = nil;
     bt_sync(^{
         sync_err = [dev openRFCOMMChannelAsync:&chan withChannelID:ch_id delegate:holder];
-        if (sync_err == kIOReturnSuccess && chan) {
-            // openRFCOMMChannelAsync returns a retained channel per Apple header docs.
+        if (chan) {
+            // The SDK header: the channel is already retained on success; the caller releases it.
+            // The holder owns it, so shutdown_holder also clears the delegate if open failed.
             [holder->cond lock];
             holder->channel = chan;
-            if ([chan isOpen]) {
+            if (sync_err == kIOReturnSuccess && [chan isOpen]) {
                 holder->openStatus = kIOReturnSuccess;
                 holder->openDone = YES;
             }
@@ -324,7 +375,7 @@ static QBChannelHolder *open_channel(IOBluetoothDevice *dev, BluetoothRFCOMMChan
             NSString *msg = [NSString stringWithFormat:@"openRFCOMMChannelAsync channel %u: 0x%08x", ch_id, sync_err];
             *out_err = dup_cstr(msg);
         }
-        [holder release];
+        bt_sync(^{ shutdown_holder(holder); });
         return nil;
     }
     [holder->cond lock];
@@ -344,17 +395,11 @@ static QBChannelHolder *open_channel(IOBluetoothDevice *dev, BluetoothRFCOMMChan
                 : [NSString stringWithFormat:@"open RFCOMM channel %u: 0x%08x", ch_id, st];
             *out_err = dup_cstr(msg);
         }
-        bt_sync(^{
-            [holder->cond lock];
-            holder->closing = YES;
-            [holder->cond unlock];
-            [holder->channel setDelegate:nil];
-            [holder->channel closeChannel];
-        });
-        [holder release];
+        bt_sync(^{ shutdown_holder(holder); });
         return nil;
     }
     return holder;
+  }
 }
 
 /// A link on the first of [uuids] (16 bytes each, in order) that the device offers and that opens. [fallback_16be]
@@ -366,6 +411,7 @@ void *qb_bt_connect(
     const uint8_t *plain_spp_uuid_16be,
     char **out_err
 ) {
+  @autoreleasepool {
     __block IOBluetoothDevice *dev = nil;
     __block BOOL is_connected = NO;
     __block BOOL needs_sdp = NO;
@@ -411,10 +457,7 @@ void *qb_bt_connect(
         QBSDPHelper *sdp = [[QBSDPHelper alloc] init];
         NSMutableArray *all_uuids = [NSMutableArray arrayWithArray:vendor_uuids];
         if (plain_uuid) [all_uuids addObject:plain_uuid];
-        __block IOReturn q_ret = kIOReturnSuccess;
-        bt_sync(^{
-            q_ret = [dev performSDPQuery:sdp uuids:all_uuids];
-        });
+        IOReturn q_ret = start_sdp_query(dev, sdp, all_uuids);
         if (q_ret != kIOReturnSuccess) {
             offered = YES;
             last_err = [NSString stringWithFormat:@"performSDPQuery: 0x%08x", q_ret];
@@ -504,6 +547,7 @@ void *qb_bt_connect(
         [plain_uuid release];
     });
     return NULL;
+  }
 }
 
 int qb_bt_read(void *handle, uint8_t *buf, size_t len, int timeout_ms, char **out_err) {
@@ -512,6 +556,7 @@ int qb_bt_read(void *handle, uint8_t *buf, size_t len, int timeout_ms, char **ou
         return -1;
     }
     QBChannelHolder *holder = (QBChannelHolder *)handle;
+  @autoreleasepool {
     [holder->cond lock];
     if (holder->rxBuf.length == 0 && !holder->closed) {
         NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:((double)timeout_ms) / 1000.0];
@@ -533,6 +578,7 @@ int qb_bt_read(void *handle, uint8_t *buf, size_t len, int timeout_ms, char **ou
     }
     [holder->cond unlock];
     return 0;
+  }
 }
 
 int qb_bt_write(void *handle, const uint8_t *data, size_t len, char **out_err) {
@@ -541,6 +587,7 @@ int qb_bt_write(void *handle, const uint8_t *data, size_t len, char **out_err) {
         return -1;
     }
     QBChannelHolder *holder = (QBChannelHolder *)handle;
+  @autoreleasepool {
     __block UInt16 mtu = 0;
     bt_sync(^{
         if (holder->channel) mtu = [holder->channel getMTU];
@@ -557,14 +604,24 @@ int qb_bt_write(void *handle, const uint8_t *data, size_t len, char **out_err) {
             if (out_err) *out_err = strdup("closed by the buds");
             return -1;
         }
+        // Rust frees [data] when this call returns, also on a timeout, so writeAsync gets a copy.
+        // The holder keeps it until rfcommChannelWriteComplete or close.
+        NSData *copy = [NSData dataWithBytes:data + offset length:chunk];
         holder->writeDone = NO;
         holder->writeStatus = kIOReturnSuccess;
+        holder->writeRefcon = (void *)copy;
         [holder->cond unlock];
 
         __block IOReturn sync_ret = kIOReturnSuccess;
-        const uint8_t *ptr = data + offset;
         bt_sync(^{
-            sync_ret = [holder->channel writeAsync:(void *)ptr length:chunk refcon:NULL];
+            if (!holder->channel) {
+                sync_ret = kIOReturnNotOpen;
+                return;
+            }
+            [holder->pendingWrites addObject:copy];
+            sync_ret = [holder->channel writeAsync:(void *)copy.bytes length:chunk refcon:(void *)copy];
+            // On an error none of the data was sent and no callback comes.
+            if (sync_ret != kIOReturnSuccess) [holder->pendingWrites removeObjectIdenticalTo:copy];
         });
         if (sync_ret != kIOReturnSuccess) {
             if (out_err) {
@@ -596,23 +653,14 @@ int qb_bt_write(void *handle, const uint8_t *data, size_t len, char **out_err) {
         offset += chunk;
     }
     return 0;
+  }
 }
 
 void qb_bt_close(void *handle) {
     if (!handle) return;
     QBChannelHolder *holder = (QBChannelHolder *)handle;
-    bt_sync(^{
-        [holder->cond lock];
-        holder->closing = YES;
-        holder->closed = YES;
-        [holder->cond broadcast];
-        [holder->cond unlock];
-        if (holder->channel) {
-            [holder->channel setDelegate:nil];
-            [holder->channel closeChannel];
-        }
-    });
-    [holder release];
+    // The Rust handle's reference is dropped on the bt thread too.
+    bt_sync(^{ shutdown_holder(holder); });
 }
 
 void qb_bt_free_str(char *s) {

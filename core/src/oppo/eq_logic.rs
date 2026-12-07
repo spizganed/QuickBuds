@@ -1,27 +1,8 @@
 //! The equalizer's pick rules, apart from the link (OPPO-PROTOCOL.md section 17). No I/O here.
-//!  - A reply that names another preset than the last pick is ignored while the pick is under [`PICK_HOLD_MS`] old.
 //!  - Quick picks queued behind a write: only the last one is sent. A save with changes is kept.
 
 use crate::oppo::driver::Cmd;
 use crate::oppo::types::Preset;
-
-/// A pick holds the selection this long against replies of earlier picks.
-pub const PICK_HOLD_MS: u64 = 4000;
-
-/// The preset last picked, and when (ms).
-#[derive(Default)]
-pub struct PickHold { picked: Option<u8>, at: u64 }
-
-impl PickHold {
-    pub fn pick(&mut self, id: u8, now: u64) { self.picked = Some(id); self.at = now; }
-
-    /// The buds report `id` as current: true when it may move the selection. A matching or late reply ends the hold.
-    pub fn accept(&mut self, id: u8, now: u64) -> bool {
-        if self.picked.is_some_and(|p| p != id) && now.saturating_sub(self.at) < PICK_HOLD_MS { return false; }
-        self.picked = None;
-        true
-    }
-}
 
 /// A preset selection only: a built-in, or a custom preset saved unchanged.
 fn is_pick(c: &Cmd, custom: &[Preset]) -> bool {
@@ -42,24 +23,6 @@ pub fn sent(cmds: &[Cmd], custom: &[Preset]) -> Vec<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_pick_holds_against_older_replies_for_4_s() {
-        let mut h = PickHold::default();
-        h.pick(1, 0);
-        assert!(!h.accept(0, 1000));
-        assert!(h.accept(0, PICK_HOLD_MS + 1));
-        // The hold ended: any later reply counts.
-        assert!(h.accept(2, PICK_HOLD_MS + 2));
-    }
-
-    #[test]
-    fn the_matching_reply_ends_the_hold() {
-        let mut h = PickHold::default();
-        h.pick(1, 0);
-        assert!(h.accept(1, 100));
-        assert!(h.accept(0, 200));
-    }
 
     #[test]
     fn only_the_last_pick_is_sent_and_a_changed_save_is_kept() {

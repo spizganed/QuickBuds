@@ -51,7 +51,7 @@ The desktop app calls the core directly (`desktop-tauri/src/main.rs` re-exports 
 On a Soundcore link the `snapshot` event has `brand` `soundcore` and the driver's `state_json` as `sc` (`soundcore_json` in `desktop-tauri/src/link.rs`).
 The UI (`desktop-tauri/ui/app.js`) then shows the Equalizer, Gestures and Earbud pages as the Soundcore sections `sceq`, `scgest` and `scearbud`. They have the same rows and dialogs as the phone screens, and the Earbud page holds the dual connection.
 A page changes its rows only when the row list changes. A new value changes the switch, the value text or the subtitle in place.
-A write goes out as the command `sc` (`key`, `value`), `sc_reset` or `sc_device`. The driver changes its copy at once and a new snapshot follows. The Overview, the Hearing and the Test pages of the OPPO protocol are hidden or reduced on a Soundcore link.
+A write goes out as the command `sc` (`key`, `value`), `sc_reset` or `sc_device`. The driver changes its copy at once and a new snapshot follows. A sound mode write is the exception: the driver reads the state after it, and only the buds' `06 01` push or the state packet changes the mode. The Overview, the Hearing and the Test pages of the OPPO protocol are hidden or reduced on a Soundcore link.
 
 Both apps decode a frame in one place: `buds_core::msg::decode` (`core/src/msg.rs`), with `core/src/oppo/protocol.rs` mapping each message to `Event` for `core/src/oppo/driver.rs`. The Dev tools log shows the core's text for each frame (`protocol/LogDecoder.kt`); a frame without that text is one the core does not decode.
 
@@ -108,6 +108,26 @@ same file to accept a report only for a known model.
    A refusal or a missing answer shows a toast that names the setting.
 
 The buds are the only source of truth. The app is a remote control.
+
+An OPPO write never changes the driver's state when it is sent. For the switches, the EQ, the bass level, the game
+sound type, the 3D audio type, the head gesture type and the tap level, the buds' ack with status 0 applies the value
+(a second write before the ack replaces it). The read after the write, sent when the buds list it, or a push then
+has the last word. A non-zero status keeps the old value. A refused `0x0403` write gives the same notice as
+a refused engine operation. The noise control mode follows the same rule. The buds' push `03` or the read `0x010C`
+after the write's reply sets the mode. A level is kept only when the reply has status 0 or a noise cancelling push
+comes, so a refused level does not name the next plain "noise cancelling" report. The Android widget store
+(`WidgetStateStore`) gets the mode only from that report (`BudsService.onAncModeState`). The main screen, the
+notification, the widgets and the tiles read the store, and the desktop windows read the snapshot. Each keeps the
+old mode until the buds report the new one. The alert volume follows the write's ack and the read after it.
+"Noise control on connect" runs once for each link, after the link is ready and the buds reported their mode:
+in `BudsService` on Android, in the link thread (`session.rs`, `AncOnConnect`) on the desktop. The last mode is
+saved only from a mode the buds reported.
+
+Test my earbuds saves the settings it changes before its first write. The restore that sets them back belongs to the
+app, not to the test screen: `ModelTestRestore`, started by `BudsService` when a link is ready, and by the screen
+when a test ends. On the desktop, `modeltest.rs` runs it on the link's `Effect::Ready`, after the status reply. A lost link ends the
+restore, and the next link starts it again. An EQ preset that neither the built-in list nor the buds' custom list
+has is never sent.
 
 ## Main flows
 

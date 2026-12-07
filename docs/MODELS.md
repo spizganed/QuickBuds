@@ -1,7 +1,7 @@
 # Supported earbuds
 
-QuickBuds knows every model in the HeyMelody and realme Link lists: 139 models in 143 entries.
-Four models have two ids. The app shows only the features of your model.
+QuickBuds knows every model in the HeyMelody and realme Link lists: 140 models in 143 entries.
+Three models have two ids. The app shows only the features of your model.
 Settings › Known issues lists the limits of your model.
 
 QuickBuds works on any phone with Android 8 or later, not only on OnePlus, OPPO and realme phones.
@@ -76,7 +76,7 @@ A model is confirmed when its owner sends a model test from the app. To confirm 
 - **realme Buds Wireless 5 ANC**: confirmed by its owner on Android: battery, noise control, wind noise reduction, 3D audio, equalizer, dual connection, gestures, find my earbuds. Low latency is fixed in 6.4.0, not confirmed yet.
 - **realme Cobble Speaker**: confirmed by its owner on Android: battery, low latency.
 
-## Not confirmed yet (87 models)
+## Not confirmed yet (88 models)
 
 The app detects these models. Their features come from HeyMelody's and realme Link's data. Some may not work.
 

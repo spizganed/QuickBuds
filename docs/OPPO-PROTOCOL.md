@@ -704,7 +704,8 @@ The report table is not the SET table `[CAPTURE]`. A report names a child of the
 - A report is looked up in the same tree, parents first, then children `[VENDOR]`.
 - A model with no tree gets no noise control. Before the app knows the model, it uses the Buds 4 tree `[VENDOR]`.
 - **realme models** `[VENDOR]`: the write table and the report table are the same. Off `01`, Transparency `02`, Light `04`, Deep and plain ANC `08`, Medium `10`, Smart `20`. The Air7 Pro's owner confirms them `[TESTED]`. The others are unverified. The Air7 Pro log's `0x810C 01 01` value `02` = Transparency.
-- With no bud in an ear, the buds refuse a SET. The reply `0x8404` has status `0E` `[CAPTURE]`. One bud in an ear is enough. The app then reads `0x010C 01 01` again, so the display shows the real mode, and says to put a bud in.
+- With no bud in an ear, the buds refuse a SET. The reply `0x8404` has status `0E` `[CAPTURE]`. One bud in an ear is enough. The app then says to put a bud in.
+- After each reply `0x8404` to a mode SET, the app reads `0x010C 01 01`. The display changes only from that read or a push `03`, never from the SET.
 - A push is a mode only when its two bytes after the code are `01 01`. A hold-cycle write also raises `03 02 <kind> <mask>`: that is the new cycle mask, not a mode. In the Buds 4 capture `<kind>` is `01` `[CAPTURE]`.
 - The parser accepts an ANC mode push only when bytes 1-2 are `01 01`. Was: the app decoded the hold-cycle push as a mode, and the display stuck on a false mode. Is: the app treats it as the hold-cycle mask.
 - Smart `[CAPTURE]`: the buds ack the SET and push `0x0080`. Right after, the buds push `03 04 01 20 00` and `03 04 01 40 00`. The lowest set bit of that mask is a SET bit: `0x20` Medium, `0x40` Light on Buds 4. The app reads it on connect for models with Smart. Buds 4 answers the read with ANC Off too, and pushes right after a Smart SET. The ANC label shows it ("ANC S·M").
@@ -1055,7 +1056,7 @@ by the phone), 12 hearing values, 168 bytes of ear-scan data. A hearing value is
 | Filters | `0x0116 0C <12 values> <id>` → `00 <id> 04 <count LE> <packet> <enhance type> <floats>`; `0x011F A8 00 <scan> <id>` → `00 <id> 04 <rate LE> <count LE> <packet> <floats>` |
 
 - Floats are little endian, left ear first, then right. A count is a multiple of 12. They are biquads `a0 a1 a2 b0 b1 b2`: 60 floats = 5 per ear, 72 = 6. The `0x0116` filter rate is 44100.
-- A refused write (`0x840D` or `0x840E` with a non-zero status) ends the step `[VENDOR]`. Status `08` or `09`: audio plays. `0F`: another connected device is busy; the OnePlus Buds 3 sent it to a hearing-test start with dual connection on (report #248) `[CAPTURE]`.
+- A refused write (`0x840D` or `0x840E` with a non-zero status) ends the step `[VENDOR]`. Status `08` or `09`: audio plays. `0F`: another connected device is busy; the OnePlus Buds 3 sent it to a hearing-test start with dual connection on (report #248) `[CAPTURE]`. Reports #279 and #280 (Buds 3, Windows) show the same refusal with both buds in the ears and status `11=01` (dual connection on). The Buds Pro 3 (#150) and Buds 4 (#260) start the test with dual connection on `[CAPTURE]`.
 - The OPPO Enco Air5 Pro refuses an ear-scan start (`0x040D 04 01 <id>`) with status `01` on Windows (6 times, report #44). The cause is unknown. The wear state is a guess `[CAPTURE]`.
 - `0x040F 01` in the capture is an unrelated camera feature.
 - Slider: 25 stops `-120 -88 -55 -52 -49 -45 -41 -38 -35 -30 -25 -22 -19 -15 -11 -8 -5 -1 3 5 7 10 13 15 17`. Each move plays a tone, at most every 300 ms, starting near `-30`. The saved value is the stop snapped to the nearest of `-55 -49 -41 -35 -25 -19 -11 -5 3 7 13 17`. A loudness warning shows once at 10 or more.

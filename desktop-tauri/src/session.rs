@@ -158,7 +158,8 @@ fn run(rx: Receiver<Ui>, emit: Emit) {
                 log("NOTE", Vec::new(), Some(format!("Connected to {} ({})", d.name, brand.id())));
                 let driver = drivers.entry(brand).or_insert_with(|| brand.driver()).as_mut();
                 // The link closes at the end of this block.
-                let end = Conn { link, addr: d.addr, driver: &mut *driver, emit: &emit }.serve(&rx, d.name);
+                let end = Conn { link, addr: d.addr, driver: &mut *driver, emit: &emit, ready: false, anc: AncOnConnect::Waiting }
+                    .serve(&rx, d.name);
                 let outs = driver.disconnected(now_ms());
                 effects(&emit, driver, d.addr, outs.into_iter().filter(|e| !matches!(e, Effect::Send(_))).collect());
                 match end {
@@ -203,7 +204,10 @@ fn effects(emit: &Emit, driver: &mut dyn BudsDriver, addr: u64, outs: Vec<Effect
             Effect::Save("case_level", value) => save_case_level(addr, value),
             Effect::Save(key, value) => crate::save_setting(key, value),
             // Buds that named their model are remembered, renamed or not.
-            Effect::Ready => if driver.common().model_id.is_some() { remember(addr) },
+            Effect::Ready => {
+                if driver.common().model_id.is_some() { remember(addr) }
+                crate::modeltest::link_ready();
+            }
             // The desktop has no ringer: the driver's NOTE line is the record.
             Effect::FindPhone(_) | Effect::LidClose | Effect::CaseUnknown | Effect::Fallen | Effect::Gesture { .. } => {}
         }
@@ -217,6 +221,27 @@ struct Conn<'a> {
     addr: u64,
     driver: &'a mut dyn BudsDriver,
     emit: &'a Emit,
+    /// The driver gave [`Effect::Ready`] on this link.
+    ready: bool,
+    anc: AncOnConnect,
+}
+
+/// Settings › Noise control on connect, once for each link, and the last mode the buds reported.
+enum AncOnConnect {
+    /// The link is not ready, or the buds have not reported a mode yet.
+    Waiting,
+    /// Decided. Holds the last mode the buds reported; a change is saved as `anc_last_mode`.
+    Done(String),
+}
+
+/// The mode to send on connect: the setting, or the last mode for "last". None when it is "keep", unknown or not
+/// offered. A brand with one noise cancelling mode ("ANC") takes any saved ANC level as it.
+fn anc_target(settings: &Value, offered: &[String]) -> Option<String> {
+    let pref = settings["anc_on_connect"].as_str().unwrap_or("");
+    let raw = if pref == "last" { settings["anc_last_mode"].as_str().unwrap_or("") } else { pref };
+    if raw.is_empty() { return None; }
+    let has = |m: &str| offered.iter().any(|x| x == m);
+    if has(raw) { Some(raw.into()) } else if raw.starts_with("ANC") && has("ANC") { Some("ANC".into()) } else { None }
 }
 
 impl Conn<'_> {
@@ -229,8 +254,38 @@ impl Conn<'_> {
                 e => rest.push(e),
             }
         }
+        self.ready |= rest.iter().any(|e| matches!(e, Effect::Ready));
         effects(self.emit, self.driver, self.addr, rest);
-        Ok(())
+        self.anc_mode()
+    }
+
+    /// Runs "Noise control on connect" once the link is ready and the buds reported their mode, and saves each later
+    /// mode the buds report as the last mode. The state changes only from the buds' reports, never from the write.
+    fn anc_mode(&mut self) -> Result<(), String> {
+        if !self.ready { return Ok(()); }
+        let c = self.driver.common();
+        let Some(cur) = c.noise else { return Ok(()) };
+        match &self.anc {
+            AncOnConnect::Done(last) if *last == cur => Ok(()),
+            AncOnConnect::Done(_) => {
+                self.anc = AncOnConnect::Done(cur.clone());
+                if crate::load_settings()["anc_last_mode"].as_str() != Some(cur.as_str()) { crate::save_setting("anc_last_mode", cur.into()); }
+                Ok(())
+            }
+            AncOnConnect::Waiting => {
+                let target = anc_target(&crate::load_settings(), &c.noise_modes).filter(|t| *t != cur);
+                let Some(target) = target else {
+                    // No change on connect: the buds' mode is the last mode. A different saved mode triggers the save.
+                    self.anc = AncOnConnect::Done(String::new());
+                    return self.anc_mode();
+                };
+                // The buds' mode at connect is not the user's pick: it is not saved.
+                self.anc = AncOnConnect::Done(cur.clone());
+                log("NOTE", Vec::new(), Some(format!("ANC on connect: {cur} -> {target}")));
+                let outs = self.driver.command(now_ms(), &json!({ "c": "anc", "mode": target })).unwrap_or_default();
+                self.run_effects(outs)
+            }
+        }
     }
 
     fn serve(&mut self, rx: &Receiver<Ui>, name: String) -> End {

@@ -606,7 +606,16 @@ class BudsService : Service(), BudsConnectionManager.Listener {
         connectPopup = null
     }
 
+    /** A Test my earbuds run cut off earlier left settings changed: this link sets them back. */
+    override fun onReady() {
+        manager?.let { com.spizganed.quickbuds.ui.ModelTestRestore.start(this, it) }
+    }
+
     override fun onConnected(connected: Boolean) {
+        // Each link applies "ANC mode on connect" once, a link that drops in our sleep too.
+        if (!connected) ancConnectApplied = false
+        // A restore in progress ends; the next ready link starts it again.
+        if (!connected) com.spizganed.quickbuds.ui.ModelTestRestore.linkLost(this)
         // Our own sleep, not a lost link: the widget keeps showing the connected state and the last levels until the unlock reconnects.
         if (!connected && asleep) { svcLog("[SVC] Sleep: widget state kept"); dismissConnectPopup(); updateNotification(); return }
         val st = WidgetStateStore.read(this)
@@ -622,7 +631,6 @@ class BudsService : Service(), BudsConnectionManager.Listener {
             st.leftStatus = -1; st.leftInBox = false
             st.rightStatus = -1; st.rightInBox = false
         } else {
-            ancConnectApplied = false
             connectPopupShown = false
             dismissConnectPopup()
             statusLog("[SVC] Disconnected")
@@ -666,8 +674,6 @@ class BudsService : Service(), BudsConnectionManager.Listener {
         WidgetStateStore.update(this) { st ->
             if (left != null || clear) st.leftBattery = left ?: -1
             if (case != null || clear) st.caseBattery = case ?: -1
-            // heartbeat: a closed lid stops these, so freshness == lid open
-            if (case != null) st.caseBatteryAt = System.currentTimeMillis()
             if (right != null || clear) st.rightBattery = right ?: -1
         }
         if (!connectPopupShown) {
@@ -799,9 +805,9 @@ class BudsService : Service(), BudsConnectionManager.Listener {
         if (!overriding) {
             prefs.edit().putString(com.spizganed.quickbuds.ui.SettingsActivity.KEY_LAST_ANC_MODE, normalized).apply()
         }
-        if (WidgetStateStore.read(this).ancMode == mode) return
-        statusLog("[SVC] ANC mode (from buds): $mode")
-        WidgetStateStore.update(this) { it.ancMode = mode }
+        if (WidgetStateStore.read(this).ancMode == normalized) return
+        statusLog("[SVC] ANC mode (from buds): $normalized")
+        WidgetStateStore.update(this) { it.ancMode = normalized }
     }
 
     companion object {

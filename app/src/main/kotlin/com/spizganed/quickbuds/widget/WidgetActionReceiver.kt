@@ -30,7 +30,9 @@ class WidgetActionReceiver : BroadcastReceiver() {
 
         val state = WidgetStateStore.read(context)
         var shortAction: String? = null
+        // The targets go to the service; the store keeps what the buds last reported until they report the change.
         var sendAncMode: String = state.ancMode
+        var sendGameMode: Boolean = state.gameMode
         val feature = intent.getIntExtra(WidgetActions.EXTRA_FEATURE, -1)
         // The tap flips what the buds last reported; their 0x810D answer repaints the button.
         val featureOn = !WidgetSettings.featureOn(context, feature)
@@ -56,9 +58,8 @@ class WidgetActionReceiver : BroadcastReceiver() {
             WidgetActions.ACTION_ANC_SELECT -> {
                 val target = intent.getStringExtra(WidgetActions.EXTRA_ANC_TARGET) ?: return
                 // A widget key ("low") names one mode ([WidgetSettings.MODES]); the service gets the mode name.
-                state.ancMode = WidgetSettings.MODES.firstOrNull { it.key == target }?.store ?: return
+                sendAncMode = WidgetSettings.MODES.firstOrNull { it.key == target }?.store ?: return
                 shortAction = "ANC"
-                sendAncMode = state.ancMode
                 // After a strength pick the widget goes back to its first screen, in every style.
                 // The cycle button stays on the controls page.
                 if (target in setOf("low", "med", "high", "smart") && !intent.getBooleanExtra(WidgetActions.EXTRA_CYCLE, false) &&
@@ -67,7 +68,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
                 }
             }
             WidgetActions.ACTION_GAME_TOGGLE -> {
-                state.gameMode = !state.gameMode
+                sendGameMode = !state.gameMode
                 shortAction = "GAME_TOGGLE"
             }
             WidgetActions.ACTION_FEATURE_TOGGLE -> {
@@ -80,14 +81,15 @@ class WidgetActionReceiver : BroadcastReceiver() {
             }
         }
 
-        WidgetStateStore.update(context) { it.ancMode = state.ancMode; it.gameMode = state.gameMode }
+        // The page and list changes above show at once.
+        AncWidgetProvider.refreshAll(context)
 
         val finalShort = shortAction ?: return
 
         val localIntent = Intent(BudsService.ACTION_WIDGET_COMMAND).setPackage(context.packageName).apply {
             putExtra(BudsService.EXTRA_WIDGET_ACTION, finalShort)
             putExtra(BudsService.EXTRA_WIDGET_ANC_MODE, sendAncMode)
-            putExtra(BudsService.EXTRA_WIDGET_GAME_MODE, state.gameMode)
+            putExtra(BudsService.EXTRA_WIDGET_GAME_MODE, sendGameMode)
             putExtra(BudsService.EXTRA_WIDGET_FEATURE, feature)
             putExtra(BudsService.EXTRA_WIDGET_FEATURE_ON, featureOn)
         }
@@ -100,7 +102,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
                 this.action = BudsService.ACTION_WIDGET_COMMAND
                 putExtra(BudsService.EXTRA_WIDGET_ACTION, finalShort)
                 putExtra(BudsService.EXTRA_WIDGET_ANC_MODE, sendAncMode)
-                putExtra(BudsService.EXTRA_WIDGET_GAME_MODE, state.gameMode)
+                putExtra(BudsService.EXTRA_WIDGET_GAME_MODE, sendGameMode)
                 putExtra(BudsService.EXTRA_WIDGET_FEATURE, feature)
                 putExtra(BudsService.EXTRA_WIDGET_FEATURE_ON, featureOn)
             }

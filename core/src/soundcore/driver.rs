@@ -63,8 +63,11 @@ pub struct Driver {
     model: Option<&'static Model>,
     /// The fields of the state packet: key, offset, length.
     at: Vec<(&'static str, usize, usize)>,
-    /// The state packet body, kept current by pushes and writes.
+    /// The state packet body, kept current by pushes and writes. Sound modes change only from the buds.
     state: Vec<u8>,
+    /// The sound mode group last written and not yet confirmed: the next write starts from it, so a quick second
+    /// write keeps the first.
+    modes_sent: Option<Vec<u8>>,
     /// The 8 bands of a model whose state holds only the preset id (A3909): the last ones written.
     eq_bands: [i16; 8],
     pub firmware: Vec<String>,
@@ -270,6 +273,7 @@ impl Driver {
                     return false;
                 }
                 self.state[at..at + n].copy_from_slice(&p.body);
+                self.modes_sent = None;
                 self.refresh();
                 return true;
             }
@@ -345,6 +349,7 @@ impl Driver {
         self.model = Some(m);
         self.at = at;
         self.state = b.to_vec();
+        self.modes_sent = None;
         if let Some((s, len)) = self.field("serial") {
             self.serial = std::str::from_utf8(&b[s..s + len]).ok().map(str::to_string);
         }
@@ -452,9 +457,11 @@ impl Driver {
         let modes = m.modes.expect("mode field");
         if !f.values.contains(&value) { return self.note(format!("{key} {value} not offered")); }
         if modes.enforce && !self.mode_shown(f) { return self.note(format!("{key}: its noise control mode is not on")); }
-        let i = at + f.at;
-        let b = self.byte(i);
-        self.state[i] = match f.kind {
+        // The group starts from the last unconfirmed write, else from the buds' state.
+        let mut group = self.modes_sent.clone().unwrap_or_else(|| self.state[at..at + len].to_vec());
+        let i = f.at;
+        let b = group[i];
+        group[i] = match f.kind {
             Sk::Byte => value,
             Sk::Hi => (value << 4) | (b & 0x0F),
             Sk::Lo => (b & 0xF0) | value,
@@ -463,12 +470,12 @@ impl Driver {
             Sk::SliderAnc => 6 - value,
             Sk::SliderTransparency => 6 + value,
         };
-        if let Some(mi) = modes.mirror { self.state[at + mi] = self.byte(at); }
-        for &(fi, fv) in modes.fixed { self.state[at + fi] = fv; }
-        let body = self.state[at..at + len].to_vec();
-        self.send(msg::SET_SOUND_MODES, &body);
-        // The buds push `06 01` when the mode changed; shown at once, as the phone app does.
-        self.refresh();
+        if let Some(mi) = modes.mirror { group[mi] = group[0]; }
+        for &(fi, fv) in modes.fixed { group[fi] = fv; }
+        self.send(msg::SET_SOUND_MODES, &group);
+        self.modes_sent = Some(group);
+        // The state shows the old mode until the buds push `06 01` or answer the state read.
+        self.send(msg::REQUEST_STATE, &[]);
     }
 
     fn set_noise(&mut self, key: &str) {
@@ -1167,40 +1174,67 @@ mod tests {
         assert_eq!(a40.common().model_id.as_deref(), Some("A3936"));
     }
 
+    /// The sound mode write in `frames`, then the state read; the buds' `06 01` push of the written group follows.
+    fn confirm(d: &mut Driver, frames: &[Vec<u8>]) {
+        assert_eq!(frames.len(), 2, "{frames:x?}");
+        assert_eq!(frames[1], encode(msg::REQUEST_STATE, &[], true));
+        let f = &frames[0];
+        d.on_bytes(9, &inbound(msg::SOUND_MODES, &f[9..f.len() - 1]));
+    }
+
     #[test]
     fn a_noise_write_keeps_the_other_fields() {
         let mut d = driver(a3936());
-        let e = d.command(6, Cmd::Anc(NOISE_ANC.into()));
-        // A3936 sound modes 02 30 00 01 00 00: only the first byte changes.
-        assert_eq!(sent(&e), [encode(msg::SET_SOUND_MODES, &[0x00, 0x30, 0x00, 0x01, 0x00, 0x00], true)]);
+        let e = sent(&d.command(6, Cmd::Anc(NOISE_ANC.into())));
+        // A3936 sound modes 02 30 00 01 00 00: only the first byte changes. The state read follows.
+        assert_eq!(e, [encode(msg::SET_SOUND_MODES, &[0x00, 0x30, 0x00, 0x01, 0x00, 0x00], true), encode(msg::REQUEST_STATE, &[], true)]);
+        // The old mode shows until the buds confirm.
+        assert_eq!(d.common().noise.as_deref(), Some(NOISE_OFF));
+        confirm(&mut d, &e);
         assert_eq!(d.common().noise.as_deref(), Some(NOISE_ANC));
+    }
+
+    #[test]
+    fn a_second_write_before_the_push_keeps_the_first() {
+        let mut d = driver(LIBERTY_5);
+        set(&mut d, "ancLevel", json!(3));
+        let e = set(&mut d, "windNoise", json!(true));
+        assert_eq!(e[0], encode(msg::SET_SOUND_MODES, &[0, 0x30, 0, 0, 1, 0, 0], true));
     }
 
     #[test]
     fn sound_mode_fields_write_their_byte() {
         let mut d = driver(LIBERTY_5);
         // A3957 sound modes 00 50 00 00 00 00 00.
-        assert_eq!(set(&mut d, "ancLevel", json!(3)), [encode(msg::SET_SOUND_MODES, &[0, 0x30, 0, 0, 0, 0, 0], true)]);
-        assert_eq!(set(&mut d, "ancMode", json!(2)), [encode(msg::SET_SOUND_MODES, &[0, 0x30, 0, 2, 0, 0, 0], true)]);
-        assert_eq!(set(&mut d, "transport", json!(3)), [encode(msg::SET_SOUND_MODES, &[0, 0x30, 0, 2, 0, 0, 3], true)]);
-        assert_eq!(set(&mut d, "windNoise", json!(true)), [encode(msg::SET_SOUND_MODES, &[0, 0x30, 0, 2, 1, 0, 3], true)]);
+        let w = |d: &mut Driver, k: &str, v: Value| { let e = set(d, k, v); confirm(d, &e); e[0].clone() };
+        assert_eq!(w(&mut d, "ancLevel", json!(3)), encode(msg::SET_SOUND_MODES, &[0, 0x30, 0, 0, 0, 0, 0], true));
+        assert_eq!(w(&mut d, "ancMode", json!(2)), encode(msg::SET_SOUND_MODES, &[0, 0x30, 0, 2, 0, 0, 0], true));
+        assert_eq!(w(&mut d, "transport", json!(3)), encode(msg::SET_SOUND_MODES, &[0, 0x30, 0, 2, 0, 0, 3], true));
+        assert_eq!(w(&mut d, "windNoise", json!(true)), encode(msg::SET_SOUND_MODES, &[0, 0x30, 0, 2, 1, 0, 3], true));
         // Adaptive is not offered on the A3957; level 6 is out of range.
         assert!(set(&mut d, "ancMode", json!(1)).is_empty());
         assert!(set(&mut d, "ancLevel", json!(6)).is_empty());
-        d.command(7, Cmd::Anc(NOISE_TRANSPARENCY.into()));
-        assert_eq!(set(&mut d, "transparencyMode", json!(1)), [encode(msg::SET_SOUND_MODES, &[1, 0x30, 1, 2, 1, 0, 3], true)]);
+        let e = sent(&d.command(7, Cmd::Anc(NOISE_TRANSPARENCY.into())));
+        confirm(&mut d, &e);
+        assert_eq!(w(&mut d, "transparencyMode", json!(1)), encode(msg::SET_SOUND_MODES, &[1, 0x30, 1, 2, 1, 0, 3], true));
     }
 
     #[test]
     fn a3957_fields_need_their_mode() {
         let mut d = driver(LIBERTY_5);
+        let noise = |d: &mut Driver, k: &str| { let e = sent(&d.command(7, Cmd::Anc(k.into()))); confirm(d, &e); };
         // Noise cancelling is on: transparency mode waits, the noise cancelling fields write.
         assert!(set(&mut d, "transparencyMode", json!(1)).is_empty());
-        assert_eq!(set(&mut d, "ancLevel", json!(2)).len(), 1);
-        d.command(7, Cmd::Anc(NOISE_TRANSPARENCY.into()));
-        assert_eq!(set(&mut d, "transparencyMode", json!(1)).len(), 1);
+        let e = set(&mut d, "ancLevel", json!(2));
+        confirm(&mut d, &e);
+        // Transparency is written, not yet confirmed: its fields still wait.
+        let e = sent(&d.command(7, Cmd::Anc(NOISE_TRANSPARENCY.into())));
+        assert!(set(&mut d, "transparencyMode", json!(1)).is_empty());
+        confirm(&mut d, &e);
+        let e = set(&mut d, "transparencyMode", json!(1));
+        confirm(&mut d, &e);
         assert!(set(&mut d, "ancLevel", json!(3)).is_empty());
-        d.command(8, Cmd::Anc(NOISE_OFF.into()));
+        noise(&mut d, NOISE_OFF);
         assert!(set(&mut d, "windNoise", json!(true)).is_empty());
     }
 
@@ -1208,10 +1242,12 @@ mod tests {
     fn the_a3954_slider_holds_one_side() {
         let f = super::super::demo::FAKERS.iter().find(|f| f.0 == "a3954").unwrap();
         let mut d = driver(f.2);
-        d.command(6, Cmd::Anc(NOISE_ANC.into()));
+        let e = sent(&d.command(6, Cmd::Anc(NOISE_ANC.into())));
+        confirm(&mut d, &e);
         let s = set(&mut d, "ancLevel", json!(5));
         // Level 5 is slider 1, the far noise cancelling end.
         assert_eq!(s[0][9 + 1], 1);
+        confirm(&mut d, &s);
         assert_eq!(mode(&d.state_json(), "ancLevel"), 5);
         assert_eq!(mode(&d.state_json(), "transparencyLevel"), Value::Null);
     }

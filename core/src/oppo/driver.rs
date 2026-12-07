@@ -138,7 +138,7 @@ pub struct Snapshot {
     pub eq_custom: Vec<Preset>,
     pub bass_on: Option<bool>,
     pub bass_level: Option<i8>,
-    /// realme dynamic sound: the last level written to each slider (low, medium, high). The buds do not read back.
+    /// realme dynamic sound: the level the buds last reported for each slider (low, medium, high).
     pub bass_bands: [Option<i8>; 3],
     /// `0x810D`: every feature id the buds listed, with its value.
     pub features: Vec<(u8, u8)>,
@@ -249,6 +249,8 @@ pub struct EqSaved {
 enum Step {
     /// A frame: (command, sequence byte or the next counter value, payload).
     Tx(u16, Option<u8>, Vec<u8>),
+    /// A write whose ack with status 0 applies [`Pending`].
+    Write(Frame, Pending),
     /// Read and apply what comes for this long, then go on.
     Wait(u64),
     /// Builds the next steps when it runs, from what the buds answered before.
@@ -259,6 +261,28 @@ enum Step {
     Emit,
     /// The init sequence is done.
     Ready,
+}
+
+/// The value a write asks for. The buds' ack with status 0 applies it; the read after the write, when the buds
+/// answer it, then has the last word.
+enum Pending {
+    /// A `0x0403` switch: (id, on).
+    Feature(u8, bool),
+    Eq(u8),
+    EqSave(Preset),
+    /// (level, band): band 0 is the BassWave level.
+    Bass(i8, u8),
+    GameSound(u8),
+    Spatial(u8),
+    Head(u8),
+    Tap(u8),
+}
+
+impl Pending {
+    /// Writes with the same command and key replace each other: only the last one waits.
+    fn key(&self) -> u8 {
+        match self { Pending::Feature(id, _) => *id, Pending::Bass(_, band) => *band, _ => 0 }
+    }
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -314,15 +338,12 @@ pub struct Driver {
     /// The byte stream into whole packets (docs/OPPO-PROTOCOL.md section 2).
     framer: Framer,
     seq: u8,
-    /// The last ANC level sent, to name a report that says only "noise cancelling".
+    /// The last ANC level the buds took, to name a report that says only "noise cancelling".
     level: Option<String>,
-    /// Switches just written: (feature id, the value written, until ms). The buds' next reports may still carry the
-    /// old value; they do not undo the click. The status read after the write is the last word.
-    holds: Vec<(u8, bool, u64)>,
+    /// The ANC level written and not yet taken: a `0x8404` reply with status 0 or a noise-cancelling push stores it.
+    level_pending: Option<String>,
     /// The feature id of each `0x0403` write by sequence byte, so a refusal in the log names its switch.
     feature_writes: HashMap<u8, u8>,
-    /// The last EQ pick: older replies do not move it back ([`eq_logic::PickHold`]).
-    eq_hold: eq_logic::PickHold,
     steps: VecDeque<Step>,
     /// The end of the running [`Step::Wait`].
     wait_until: Option<u64>,
@@ -342,6 +363,10 @@ pub struct Driver {
     poll_at: Option<u64>,
     /// The last wear report had the fall flag: [`Effect::Fallen`] comes once for each fall.
     fallen: bool,
+    /// A mode write waits for its `0x8404` reply; the reply then reads the mode back.
+    anc_confirm: bool,
+    /// The writes that wait for their ack: (command, sequence byte, value), oldest first.
+    acks: Vec<(u16, u8, Pending)>,
 }
 
 impl Driver {
@@ -349,9 +374,10 @@ impl Driver {
         Driver {
             settings, phase: Phase::Off, s: Snapshot::default(), out: Vec::new(),
             engine: FeatureSync::default(), wire: HashMap::new(), busy: Vec::new(), notice: None, last_tick: 0,
-            framer: Framer::default(), seq: 0, level: None, holds: Vec::new(), feature_writes: HashMap::new(),
-            eq_hold: Default::default(), steps: VecDeque::new(), wait_until: None, pending: Vec::new(), now: 0,
+            framer: Framer::default(), seq: 0, level: None, level_pending: None, feature_writes: HashMap::new(),
+            steps: VecDeque::new(), wait_until: None, pending: Vec::new(), now: 0,
             link_case: None, case_hidden: false, stand_in: None, last_battery: None, poll_at: None, fallen: false,
+            anc_confirm: false, acks: Vec::new(),
         }
     }
 
@@ -399,10 +425,11 @@ impl Driver {
         self.framer = Framer::default();
         self.seq = 0;
         self.level = None;
-        self.holds.clear();
+        self.level_pending = None;
         self.feature_writes.clear();
         self.fallen = false;
-        self.eq_hold = Default::default();
+        self.anc_confirm = false;
+        self.acks.clear();
         self.steps.clear();
         self.wait_until = None;
         self.pending.clear();
@@ -523,13 +550,7 @@ impl Driver {
         self.s.modes = AncModes::of(self.s.model);
     }
 
-    /// A switch written just now keeps the value written for a moment.
-    fn hold(&mut self, id: u8, on: bool) {
-        self.holds.retain(|h| h.0 != id);
-        self.holds.push((id, on, self.now + 2500));
-    }
-
-    fn send(&mut self, cmd: u16, seq: Option<u8>, payload: &[u8]) {
+    fn send(&mut self, cmd: u16, seq: Option<u8>, payload: &[u8]) -> u8 {
         // 0xC0..0xDF belongs to the feature-sync engine: skip it.
         let seq = seq.unwrap_or_else(|| { self.seq = if self.seq >= 0xBF { 0x01 } else { self.seq + 1 }; self.seq });
         let p = build_packet(cmd, seq, payload);
@@ -545,6 +566,36 @@ impl Driver {
         }
         self.out.push(Effect::Log { dir: "TX", bytes: p.clone(), human });
         self.out.push(Effect::Send(p));
+        seq
+    }
+
+    /// The ack of a write that waits ([`Pending`]): status 0 applies its value, any other status drops it. A model
+    /// with `"seqless":1` answers with its own counter: the oldest write of that command is the one acked.
+    fn ack(&mut self, cmd: u16, seq: u8, status: u8) -> bool {
+        let i = self.acks.iter().position(|a| a.0 == cmd && a.1 == seq)
+            .or_else(|| Profile(self.s.model).seqless().then(|| self.acks.iter().position(|a| a.0 == cmd)).flatten());
+        let Some(i) = i else { return false };
+        let (_, _, p) = self.acks.remove(i);
+        if status != 0 { return false; }
+        let s = &mut self.s;
+        match p {
+            Pending::Feature(id, on) => {
+                if let Some(x) = s.features.iter_mut().find(|x| x.0 == id) { x.1 = on as u8; }
+                if id == FEATURE_BASSWAVE { s.bass_on = Some(on); }
+            }
+            Pending::Eq(id) => s.eq_current = Some(id),
+            Pending::EqSave(p) => {
+                s.eq_current = Some(p.id);
+                if let Some(x) = s.eq_custom.iter_mut().find(|x| x.id == p.id) { *x = p; }
+            }
+            Pending::Bass(l, 0) => s.bass_level = Some(l),
+            Pending::Bass(l, band) => if (1..=3).contains(&band) { s.bass_bands[band as usize - 1] = Some(l) },
+            Pending::GameSound(t) => if let Some(g) = s.game_sound.as_mut() { g.0 = t },
+            Pending::Spatial(t) => s.spatial_type = Some(t),
+            Pending::Head(t) => s.head_motion = Some(t),
+            Pending::Tap(l) => s.tap_level = Some((l, s.tap_level.map_or(0, |t| t.1))),
+        }
+        true
     }
 
     /// The engine number for a reply with wire seq `seq`. A model with `"seqless":1` (realme Buds T100, report #100)
@@ -628,7 +679,14 @@ impl Driver {
                 }
             };
             match step {
-                Step::Tx(cmd, seq, payload) => self.send(cmd, seq, &payload),
+                Step::Tx(cmd, seq, payload) => { self.send(cmd, seq, &payload); }
+                Step::Write((cmd, payload), p) => {
+                    let seq = self.send(cmd, None, &payload);
+                    self.acks.retain(|a| !(a.0 == cmd && a.2.key() == p.key()));
+                    // Writes the buds never ack do not pile up.
+                    if self.acks.len() > 16 { self.acks.remove(0); }
+                    self.acks.push((cmd, seq, p));
+                }
                 Step::Wait(ms) => if ms > 0 { self.wait_until = Some(self.now + ms) },
                 Step::Run(f) => { let next = f(self); self.front(next) }
                 Step::Cmd(c) => { let next = self.run_cmd(c); self.front(next) }
@@ -709,9 +767,16 @@ impl Driver {
     }
 
     /// A write, then the EQ re-read.
-    fn eq_write(&self, f: Frame) -> Vec<Step> {
-        let mut st = vec![Step::Emit, Step::Tx(f.0, None, f.1), Step::Wait(250)];
+    fn eq_write(&self, write: Step) -> Vec<Step> {
+        let mut st = vec![write, Step::Wait(250)];
         st.push(Step::Run(|d| d.eq_reads()));
+        st
+    }
+
+    /// A write, then after `wait` ms the read `read` if the buds list it.
+    fn write_read(&self, write: Step, wait: u64, read: u16) -> Vec<Step> {
+        let mut st = vec![write];
+        if self.s.caps.supports(read) { st.extend([Step::Wait(wait), Step::Tx(read, None, vec![])]); }
         st
     }
 
@@ -719,6 +784,19 @@ impl Driver {
     fn frame(&mut self, p: &[u8], unix: u32) -> bool {
         let mut changed = false;
         let e = decode(p);
+        // The ANC write's reply: status 0 means the buds took the level; any other status drops it.
+        // A noise-cancelling push also means they took it.
+        let anc_reply = cmd_of(p) == CMD_SET_ANC | 0x8000;
+        let took = match &e {
+            _ if anc_reply && self.anc_confirm => Some(payload_of(p).first() == Some(&0)),
+            Some(Event::AncRaw(raw)) if cmd_of(p) == EVT_PUSH && self.s.modes.is_nc(*raw) => Some(true),
+            _ => None,
+        };
+        match took {
+            Some(true) => if let Some(l) = self.level_pending.take() { self.level = Some(l) },
+            Some(false) => self.level_pending = None,
+            None => {}
+        }
         let human = match &e {
             // The model's mode name for a mode report, and the state of a low-latency push.
             Some(Event::AncRaw(raw)) => self.s.modes.mode_for_raw(*raw, self.level.as_deref())
@@ -729,10 +807,16 @@ impl Driver {
         }.or_else(|| e.as_ref().map(describe)).or_else(|| describe_other(p));
         // Some buds drop the link a few seconds after an unanswered request (issue #2: the time request).
         let answer = answer_for(p, unix).map(|a| (a, seq_of(p)));
-        // A refused ANC write (status 14 with no bud in an ear): read the real mode back (OPPO-PROTOCOL.md section 14).
-        let refused = cmd_of(p) == CMD_SET_ANC | 0x8000 && payload_of(p).first().is_some_and(|&st| st != 0);
+        // The reply to an ANC write: read the mode back, so the state shows what the buds took. A refusal (status 14
+        // with no bud in an ear) reads it too (OPPO-PROTOCOL.md section 14).
+        let refused = anc_reply && payload_of(p).first().is_some_and(|&st| st != 0);
+        let read_anc = (anc_reply && std::mem::take(&mut self.anc_confirm)) || refused;
         let need_ear = refused && payload_of(p).first() == Some(&0x0E);
         self.out.push(Effect::Log { dir: "RX", bytes: p.to_vec(), human });
+        // The ack of a write that waits applies its value (status 0) or keeps the old one.
+        if cmd_of(p) & 0xFF00 == 0x8400 {
+            changed |= self.ack(cmd_of(p) & 0x7FFF, seq_of(p), payload_of(p).first().copied().unwrap_or(0xFF));
+        }
         // A feature-write reply: the engine decides what a refusal means, else the old path logs it.
         // Status 1: the buds lack the switch. Status 2: they have it and will not take it now
         // (high-quality audio needs an LDAC or LHDC link on buds that offer a codec list; #33, #42, #44).
@@ -749,6 +833,9 @@ impl Driver {
                     if status != 0 {
                         let text = format!("FEATURE REFUSED: id=0x{id:02X} status={status} codec={:?} offered={:?}", self.s.codec, self.s.codecs);
                         self.note(text);
+                        // The same notice as an engine refusal, so every shell tells the user and the test sees it.
+                        let kind = if status == 1 { ToastKind::RefusedMissing } else { ToastKind::RefusedNow };
+                        changed |= self.exec(vec![Out::Toast { key: id, kind }]);
                     }
                 }
             }
@@ -784,7 +871,7 @@ impl Driver {
                 match action { Some(0x05) => self.out.push(Effect::FindPhone(true)), Some(0x06) => self.out.push(Effect::FindPhone(false)), _ => {} }
             }
         }
-        if refused { let f = cmd::anc_read(1, 1); self.send(f.0, None, &f.1); }
+        if read_anc { let f = cmd::anc_read(1, 1); self.send(f.0, None, &f.1); }
         if need_ear { self.s.anc_refused += 1; changed = true; }
         // The engine's own reports: a status read reply, or a game-mode push.
         match &e {
@@ -813,10 +900,6 @@ impl Driver {
 
     fn apply(&mut self, e: Event) -> bool {
         let now = self.now;
-        self.holds.retain(|h| h.2 > now);
-        let holds = &self.holds;
-        // The value a report may set for a switch: the one just written wins while it is held.
-        let held = |id: u8, v: bool| holds.iter().find(|h| h.0 == id).map_or(v, |h| h.1);
         let s = &mut self.s;
         // A status read reply counts only for the ids it asked. Some firmware runs past its own table and answers
         // memory bytes as more ids (realme Buds Air 3 Neo, report 126): those are not features.
@@ -846,7 +929,7 @@ impl Driver {
                 }
             }
             Event::Firmware(f) => s.firmware = Some(f),
-            Event::EqCurrent(id) => if self.eq_hold.accept(id, now) { s.eq_current = Some(id) },
+            Event::EqCurrent(id) => s.eq_current = Some(id),
             Event::Offered(o) => s.offered = Some(o),
             Event::EqCustom(list) => s.eq_custom = list,
             Event::BassLevel(l) => s.bass_level = Some(l),
@@ -920,15 +1003,12 @@ impl Driver {
             Event::Hearing(h) => self.out.push(Effect::Hearing(h)),
             Event::KeyFunctions(t) => s.keyfn = Some(t),
             Event::HoldMask(k, m) => match s.hold_masks.iter_mut().find(|x| x.0 == k) { Some(x) => x.1 = m, None => s.hold_masks.push((k, m)) },
-            // A read reply and a push carry the same `(id, value)` pairs.
+            // A read reply and a push carry the same `(id, value)` pairs. The buds' last report wins.
             Event::Features(f) | Event::FeaturePush(f) => {
                 let get = |id: u8| f.iter().find(|x| x.0 == id).map(|x| x.1 == 1);
-                // Game mode and Hi-Res follow the engine: no hold, so only the buds move them.
-                let game = game_id(s);
-                s.low_latency = get(game).or(s.low_latency);
-                s.bass_on = get(FEATURE_BASSWAVE).map(|v| held(FEATURE_BASSWAVE, v)).or(s.bass_on);
+                s.low_latency = get(game_id(s)).or(s.low_latency);
+                s.bass_on = get(FEATURE_BASSWAVE).or(s.bass_on);
                 for (id, v) in f {
-                    let v = if id == game || id == FEATURE_HIRES { v } else { held(id, v == 1) as u8 };
                     match s.features.iter_mut().find(|x| x.0 == id) { Some(x) => x.1 = v, None => s.features.push((id, v)) }
                 }
             }
@@ -936,15 +1016,18 @@ impl Driver {
         true
     }
 
-    /// One UI command: the state it shows at once, and the steps it sends.
+    /// One UI command: the steps it sends. A write changes no state: the buds' reply, push or read-back does.
     fn run_cmd(&mut self, cmd: Cmd) -> Vec<Step> {
         let tx = |f: Frame| Step::Tx(f.0, None, f.1);
+        let sw = |id: u8, on: bool| Step::Write(cmd::feature(id, on), Pending::Feature(id, on));
         match cmd {
             Cmd::Anc(mode) => {
                 // A mode this model does not list is never sent: its bit would be another mode's.
                 let Some(bit) = self.s.modes.bit(&mode) else { return vec![] };
-                if LEVELS.contains(&mode.as_str()) { self.level = Some(mode.clone()); }
-                self.s.anc = Some(mode);
+                // The level waits for the buds; a refused write keeps the old one.
+                self.level_pending = LEVELS.contains(&mode.as_str()).then_some(mode);
+                // The state keeps the old mode: the buds' push `03` or the read after the reply sets it.
+                self.anc_confirm = true;
                 vec![tx(cmd::anc_set(bit))]
             }
             Cmd::LowLatency(on) => {
@@ -958,43 +1041,24 @@ impl Driver {
                 self.exec(outs);
                 vec![]
             }
-            // Each EQ write updates the state first, so the replies before the new values
-            // do not snap the UI back.
-            Cmd::EqBuiltIn(id) => {
-                self.eq_hold.pick(id, self.now);
-                self.s.eq_current = Some(id);
-                self.eq_write(cmd::eq_select(id))
-            }
-            Cmd::EqSave(p) => {
-                self.eq_hold.pick(p.id, self.now);
-                self.s.eq_current = Some(p.id);
-                if let Some(x) = self.s.eq_custom.iter_mut().find(|x| x.id == p.id) { *x = p.clone(); }
-                self.eq_write((CMD_SAVE_CUSTOM_EQ, p.encode(EQ_SAVE)))
-            }
-            // No local update: the buds assign and renumber ids.
-            Cmd::EqCreate(p) => self.eq_write((CMD_SAVE_CUSTOM_EQ, p.encode(EQ_CREATE))),
-            Cmd::EqDelete(p) => self.eq_write((CMD_SAVE_CUSTOM_EQ, p.encode(EQ_DELETE))),
-            Cmd::BassWave(on) => {
-                self.hold(FEATURE_BASSWAVE, on);
-                self.s.bass_on = Some(on);
-                vec![Step::Emit, tx(cmd::feature(FEATURE_BASSWAVE, on)), Step::Wait(250), self.status_read()]
-            }
-            Cmd::BassLevel(l, band) => {
-                if band == 0 { self.s.bass_level = Some(l); } else { self.s.bass_bands[band as usize - 1] = Some(l); }
-                self.eq_write(cmd::bass_set(l, band))
-            }
+            // The writes below change no state: the read-back after each one (or the buds' push) sets it.
+            Cmd::EqBuiltIn(id) => self.eq_write(Step::Write(cmd::eq_select(id), Pending::Eq(id))),
+            Cmd::EqSave(p) => { let f = (CMD_SAVE_CUSTOM_EQ, p.encode(EQ_SAVE)); self.eq_write(Step::Write(f, Pending::EqSave(p))) }
+            // No value waits: the buds assign and renumber ids.
+            Cmd::EqCreate(p) => self.eq_write(tx((CMD_SAVE_CUSTOM_EQ, p.encode(EQ_CREATE)))),
+            Cmd::EqDelete(p) => self.eq_write(tx((CMD_SAVE_CUSTOM_EQ, p.encode(EQ_DELETE)))),
+            Cmd::BassWave(on) => vec![sw(FEATURE_BASSWAVE, on), Step::Wait(250), self.status_read()],
+            Cmd::BassLevel(l, band) => self.eq_write(Step::Write(cmd::bass_set(l, band), Pending::Bass(l, band))),
             // As `setFeatures`: the write, then the status read that shows what the buds kept.
             // Power saving restarts the buds: the link drops and the idle rescan reconnects.
-            // Game mode and Hi-Res follow the engine: no hold, and no local move.
+            // Game mode and Hi-Res follow the engine: their ack applies nothing.
             Cmd::Features(changes) => {
                 let game = game_id(&self.s);
-                for &(id, on) in &changes {
-                    if id == FEATURE_HIRES || id == game { continue; }
-                    self.hold(id, on);
-                    if let Some(x) = self.s.features.iter_mut().find(|x| x.0 == id) { x.1 = on as u8; }
+                let mut st = Vec::new();
+                for (id, on) in changes {
+                    let w = if id == FEATURE_HIRES || id == game { tx(cmd::feature(id, on)) } else { sw(id, on) };
+                    st.extend([w, Step::Wait(100)]);
                 }
-                let mut st = vec![Step::Emit];
-                for (id, on) in changes { st.extend([tx(cmd::feature(id, on)), Step::Wait(100)]); }
                 st.extend([Step::Wait(300), self.status_read()]);
                 st
             }
@@ -1017,9 +1081,7 @@ impl Driver {
             Cmd::StatusRead => vec![self.status_read()],
             // HeyMelody's order: the switch, the status re-read, then the follow-up; the buds push the list.
             Cmd::Dual(on) => {
-                self.hold(FEATURE_DUAL, on);
-                if let Some(x) = self.s.features.iter_mut().find(|x| x.0 == FEATURE_DUAL) { x.1 = on as u8; }
-                vec![Step::Emit, tx(cmd::feature(FEATURE_DUAL, on)), Step::Wait(250), self.status_read(), Step::Wait(250),
+                vec![sw(FEATURE_DUAL, on), Step::Wait(250), self.status_read(), Step::Wait(250),
                     tx(cmd::phone_state(cmd::PhoneState { auto_switch: Some(!on), ..Default::default() }))]
             }
             Cmd::DualReads(preferred) => {
@@ -1042,31 +1104,18 @@ impl Driver {
                 vec![tx(frame), Step::Wait(800), tx(cmd::devices_read())]
             }
             Cmd::Preferred(mac) => vec![tx(cmd::preferred_set(mac)), Step::Wait(250), tx(cmd::preferred_read())],
-            // As `writeThenRead`: shown at once, then read back.
-            Cmd::GameSoundType(t) => {
-                if let Some(g) = self.s.game_sound.as_mut() { g.0 = t; }
-                vec![Step::Emit, tx(cmd::game_sound(t)), Step::Wait(400), tx(cmd::game_sound_read())]
-            }
+            // As `writeThenRead`: the ack, then the read-back (if the buds list it) sets the state.
+            Cmd::GameSoundType(t) => self.write_read(Step::Write(cmd::game_sound(t), Pending::GameSound(t)), 400, CMD_QUERY_GAME_SOUND),
             // The switch, then the state the phone's watcher would send: the desktop has no app detection.
-            Cmd::GameEq(on) => {
-                self.hold(FEATURE_GAME_EQ, on);
-                if let Some(x) = self.s.features.iter_mut().find(|x| x.0 == FEATURE_GAME_EQ) { x.1 = on as u8; }
-                vec![Step::Emit, tx(cmd::feature(FEATURE_GAME_EQ, on)), Step::Wait(150), tx(cmd::game_eq(on)),
-                    Step::Wait(300), self.status_read()]
-            }
-            Cmd::SpatialType(t) => {
-                self.s.spatial_type = Some(t);
-                vec![Step::Emit, tx(cmd::spatial(t)), Step::Wait(400), tx(cmd::spatial_read())]
-            }
+            Cmd::GameEq(on) => vec![sw(FEATURE_GAME_EQ, on), Step::Wait(150), tx(cmd::game_eq(on)),
+                Step::Wait(300), self.status_read()],
+            Cmd::SpatialType(t) => self.write_read(Step::Write(cmd::spatial(t), Pending::Spatial(t)), 400, CMD_QUERY_SPATIAL_TYPE),
             Cmd::Codec(c, hires) => vec![tx(cmd::codec(c, hires))],
             Cmd::GameEqState(on) => vec![tx(cmd::game_eq(on))],
             Cmd::VolumeEnhancer(on) => vec![tx(cmd::volume_enhancer(on))],
             Cmd::CodecRead => if self.s.caps.supports(CMD_QUERY_CODEC) { vec![tx(cmd::codec_read())] } else { vec![] },
             Cmd::PreferredRead => if self.s.caps.supports(CMD_QUERY_PREFERRED) { vec![tx(cmd::preferred_read())] } else { vec![] },
-            Cmd::HeadMotion(t) => {
-                self.s.head_motion = Some(t);
-                vec![Step::Emit, tx(cmd::head_gesture(t)), Step::Wait(400), tx(cmd::head_gesture_read())]
-            }
+            Cmd::HeadMotion(t) => self.write_read(Step::Write(cmd::head_gesture(t), Pending::Head(t)), 400, CMD_QUERY_HEAD_MOTION),
             Cmd::ModelPicked => { self.pick_model(); vec![] }
             Cmd::EarbudReads => {
                 let mut st = Vec::new();
@@ -1076,15 +1125,17 @@ impl Driver {
                 }
                 st
             }
-            // Sent on release only, so the buds play one prompt per change; the ack carries the level.
+            // Sent on release only, so the buds play one prompt per change. The ack carries the level, and the read
+            // after it shows what the buds kept: the state changes only from these.
             Cmd::AlertVolume(l) => {
-                self.s.alert_volume = Some(l);
-                vec![tx(cmd::alert_volume(l.clamp(1, 10)))]
+                let mut st = vec![tx(cmd::alert_volume(l.clamp(1, 10)))];
+                if self.s.caps.supports(CMD_QUERY_ALERT_VOLUME) { st.extend([Step::Wait(250), tx(cmd::alert_volume_read())]); }
+                st
             }
-            // Unverified on hardware: read back, so the slider shows what the buds kept.
+            // Unverified on hardware: the ack, then the read-back sets the slider to what the buds kept.
             Cmd::TapLevel(l) => {
-                if let Some(t) = self.s.tap_level.as_mut() { t.0 = l; }
-                vec![tx(cmd::tap_level(l.clamp(1, 5))), Step::Wait(250), tx(cmd::tap_level_read())]
+                let l = l.clamp(1, 5);
+                self.write_read(Step::Write(cmd::tap_level(l), Pending::Tap(l)), 250, CMD_QUERY_TAP_LEVEL)
             }
             Cmd::ControlsReads(types) => {
                 if !self.s.caps.supports(CMD_QUERY_KEY_FUNCTION) { return vec![]; }

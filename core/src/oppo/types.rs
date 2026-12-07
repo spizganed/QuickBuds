@@ -330,6 +330,11 @@ impl AncModes {
     /// The level (not Smart) whose SET bit this is.
     pub fn level_for_bit(&self, bit: u8) -> Option<&'static str> { LEVELS[..3].iter().copied().find(|l| self.bit(l) == Some(bit)) }
 
+    /// True when the value reports plain noise cancelling, which names no level.
+    pub fn is_nc(&self, raw: u32) -> bool {
+        raw != 0 && self.report.iter().any(|(b, m)| *b == raw.trailing_zeros() as u8 && m == NC)
+    }
+
     /// The mode a `0x810C` / `0x0204` value reports. A plain "noise cancelling" bit names no level:
     /// `current_level` if these buds have it, else their first.
     pub fn mode_for_raw(&self, raw: u32, current_level: Option<&str>) -> Option<String> {
