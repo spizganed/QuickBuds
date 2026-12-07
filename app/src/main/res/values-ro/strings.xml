@@ -571,7 +571,7 @@
     <string name="test_put_case">Pune o cască în carcasă.</string>
     <string name="test_link_lost">Conexiunea s-a pierdut. Setările tale revin când căștile se reconectează.</string>
     <string name="test_restoring">Se restabilesc setările…</string>
-    <string name="test_step_of">Pasul %1$d din %2$d: %3$s</string>
+    <string name="test_step_of">%1$d/%2$d · %3$s</string>
     <string name="test_times">Acest pas %1$s · Total %2$s</string>
     <string name="test_why_refused">Căștile au refuzat</string>
     <string name="test_why_wrong">Căștile au raportat altă valoare</string>

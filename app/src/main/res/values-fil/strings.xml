@@ -571,7 +571,7 @@
     <string name="test_put_case">Ilagay ang isang earbud sa case.</string>
     <string name="test_link_lost">Naputol ang koneksyon. Babalik ang iyong settings kapag kumonekta muli ang earbuds.</string>
     <string name="test_restoring">Ibinabalik ang iyong settings…</string>
-    <string name="test_step_of">Hakbang %1$d ng %2$d: %3$s</string>
+    <string name="test_step_of">%1$d/%2$d · %3$s</string>
     <string name="test_times">Ang hakbang na ito %1$s · Kabuuan %2$s</string>
     <string name="test_why_refused">Tinanggihan ito ng earbuds</string>
     <string name="test_why_wrong">Ibang value ang iniulat ng earbuds</string>

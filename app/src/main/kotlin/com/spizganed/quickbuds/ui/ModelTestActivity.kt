@@ -560,7 +560,10 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
         PacketLogger.log("MODEL TEST: snapshot ${snapshot.entries.joinToString { "${it.key}=${it.value}" }}")
         ModelTest.saveRestore(this, snapshot)
         val order = ModelTestAuto.plan(all.map { it.spec }).map { s -> all.first { it.spec.key == s.key } }
-        run = Run(m, order, snapshot).also {
+        // Assign the run before its first step: the step paints from `run`.
+        val r = Run(m, order, snapshot)
+        run = r
+        r.also {
             runBox.visibility = View.VISIBLE
             results.visibility = View.VISIBLE
             autoSection.visibility = View.VISIBLE

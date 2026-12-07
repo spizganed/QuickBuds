@@ -571,7 +571,7 @@
     <string name="test_put_case">Bir kulaklığı kutuya koy.</string>
     <string name="test_link_lost">Bağlantı koptu. Kulaklıklar yeniden bağlanınca ayarların geri yüklenir.</string>
     <string name="test_restoring">Ayarların geri yükleniyor…</string>
-    <string name="test_step_of">Adım %1$d / %2$d: %3$s</string>
+    <string name="test_step_of">%1$d/%2$d · %3$s</string>
     <string name="test_times">Bu adım %1$s · Toplam %2$s</string>
     <string name="test_why_refused">Kulaklıklar reddetti</string>
     <string name="test_why_wrong">Kulaklıklar başka bir değer bildirdi</string>

@@ -573,7 +573,7 @@
     <string name="test_put_case">ใส่หูฟังหนึ่งข้างลงในเคส</string>
     <string name="test_link_lost">การเชื่อมต่อขาดหาย การตั้งค่าของคุณจะกลับคืนเมื่อหูฟังเชื่อมต่ออีกครั้ง</string>
     <string name="test_restoring">กำลังคืนค่าการตั้งค่า…</string>
-    <string name="test_step_of">ขั้นตอน %1$d จาก %2$d: %3$s</string>
+    <string name="test_step_of">%1$d/%2$d · %3$s</string>
     <string name="test_times">ขั้นนี้ %1$s · รวม %2$s</string>
     <string name="test_why_refused">หูฟังปฏิเสธ</string>
     <string name="test_why_wrong">หูฟังรายงานค่าอื่น</string>

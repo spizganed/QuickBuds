@@ -573,7 +573,7 @@
     <string name="test_put_case">请把一只耳机放进充电盒。</string>
     <string name="test_link_lost">连接已断开。耳机重新连接后会恢复你的设置。</string>
     <string name="test_restoring">正在恢复你的设置…</string>
-    <string name="test_step_of">第 %1$d 步，共 %2$d 步：%3$s</string>
+    <string name="test_step_of">%1$d/%2$d · %3$s</string>
     <string name="test_times">本步 %1$s · 总计 %2$s</string>
     <string name="test_why_refused">耳机拒绝了</string>
     <string name="test_why_wrong">耳机报告了其他值</string>

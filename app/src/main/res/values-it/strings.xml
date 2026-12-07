@@ -571,7 +571,7 @@
     <string name="test_put_case">Metti un auricolare nella custodia.</string>
     <string name="test_link_lost">Connessione persa. Le tue impostazioni verranno ripristinate quando gli auricolari si riconnettono.</string>
     <string name="test_restoring">Ripristino delle impostazioni…</string>
-    <string name="test_step_of">Passo %1$d di %2$d: %3$s</string>
+    <string name="test_step_of">%1$d/%2$d · %3$s</string>
     <string name="test_times">Questo passo %1$s · Totale %2$s</string>
     <string name="test_why_refused">Gli auricolari l\'hanno rifiutato</string>
     <string name="test_why_wrong">Gli auricolari hanno indicato un altro valore</string>

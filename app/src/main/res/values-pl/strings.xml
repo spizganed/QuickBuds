@@ -571,7 +571,7 @@
     <string name="test_put_case">Włóż jedną słuchawkę do etui.</string>
     <string name="test_link_lost">Połączenie zostało utracone. Ustawienia wrócą, gdy słuchawki znów się połączą.</string>
     <string name="test_restoring">Przywracanie ustawień…</string>
-    <string name="test_step_of">Krok %1$d z %2$d: %3$s</string>
+    <string name="test_step_of">%1$d/%2$d · %3$s</string>
     <string name="test_times">Ten krok %1$s · Razem %2$s</string>
     <string name="test_why_refused">Słuchawki odrzuciły zmianę</string>
     <string name="test_why_wrong">Słuchawki zgłosiły inną wartość</string>

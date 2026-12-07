@@ -573,7 +573,7 @@
     <string name="test_put_case">एक ईयरबड केस में रखें।</string>
     <string name="test_link_lost">कनेक्शन टूट गया। ईयरबड फिर से जुड़ने पर आपकी सेटिंग वापस आ जाएँगी।</string>
     <string name="test_restoring">आपकी सेटिंग वापस की जा रही हैं…</string>
-    <string name="test_step_of">चरण %1$d / %2$d: %3$s</string>
+    <string name="test_step_of">%1$d/%2$d · %3$s</string>
     <string name="test_times">यह चरण %1$s · कुल %2$s</string>
     <string name="test_why_refused">ईयरबड ने मना कर दिया</string>
     <string name="test_why_wrong">ईयरबड ने दूसरा मान बताया</string>
