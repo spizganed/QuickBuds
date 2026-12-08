@@ -77,6 +77,10 @@ pub(crate) struct Model {
     pub(crate) hold_min: usize,
     /// OnePlus Buds Pro: its ANC levels are one "ANC" option.
     pub(crate) level_bits: Vec<u8>,
+    /// Our `holdType`: the hold cycle's noise type when it is not 1, 3 or 4.
+    pub(crate) hold_kind: Option<u8>,
+    /// Our `sparseGestures`: a gesture absent from the table is Off.
+    pub(crate) sparse: bool,
 }
 
 impl Model {
@@ -115,6 +119,8 @@ impl Model {
         m.shared_mask = p.shared_hold();
         m.one_button = p.one_button();
         m.both_hold = p.both_hold();
+        m.hold_kind = p.hold_type();
+        m.sparse = p.sparse_gestures();
         m.hold_choices = if long_press == 0 { vec![] } else { [512, HOLD_NOISE, 1, 8192].into_iter().filter(|b| long_press & b != 0).collect() };
         m
     }
@@ -144,10 +150,12 @@ impl Model {
     }
 
     pub(crate) fn hold_type(&self, side: u8) -> u8 {
-        if !self.per_bud || self.shared_mask { HOLD_TYPE_SHARED } else if side == 1 { HOLD_TYPE_LEFT } else { HOLD_TYPE_RIGHT }
+        if let Some(t) = self.hold_kind { t } else if !self.per_bud || self.shared_mask { HOLD_TYPE_SHARED } else if side == 1 { HOLD_TYPE_LEFT } else { HOLD_TYPE_RIGHT }
     }
 
-    pub(crate) fn hold_types(&self) -> Vec<u8> { if self.per_bud && !self.shared_mask { vec![HOLD_TYPE_LEFT, HOLD_TYPE_RIGHT] } else { vec![HOLD_TYPE_SHARED] } }
+    pub(crate) fn hold_types(&self) -> Vec<u8> {
+        if let Some(t) = self.hold_kind { return vec![t]; }
+        if self.per_bud && !self.shared_mask { vec![HOLD_TYPE_LEFT, HOLD_TYPE_RIGHT] } else { vec![HOLD_TYPE_SHARED] } }
 
     /// A per-bud hold's non-noise choice that a `fn` stands for.
     pub(crate) fn hold_choice_for(&self, f: u8) -> Option<usize> {
@@ -185,7 +193,8 @@ pub(crate) fn mask(s: &Snapshot, kind: u8) -> Option<u32> { s.hold_masks.iter().
 pub(crate) fn current(s: &Snapshot, m: &Model, side: u8, g: usize) -> Option<Vec<usize>> {
     s.keyfn.as_ref()?;
     if g != TAP_HOLD {
-        let f = entry(s, side, GESTURES[g].1)?[3];
+        // A sparse table leaves an Off gesture out.
+        let f = match entry(s, side, GESTURES[g].1) { Some(e) => e[3], None if m.sparse => 0, None => return None };
         return m.options(g).iter().find(|a| m.fn_byte(**a) == f).map(|a| vec![*a]);
     }
     if m.per_bud {
@@ -194,7 +203,7 @@ pub(crate) fn current(s: &Snapshot, m: &Model, side: u8, g: usize) -> Option<Vec
     }
     // Not bound on either bud: nothing selected. A bound hold needs its mask.
     if ![1, 2].iter().any(|d| entry(s, *d, 4).is_some_and(|e| e[3] == 0x08)) { return Some(vec![]); }
-    Some(m.hold_actions(mask(s, HOLD_TYPE_SHARED)?))
+    Some(m.hold_actions(mask(s, m.hold_type(0))?))
 }
 
 /// An on-call row's state: Some(on), None unknown.

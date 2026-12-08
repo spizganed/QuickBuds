@@ -627,7 +627,6 @@
     <string name="problem_failed">Could not send the feedback. Check the internet connection and try again.</string>
     <string name="problem_unsupported">QuickBuds supports OnePlus, OPPO, realme and Soundcore earbuds only. Pick your model from the list.</string>
     <string name="problem_supported_list">See all supported earbuds</string>
-    <string name="problem_log_empty">The log is empty: your buds did not connect yet. Connect your buds first, then send your feedback.</string>
     <string name="problem_capture_hint">A feature does not work or is missing? The app log is not enough. Open a GitHub issue with a Bluetooth snoop log of HeyMelody or realme Link and a screen recording.</string>
     <string name="problem_capture_link">How to make a snoop log</string>
     <string name="capture_ask_title">Help fix this feature</string>

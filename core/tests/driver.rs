@@ -261,6 +261,82 @@ fn an_anc_write_shows_only_what_the_buds_report() {
     assert!(sent(&d.on_bytes(end + 6, 0, &build_packet(0x8404, 5, &[0]))).is_empty());
 }
 
+/// A noise pick shows as pending until the read-back after the last reply; quick taps keep the last pick.
+#[test]
+fn an_anc_pick_stays_pending_until_the_read_back() {
+    let mut d = Driver::new(Settings { model_manual: Some("065414".into()), ..Default::default() });
+    let end = init(&mut d);
+    d.on_bytes(end + 1, 0, &build_packet(0x810C, 1, &[0, 1, 1, 0x08, 0]));
+    assert_eq!(d.snapshot().anc_pending, None);
+    d.command(end + 2, Cmd::Anc("Transparency".into()));
+    assert_eq!(d.snapshot().anc_pending.as_deref(), Some("Transparency"));
+    assert_eq!(d.common().noise_pending.as_deref(), Some("Transparency"));
+    // The reply alone does not settle it, nor a read-back that still has the old mode before the reply.
+    d.on_bytes(end + 3, 0, &build_packet(0x8404, 2, &[0]));
+    assert_eq!(d.snapshot().anc_pending.as_deref(), Some("Transparency"));
+    d.on_bytes(end + 4, 0, &build_packet(0x810C, 3, &[0, 1, 1, 0x08, 0]));
+    assert_eq!(d.snapshot().anc_pending, None);
+    assert_eq!(d.snapshot().anc.as_deref(), Some("Off"));
+}
+
+#[test]
+fn quick_anc_taps_keep_the_last_pick() {
+    let mut d = Driver::new(Settings { model_manual: Some("065414".into()), ..Default::default() });
+    let end = init(&mut d);
+    d.on_bytes(end + 1, 0, &build_packet(0x810C, 1, &[0, 1, 1, 0x08, 0]));
+    d.command(end + 2, Cmd::Anc("Transparency".into()));
+    d.command(end + 3, Cmd::Anc("ANC-Medium".into()));
+    // Reply and read-back of the first write: the last pick stays.
+    assert_eq!(sent(&d.on_bytes(end + 4, 0, &build_packet(0x8404, 2, &[0]))), [0x010C]);
+    assert_eq!(d.snapshot().anc_pending.as_deref(), Some("ANC-Medium"));
+    d.on_bytes(end + 5, 0, &build_packet(0x810C, 3, &[0, 1, 1, 0x00, 0x01]));
+    assert_eq!(d.snapshot().anc.as_deref(), Some("Transparency"));
+    assert_eq!(d.snapshot().anc_pending.as_deref(), Some("ANC-Medium"));
+    // A push between the taps does not clear it either.
+    d.on_bytes(end + 6, 0, &build_packet(0x0204, 4, &[3, 1, 1, 0x00, 0x01]));
+    assert_eq!(d.snapshot().anc_pending.as_deref(), Some("ANC-Medium"));
+    // The second reply and its read-back settle it.
+    assert_eq!(sent(&d.on_bytes(end + 7, 0, &build_packet(0x8404, 5, &[0]))), [0x010C]);
+    assert_eq!(d.snapshot().anc_pending.as_deref(), Some("ANC-Medium"));
+    d.on_bytes(end + 8, 0, &build_packet(0x810C, 6, &[0, 1, 1, 0x02, 0]));
+    assert_eq!(d.snapshot().anc_pending, None);
+    assert_eq!(d.snapshot().anc.as_deref(), Some("ANC-Medium"));
+}
+
+#[test]
+fn a_refused_anc_write_clears_the_pick() {
+    let mut d = Driver::new(Settings { model_manual: Some("065414".into()), ..Default::default() });
+    let end = init(&mut d);
+    d.command(end + 1, Cmd::Anc("Transparency".into()));
+    d.on_bytes(end + 2, 0, &build_packet(0x8404, 1, &[0x0E]));
+    assert_eq!(d.snapshot().anc_pending, None);
+}
+
+#[test]
+fn an_unanswered_anc_write_clears_the_pick_at_the_deadline() {
+    use buds_core::feature_sync::ACK_MS;
+    let mut d = Driver::new(Settings { model_manual: Some("065414".into()), ..Default::default() });
+    let end = init(&mut d);
+    d.command(end + 1, Cmd::Anc("Transparency".into()));
+    let wake = d.next_wake().expect("a deadline");
+    assert!(wake <= end + 1 + ACK_MS);
+    d.tick(end + ACK_MS);
+    assert_eq!(d.snapshot().anc_pending.as_deref(), Some("Transparency"));
+    let e = d.tick(end + 1 + ACK_MS);
+    assert_eq!(d.snapshot().anc_pending, None);
+    assert!(e.iter().any(|e| matches!(e, Effect::State)));
+}
+
+#[test]
+fn a_link_drop_clears_the_anc_pick() {
+    let mut d = Driver::new(Settings { model_manual: Some("065414".into()), ..Default::default() });
+    let end = init(&mut d);
+    d.command(end + 1, Cmd::Anc("Transparency".into()));
+    d.disconnected(end + 2);
+    assert_eq!(d.snapshot().anc_pending, None);
+    assert_eq!(d.common().noise_pending, None);
+}
+
 /// The alert volume changes only from the buds: the ack's level, then the read after it.
 #[test]
 fn the_alert_volume_follows_the_ack_and_the_read() {

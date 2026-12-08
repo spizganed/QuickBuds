@@ -279,11 +279,13 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
      * do not "simplify" this into updating state at the call site of a command.
      */
     private val storeListener: (WidgetStateStore.State) -> Unit = { state ->
-        activeAncMode = state.ancMode
+        // The pick while it is pending, else the buds' mode.
+        activeAncMode = state.shownAnc
         gameModeOn = state.gameMode
         lastRendered = state
         renderBattery(state)
-        renderAnc(state.ancMode)
+        renderAnc(state.shownAnc)
+        keepAncLevel(state)
         renderWear(state)
         gameSwitch?.let { sw ->
             if (state.connected && sw.isChecked != state.gameMode) {
@@ -373,10 +375,11 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         }
 
         val initial = WidgetStateStore.read(this)
-        activeAncMode = initial.ancMode
+        activeAncMode = initial.shownAnc
         gameModeOn = initial.gameMode
         renderBattery(initial)
-        renderAnc(initial.ancMode)
+        renderAnc(initial.shownAnc)
+        keepAncLevel(initial)
         renderWear(initial)
         WidgetStateStore.addListener(storeListener)
 
@@ -545,6 +548,8 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         val body = TextView(this).apply {
             text = report
             setTextIsSelectable(true)
+            // Android 11 crashes in SmartSelectSprite when it draws the selection of a classified text (D1 #267).
+            setTextClassifier(android.view.textclassifier.TextClassifier.NO_OP)
             setTextColor(ThemeRes.color(this@MainActivity, R.attr.appColorTextPrimary))
             textSize = 11f
             typeface = android.graphics.Typeface.MONOSPACE
@@ -739,7 +744,11 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         levelView.selected = level
         // The chooser is up while ANC is lit, and gone for Off, Transparency and Adaptive.
         if ((level >= 0 || waiting) && ancModes.levels.size > 1) openLevels(animate = ancView.width > 0) else closeLevels(animate = ancView.width > 0)
-        if (level >= 0) lastAncLevel = mode
+    }
+
+    /** Keeps the ANC strength the buds took, never a pick they can still refuse. */
+    private fun keepAncLevel(state: WidgetStateStore.State) {
+        if (state.ancMode in ancModes.levels) lastAncLevel = state.ancMode
     }
 
     override fun onSmartLevel() = renderAnc(activeAncMode)
@@ -849,8 +858,8 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
     }
 
     /**
-     * Sends an ANC mode. The buttons keep the old mode until the buds report the new one
-     * ([storeListener]).
+     * Sends an ANC mode. The buttons show the pick at once as the core's pending mode, and the buds' mode once they
+     * settle it ([storeListener]). No redraw here: it would draw the old mode and fold the strength row.
      *
      * Smart is an ANC level (its pill after High: near-full HeyMelody parity).
      * Adaptive is a different mode, not another name for it: the buds set them with
@@ -860,7 +869,6 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         if (!::manager.isInitialized) return
         ancAwaitingPick = false
         manager.sendAnc(mode)
-        renderAnc(activeAncMode)
     }
 
     private fun toggleGameMode(next: Boolean) {

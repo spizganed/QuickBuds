@@ -45,7 +45,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
             WidgetActions.ACTION_QUICK -> {
                 val target = intent.getStringExtra(WidgetActions.EXTRA_ANC_TARGET) ?: return
                 if (target == "anc") return openList(context, widgetId)
-                val current = WidgetSettings.modeOf(state.ancMode)
+                val current = WidgetSettings.modeOf(state.shownAnc)
                 // The lit mode's button turns noise control off; the send is a list pick's.
                 val pick = if (target == "cycle") WidgetSettings.cycleNext(context, current, widgetId)
                     else if (current.key == target) "off" else target

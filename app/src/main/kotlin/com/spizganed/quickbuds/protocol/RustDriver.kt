@@ -29,6 +29,8 @@ class RustDriver(private val shell: Shell) {
         fun hearing(event: JSONObject)
         /** The lid closes: the link drops next, and no reconnect follows. */
         fun lidClose()
+        /** The buds sent no byte on the new link: the service has no protocol behind it. End the link, try another. */
+        fun silent()
         /** The link gave no case level: read one from the BLE advertisement ([caseStandIn]). */
         fun caseUnknown()
         /** Fall detection: an earbud may have fallen out. */
@@ -75,6 +77,7 @@ class RustDriver(private val shell: Shell) {
                 e.has("findPhone") -> shell.findPhone(e.getBoolean("findPhone"))
                 e.has("hearing") -> shell.hearing(e.getJSONObject("hearing"))
                 e.has("lidClose") -> shell.lidClose()
+                e.has("silent") -> shell.silent()
                 e.has("caseUnknown") -> shell.caseUnknown()
                 e.has("fallen") -> shell.fallen()
                 e.has("gesture") -> e.getJSONObject("gesture").let { g -> shell.gesture(g.getInt("side"), g.getInt("act"), g.getInt("func")) }

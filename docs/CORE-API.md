@@ -20,7 +20,7 @@ implement `BudsDriver` (`core/src/driver.rs`):
 
 Each input returns a list of effects (`driver::Effect`): `Send(bytes)`, `Log`, `State` (the state changed),
 `Save(key, value)`, `Ready`, and the effects of one brand (`Hearing`, `FindPhone`, `LidClose`, `CaseUnknown`,
-`Fallen`). `common()` gives the brand-neutral state, `app_state()` the JSON that the Android app reads.
+`Fallen`). `Silent` comes from every brand: no byte from the buds in 8 s after `connected` (`Watched`). `common()` gives the brand-neutral state, `app_state()` the JSON that the Android app reads.
 In the OPPO JSON, `switches` is null until the `0x810D` reply of the link arrives. The phone then keeps its saved reply.
 A wait between two frames is a step in the driver's queue.
 

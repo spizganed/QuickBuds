@@ -118,7 +118,7 @@ const LANGS=['System default','English','简体中文','繁體中文','日本語
 
 /* ================= state ================= */
 const DEF={fblog:true,view:'window',page:'overview',style:'glass',theme:'oled',auto:true,autoDark:'oled',sysLight:false,colorMode:'wallpaper',accent:null,presets:[],active:null,editTok:2,
-  glassBg:'none',wall:0,uploadSeed:null,anc:1,level:1,lvLast:-1,ancPick:false,ll:false,hq:true,sp:false,hp:true,dual:false,wear:false,smart:false,svc:true,qs:true,hide:false,devtools:false,tray:true,count:true,upd:true,beta:false,
+  glassBg:'none',wall:0,uploadSeed:null,anc:1,level:1,lvLast:-1,ancPick:false,ll:false,hq:true,sp:false,hp:true,dual:false,wear:false,smart:false,svc:true,qs:true,popup:false,hide:false,devtools:false,tray:true,count:true,upd:true,beta:false,
   eqPreset:'GoodEQ',custom:['GoodEQ',null,null],cg:{GoodEQ:[-1,-1,1,3,2,6]},budState:'case',gains:[-1,-1,1,3,2,6],bass:true,bassLv:2,alert:85,showL:true,showR:true,lang:0,recent:[],model:'auto',size:'l',
   gest:{L:['none','play','none','vol','off','none','none'],R:['none','play','none','vol','off','none','none']}};
 let S=JSON.parse(JSON.stringify(DEF)), uploadUrl=null;
@@ -303,7 +303,7 @@ function ring(g,pct,label,sub){const none=pct==null;if(none)pct=0;const len=213.
 function segm(key,items,extra=''){return `<div class="seg ${extra}" data-seg="${key}" role="radiogroup" style="--n:${items.length}"><span class="ind"></span>${items.map(([i,l],n)=>`<button class="cell press" role="radio" data-act="pick" data-k="${key}" data-v="${n}">${i?ic(i):''}${l}</button>`).join('')}</div>`;}
 const ancCard=()=>`<div class="card">${segm('anc',[['off',$t('anc_seg_off')],['anc',$t('anc_seg_anc')],['adaptive',$t('anc_seg_adapt')],['transp',$t('anc_seg_trans')]],'big')}${segm('level',[['low',$t('anc_mode_low')],['anc',$t('anc_mode_medium')],['high',$t('anc_mode_high')],['smart',$t('anc_mode_smart')]],'lvls big')}</div>`;
 const LBL={};
-const lbl=k=>({ll:$t('row_game_title'),hq:$t('row_hires_title'),sp:$t('row_spatial_title'),hp:$t('row_golden_title'),auto:$t('theme_auto'),dual:$t('dual_title'),wear:$t('wear_firmware_title'),svc:$t('desktop_autostart_title','Start with your computer'),hide:$t('settings_clear_battery_title'),qs:$t('qs_card_title'),devtools:$t('settings_devtools_title'),count:$t('settings_ping_title'),upd:$t('update_auto_title'),beta:$t('update_beta_title'),bass:$t('eq_basswave'),wind:$t('row_wind_noise_title'),fblog:$t('problem_log_title')})[k]||k;
+const lbl=k=>({ll:$t('row_game_title'),hq:$t('row_hires_title'),sp:$t('row_spatial_title'),hp:$t('row_golden_title'),auto:$t('theme_auto'),dual:$t('dual_title'),wear:$t('wear_firmware_title'),svc:$t('desktop_autostart_title','Start with your computer'),hide:$t('settings_clear_battery_title'),qs:$t('qs_card_title'),popup:$t('settings_connect_popup_title'),devtools:$t('settings_devtools_title'),count:$t('settings_ping_title'),upd:$t('update_auto_title'),beta:$t('update_beta_title'),bass:$t('eq_basswave'),wind:$t('row_wind_noise_title'),fblog:$t('problem_log_title')})[k]||k;
 const sw=k=>`<button class="sw" role="switch" data-act="toggle" data-k="${k}" aria-label="${lbl(k)}"></button>`;
 const swRow=(i,t,s,k)=>`<div class="row">${i?ic(i):''}<div class="txt"><div class="t">${t}</div>${s?`<div class="s">${s}</div>`:''}</div>${sw(k)}</div>`;
 const navRow=(i,t,s,act)=>`<button class="row press" ${act}>${ic(i)}<div class="txt"><div class="t">${t}</div>${s?`<div class="s">${s}</div>`:''}</div>${ic('chev','ch')}</button>`;
@@ -470,6 +470,7 @@ function buildWindow(){
       <div class="row">${ic('language')}<div class="txt"><div class="t">${$t('settings_language_title')}</div></div><button class="sel press pick" data-act="langdlg" id="langBtn" style="width:200px">${$t('language_system')}</button></div>
       ${swRow('power',$t('desktop_autostart_title','Start with your computer'),$t('desktop_autostart_sub','Opens in the tray when you sign in'),'svc')}
       <div class="row" id="qsRow" hidden>${ic('tray')}<div class="txt"><div class="t">${$t('qs_card_title')}</div><div class="s">${$t('qs_card_sub')}</div></div>${sw('qs')}</div>
+      ${swRow('tray',$t('settings_connect_popup_title'),$t('settings_connect_popup_sub'),'popup')}
       <div class="row">${ic('tray')}<div class="txt"><div class="t">${$t('panel_corner_title')}</div><div class="s">${$t('panel_corner_sub')}</div></div><button class="sel press pick" data-act="cornerdlg" id="cornerBtn" style="width:200px">${$t('panel_corner_auto')}</button></div>
       <div class="row">${ic('connectMode')}<div class="txt"><div class="t">${$t('settings_anc_connect_title','Noise control on connect')}</div><div class="s">${$t('settings_anc_connect_sub','Choose what mode to apply when earbuds connect')}</div></div><button class="sel press pick" data-act="ancconndlg" id="ancConnBtn" style="width:200px">${$t('anc_connect_keep',"Keep earbuds' mode")}</button></div>
       ${swRow('anc',$t('settings_anc_pick_title'),$t('settings_anc_pick_sub'),'ancPick')}
@@ -514,6 +515,7 @@ function buildWindow(){
 }
 function buildTray(){
   if(document.documentElement.classList.contains('qswin')){buildQs();return;}
+  if(document.documentElement.classList.contains('popwin')){buildPopup();return;}
   document.getElementById('tray').innerHTML=`
     <div class="thead"><div class="nm"><button class="mname press" data-act="model" aria-label="${$t('model_title')}"><span data-model>OnePlus Buds 4</span>${ic('chev','dn')}</button></div>
       <button class="btn icon press" data-act="openapp" title="${$t('tray_open')}" aria-label="${$t('tray_open')}">${ic('expand')}</button><button class="btn icon press" data-act="quitapp" title="${$t('tray_quit')}" aria-label="${$t('tray_quit')}">${ic('power')}</button></div>
@@ -522,6 +524,11 @@ function buildTray(){
     <div class="group">${swRow('bolt','Low latency mode','','ll')}</div>
     <div class="toast" role="status" aria-live="polite"></div>`;
 document.getElementById('tbIcon').innerHTML=ic('earbud');
+}
+
+/* The connect popup (src/popup.rs): the model name and the rings of the left bud, the case and the right bud. */
+function buildPopup(){
+  document.getElementById('tray').innerHTML=`<div class="pph"><div class="t" data-cn>QuickBuds</div></div><div class="bwr" data-buds></div>`;
 }
 
 /* The Windows 11 Quick Settings card (src/qs_card.rs): name, state and codec, battery, noise control and its level. */
@@ -783,9 +790,10 @@ document.addEventListener('click',ev=>{
       // ANC applies the last level. With "pick first" and more than one level, ANC lights up and nothing goes out until a level is picked.
       // A sent mode shows only when the buds report it (the snapshot). With no link (the preview) the pick shows at once.
       const lv=enter&&!sc?(S.ancPick&&lvMany()?-1:lvLast()):S.level;
-      if(!window.QBLIVE||i===1&&!sc&&lv<0){S.anc=i;S.level=lv;}else QBLIVE.sendAnc(i,lv);
+      // Pick first: ANC stays lit locally (QBLIVE.ancAwait, not saved) while snapshots still carry the old mode.
+      if(!window.QBLIVE||i===1&&!sc&&lv<0){S.anc=i;S.level=lv;if(window.QBLIVE)QBLIVE.ancAwait={from:QBLIVE.ancNow||''};}else{QBLIVE.ancAwait=null;QBLIVE.sendAnc(i,lv);}
       apply();requestAnimationFrame(()=>pixelize(document));return;}
-    if(k==='level'){if(!window.QBLIVE)S.level=S.lvLast=i;else if(S.anc===1)QBLIVE.sendAnc(1,i);apply();return;}
+    if(k==='level'){if(!window.QBLIVE)S.level=S.lvLast=i;else if(S.anc===1){QBLIVE.ancAwait=null;QBLIVE.sendAnc(1,i);}apply();return;}
     if(k==='fbtab'){go(i?'test':'feedback');return;}
     if(k==='style'){reveal(ev,()=>{S.style=STYLES[i];apply();});return;}
     if(k==='colorMode'){reveal(ev,()=>{S.colorMode=MODES[i];if(S.colorMode==='palette'&&!S.active&&S.presets[0])S.active=S.presets[0].id;apply();renderColorPanel();});return;}
@@ -1010,9 +1018,14 @@ if(window.__TAURI__){
     document.querySelectorAll('[data-cn]').forEach(e=>e.textContent=s.model||s.name||'QuickBuds');
     {const cd=s.status==='on'&&s.earbudx&&s.earbudx.hq&&s.earbudx.hq.codec;document.querySelectorAll('[data-codec]').forEach(e=>{e.hidden=!cd;if(cd)e.textContent=cd;});}
     document.documentElement.classList.toggle('cing',s.status==='connecting');
-    if(s.status==='on'&&s.anc){
-      if(s.anc==='Off')S.anc=0;else if(s.anc.startsWith('ANC')){S.anc=1;const i=LV.indexOf(s.anc);if(i>=0)S.level=S.lvLast=i;}
-      else if(s.anc==='Adaptive')S.anc=2;else if(s.anc==='Transparency')S.anc=3;}
+    // The user's pick shows until the buds settle it (ancPending), else the buds' mode. A pick-first ANC with no
+    // level yet holds while snapshots still carry the mode of the pick.
+    QBLIVE.ancNow=s.anc||'';
+    if(QBLIVE.ancAwait&&(s.status!=='on'||s.ancPending||(s.anc||'')!==QBLIVE.ancAwait.from))QBLIVE.ancAwait=null;
+    {const m=s.ancPending||s.anc;
+    if(s.status==='on'&&m&&!QBLIVE.ancAwait){
+      if(m==='Off')S.anc=0;else if(m.startsWith('ANC')){S.anc=1;const i=LV.indexOf(m);if(i>=0){S.level=i;if(!s.ancPending)S.lvLast=i;}}
+      else if(m==='Adaptive')S.anc=2;else if(m==='Transparency')S.anc=3;}}
     // Only the modes and levels these buds have (report 195). Not connected: all, as a preview.
     if(s.status==='on'&&s.has){S.ancHas=[s.has.off,s.has.anc,s.has.adaptive,s.has.transparency];S.lvHas=LV.map(l=>(s.levels||[]).includes(l));}
     // The tapped value holds while the buds have not answered (at least 2.5 s, longer while the engine waits).
@@ -1467,7 +1480,7 @@ if(window.__TAURI__){
   const CORNERS=()=>['panel_corner_auto','panel_corner_tl','panel_corner_tr','panel_corner_bl','panel_corner_br'].map((k,i)=>[i,$t(k)]);
   const ANC_CONN_OPTS=()=>[['',$t('anc_connect_keep',"Keep earbuds' mode")],['last',$t('anc_connect_last','Restore last mode')],['Off',$t('anc_seg_off')],['Transparency',$t('anc_seg_trans')],['ANC-Light',$t('widget_mode_anc_low')],['ANC-Medium',$t('widget_mode_anc_medium')],['ANC-Deep',$t('widget_mode_anc_high')],['ANC-Smart',$t('widget_mode_anc_smart')],['Adaptive',$t('anc_seg_adapt')]];
   const loadSettings=()=>T.core.invoke('get_settings').then(st=>{AS=st;
-    S.ancPick=st.anc_pick_first;S.count=st.usage_ping;S.hide=st.clear_battery;S.devtools=st.dev_tools_button;S.upd=st.update_auto;S.beta=st.update_beta;S.svc=st.autostart;S.qs=st.qs_card;S.lang=st.language;
+    S.ancPick=st.anc_pick_first;S.count=st.usage_ping;S.hide=st.clear_battery;S.devtools=st.dev_tools_button;S.upd=st.update_auto;S.beta=st.update_beta;S.svc=st.autostart;S.qs=st.qs_card;S.popup=st.connect_popup;S.lang=st.language;
     const qr=byId('qsRow');if(qr)qr.hidden=!st.qs_supported;
     const iv=byId('updInst');if(iv)iv.textContent=st.version;
     const cb=byId('cornerBtn');if(cb)cb.textContent=CORNERS()[st.panel_corner||0][1];
@@ -1477,7 +1490,7 @@ if(window.__TAURI__){
     apply();});
   loadSettings();
   // The last run's crash, once: the saved file, the text, and Send.
-  if(!document.documentElement.matches('.traywin,.qswin'))T.core.invoke('crash_pending').then(c=>{if(!c)return;
+  if(!document.documentElement.matches('.traywin,.qswin,.popwin'))T.core.invoke('crash_pending').then(c=>{if(!c)return;
     dialog(`<h3>${esc($t('crash_title'))}</h3><div class="s" style="text-align:center;margin:0;word-break:break-all">${esc(c.path)}</div><pre class="devlog card pad" style="max-height:240px;overflow:auto;white-space:pre-wrap;margin:0">${esc(c.text)}</pre><div class="acts two"><button class="btn press" data-close>${esc($t('dialog_close'))}</button><button class="btn pri press" id="crSend">${esc($t('problem_send'))}</button></div>`,
       (d,close)=>{const b=d.querySelector('#crSend');b.addEventListener('click',async()=>{b.disabled=true;b.textContent=$t('problem_sending');
         const r=await T.core.invoke('crash_send',{text:c.text});
@@ -1487,7 +1500,7 @@ if(window.__TAURI__){
     dialog(`<h3>${esc(c.title)}</h3><div class="s" style="text-align:center;margin:0;white-space:pre-line">${esc(c.body)}</div><div class="acts two"><button class="btn press" data-close>${esc(c.later)}</button><button class="btn pri press" id="spOk">${esc(c.action)}</button></div><div class="acts"><button class="btn press" id="spNever">${esc(c.never)}</button></div>`,
       (d,close)=>{d.querySelector('#spOk').addEventListener('click',()=>{T.core.invoke('support_off',{card:c.card});T.core.invoke('open_url',{url:c.url});close();});
         d.querySelector('#spNever').addEventListener('click',()=>{T.core.invoke('support_off',{card:c.card});close();});});});
-  const SETKEY={ancPick:'anc_pick_first',count:'usage_ping',hide:'clear_battery',devtools:'dev_tools_button',upd:'update_auto',beta:'update_beta'};
+  const SETKEY={ancPick:'anc_pick_first',count:'usage_ping',hide:'clear_battery',devtools:'dev_tools_button',upd:'update_auto',beta:'update_beta',popup:'connect_popup'};
   QBLIVE.setting=(k,on)=>{if(SETKEY[k])T.core.invoke('set_setting',{key:SETKEY[k],value:on}).then(()=>{if(k==='beta'&&!upd.dl&&(S.upd||S.page==='update'))updCheck();});if(k==='svc')T.core.invoke('set_autostart',{on});if(k==='qs')T.core.invoke('set_qs_card',{on});};
   QBLIVE.cornerDialog=()=>pickDialog($t('panel_corner_title'),CORNERS(),AS?AS.panel_corner:0,v=>T.core.invoke('set_panel_corner',{index:+v}).then(loadSettings));
   QBLIVE.ancConnDialog=()=>pickDialog($t('settings_anc_connect_title','Noise control on connect'),ANC_CONN_OPTS(),AS?AS.anc_on_connect||'':'',v=>T.core.invoke('set_setting',{key:'anc_on_connect',value:v}).then(loadSettings),'scroll');
@@ -1516,7 +1529,7 @@ if(window.__TAURI__){
   T.event.listen('update_progress',e=>{if(!upd.dl)return;const{done,total}=e.payload;upd.pct=total?Math.min(100,done/total*100):upd.pct;upd.status=dlText();updPaint();});
   T.event.listen('update-available',e=>{const r=e.payload;if(!r||!r.newer||!r.latest)return;
     upd.latest=r.latest;upd.found=true;upd.notes=r.notes||'';upd.status=$t('update_available').replace('%1$s',r.latest);updPaint();
-    if(document.documentElement.matches('.traywin,.qswin')||S.view==='tray'||S.page==='update')return;
+    if(document.documentElement.matches('.traywin,.qswin,.popwin')||S.view==='tray'||S.page==='update')return;
     let seen=null;try{seen=localStorage.getItem('qb-upd-prompted');}catch(_){}
     if(seen===r.latest)return;
     try{localStorage.setItem('qb-upd-prompted',r.latest);}catch(_){}
@@ -1598,6 +1611,24 @@ if(document.documentElement.classList.contains('native')&&window.__TAURI__){
     fitQs();new ResizeObserver(fitQs).observe(tray);
     // The flyout opened: the card rises with it.
     window.__TAURI__.event.listen('qs-shown',()=>{tray.classList.remove('pop');void tray.offsetWidth;tray.classList.add('pop');});
+  }else if(root.classList.contains('popwin')){
+    // The connect popup: Rust shows the window once the page has asked for its size (`fit_popup`). Auto-close after
+    // 6 s; the pointer on the card holds the timer. A click opens the app.
+    document.getElementById('vTray').click();
+    const tray=document.getElementById('tray'),desk=document.getElementById('desk'),inv=window.__TAURI__.core.invoke;
+    let timer=0,left=0,t0=0,closing=false;
+    const arm=ms=>{clearTimeout(timer);left=ms;t0=Date.now();timer=setTimeout(close,ms);};
+    const close=()=>{if(closing)return;closing=true;clearTimeout(timer);tray.classList.remove('in');tray.classList.add('out');setTimeout(()=>inv('close_popup'),reduce()?0:190);};
+    tray.addEventListener('mouseenter',()=>{if(closing)return;clearTimeout(timer);left-=Date.now()-t0;});
+    tray.addEventListener('mouseleave',()=>{if(!closing)arm(Math.max(left,1500));});
+    tray.addEventListener('click',()=>{if(closing)return;closing=true;clearTimeout(timer);inv('popup_open');});
+    const open=async()=>{
+      closing=false;clearTimeout(timer);tray.classList.remove('in','out');
+      await inv('get_snapshot');renderBuds();
+      await new Promise(r=>requestAnimationFrame(r));
+      const top=await inv('fit_popup',{height:Math.ceil(desk.offsetHeight)});
+      tray.style.setProperty('--ppy',(top?-14:14)+'px');void tray.offsetWidth;tray.classList.add('in');arm(6000);};
+    open();window.__TAURI__.event.listen('popup-shown',open);
   }else if(root.classList.contains('traywin')){
     // The quick panel window: show the tray view only and size the window to it.
     document.getElementById('vTray').click();

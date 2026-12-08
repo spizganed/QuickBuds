@@ -177,7 +177,7 @@
 {"id":"3D59CF","name":"realme Buds Air","codecs":["aac"]},
 {"id":"49074B","name":"realme Cobble Speaker","confirmed":["battery","game"]},
 {"id":"693878","name":"realme Buds Q2","codecs":["aac","sbc"]},
-{"id":"8CD10F","name":"realme Buds Air Pro","codecs":["aac","sbc"]},
+{"id":"200006","name":"realme Buds Air Pro","statusQuery":"05 04 06","gameId":6,"gameConfirm":"read","ancModes":[{"mode":5,"slot":3},{"mode":1,"slot":0},{"mode":2,"slot":1}],"holdType":2,"sparseGestures":1,"gestureQuery":"0E 01 03 04 05 06 0B 0C 08 0D 11 1F 1A 1B 00","gestures":[{"gesture":2,"options":741},{"gesture":3,"options":741},{"gesture":11,"minSelected":1}],"codecs":["aac","sbc"]},
 {"id":"A5FD66","name":"realme Brick Speaker"},
 {"id":"BA5D56","name":"realme Buds Air 2","codecs":["aac","sbc"]},
 {"id":"C1E2B1","name":"realme Buds Wireless 2","codecs":["ldac","aac","sbc"]},

@@ -523,7 +523,6 @@
     <string name="problem_failed">無法傳送意見回饋。請檢查網路連線後再試。</string>
     <string name="problem_unsupported">QuickBuds 僅支援 OnePlus、OPPO、realme 和 Soundcore 耳機。請從清單中選擇你的型號。</string>
     <string name="problem_supported_list">查看所有支援的耳機</string>
-    <string name="problem_log_empty">記錄為空：你的耳機還沒有連線。請先連線耳機，再傳送意見回饋。</string>
     <string name="problem_capture_hint">功能無效或缺少？只有應用程式記錄不夠。請在 GitHub 提交 issue，附上 HeyMelody 或 realme Link 的藍牙 HCI snoop 記錄和螢幕錄影。</string>
     <string name="problem_capture_link">如何產生 snoop 記錄</string>
     <string name="capture_ask_title">協助修復此功能</string>

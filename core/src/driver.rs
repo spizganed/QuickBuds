@@ -35,7 +35,13 @@ pub enum Effect {
     /// (0 single, 2 double, 3 triple, 4 hold, 7 and 8 slide) and the function it ran. The Android app uses it to
     /// tell which gesture sent the voice assistant command ("Open app").
     Gesture { side: u8, act: u8, func: u8 },
+    /// The buds sent no byte within [`SILENT_AFTER_MS`] of the link opening: the service has no protocol behind it.
+    /// The shell ends the link and tries another service. Once for each link.
+    Silent,
 }
+
+/// How long a new link may stay without any byte from the buds. The buds answer the first frame in under a second.
+pub const SILENT_AFTER_MS: u64 = 8000;
 
 /// The brands that have a driver.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -68,9 +74,9 @@ impl Brand {
     /// A new driver for this brand. The OPPO driver starts with the default settings.
     pub fn driver(self) -> Box<dyn BudsDriver> {
         match self {
-            Brand::Oppo => Box::new(crate::oppo::driver::Driver::new(Default::default())),
-            Brand::Soundcore => Box::new(crate::soundcore::driver::Driver::new()),
-            Brand::Samsung => Box::new(crate::samsung::driver::Driver::new()),
+            Brand::Oppo => Box::new(Watched::new(crate::oppo::driver::Driver::new(Default::default()))),
+            Brand::Soundcore => Box::new(Watched::new(crate::soundcore::driver::Driver::new())),
+            Brand::Samsung => Box::new(Watched::new(crate::samsung::driver::Driver::new())),
         }
     }
 
@@ -119,6 +125,8 @@ impl Brand {
 
     /// The services a connect tries, in order, from the ones the buds list (`offered`, empty when unknown).
     /// OPPO: its two services, then plain SPP when the buds list services but neither of them (issue #49).
+    /// Plain SPP on OnePlus buds opens a link that never answers: [`Effect::Silent`] ends it, and the shell skips that
+    /// service on the next try.
     /// Soundcore: its vendor services, else plain SPP. Buds with a vendor service do not answer on SPP (OpenSCQ30).
     /// Samsung: the new service (Buds2 and later), else the legacy one (Buds 2019), else plain SPP (Buds+, Live, Pro).
     pub fn services(self, offered: &[u128]) -> Vec<u128> {
@@ -137,6 +145,54 @@ impl Brand {
             }
         }
     }
+}
+
+/// A driver with a silent-link watch: it gives [`Effect::Silent`] when no byte arrives within [`SILENT_AFTER_MS`]
+/// after `connected`. One watch for every brand; the drivers do not know it. `as_any_mut` gives the inner driver.
+pub struct Watched<D: BudsDriver> {
+    inner: D,
+    /// The time the link is silent, until the first byte arrives.
+    deadline: Option<u64>,
+}
+
+impl<D: BudsDriver> Watched<D> {
+    pub fn new(inner: D) -> Self { Watched { inner, deadline: None } }
+
+    fn watch(&mut self, now: u64, mut out: Vec<Effect>) -> Vec<Effect> {
+        if self.deadline.is_some_and(|d| now >= d) {
+            self.deadline = None;
+            out.push(Effect::Log { dir: "NOTE", bytes: Vec::new(),
+                human: Some(format!("No byte from the buds in {} s: the link is silent", SILENT_AFTER_MS / 1000)) });
+            out.push(Effect::Silent);
+        }
+        out
+    }
+}
+
+impl<D: BudsDriver + 'static> BudsDriver for Watched<D> {
+    fn brand(&self) -> Brand { self.inner.brand() }
+    fn connected(&mut self, now: u64, name: String) -> Vec<Effect> {
+        self.deadline = Some(now + SILENT_AFTER_MS);
+        self.inner.connected(now, name)
+    }
+    fn on_bytes(&mut self, now: u64, unix: u32, data: &[u8]) -> Vec<Effect> {
+        if !data.is_empty() { self.deadline = None; }
+        self.inner.on_bytes(now, unix, data)
+    }
+    fn command(&mut self, now: u64, cmd: &Value) -> Option<Vec<Effect>> { self.inner.command(now, cmd) }
+    fn tick(&mut self, now: u64) -> Vec<Effect> {
+        let out = self.inner.tick(now);
+        self.watch(now, out)
+    }
+    fn disconnected(&mut self, now: u64) -> Vec<Effect> {
+        self.deadline = None;
+        self.inner.disconnected(now)
+    }
+    fn next_wake(&self) -> Option<u64> { [self.inner.next_wake(), self.deadline].into_iter().flatten().min() }
+    fn common(&self) -> Common { self.inner.common() }
+    fn app_state(&self) -> Value { self.inner.app_state() }
+    fn case_stand_in(&mut self, now: u64, level: u8, charging: bool) -> Vec<Effect> { self.inner.case_stand_in(now, level, charging) }
+    fn as_any_mut(&mut self) -> &mut dyn Any { self.inner.as_any_mut() }
 }
 
 /// A UUID as text: "0000079A-D102-11E1-9B23-00025B00A5A5", any case, dashes optional.
@@ -200,6 +256,7 @@ pub fn effects_json(effects: Vec<Effect>) -> String {
         Effect::LidClose => json!({ "lidClose": true }),
         Effect::CaseUnknown => json!({ "caseUnknown": true }),
         Effect::Fallen => json!({ "fallen": true }),
+        Effect::Silent => json!({ "silent": true }),
         Effect::Gesture { side, act, func } => json!({ "gesture": { "side": side, "act": act, "func": func } }),
         Effect::Hearing(h) => json!({ "hearing": match h {
             HearingEv::Status(kind, st) => json!({ "t": "status", "kind": kind, "status": st }),
@@ -262,6 +319,46 @@ mod tests {
         // Not in ALL yet: `detect` leaves Galaxy Buds to the shells' fallback.
         assert_eq!(Brand::detect(&[SPP_NEW], "Galaxy Buds2 (1)"), None);
         assert_eq!(b.driver().brand(), Brand::Samsung);
+    }
+
+    fn silent(e: &[Effect]) -> usize { e.iter().filter(|e| matches!(e, Effect::Silent)).count() }
+
+    #[test]
+    fn a_silent_link_is_reported_once_for_every_brand() {
+        for b in [Brand::Oppo, Brand::Soundcore, Brand::Samsung] {
+            let mut d = b.driver();
+            d.connected(100, "X".into());
+            assert!(d.next_wake().is_some_and(|t| t <= 100 + SILENT_AFTER_MS), "{b:?}");
+            assert_eq!(silent(&d.tick(100 + SILENT_AFTER_MS - 1)), 0, "{b:?}");
+            assert_eq!(silent(&d.tick(100 + SILENT_AFTER_MS)), 1, "{b:?}");
+            assert_eq!(silent(&d.tick(100 + SILENT_AFTER_MS + 500)), 0, "{b:?}");
+        }
+    }
+
+    #[test]
+    fn a_byte_from_the_buds_ends_the_watch() {
+        for b in [Brand::Oppo, Brand::Soundcore, Brand::Samsung] {
+            let mut d = b.driver();
+            d.connected(0, "X".into());
+            d.on_bytes(1000, 0, &[0xAA]);
+            assert_eq!(silent(&d.tick(SILENT_AFTER_MS + 1)), 0, "{b:?}");
+        }
+    }
+
+    #[test]
+    fn a_new_link_restarts_the_watch_and_a_drop_clears_it() {
+        let mut d = Brand::Oppo.driver();
+        d.connected(0, "X".into());
+        d.disconnected(10);
+        assert_eq!(silent(&d.tick(SILENT_AFTER_MS + 1)), 0);
+        d.connected(20_000, "X".into());
+        assert_eq!(silent(&d.tick(20_000 + SILENT_AFTER_MS)), 1);
+    }
+
+    #[test]
+    fn the_watch_keeps_the_inner_driver_reachable() {
+        let mut d = Brand::Oppo.driver();
+        assert!(d.as_any_mut().downcast_mut::<crate::oppo::driver::Driver>().is_some());
     }
 
     #[test]

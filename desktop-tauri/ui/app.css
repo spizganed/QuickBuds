@@ -833,6 +833,23 @@ html.qswin .tray.pop{animation:pop calc(240ms*var(--speed)) var(--decel)}
 .qlbl{font-size:12px;color:var(--text2);padding:0 4px}
 html.qswin .seg.txt .cell{min-height:32px}
 
+/* Connect popup (src/popup.rs): a transparent window with a 12 px margin around the card, so the card keeps the panel's
+   12 px distance to the screen edge and has room for its shadow. The card fades and slides in from the nearest edge. */
+html.popwin,html.popwin body{background:transparent!important}
+html.popwin body{padding:0}
+html.popwin .win,html.popwin .proto,html.popwin .taskbar{display:none!important}
+html.popwin .desk{display:block;padding:12px;min-height:0;border-radius:0;overflow:visible;background:transparent!important}
+html.popwin .tray{width:100%;max-width:none;height:auto;padding:14px 12px 12px;gap:6px;border-radius:20px;cursor:pointer;opacity:0;
+  box-shadow:0 4px 16px rgba(0,0,0,.28),0 0 0 1px color-mix(in srgb,var(--text) 12%,transparent)}
+html.popwin .tray.in{opacity:1;animation:ppin calc(260ms*var(--speed)) var(--decel)}
+html.popwin .tray.out{opacity:0;animation:ppout calc(180ms*var(--speed)) var(--decel)}
+@keyframes ppin{from{opacity:0;transform:translateY(var(--ppy,14px))}}
+@keyframes ppout{from{opacity:1;transform:none}to{opacity:0;transform:translateY(var(--ppy,14px))}}
+.pph{padding:0 4px}
+.pph .t{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.popwin .bud .ring{--rs:64px}
+html.popwin .bud .pct{font-size:15px}
+
 /* Quick panel footer: open the app, quit. */
 .tfoot{display:flex;gap:8px;justify-content:flex-end}
 .tfoot .btn{flex:none}

@@ -521,7 +521,6 @@
     <string name="problem_failed">De feedback kon niet worden verzonden. Controleer de internetverbinding en probeer het opnieuw.</string>
     <string name="problem_unsupported">QuickBuds ondersteunt alleen oordopjes van OnePlus, OPPO, realme en Soundcore. Kies je model uit de lijst.</string>
     <string name="problem_supported_list">Bekijk alle ondersteunde oordopjes</string>
-    <string name="problem_log_empty">Het logboek is leeg: je oordopjes zijn nog niet verbonden. Verbind ze eerst en stuur dan je feedback.</string>
     <string name="problem_capture_hint">Werkt een functie niet of ontbreekt hij? Het app-log is niet genoeg. Open een GitHub-issue met een Bluetooth-snooplog van HeyMelody of realme Link en een schermopname.</string>
     <string name="problem_capture_link">Zo maak je een snooplog</string>
     <string name="capture_ask_title">Help deze functie te repareren</string>

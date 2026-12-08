@@ -11,6 +11,7 @@
 use super::models::{self, Act, Bat, Buttons, Cycle, En, EqW, Group, Hid, Kind, Model, Off, PartKind, Scale, Sk, Src};
 use super::msg::{self, ambient, Msg};
 use super::packet::{encode, encode_in, Frame, Packet, Reader};
+use crate::feature_sync::ACK_MS;
 use crate::model::{Common, Level};
 use serde_json::{json, Value};
 
@@ -79,6 +80,8 @@ pub struct Driver {
     /// A button reset waits for its answer, then the driver reads the state again.
     reset_pending: bool,
     retry_at: Option<u64>,
+    /// When `Common::noise_pending` gives up: the buds did not report the picked mode in `ACK_MS`.
+    noise_deadline: Option<u64>,
     /// The D1301 sleep timer (`15 03`): on, minutes (i16 LE), a byte the write keeps, seconds left (i32 LE).
     timer: Option<[u8; 8]>,
     /// The LDAC byte of a model that reads it with `01 7F` ([`models::READ_LDAC`]): its state has none.
@@ -173,7 +176,7 @@ impl Driver {
     pub fn common(&self) -> Common { self.common.clone() }
     pub fn model(&self) -> Option<&'static Model> { self.model }
 
-    pub fn next_wake(&self) -> Option<u64> { self.retry_at }
+    pub fn next_wake(&self) -> Option<u64> { [self.retry_at, self.noise_deadline].into_iter().flatten().min() }
 
     pub fn connected(&mut self, now: u64, name: String) -> Vec<Effect> {
         // The user's model pick stays for the next link.
@@ -196,12 +199,20 @@ impl Driver {
             self.retry_at = None;
             self.send(msg::REQUEST_STATE, &[]);
         }
+        if self.noise_deadline.is_some_and(|t| now >= t) {
+            self.noise_deadline = None;
+            self.common.noise_pending = None;
+            self.out.push(Effect::State);
+        }
         std::mem::take(&mut self.out)
     }
 
-    pub fn command(&mut self, _now: u64, c: Cmd) -> Vec<Effect> {
+    pub fn command(&mut self, now: u64, c: Cmd) -> Vec<Effect> {
         match c {
-            Cmd::Anc(key) => self.set_noise(&key),
+            Cmd::Anc(key) => if self.set_noise(&key) {
+                self.common.noise_pending = Some(key);
+                self.noise_deadline = Some(now + ACK_MS);
+            },
             Cmd::Set(key, v) => self.set(&key, &v),
             Cmd::ResetButtons => {
                 // The buds answer with an empty `04 82` and no state: the answer asks for it again
@@ -417,6 +428,11 @@ impl Driver {
     /// The shared state from the raw bytes.
     fn refresh(&mut self) {
         if let Some(n) = self.mode_value("noise") { self.common.noise = Some(noise_key(n).into()); }
+        // The buds report the picked mode: the pick is settled. Another mode (a push between quick taps) keeps it.
+        if self.common.noise_pending.is_some() && self.common.noise_pending == self.common.noise {
+            self.common.noise_pending = None;
+            self.noise_deadline = None;
+        }
         if self.model.is_some_and(|m| m.sets.iter().any(|s| s.key == "gaming")) {
             self.common.low_latency = self.key_byte("gaming").map(|g| g != 0);
         }
@@ -450,13 +466,15 @@ impl Driver {
     }
 
     /// Writes one sound mode field; the other fields keep their values.
-    fn set_mode(&mut self, key: &str, value: u8) {
+    /// True when a write went out.
+    fn set_mode(&mut self, key: &str, value: u8) -> bool {
         let (Some(m), Some(f), Some((at, len))) = (self.model, self.mode_field(key), self.field("modes")) else {
-            return self.note(format!("{key}: no such sound mode"));
+            self.note(format!("{key}: no such sound mode"));
+            return false;
         };
         let modes = m.modes.expect("mode field");
-        if !f.values.contains(&value) { return self.note(format!("{key} {value} not offered")); }
-        if modes.enforce && !self.mode_shown(f) { return self.note(format!("{key}: its noise control mode is not on")); }
+        if !f.values.contains(&value) { self.note(format!("{key} {value} not offered")); return false; }
+        if modes.enforce && !self.mode_shown(f) { self.note(format!("{key}: its noise control mode is not on")); return false; }
         // The group starts from the last unconfirmed write, else from the buds' state.
         let mut group = self.modes_sent.clone().unwrap_or_else(|| self.state[at..at + len].to_vec());
         let i = f.at;
@@ -476,17 +494,19 @@ impl Driver {
         self.modes_sent = Some(group);
         // The state shows the old mode until the buds push `06 01` or answer the state read.
         self.send(msg::REQUEST_STATE, &[]);
+        true
     }
 
-    fn set_noise(&mut self, key: &str) {
+    /// True when the write went out.
+    fn set_noise(&mut self, key: &str) -> bool {
         let value = match key {
             NOISE_OFF => ambient::NORMAL,
             NOISE_TRANSPARENCY => ambient::TRANSPARENCY,
             NOISE_ANC => ambient::NOISE_CANCELING,
-            _ => return self.note(format!("noise mode {key} unknown")),
+            _ => { self.note(format!("noise mode {key} unknown")); return false; }
         };
-        if self.model.is_none() { return self.note("noise mode before the state".into()) }
-        self.set_mode("noise", value);
+        if self.model.is_none() { self.note("noise mode before the state".into()); return false; }
+        self.set_mode("noise", value)
     }
 
     // ---- Buttons ----
@@ -773,7 +793,7 @@ impl Driver {
         let Some(m) = self.model else { return self.note(format!("{key} before the state")) };
         if self.mode_field(key).is_some() {
             let value = v.as_bool().map(u8::from).or_else(|| v.as_u64().map(|x| x as u8));
-            return match value { Some(x) => self.set_mode(key, x), None => self.note(format!("{key} = {v} not a value")) };
+            return match value { Some(x) => { self.set_mode(key, x); } None => self.note(format!("{key} = {v} not a value")) };
         }
         if let Some(s) = m.sets.iter().find(|s| s.key == key) {
             let at = self.field(key).map(|(at, _)| at);

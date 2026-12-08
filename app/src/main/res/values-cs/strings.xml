@@ -521,7 +521,6 @@
     <string name="problem_failed">Zpětnou vazbu se nepodařilo odeslat. Zkontrolujte připojení k internetu a zkuste to znovu.</string>
     <string name="problem_unsupported">QuickBuds podporuje pouze sluchátka OnePlus, OPPO, realme a Soundcore. Vyberte svůj model ze seznamu.</string>
     <string name="problem_supported_list">Zobrazit všechna podporovaná sluchátka</string>
-    <string name="problem_log_empty">Protokol je prázdný: sluchátka se zatím nepřipojila. Nejdřív sluchátka připojte, pak pošlete zpětnou vazbu.</string>
     <string name="problem_capture_hint">Funkce nefunguje nebo chybí? Log aplikace nestačí. Založte issue na GitHubu s Bluetooth snoop logem z HeyMelody nebo realme Link a se záznamem obrazovky.</string>
     <string name="problem_capture_link">Jak vytvořit snoop log</string>
     <string name="capture_ask_title">Pomozte opravit tuto funkci</string>

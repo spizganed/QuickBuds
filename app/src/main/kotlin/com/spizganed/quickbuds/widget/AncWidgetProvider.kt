@@ -778,7 +778,7 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
          * Everything set both ways, see [build].
          */
         private fun controls(context: Context, v: RemoteViews, p: Palette, state: WidgetStateStore.State, fit: Fit, id: Int, swap: Kind?) {
-            val current = WidgetSettings.modeOf(state.ancMode)
+            val current = WidgetSettings.modeOf(state.shownAnc)
             val levels = WidgetSettings.ancPicker(context)
             val inAnc = levels.any { it.key == current.key }
             fun mode(key: String) = WidgetSettings.MODES.first { it.key == key }
@@ -856,7 +856,7 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
          */
         private fun grid(context: Context, v: RemoteViews, p: Palette, state: WidgetStateStore.State, fit: Fit, id: Int) {
             val modes = WidgetSettings.ancPicker(context)
-            val current = WidgetSettings.modeOf(state.ancMode)
+            val current = WidgetSettings.modeOf(state.shownAnc)
             // STRIP and COLUMN: every level in one row or column (widget_grid_row / _col), no empty cells.
             val line = fit.shape == Shape.STRIP || fit.shape == Shape.COLUMN
             val twoCols = !line && (fit.shape == Shape.PAGES_S || fit.shape == Shape.TALL) && modes.size <= 4

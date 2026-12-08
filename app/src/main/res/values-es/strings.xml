@@ -521,7 +521,6 @@
     <string name="problem_failed">No se pudieron enviar los comentarios. Revisa la conexión a internet e inténtalo de nuevo.</string>
     <string name="problem_unsupported">QuickBuds solo es compatible con auriculares OnePlus, OPPO, realme y Soundcore. Elige tu modelo de la lista.</string>
     <string name="problem_supported_list">Ver todos los auriculares compatibles</string>
-    <string name="problem_log_empty">El registro está vacío: tus auriculares aún no se han conectado. Conéctalos primero y luego envía tus comentarios.</string>
     <string name="problem_capture_hint">¿Una función no va o falta? El registro de la app no basta. Abre un issue en GitHub con un registro snoop de Bluetooth de HeyMelody o realme Link y una grabación de pantalla.</string>
     <string name="problem_capture_link">Cómo crear un registro snoop</string>
     <string name="capture_ask_title">Ayuda a arreglar esta función</string>

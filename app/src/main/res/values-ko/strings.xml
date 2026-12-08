@@ -521,7 +521,6 @@
     <string name="problem_failed">피드백을 보내지 못했습니다. 인터넷 연결을 확인하고 다시 시도하세요.</string>
     <string name="problem_unsupported">QuickBuds는 OnePlus, OPPO, realme, Soundcore 이어버드만 지원합니다. 목록에서 모델을 선택하세요.</string>
     <string name="problem_supported_list">지원되는 이어버드 모두 보기</string>
-    <string name="problem_log_empty">로그가 비어 있습니다. 이어버드가 아직 연결되지 않았습니다. 먼저 이어버드를 연결한 뒤 피드백을 보내세요.</string>
     <string name="problem_capture_hint">기능이 작동하지 않거나 없나요? 앱 로그만으로는 부족합니다. HeyMelody 또는 realme Link의 Bluetooth 스누프 로그와 화면 녹화를 첨부해 GitHub 이슈를 열어 주세요.</string>
     <string name="problem_capture_link">스누프 로그 만드는 방법</string>
     <string name="capture_ask_title">이 기능 수정에 도움 주기</string>

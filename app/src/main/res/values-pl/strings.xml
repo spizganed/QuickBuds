@@ -521,7 +521,6 @@
     <string name="problem_failed">Nie udało się wysłać opinii. Sprawdź połączenie z internetem i spróbuj ponownie.</string>
     <string name="problem_unsupported">QuickBuds obsługuje tylko słuchawki OnePlus, OPPO, realme i Soundcore. Wybierz swój model z listy.</string>
     <string name="problem_supported_list">Zobacz wszystkie obsługiwane słuchawki</string>
-    <string name="problem_log_empty">Dziennik jest pusty: słuchawki jeszcze się nie połączyły. Najpierw je połącz, potem wyślij opinię.</string>
     <string name="problem_capture_hint">Funkcja nie działa albo jej brakuje? Log aplikacji nie wystarczy. Otwórz zgłoszenie na GitHubie z logiem Bluetooth HCI snoop z HeyMelody lub realme Link i nagraniem ekranu.</string>
     <string name="problem_capture_link">Jak zrobić log snoop</string>
     <string name="capture_ask_title">Pomóż naprawić tę funkcję</string>

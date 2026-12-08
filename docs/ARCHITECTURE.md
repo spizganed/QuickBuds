@@ -33,6 +33,11 @@ core's state JSON to its fields and listeners (`applyRust`). All core calls run 
 battery every 5 min and on the lid-close push. Its effects ask the shell to ring the phone (find phone), to skip the
 reconnect after a lid close (`lidClose`), to read the case level from the BLE advertisement (`caseUnknown`), and to
 show the fall notification (`fallen`, `FallAlert`). The desktop app ignores `fallen`: it has no notifications.
+A link is ready when the buds send their first byte. `BudsService` and the UI see "connected" then, not when the socket
+opens. A link with no byte in 8 s gives `silent` (`Watched` in `core/src/driver.rs`, one watch for every brand). Android
+closes the socket, adds the service to the skipped ones and connects again with the other services. The desktop
+ends the link and skips those buds in the rescan until the user taps Connect. Why: plain SPP `1101` opens on OnePlus
+buds that never answer it.
 Without the native library the app does not connect, so a phone build without the NDK cannot talk to buds.
 Why one engine: a protocol fix goes into the core once and reaches Android and the desktop. A panic in the core is
 caught in the bridge.
@@ -118,10 +123,15 @@ after the write's reply sets the mode. A level is kept only when the reply has s
 comes, so a refused level does not name the next plain "noise cancelling" report. The Android widget store
 (`WidgetStateStore`) gets the mode only from that report (`BudsService.onAncModeState`). The main screen, the
 notification, the widgets and the tiles read the store, and the desktop windows read the snapshot. Each keeps the
-old mode until the buds report the new one. The alert volume follows the write's ack and the read after it.
-"Noise control on connect" runs once for each link, after the link is ready and the buds reported their mode:
-in `BudsService` on Android, in the link thread (`session.rs`, `AncOnConnect`) on the desktop. The last mode is
-saved only from a mode the buds reported.
+old mode until the buds report the new one. While a mode write is not settled, the core also gives the pick as
+`ancPending` (`noise_pending` in `Common`). Every control shows `ancPending ?: anc`. It clears on the read-back after the
+last reply, on a refusal, on no answer in `ACK_MS`, and on a link change. The last-mode save and "on connect" use only
+`anc`. The alert volume follows the write's ack and the read after it.
+"Noise control on connect" runs once for each Bluetooth connect of the buds, not for each RFCOMM link. The app
+closes its own link when the phone locks and when a socket fails, and the buds stay connected. On Android,
+`KeepAliveReceiver` marks the connect on `ACL_CONNECTED` (classic transport). `BudsService` applies the mode on the
+next mode report. On the desktop, `session.rs` keeps the buds that got it in this connect. They leave that set
+when the system reports no link to them. The last mode is saved only from a mode the buds reported.
 
 Test my earbuds saves the settings it changes before its first write. The restore that sets them back belongs to the
 app, not to the test screen: `ModelTestRestore`, started by `BudsService` when a link is ready, and by the screen
@@ -150,7 +160,7 @@ has is never sent.
    plays the sound on the media stream, so the earbuds play it.
    A connect clears the stored wear state. The wear query or the next wear event sets it, because some buds
    (T300) have no wear query and report wear only on a change.
-6. A link that drops without our request reconnects with growing delays. The service parks when the link is idle.
+6. A link that drops without our request reconnects with growing delays (8 tries; a new connect or a link that lived 30 s resets the count). The service parks when the link is idle.
    A locked screen puts the service to sleep: it closes the link and keeps the last levels. The unlock reconnects.
    Why: a held link costs battery. Smart pause keeps the link up. Sleep, wake and park go to the report log.
 
@@ -183,6 +193,15 @@ or the bar edge. The hosts that send `Activate(0, 0)` are the Quickshell bars (N
 bar is at the top by default. KDE, GNOME and Waybar send the point. Why the setting: a bar can sit on any edge
 (issue #46, report #232).
 Each click goes to the log as `TRAY CLICK` with the point or "no position".
+
+### The desktop connect popup
+
+App settings › Connect popup (`connect_popup`, off by default) shows a card in the panel's corner when earbuds connect.
+The "popup" window (`desktop-tauri/src/popup.rs`) has no focus, no taskbar entry and a transparent margin around the card.
+The link thread (`session.rs`) asks for it once per Bluetooth connect: on the same edge as "Noise control on connect"
+(a lost link or the earbud test is no new connect), when the link is ready and the buds have reported a battery level.
+It does not show over a main window that is visible and has the focus. The page shows the name and the three battery rings,
+closes after 6 s (the pointer on the card holds the timer) and opens the main window on a click.
 
 ### The Windows 11 Quick Settings card
 

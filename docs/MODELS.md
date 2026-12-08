@@ -76,6 +76,8 @@ A model is confirmed when its owner sends a model test from the app. To confirm 
 - **realme Buds Wireless 5 ANC**: confirmed by its owner on Android: battery, noise control, wind noise reduction, 3D audio, equalizer, dual connection, gestures, find my earbuds. Low latency is fixed in 6.4.0, not confirmed yet.
 - **realme Cobble Speaker**: confirmed by its owner on Android: battery, low latency.
 
+**realme Buds Air Pro** (product id 200006): noise control, low latency and gestures follow a realme Link capture (issue #49). No owner has tested the app on these buds. Volume booster is not offered. In-ear detection shows, but the buds gave no ack for its write in the capture.
+
 ## Not confirmed yet (88 models)
 
 The app detects these models. Their features come from HeyMelody's and realme Link's data. Some may not work.

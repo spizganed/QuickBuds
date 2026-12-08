@@ -523,7 +523,6 @@
     <string name="problem_failed">फ़ीडबैक नहीं भेजा जा सका। इंटरनेट कनेक्शन जाँचें और फिर कोशिश करें।</string>
     <string name="problem_unsupported">QuickBuds केवल OnePlus, OPPO, realme और Soundcore ईयरबड्स को सपोर्ट करता है। सूची से अपना मॉडल चुनें।</string>
     <string name="problem_supported_list">सभी सपोर्टेड ईयरबड्स देखें</string>
-    <string name="problem_log_empty">लॉग खाली है: आपके बड्स अभी जुड़े नहीं। पहले बड्स जोड़ें, फिर अपना फ़ीडबैक भेजें।</string>
     <string name="problem_capture_hint">कोई फ़ीचर काम नहीं करता या नहीं है? ऐप का लॉग काफ़ी नहीं है। HeyMelody या realme Link के Bluetooth snoop log और स्क्रीन रिकॉर्डिंग के साथ GitHub issue खोलें।</string>
     <string name="problem_capture_link">snoop log कैसे बनाएँ</string>
     <string name="capture_ask_title">इस फ़ीचर को ठीक करने में मदद करें</string>

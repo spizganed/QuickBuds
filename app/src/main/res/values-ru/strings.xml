@@ -521,7 +521,6 @@
     <string name="problem_failed">Не удалось отправить отзыв. Проверьте подключение к интернету и повторите попытку.</string>
     <string name="problem_unsupported">QuickBuds поддерживает только наушники OnePlus, OPPO, realme и Soundcore. Выберите свою модель из списка.</string>
     <string name="problem_supported_list">Все поддерживаемые наушники</string>
-    <string name="problem_log_empty">Журнал пуст: наушники ещё не подключались. Сначала подключите их, затем отправьте отзыв.</string>
     <string name="problem_capture_hint">Функция не работает или её нет? Лога приложения недостаточно. Создайте issue на GitHub с Bluetooth snoop-логом из HeyMelody или realme Link и записью экрана.</string>
     <string name="problem_capture_link">Как сделать snoop-лог</string>
     <string name="capture_ask_title">Помогите исправить эту функцию</string>

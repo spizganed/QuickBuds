@@ -1,0 +1,102 @@
+//! The connect popup: a small card with the model name and the battery rings, shown when earbuds connect.
+//! `session.rs` asks for it once per Bluetooth connect, when the link is ready and the buds have reported a battery
+//! level (`request`). It stays off until the setting "Connect popup" is on, and it does not show over a main window
+//! the user is looking at.
+//!
+//! The "popup" window has no focus (`focusable: false`): it never takes the keyboard from the app in front. It has
+//! a 12 px transparent margin around the card, so the card sits 12 px from the screen edge, as the quick panel does.
+//! It opens in the panel's corner (App settings > Panel corner) of the work area, clear of the taskbar.
+//! The page (`ui/app.js`, view `popup`) draws the card, closes it after 6 s and sends the click.
+
+use crate::Slot;
+use std::sync::OnceLock;
+use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, WebviewWindow};
+
+/// The card width plus the margin on both sides, in logical px (`tauri.conf.json`).
+const WIDTH: f64 = 340.0;
+
+static APP: OnceLock<AppHandle> = OnceLock::new();
+/// `pending`: the next `fit_popup` shows the window. `gen`: a hidden window is destroyed 45 s later.
+static POPUP: Slot = Slot::new();
+
+pub fn init(app: &AppHandle) { let _ = APP.set(app.clone()); }
+
+/// Shows the popup, if the setting is on and the user is not in the main window. Called from the link thread.
+pub fn request() {
+    let Some(app) = APP.get() else { return };
+    if crate::load_settings()["connect_popup"].as_bool() != Some(true) { return; }
+    let h = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        let main_in_use = h.get_webview_window("main").is_some_and(|m| m.is_visible().unwrap_or(false) && m.is_focused().unwrap_or(false));
+        if !main_in_use { show(&h); }
+    });
+}
+
+/// A new window loads its page, which then asks for its size. A window that is alive plays the page again.
+fn show(app: &AppHandle) {
+    use std::sync::atomic::Ordering::SeqCst;
+    POPUP.gen.fetch_add(1, SeqCst);
+    POPUP.pending.store(true, SeqCst);
+    if app.get_webview_window("popup").is_some() {
+        let _ = app.emit_to("popup", "popup-shown", ());
+    } else if crate::window(app, "popup").is_none() {
+        POPUP.pending.store(false, SeqCst);
+    }
+}
+
+/// The page has drawn, or its content changed: sizes the window to it and puts it in the panel's corner. A window
+/// that waits for its page shows now. Returns true when the card is at the top, so the page slides it from the top.
+#[tauri::command]
+pub fn fit_popup(app: AppHandle, height: f64) -> bool {
+    let Some(p) = app.get_webview_window("popup") else { return false };
+    let scale = p.scale_factor().unwrap_or(1.0);
+    let _ = p.set_size(tauri::PhysicalSize::new((WIDTH * scale).round() as u32, (height * scale).ceil() as u32));
+    // A layer-shell surface takes its size from the size request.
+    #[cfg(target_os = "linux")]
+    {
+        use gtk::prelude::WidgetExt;
+        let win = p.clone();
+        let _ = p.run_on_main_thread(move || { if let Ok(g) = win.gtk_window() { g.set_size_request(WIDTH as i32, height as i32); } });
+    }
+    let top = place(&p);
+    if POPUP.pending.swap(false, std::sync::atomic::Ordering::SeqCst) { let _ = p.show(); }
+    top
+}
+
+/// Puts the window in the panel's corner of the work area. The window margin is the card's distance to the edge.
+fn place(p: &WebviewWindow) -> bool {
+    let (left, top) = crate::panel_corner(p);
+    #[cfg(target_os = "linux")]
+    {
+        use gtk_layer_shell::LayerShell;
+        let win = p.clone();
+        let _ = p.run_on_main_thread(move || {
+            if let Ok(g) = win.gtk_window() { if g.is_layer_window() { crate::anchor_panel(&g, (left, top), 0); } }
+        });
+    }
+    if let (Ok(Some(m)), Ok(size)) = (p.current_monitor(), p.outer_size()) {
+        let wa = m.work_area();
+        let x = if left { wa.position.x } else { wa.position.x + wa.size.width as i32 - size.width as i32 };
+        let y = if top { wa.position.y } else { wa.position.y + wa.size.height as i32 - size.height as i32 };
+        let _ = p.set_position(PhysicalPosition::new(x, y));
+    }
+    top
+}
+
+/// The page has faded out (or the 6 s are over): hides the window.
+#[tauri::command]
+pub fn close_popup(app: AppHandle) {
+    let h = app.clone();
+    let _ = app.run_on_main_thread(move || crate::hide_later(&h, "popup", &POPUP));
+}
+
+/// The user clicked the card: opens and focuses the main window, and closes the popup.
+/// `async`: it can build the main window, and on Windows that deadlocks WebView2 inside a synchronous command.
+#[tauri::command(async)]
+pub fn popup_open(app: AppHandle) {
+    let h = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        crate::hide_later(&h, "popup", &POPUP);
+        crate::show_main(&h);
+    });
+}

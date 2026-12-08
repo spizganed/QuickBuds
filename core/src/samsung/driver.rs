@@ -11,6 +11,7 @@
 use super::models::{self, Layout, Model};
 use super::msg::{self, id, Msg, Noise, Status};
 use super::packet::{encode, encode_in, Frame, Framing, Reader};
+use crate::feature_sync::ACK_MS;
 use crate::model::{Common, Level};
 use serde_json::{json, Value};
 
@@ -50,6 +51,8 @@ pub struct Driver {
     framing: Framing,
     rev: u8,
     noise: Option<Noise>,
+    /// When `Common::noise_pending` gives up: the buds did not report the picked mode in `ACK_MS`.
+    noise_deadline: Option<u64>,
     ambient_volume: Option<u8>,
     eq: Option<u8>,
     eq_type: Option<u8>,
@@ -63,7 +66,7 @@ pub struct Driver {
 impl Default for Driver {
     fn default() -> Self {
         Driver {
-            reader: Reader::new(), common: Common::default(), model: None, framing: Framing::Plus, rev: 0, noise: None,
+            reader: Reader::new(), common: Common::default(), model: None, framing: Framing::Plus, rev: 0, noise: None, noise_deadline: None,
             ambient_volume: None, eq: None, eq_type: None, touch_lock: None, finding: false, manager_sent: false,
             ready: false, out: Vec::new(),
         }
@@ -94,7 +97,7 @@ impl Driver {
 
     pub fn common(&self) -> Common { self.common.clone() }
     pub fn model(&self) -> Option<&'static Model> { self.model }
-    pub fn next_wake(&self) -> Option<u64> { None }
+    pub fn next_wake(&self) -> Option<u64> { self.noise_deadline }
 
     pub fn connected(&mut self, _now: u64, name: String) -> Vec<Effect> {
         let model = models::by_name(&name);
@@ -120,11 +123,24 @@ impl Driver {
         vec![Effect::State]
     }
 
-    pub fn tick(&mut self, _now: u64) -> Vec<Effect> { Vec::new() }
+    pub fn tick(&mut self, now: u64) -> Vec<Effect> {
+        if self.noise_deadline.is_some_and(|t| now >= t) {
+            self.noise_deadline = None;
+            self.common.noise_pending = None;
+            return vec![Effect::State];
+        }
+        Vec::new()
+    }
 
-    pub fn command(&mut self, _now: u64, c: Cmd) -> Vec<Effect> {
+    pub fn command(&mut self, now: u64, c: Cmd) -> Vec<Effect> {
+        let mut state = false;
         match c {
-            Cmd::Anc(key) => self.set_noise(&key),
+            Cmd::Anc(key) => if self.set_noise(&key) {
+                // The canonical key, so the buds' report of it compares equal.
+                self.common.noise_pending = noise_of(&key).map(|n| noise_key(n).into());
+                self.noise_deadline = Some(now + ACK_MS);
+                state = true;
+            },
             Cmd::LowLatency(on) => match self.model {
                 Some(m) if m.low_latency => self.send(id::LOW_LATENCY, &[on as u8]),
                 _ => self.note("low latency: the model has none".into()),
@@ -136,7 +152,8 @@ impl Driver {
             },
             Cmd::Find(false) => self.send(id::FIND_STOP, &[]),
         }
-        // No state changes here: the buds' answer does it.
+        // No buds state changes here: the buds' answer does it. A noise pick shows as pending.
+        if state { self.out.push(Effect::State); }
         std::mem::take(&mut self.out)
     }
 
@@ -253,7 +270,13 @@ impl Driver {
     }
 
     fn set_noise_state(&mut self, n: Noise) -> bool {
-        if self.noise == Some(n) { return false; }
+        // The buds report the picked mode: the pick is settled. Another mode (between quick taps) keeps it.
+        let settled = self.common.noise_pending.as_deref() == Some(noise_key(n));
+        if settled {
+            self.common.noise_pending = None;
+            self.noise_deadline = None;
+        }
+        if self.noise == Some(n) { return settled; }
         self.noise = Some(n);
         self.common.noise = Some(noise_key(n).into());
         true
@@ -283,16 +306,19 @@ impl Driver {
         before != (self.common.clone(), self.noise, self.ambient_volume, self.eq, self.eq_type, self.touch_lock)
     }
 
-    fn set_noise(&mut self, key: &str) {
-        let Some(m) = self.model else { return self.note("noise control: no model".into()) };
+    /// True when the write went out.
+    fn set_noise(&mut self, key: &str) -> bool {
+        let Some(m) = self.model else { self.note("noise control: no model".into()); return false };
         let Some(n) = noise_of(key).filter(|n| m.noise_modes().contains(&noise_key(*n))) else {
-            return self.note(format!("noise control {key:?}: the model has no such mode"));
+            self.note(format!("noise control {key:?}: the model has no such mode"));
+            return false;
         };
         match m.layout {
             Layout::Legacy | Layout::Plus => self.send(id::SET_AMBIENT, &[(n == Noise::Ambient) as u8]),
             Layout::Live => self.send(id::SET_ANC, &[(n == Noise::Anc) as u8]),
             _ => self.send(id::NOISE_CONTROLS, &[n.mode()]),
         }
+        true
     }
 
     fn set_eq(&mut self, p: u8) {
@@ -468,14 +494,17 @@ mod tests {
     fn a_write_changes_nothing_until_the_buds_answer() {
         let mut d = link("Galaxy Buds2 Pro (1)", BUDS2PRO_REV13);
         let before = d.common();
-        assert!(!d.command(0, Cmd::Anc("ANC".into())).iter().any(|e| matches!(e, Effect::State)));
+        // The pick shows as pending; the buds' own state stays.
+        assert!(d.command(0, Cmd::Anc("ANC".into())).iter().any(|e| matches!(e, Effect::State)));
+        assert_eq!(d.common().noise_pending.as_deref(), Some("ANC"));
         d.command(0, Cmd::LowLatency(true));
         d.command(0, Cmd::Eq(3));
-        assert_eq!(d.common(), before);
+        assert_eq!(d.common(), Common { noise_pending: Some("ANC".into()), ..before });
         assert_eq!(d.state_json()["eq"], 1);
         // The acks bring the values.
         rx(&mut d, 0x42, &[0x78, 1]);
         assert_eq!(d.common().noise.as_deref(), Some("ANC"));
+        assert_eq!(d.common().noise_pending, None, "the report settles the pick");
         rx(&mut d, 0x42, &[0x85, 1]);
         assert_eq!(d.common().low_latency, Some(true));
         rx(&mut d, 0x42, &[0x86, 3]);

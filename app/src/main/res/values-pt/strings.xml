@@ -521,7 +521,6 @@
     <string name="problem_failed">Não foi possível enviar o feedback. Verifique a conexão com a internet e tente de novo.</string>
     <string name="problem_unsupported">O QuickBuds suporta apenas fones OnePlus, OPPO, realme e Soundcore. Escolha o seu modelo na lista.</string>
     <string name="problem_supported_list">Ver todos os fones suportados</string>
-    <string name="problem_log_empty">O registro está vazio: seus fones ainda não conectaram. Conecte-os primeiro e depois envie seu feedback.</string>
     <string name="problem_capture_hint">Uma função não funciona ou falta? O log do app não basta. Abra uma issue no GitHub com um log snoop do Bluetooth do HeyMelody ou realme Link e uma gravação de tela.</string>
     <string name="problem_capture_link">Como criar um log snoop</string>
     <string name="capture_ask_title">Ajude a corrigir esta função</string>

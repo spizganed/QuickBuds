@@ -81,7 +81,7 @@ the cached list; an empty list means not known, and the app skips `1101`. Linux 
 takes WSA error 10049 on both UUIDs as "no such service": issue #49 shows 10049 where Linux finds no record. Why: realme Link picks one UUID per model
 from a per-model config. 31 of its 34 built-in configs pick `1101`; the T110, the T01 and the DIZO Buds Z Power pick `079A` `[VENDOR]`.
 realme Link talks to the T310 on a different channel from QuickBuds, with the same frames `[CAPTURE]`. The realme Buds Air Pro
-has no built-in config and offers neither vendor UUID (issue #49). OnePlus and OPPO buds list `079A`, so they never try `1101`.
+has no built-in config and offers neither vendor UUID (issue #49). OnePlus and OPPO buds list `079A`, so they never try `1101`. A stale SDP cache can still list services but not `079A`, and then `1101` opens on OnePlus buds as a silent link. The core ends a link with no byte from the buds in 8 s (`Effect::Silent`); the shell skips that service on its next try, and no name rule skips `1101`.
 
 A case lid close ends the socket (section 13) `[CAPTURE]`.
 
@@ -602,6 +602,7 @@ Every part must be `1`-`3`.
 | `1`, `5` | Out of the ear (lid closed, lid open) |
 | `3`, `7` | In the ear (lid closed, lid open) |
 | `4` | In the case, lid open |
+| `2` | In the ear (realme Buds Air Pro `200006`: no bit 0 set) `[CAPTURE]` |
 
 - **No in-ear sensor** `[CAPTURE]` (report #46, and the logs of the T200, T200x and Nord Buds 3r): these models answer `1` (out) for a bud in every state. They answer `0` or `4` when it sits in the case. The vendor wear-detection flag does not tell. The Bullets Wireless Z3 and the Buds Ace lack it and report `3`. The app therefore shows `1` and `5` as in the ear, with no wear label, until the buds report `3` or `7` once. It remembers that per model.
 - Lid close `[CAPTURE]`: about 1 s before the socket drops, the pushes fall to `0`, ending with `01 00 02 00 03 00`. No lasting "closed" state exists. The app logs `Case closed` and skips the reconnect retries. Opening the lid brings `04 04 04` and the case battery.
@@ -1056,7 +1057,7 @@ by the phone), 12 hearing values, 168 bytes of ear-scan data. A hearing value is
 | Filters | `0x0116 0C <12 values> <id>` → `00 <id> 04 <count LE> <packet> <enhance type> <floats>`; `0x011F A8 00 <scan> <id>` → `00 <id> 04 <rate LE> <count LE> <packet> <floats>` |
 
 - Floats are little endian, left ear first, then right. A count is a multiple of 12. They are biquads `a0 a1 a2 b0 b1 b2`: 60 floats = 5 per ear, 72 = 6. The `0x0116` filter rate is 44100.
-- A refused write (`0x840D` or `0x840E` with a non-zero status) ends the step `[VENDOR]`. Status `08` or `09`: audio plays. `0F`: another connected device is busy; the OnePlus Buds 3 sent it to a hearing-test start with dual connection on (report #248) `[CAPTURE]`. Reports #279 and #280 (Buds 3, Windows) show the same refusal with both buds in the ears and status `11=01` (dual connection on). The Buds Pro 3 (#150) and Buds 4 (#260) start the test with dual connection on `[CAPTURE]`.
+- A refused write (`0x840D` or `0x840E` with a non-zero status) ends the step `[VENDOR]`. Status `08` or `09`: audio plays. `0F`: another connected device is busy; the OnePlus Buds 3 sent it to a hearing-test start (report #248) `[CAPTURE]`. Reports #279 and #280 (Buds 3, Windows) show the same refusal with both buds in the ears, also with dual connection off (#280: status `11=00`). The cause is not known: it needs a capture of the vendor app's ear scan on the Buds 3. The Buds Pro 3 (#150) and Buds 4 (#260) start the test with dual connection on `[CAPTURE]`.
 - The OPPO Enco Air5 Pro refuses an ear-scan start (`0x040D 04 01 <id>`) with status `01` on Windows (6 times, report #44). The cause is unknown. The wear state is a guess `[CAPTURE]`.
 - `0x040F 01` in the capture is an unrelated camera feature.
 - Slider: 25 stops `-120 -88 -55 -52 -49 -45 -41 -38 -35 -30 -25 -22 -19 -15 -11 -8 -5 -1 3 5 7 10 13 15 17`. Each move plays a tone, at most every 300 ms, starting near `-30`. The saved value is the stop snapped to the nearest of `-55 -49 -41 -35 -25 -19 -11 -5 3 7 13 17`. A loudness warning shows once at 10 or more.
@@ -1122,10 +1123,14 @@ Every rule in this section names the model id, the byte and the value. A topic s
 - 30 realme models have a `statusQuery` with only the ids of the rows their realme Link screen shows: `04`, `06`, `0B`, `11`, `18`, `1B` `[VENDOR]`.
 - realme models with `dualDevice` (11 models): bitmap bit 59 `0x0429` / `0x0132`. Buds 4 lacks it `[VENDOR]`.
 - Models with `personalAnc` (11 models): bitmap bit 26 `0x0412` / `0x011A`. Buds 4 lacks it `[VENDOR]`.
+- realme Buds Air Pro `200006` (issue #49): product id bytes `06 00 20`, reported as `200006`. The list's old id `8CD10F` is gone. Handshake bitmap `00 FF FF` (bits 0-15), so notifications are registered one by one with `0x0201` `[CAPTURE]`.
+- realme Buds Air Pro `200006`: realme Link asks one id for each `0x010D` frame (`01 <id>`). Only `04` (=1), `05` (=0) and `06` (=0) answer with their own id. Any other id gets an entry whose id byte differs (`00 40`, `E6 BD`, `0D 0C`: stale memory) `[CAPTURE]`. `statusQuery` is `05 04 06`, and `gameId` 6 keeps `28` out of the ask list. Reading the junk is not needed: the cause was the long ask list, so the app no longer asks those ids. A reply to a list with unsupported ids is not captured `[GUESS]`.
 - OnePlus Buds 4 `065414`: HeyMelody parity hides Power saving and Personalised ANC, because its list does not ask for `17` or `0C` `[VENDOR]`.
 
 ### 21.3 ANC
 
+- realme Buds Air Pro `200006`: `0x010C` with an empty payload returns two replies, `00 02 02 0B` (hold cycle, kind `02`, mask `0B` = Off + Transparency + ANC) and `00 01 01 <mask>` `[CAPTURE]`. The app log shows the same replies for `01 01` and `02 01`. The mode is one byte, the SET mask itself: `08` ANC, `01` Off, `02` Transparency. Write `0x0404 01 01 <mask>`, ack `00` `[CAPTURE]`. This is the realme slot convention (`ancModes` slot 3 ANC, 0 Off, 1 Transparency, as on the T300) `[CAPTURE]`.
+- realme Buds Air Pro `200006`: the hold cycle is kind `02`, one mask for both buds. Write `0x0404 02 02 <mask>`, ack `00` (masks `03`, `0B`, `0A`, `09` seen) `[CAPTURE]`. Our key `holdType` 2 sets the kind. The app reads it with `0x010C 02 02`, not captured `[GUESS]`.
 - Buds 4 style: with or without Adaptive `11`, with or without Medium `[VENDOR]`.
 - Buds 4 `065414` tree: `Off 0`, `ANC 1`, `Transparency 2`, `Deep 4`, `Medium 5`, `Light 6`, `Smart 7`, `Adaptive 11` `[CAPTURE]`. Off has a report child at 3. Transparency has one at 8.
 - Tree shape `NC 0, Off 1, Transparency 2` (9 models) `[VENDOR]`: Buds 4's Off bytes turn ANC on there `[VENDOR]`.
@@ -1143,6 +1148,8 @@ Every rule in this section names the model id, the byte and the value. A topic s
 
 ### 21.4 Gestures
 
+- realme Buds Air Pro `200006` `[CAPTURE]`: the `0x0108` read needs the payload `0E 01 03 04 05 06 0B 0C 08 0D 11 1F 1A 1B 00`. The empty read gets `00 00` (our key `gestureQuery`). The reply table is sparse: a gesture set to Off has no entry (`00 05` + 5 entries: `02 01 02 05`, `01 01 03 06`, `02 01 03 06`, `01 01 04 08`, `02 01 04 08`).
+- realme Buds Air Pro `200006` `[CAPTURE]`: a write is one entry, `0x0401 01 <dev> 01 <act> <fn>`, ack `00`. Act `02` is the realme Link "Tap", `03` "Triple tap", `04` the hold. `fn`: `01` play/pause, `06` next, `05` previous, `03` voice assistant, `08` switch noise modes, `00` off. A write for an act with no entry creates it. Our key `sparseGestures` makes the app write one entry and read an absent entry as Off. The `options` mask is the Tap options (`741`: none, voice assistant, play/pause, previous, next, noise cycle); Triple tap uses the same mask `[GUESS]`, only play/pause, next and Off are captured.
 - Buds 4 `065414` table (`act:fn`) `[CAPTURE]`: left/`01` `01:00 02:11 03:00 04:08 06:00 05:07`; left/`06` `02:00 03:00 06:00`; right/`01` `01:00 02:00 03:00 04:08 06:00 05:07`; right/`06` `02:00 03:00 06:00` `[CAPTURE]`.
 - Buds 4 `065414` call control `[CAPTURE]`: double tap `0401 01 04 06 02 1D`, long hold `0401 01 04 06 06 1C`; clear with `02 00` / `06 00`. One write lands on both buds `[CAPTURE]`.
 - OnePlus Buds `060414` and OnePlus Buds Z `060814`: previous and next are `04` and `05` `[VENDOR]`.
@@ -1193,6 +1200,7 @@ Every rule in this section names the model id, the byte and the value. A topic s
 
 ### 21.8 Battery, wearing and the case
 
+- realme Buds Air Pro `200006`: wear states are `0` case closed, `1` out, `2` in the ear, `4` case lid open (capture: `L=1 R=2 case=4`, then `L=0`, then `L=2`). The app maps `2` to in the ear. `6` is not seen. The in-ear detection switch `04` write `0x0403 04 <00|01>` got no ack in the capture, so the row shows (the status reply lists `04`) but is not listed as working `[CAPTURE]`. Battery layout is the usual one (`00 03 01 64 02 64 03 3C`).
 - realme Buds Air7 Pro `064C12`: sends the case at level 0 with the lid closed (issue #9) `[CAPTURE]`.
 - No in-ear sensor (report #46, T200 `065452`, T200x `065852`, Nord Buds 3r `065854`): answer `1` (out) in every state; `0` or `4` in the case `[CAPTURE]`. The app shows `1` and `5` as in the ear with no wear label until the buds report `3` or `7` once. It remembers this per model.
 - The vendor wear-detection flag does not tell whether a model has the sensor. The Bullets Wireless Z3 `051014` and the Buds Ace `062814` lack it and report `3` `[CAPTURE]`.
@@ -1200,6 +1208,8 @@ Every rule in this section names the model id, the byte and the value. A topic s
 
 ### 21.9 Game mode
 
+- realme Buds Air Pro `200006`: write `0x0403 06 <01|00>`. The buds push `0x0204 05 <value>` before the ack, and realme Link reads `0x010D 01 06` back (`gameId` 6, `gameConfirm` `read`) `[CAPTURE]`.
+- realme Buds Air Pro `200006`: `0x0406 <01|00>` and `0x0407 <01|00>` were both acked `00`. Which one the Volume booster toggle sends is not proven, so the app offers neither `[GUESS]`.
 - OnePlus Buds 4 `065414`: game-mode push `05 <state>` `[CAPTURE]`.
 - `062410`, `062810`, `063010`, `063410`: game-mode push `05 <x> <x> <state>` `[VENDOR]`. The state is in byte 3, not byte 1.
 

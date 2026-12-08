@@ -40,6 +40,9 @@ pub struct Common {
     pub wear: [Wear; 2],
     /// The noise control mode key; None until the buds report it.
     pub noise: Option<String>,
+    /// The mode the user picked while its write is not settled: the UI shows it in place of `noise`. The buds'
+    /// report of that mode, a refusal, no answer, or a link change clears it.
+    pub noise_pending: Option<String>,
     /// The noise control modes these buds offer, in the UI's order.
     pub noise_modes: Vec<String>,
     pub low_latency: Option<bool>,
