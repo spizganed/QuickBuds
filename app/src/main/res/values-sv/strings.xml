@@ -521,7 +521,6 @@
     <string name="problem_failed">Det gick inte att skicka feedbacken. Kontrollera internetanslutningen och försök igen.</string>
     <string name="problem_unsupported">QuickBuds stöder bara hörlurar från OnePlus, OPPO, realme och Soundcore. Välj din modell i listan.</string>
     <string name="problem_supported_list">Se alla hörlurar som stöds</string>
-    <string name="problem_log_empty">Loggen är tom: dina hörlurar har inte anslutit än. Anslut dem först och skicka sedan din feedback.</string>
     <string name="problem_capture_hint">Fungerar en funktion inte eller saknas den? Appens logg räcker inte. Öppna ett GitHub-issue med en Bluetooth-snooplogg från HeyMelody eller realme Link och en skärminspelning.</string>
     <string name="problem_capture_link">Så gör du en snooplogg</string>
     <string name="capture_ask_title">Hjälp till att laga funktionen</string>

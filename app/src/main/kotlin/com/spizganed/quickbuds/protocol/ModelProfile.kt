@@ -90,6 +90,10 @@ class ModelProfile(val json: JSONObject?) {
     /** `longPressType`: each bud has its own hold; the bits are its choices. 0: one shared hold. */
     val holdMask: Int get() = json?.optInt("holdMask") ?: 0
     val sharedHold get() = flag("sharedHold")
+    /** The noise type of the hold cycle when it is not 1, 3 or 4 (realme Buds Air Pro: 2). */
+    val holdType: Int? get() = json?.optInt("holdType")?.takeIf { it > 0 }
+    /** The gesture table lists only the gestures that do something: an absent entry is Off. */
+    val sparseGestures get() = flag("sparseGestures")
     val oneButton get() = flag("oneButton")
     val bothHold get() = flag("bothHold")
     /** OnePlus Buds, Buds Z: previous and next track are `fn` 4 and 5. */

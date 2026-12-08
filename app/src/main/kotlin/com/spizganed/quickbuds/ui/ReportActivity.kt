@@ -18,7 +18,6 @@ import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import com.spizganed.quickbuds.R
-import com.spizganed.quickbuds.bluetooth.PacketLogger
 import com.spizganed.quickbuds.protocol.ModelCatalog
 
 /**
@@ -35,11 +34,8 @@ class ReportActivity : Activity() {
     private lateinit var withLog: Switch
     private lateinit var send: TextView
     private lateinit var unsupported: LinearLayout
-    private lateinit var logEmpty: TextView
     private lateinit var models: Set<String>
     private var crash: String? = null
-    /** No RX frame in the packet log: the buds never answered, so the log holds nothing useful. */
-    private var noFrames = false
     private val categories = LinkedHashMap<String, Switch>()
     private var sending = false
 
@@ -117,7 +113,6 @@ class ReportActivity : Activity() {
             }
         })
         crash = intent.getStringExtra(EXTRA_CRASH)
-        noFrames = crash == null && PacketLogger.getFileContent().lines().none { it.contains("  RX") }
         if (crash != null) categories.getValue("Other").isChecked = true
 
         root.addView(SettingRowFactory.sectionLabel(this, R.string.problem_description))
@@ -134,8 +129,6 @@ class ReportActivity : Activity() {
         SettingRowFactory.addRow(logCard, SettingRowFactory.build(this, R.drawable.ic_dev_tools, R.string.problem_log_title,
             R.string.problem_log_sub, withLog) { withLog.performClick() })
         root.addView(logCard)
-        logEmpty = note(R.string.problem_log_empty, p.textSecondary)
-        root.addView(logEmpty)
 
         fun button(label: Int, primary: Boolean, onClick: () -> Unit) = TextView(this).apply {
             setText(label)
@@ -172,14 +165,12 @@ class ReportActivity : Activity() {
     /** A model from the list; a crash report sends with any model. */
     private fun known() = crash != null || model.text.toString().trim().lowercase() in models
 
-    /** Send needs a known model, a log with frames (when included), and a description. */
-    // A description is required: a person who cannot connect at all has no log, only words to reproduce it from.
-    private fun ready() = !sending && known() && !(noFrames && withLog.isChecked) && description.text.isNotBlank()
+    /** Send needs a known model and a description. A log with no RX frame is fine: it shows a link that never answered. */
+    private fun ready() = !sending && known() && description.text.isNotBlank()
 
     private fun paintSend() {
-        if (!::logEmpty.isInitialized) return
+        if (!::send.isInitialized) return
         unsupported.visibility = if (known()) android.view.View.GONE else android.view.View.VISIBLE
-        logEmpty.visibility = if (noFrames && withLog.isChecked) android.view.View.VISIBLE else android.view.View.GONE
         send.isEnabled = ready()
         send.alpha = if (send.isEnabled) 1f else 0.4f
     }

@@ -73,6 +73,7 @@ pub fn enabled() -> bool { supported() && crate::load_settings()["qs_card"].as_b
 /// At app start: builds the card and starts the hooks when the setting is on.
 pub fn start(app: &AppHandle) {
     let _ = APP.set(app.clone());
+    crate::session::log("NOTE", Vec::new(), Some(format!("QS card: supported {}, on {}", supported(), enabled())));
     if enabled() { turn_on(app); }
 }
 
@@ -94,8 +95,8 @@ fn turn_on(app: &AppHandle) {
     let h = app.clone();
     // A window is built on the main thread.
     let _ = app.run_on_main_thread(move || {
-        let Some(w) = crate::window(&h, "qs") else { return };
-        let Ok(hwnd) = w.hwnd() else { return };
+        let Some(w) = crate::window(&h, "qs") else { crate::session::log("NOTE", Vec::new(), Some("QS card: no card window".into())); return };
+        let Ok(hwnd) = w.hwnd() else { crate::session::log("NOTE", Vec::new(), Some("QS card: no card HWND".into())); return };
         let hwnd = hwnd.0 as HWND;
         // The 8 px round corners of the Windows 11 flyouts. DWM clips the Acrylic backdrop to them.
         let pref = DWMWCP_ROUND;
@@ -142,6 +143,7 @@ unsafe extern "system" fn on_event(_: HWINEVENTHOOK, _event: u32, hwnd: HWND, ob
     if hwnd as isize != FLYOUT.load(SeqCst) {
         if !is_flyout(hwnd) { return; }
         FLYOUT.store(hwnd as isize, SeqCst);
+        crate::session::log("NOTE", Vec::new(), Some(format!("QS card: flyout window found ({})", window_name(hwnd))));
     }
     update(hwnd);
 }
@@ -157,7 +159,23 @@ fn is_flyout(hwnd: HWND) -> bool {
     // SAFETY: a valid out pointer.
     let tid = unsafe { GetWindowThreadProcessId(hwnd, &mut pid) };
     let exe = process_name(pid).to_ascii_lowercase();
-    if core { exe == "shellexperiencehost.exe" && thread_name(tid) == "QuickActions" } else { exe == "shellhost.exe" || exe == "explorer.exe" }
+    let ok = if core { exe == "shellexperiencehost.exe" && thread_name(tid) == "QuickActions" } else { exe == "shellhost.exe" || exe == "explorer.exe" };
+    // A window of a flyout class that fails the check: one log line for each window, so a new Windows build shows.
+    static REJECTED: AtomicIsize = AtomicIsize::new(0);
+    let shell = matches!(exe.as_str(), "shellexperiencehost.exe" | "shellhost.exe" | "explorer.exe");
+    if !ok && shell && REJECTED.swap(hwnd as isize, SeqCst) != hwnd as isize {
+        crate::session::log("NOTE", Vec::new(), Some(format!("QS card: not the flyout ({})", window_name(hwnd))));
+    }
+    ok
+}
+
+/// A window's class, process and thread description, for the log.
+fn window_name(hwnd: HWND) -> String {
+    let mut cls = [0u16; 64];
+    let mut pid = 0;
+    // SAFETY: the buffer length is given in characters; a valid out pointer.
+    let tid = unsafe { GetClassNameW(hwnd, cls.as_mut_ptr(), cls.len() as i32); GetWindowThreadProcessId(hwnd, &mut pid) };
+    format!("{} in {}, thread \"{}\"", text(&cls), process_name(pid), thread_name(tid))
 }
 
 /// The file name of a process image, "" when Windows refuses the query.
@@ -219,7 +237,12 @@ fn update(flyout: HWND) {
 fn place(flyout: HWND, r: RECT) {
     let card = CARD.load(SeqCst) as HWND;
     let css_h = HEIGHT.load(SeqCst);
-    if card.is_null() || css_h == 0 || HOOKS.load(SeqCst) == 0 { return; }
+    if card.is_null() || css_h == 0 || HOOKS.load(SeqCst) == 0 {
+        if !SHOWN.load(SeqCst) {
+            crate::session::log("NOTE", Vec::new(), Some(format!("QS card: not shown (card {}, height {css_h}, hooks {})", !card.is_null(), HOOKS.load(SeqCst) != 0)));
+        }
+        return;
+    }
     GEN.fetch_add(1, SeqCst);
     // SAFETY: valid windows and out pointers.
     unsafe {
@@ -236,6 +259,13 @@ fn place(flyout: HWND, r: RECT) {
         // The second move then sets the exact size.
         if GetDpiForWindow(card) != dpi { SetWindowPos(card, HWND_TOPMOST, r.left, y, w, h, flags); }
         SetWindowPos(card, HWND_TOPMOST, r.left, y, w, h, flags | SWP_ASYNCWINDOWPOS);
+        // One line for each show: the flyout window and the place the card took.
+        if !SHOWN.load(SeqCst) {
+            let w_ = mi.rcWork;
+            crate::session::log("NOTE", Vec::new(), Some(format!(
+                "QS card: flyout {} {},{},{},{}; work {},{},{},{}; dpi {dpi}; card y {y} h {h}",
+                window_name(flyout), r.left, r.top, r.right, r.bottom, w_.left, w_.top, w_.right, w_.bottom)));
+        }
     }
     // The page plays its opening animation.
     if !SHOWN.swap(true, SeqCst) { if let Some(app) = APP.get() { let _ = app.emit_to("qs", "qs-shown", ()); } }

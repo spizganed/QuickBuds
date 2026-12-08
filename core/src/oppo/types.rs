@@ -695,7 +695,7 @@ pub fn describe(e: &Event) -> String {
         Event::Battery(v) => format!("Battery {}", v.iter().map(|(i, l, c)| format!("{}={l}%{}", side(*i), if *c { "+" } else { "" })).collect::<Vec<_>>().join(" ")),
         // OPPO-PROTOCOL.md section 13: 0 is in the case with the lid closed.
         Event::Wear(v, fallen) => format!("Wear {}{}", v.iter().map(|(i, st)| format!("{}={}", side(*i), match st {
-            3 | 7 => "EAR", 4 => "CASE", 1 | 5 => "OUT", 0 => "CASE (lid closed)", _ => "?" })).collect::<Vec<_>>().join(" "),
+            2 | 3 | 7 => "EAR", 4 => "CASE", 1 | 5 => "OUT", 0 => "CASE (lid closed)", _ => "?" })).collect::<Vec<_>>().join(" "),
             if *fallen { " FALLEN" } else { "" }),
         Event::AncRaw(raw) => format!("ANC mode bit {} (0x{raw:X})", raw.trailing_zeros()),
         Event::SmartLevel(m) => format!("Smart level mask 0x{m:X}"),

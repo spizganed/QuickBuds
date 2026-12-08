@@ -523,7 +523,6 @@
     <string name="problem_failed">ส่งความคิดเห็นไม่ได้ ตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วลองอีกครั้ง</string>
     <string name="problem_unsupported">QuickBuds รองรับเฉพาะหูฟัง OnePlus, OPPO, realme และ Soundcore เลือกรุ่นของคุณจากรายการ</string>
     <string name="problem_supported_list">ดูหูฟังที่รองรับทั้งหมด</string>
-    <string name="problem_log_empty">บันทึกว่างเปล่า: หูฟังยังไม่เชื่อมต่อ เชื่อมต่อหูฟังก่อน แล้วค่อยส่งความคิดเห็น</string>
     <string name="problem_capture_hint">ฟีเจอร์ไม่ทำงานหรือไม่มี? บันทึกของแอปไม่เพียงพอ เปิด issue ใน GitHub พร้อม Bluetooth snoop log ของ HeyMelody หรือ realme Link และวิดีโอบันทึกหน้าจอ</string>
     <string name="problem_capture_link">วิธีสร้าง snoop log</string>
     <string name="capture_ask_title">ช่วยแก้ไขฟีเจอร์นี้</string>

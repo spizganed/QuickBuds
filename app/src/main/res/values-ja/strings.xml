@@ -521,7 +521,6 @@
     <string name="problem_failed">フィードバックを送信できませんでした。インターネット接続を確認して、もう一度お試しください。</string>
     <string name="problem_unsupported">QuickBuds が対応するのは OnePlus、OPPO、realme、Soundcore のイヤホンのみです。リストからモデルを選んでください。</string>
     <string name="problem_supported_list">対応イヤホンの一覧を見る</string>
-    <string name="problem_log_empty">ログが空です。イヤホンがまだ接続されていません。先にイヤホンを接続してから、フィードバックを送ってください。</string>
     <string name="problem_capture_hint">機能が動かない、または無い場合は、アプリのログだけでは足りません。HeyMelody または realme Link の Bluetooth スヌープログと画面録画を添えて GitHub に issue を作成してください。</string>
     <string name="problem_capture_link">スヌープログの作り方</string>
     <string name="capture_ask_title">この機能の修正に協力してください</string>

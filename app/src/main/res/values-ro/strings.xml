@@ -521,7 +521,6 @@
     <string name="problem_failed">Feedbackul nu a putut fi trimis. Verifică conexiunea la internet și încearcă din nou.</string>
     <string name="problem_unsupported">QuickBuds acceptă doar căștile OnePlus, OPPO, realme și Soundcore. Alege modelul tău din listă.</string>
     <string name="problem_supported_list">Vezi toate căștile acceptate</string>
-    <string name="problem_log_empty">Jurnalul e gol: căștile nu s-au conectat încă. Conectează-le mai întâi, apoi trimite feedback.</string>
     <string name="problem_capture_hint">O funcție nu merge sau lipsește? Jurnalul aplicației nu ajunge. Deschide un issue pe GitHub cu un jurnal snoop Bluetooth din HeyMelody sau realme Link și o înregistrare a ecranului.</string>
     <string name="problem_capture_link">Cum faci un jurnal snoop</string>
     <string name="capture_ask_title">Ajută la repararea acestei funcții</string>

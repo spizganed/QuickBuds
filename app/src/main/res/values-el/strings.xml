@@ -521,7 +521,6 @@
     <string name="problem_failed">Δεν ήταν δυνατή η αποστολή των σχολίων. Έλεγξε τη σύνδεση στο διαδίκτυο και δοκίμασε ξανά.</string>
     <string name="problem_unsupported">Το QuickBuds υποστηρίζει μόνο ακουστικά OnePlus, OPPO, realme και Soundcore. Επιλέξτε το μοντέλο σας από τη λίστα.</string>
     <string name="problem_supported_list">Δείτε όλα τα υποστηριζόμενα ακουστικά</string>
-    <string name="problem_log_empty">Το αρχείο καταγραφής είναι κενό: τα ακουστικά δεν συνδέθηκαν ακόμη. Σύνδεσέ τα πρώτα και μετά στείλε τα σχόλιά σου.</string>
     <string name="problem_capture_hint">Μια λειτουργία δεν δουλεύει ή λείπει; Το αρχείο καταγραφής της εφαρμογής δεν αρκεί. Ανοίξτε ένα issue στο GitHub με Bluetooth snoop log από το HeyMelody ή το realme Link και μια εγγραφή οθόνης.</string>
     <string name="problem_capture_link">Πώς φτιάχνετε ένα snoop log</string>
     <string name="capture_ask_title">Βοηθήστε να διορθωθεί αυτή η λειτουργία</string>

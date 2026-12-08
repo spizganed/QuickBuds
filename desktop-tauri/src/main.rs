@@ -16,6 +16,7 @@ mod app;
 mod crash;
 mod hearing;
 mod modeltest;
+mod popup;
 mod link;
 mod pages;
 mod report;
@@ -160,38 +161,40 @@ fn style(w: &WebviewWindow, label: &str) {
         });
         let gw = w.gtk_window().expect("gtk window");
         // The compositor pins the panel to a corner (KDE, wlroots). Others place it themselves ([place_panel]).
-        if label == "panel" && gtk_layer_shell::is_supported() {
+        if matches!(label, "panel" | "popup") && gtk_layer_shell::is_supported() {
             use gtk::prelude::WidgetExt;
             use gtk_layer_shell::{KeyboardMode, Layer, LayerShell};
             // The layer role needs a window that is not realized, and the compositor needs a size to map it.
             gw.unrealize();
-            gw.set_size_request(350, 360);
+            gw.set_size_request(if label == "popup" { 340 } else { 350 }, if label == "popup" { 160 } else { 360 });
             gw.init_layer_shell();
             gw.set_layer(Layer::Overlay);
-            gw.set_namespace("quickbuds-panel");
-            gw.set_keyboard_mode(KeyboardMode::OnDemand);
-            anchor_panel(&gw, panel_corner(w));
+            gw.set_namespace(if label == "popup" { "quickbuds-popup" } else { "quickbuds-panel" });
+            // The popup never takes the keyboard focus.
+            gw.set_keyboard_mode(if label == "popup" { KeyboardMode::None } else { KeyboardMode::OnDemand });
+            anchor_panel(&gw, panel_corner(w), if label == "popup" { 0 } else { 12 });
         }
-        blur::enable(&gw, radius(label));
+        // The popup is a card with a margin in a transparent window: a blur would show as a box around it.
+        if label != "popup" { blur::enable(&gw, radius(label)); }
     }
     #[cfg(windows)]
     {
         use tauri::{utils::config::WindowEffectsConfig, window::Effect};
         // The panel gets no Acrylic: it fills the whole rectangular window, a grey box around the round card. The page tints itself (app.css).
-        if label != "panel" {
+        if !matches!(label, "panel" | "popup") {
             let _ = w.set_effects(WindowEffectsConfig { effects: vec![Effect::Acrylic], state: None, radius: None, color: None, interactive: false });
         }
     }
     #[cfg(target_os = "macos")]
     {
         use tauri::{utils::config::WindowEffectsConfig, window::{Effect, EffectState}};
-        let _ = w.set_effects(WindowEffectsConfig {
+        if label != "popup" { let _ = w.set_effects(WindowEffectsConfig {
             effects: vec![Effect::Popover],
             state: Some(EffectState::Active),
             radius: Some(f64::from(radius(label))),
             color: None,
             interactive: false,
-        });
+        }); }
     }
     #[cfg(not(any(target_os = "linux", windows, target_os = "macos")))]
     let _ = (w, label);
@@ -279,14 +282,15 @@ fn corner_at(p: &WebviewWindow, x: f64, y: f64) -> Option<(bool, bool)> {
     Some((x - (mp.x as f64) < ms.width as f64 / 2.0, y - (mp.y as f64) < ms.height as f64 / 2.0))
 }
 
-/// Pins the layer-shell panel to a corner. The compositor keeps it clear of the taskbar, so the edge margin is 0.
+/// Pins a layer-shell window to a corner. The compositor keeps it clear of the taskbar, so the edge margin is 0.
+/// `side`: the margin to the left or right edge, in px.
 #[cfg(target_os = "linux")]
-fn anchor_panel(gw: &gtk::ApplicationWindow, (left, top): (bool, bool)) {
+fn anchor_panel(gw: &gtk::ApplicationWindow, (left, top): (bool, bool), side: i32) {
     use gtk_layer_shell::{Edge, LayerShell};
     gw.set_anchor(Edge::Top, top); gw.set_anchor(Edge::Bottom, !top);
     gw.set_anchor(Edge::Left, left); gw.set_anchor(Edge::Right, !left);
     gw.set_layer_shell_margin(if top { Edge::Top } else { Edge::Bottom }, 0);
-    gw.set_layer_shell_margin(if left { Edge::Left } else { Edge::Right }, 12);
+    gw.set_layer_shell_margin(if left { Edge::Left } else { Edge::Right }, side);
 }
 
 /// Puts the panel in a corner of the work area ([panel_corner]), clear of the taskbar, and shows it.
@@ -297,7 +301,7 @@ fn place_panel(p: &WebviewWindow) {
         use gtk_layer_shell::LayerShell;
         let win = p.clone();
         let _ = p.run_on_main_thread(move || {
-            if let Ok(g) = win.gtk_window() { if g.is_layer_window() { anchor_panel(&g, (left, top)); } }
+            if let Ok(g) = win.gtk_window() { if g.is_layer_window() { anchor_panel(&g, (left, top), 12); } }
         });
     }
     if let (Ok(Some(m)), Ok(size)) = (p.current_monitor(), p.outer_size()) {
@@ -441,11 +445,12 @@ fn main() {
     #[cfg(target_os = "linux")]
     gtk::glib::set_prgname(Some("quickbuds"));
     let app = tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![fit_panel, main_size, main_ready, open_main, quit, link::get_snapshot, link::get_log, link::send, link::get_strings, app::get_settings, app::set_setting, app::set_panel_corner, app::set_language, app::reset_install_id, app::open_url, app::set_autostart, app::set_qs_card, app::fit_qs, app::update_check, app::update_install, app::report_preview, app::report_send, app::test_preview, app::js_log, app::crash_pending, app::crash_send, support::support_due, support::support_off])
+        .invoke_handler(tauri::generate_handler![fit_panel, main_size, main_ready, open_main, quit, link::get_snapshot, link::get_log, link::send, link::get_strings, app::get_settings, app::set_setting, app::set_panel_corner, app::set_language, app::reset_install_id, app::open_url, app::set_autostart, app::set_qs_card, app::fit_qs, popup::fit_popup, popup::close_popup, popup::popup_open, app::update_check, app::update_install, app::report_preview, app::report_send, app::test_preview, app::js_log, app::crash_pending, app::crash_send, support::support_due, support::support_off])
         .setup(move |app| {
             if let Some(l) = instance { serve_instance(app.handle().clone(), l); }
             hearing::init(app.handle());
             modeltest::init(app.handle());
+            popup::init(app.handle());
             link::start(app.handle());
             std::thread::spawn(app::ping);
             let update_app = app.handle().clone();

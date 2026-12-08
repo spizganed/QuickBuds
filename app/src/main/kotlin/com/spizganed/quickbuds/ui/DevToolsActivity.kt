@@ -126,6 +126,8 @@ class DevToolsActivity : Activity() {
 
         logText = TextView(this).apply {
             setTextIsSelectable(true)
+            // Android 11 crashes in SmartSelectSprite when it draws the selection of a classified text (D1 #267).
+            setTextClassifier(android.view.textclassifier.TextClassifier.NO_OP)
             textSize = 12f
             typeface = Typeface.MONOSPACE
             setLineSpacing(dp(2f).toFloat(), 1f)

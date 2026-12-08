@@ -12,7 +12,7 @@ use std::collections::{HashMap, VecDeque};
 use serde_json::Value;
 
 use crate::cmd;
-use crate::feature_sync::{Confirm, FeatureSync, Operation, Out, ToastKind};
+use crate::feature_sync::{Confirm, FeatureSync, ACK_MS, Operation, Out, ToastKind};
 use crate::model::{Common, Level, Wear};
 use crate::oppo::eq_logic;
 pub use crate::driver::Effect;
@@ -124,6 +124,9 @@ pub struct Snapshot {
     /// The events the buds offer (`0x8200`), once read.
     pub offered: Option<Vec<u8>>,
     pub anc: Option<String>,
+    /// The mode the user picked while its write is not settled: the UI shows it in place of [`Snapshot::anc`]. It
+    /// clears when the read-back after the last reply arrives, on a refusal, on no answer, and on a link change.
+    pub anc_pending: Option<String>,
     pub modes: AncModes,
     pub low_latency: Option<bool>,
     /// The model in use: the manual pick, else [detected](Self::detected).
@@ -184,10 +187,11 @@ pub fn game_id(s: &Snapshot) -> u8 {
     Profile(s.model).game_id().unwrap_or_else(|| s.caps.game_mode_id())
 }
 
-/// A raw wear status (OPPO-PROTOCOL.md section 13): 3 and 7 in the ear, 4 in the case, 0 in the closed case, 1 and 5 out.
+/// A raw wear status (OPPO-PROTOCOL.md section 13): 2, 3 and 7 in the ear, 4 in the case, 0 in the closed case, 1 and 5
+/// out. 2 is the realme Buds Air Pro's in-ear state: it has no bit 0.
 fn wear(raw: Option<u8>) -> Wear {
     match raw {
-        Some(3 | 7) => Wear::InEar,
+        Some(2 | 3 | 7) => Wear::InEar,
         Some(0 | 4) => Wear::InCase,
         Some(1 | 5) => Wear::Out,
         _ => Wear::Unknown,
@@ -213,6 +217,7 @@ pub fn common(s: &Snapshot, phone_spatial: bool) -> Common {
         battery: s.battery.map(|b| b.map(|(value, charging)| Level { value, max: 100, charging })),
         wear: [wear(s.wear[0]), wear(s.wear[1])],
         noise: s.anc.clone(),
+        noise_pending: s.anc_pending.clone(),
         noise_modes: s.modes.names(),
         low_latency: s.low_latency,
         features,
@@ -363,8 +368,12 @@ pub struct Driver {
     poll_at: Option<u64>,
     /// The last wear report had the fall flag: [`Effect::Fallen`] comes once for each fall.
     fallen: bool,
-    /// A mode write waits for its `0x8404` reply; the reply then reads the mode back.
-    anc_confirm: bool,
+    /// The mode writes that wait for their `0x8404` reply; each reply then reads the mode back.
+    anc_due: u32,
+    /// The mode read-backs sent and not yet answered.
+    anc_reads: u32,
+    /// When [`Snapshot::anc_pending`] gives up: no reply or read-back came in [`ACK_MS`].
+    anc_deadline: Option<u64>,
     /// The writes that wait for their ack: (command, sequence byte, value), oldest first.
     acks: Vec<(u16, u8, Pending)>,
 }
@@ -377,7 +386,7 @@ impl Driver {
             framer: Framer::default(), seq: 0, level: None, level_pending: None, feature_writes: HashMap::new(),
             steps: VecDeque::new(), wait_until: None, pending: Vec::new(), now: 0,
             link_case: None, case_hidden: false, stand_in: None, last_battery: None, poll_at: None, fallen: false,
-            anc_confirm: false, acks: Vec::new(),
+            anc_due: 0, anc_reads: 0, anc_deadline: None, acks: Vec::new(),
         }
     }
 
@@ -416,7 +425,7 @@ impl Driver {
             None => None,
         };
         let poll = self.poll_at.filter(|_| self.phase == Phase::Run);
-        [engine, step, poll].into_iter().flatten().min()
+        [engine, step, poll, self.anc_deadline].into_iter().flatten().min()
     }
 
     /// The link is up to buds named `name`. The init sequence starts.
@@ -428,7 +437,7 @@ impl Driver {
         self.level_pending = None;
         self.feature_writes.clear();
         self.fallen = false;
-        self.anc_confirm = false;
+        self.anc_settle();
         self.acks.clear();
         self.steps.clear();
         self.wait_until = None;
@@ -477,6 +486,7 @@ impl Driver {
             if self.exec(outs) { self.out.push(Effect::State); }
         }
         self.phase = Phase::Off;
+        self.anc_settle();
         self.steps.clear();
         self.wait_until = None;
         self.pending.clear();
@@ -502,6 +512,10 @@ impl Driver {
     /// The clock: runs the steps that are due and the engine's failure detector.
     pub fn tick(&mut self, now: u64) -> Vec<Effect> {
         self.now = now;
+        if self.anc_deadline.is_some_and(|t| now >= t) {
+            self.anc_settle();
+            self.out.push(Effect::State);
+        }
         if self.engine.active() && now.saturating_sub(self.last_tick) >= ENGINE_TICK_MS {
             self.last_tick = now;
             let outs = self.engine.tick(now);
@@ -535,6 +549,14 @@ impl Driver {
         if changed { self.out.push(Effect::State); }
         self.drive();
         std::mem::take(&mut self.out)
+    }
+
+    /// Drops the pending mode pick and the counts behind it: the UI shows the buds' mode again.
+    fn anc_settle(&mut self) {
+        self.anc_due = 0;
+        self.anc_reads = 0;
+        self.anc_deadline = None;
+        self.s.anc_pending = None;
     }
 
     fn note(&mut self, text: String) {
@@ -729,7 +751,7 @@ impl Driver {
             (CMD_QUERY_BATTERY, Some(0xF0), vec![]),
             (CMD_QUERY_WEARING, Some(0xF2), vec![]),
             // The gesture table every gesture write is built from.
-            (CMD_QUERY_KEY_FUNCTION, None, vec![]),
+            (CMD_QUERY_KEY_FUNCTION, None, Profile(self.s.model).gesture_query()),
         ]);
         // The hold's noise cycles.
         for t in Profile(self.s.model).hold_types() { queries.push((CMD_QUERY_ANC, None, cmd::anc_read(2, t).1)); }
@@ -788,7 +810,7 @@ impl Driver {
         // A noise-cancelling push also means they took it.
         let anc_reply = cmd_of(p) == CMD_SET_ANC | 0x8000;
         let took = match &e {
-            _ if anc_reply && self.anc_confirm => Some(payload_of(p).first() == Some(&0)),
+            _ if anc_reply && self.anc_due > 0 => Some(payload_of(p).first() == Some(&0)),
             Some(Event::AncRaw(raw)) if cmd_of(p) == EVT_PUSH && self.s.modes.is_nc(*raw) => Some(true),
             _ => None,
         };
@@ -810,7 +832,17 @@ impl Driver {
         // The reply to an ANC write: read the mode back, so the state shows what the buds took. A refusal (status 14
         // with no bud in an ear) reads it too (OPPO-PROTOCOL.md section 14).
         let refused = anc_reply && payload_of(p).first().is_some_and(|&st| st != 0);
-        let read_anc = (anc_reply && std::mem::take(&mut self.anc_confirm)) || refused;
+        let mut read_anc = refused;
+        if anc_reply && self.anc_due > 0 {
+            self.anc_due -= 1;
+            read_anc = true;
+        }
+        if read_anc {
+            self.anc_reads += 1;
+            self.anc_deadline = Some(self.now + ACK_MS);
+        }
+        // A refusal ends the pick: the UI snaps back to the buds' mode.
+        if refused && self.s.anc_pending.take().is_some() { changed = true; }
         let need_ear = refused && payload_of(p).first() == Some(&0x0E);
         self.out.push(Effect::Log { dir: "RX", bytes: p.to_vec(), human });
         // The ack of a write that waits applies its value (status 0) or keeps the old one.
@@ -894,7 +926,14 @@ impl Driver {
             }
             _ => {}
         }
+        let readback = cmd_of(p) == CMD_QUERY_ANC | 0x8000 && matches!(e, Some(Event::AncRaw(_)));
+        if readback { self.anc_reads = self.anc_reads.saturating_sub(1); }
         if let Some(e) = e { changed |= self.apply(e); }
+        // The pick settles once every write has its reply and the read-back after the last reply is in.
+        if self.s.anc_pending.is_some() && self.anc_due == 0 && self.anc_reads == 0 {
+            self.anc_settle();
+            changed = true;
+        }
         changed
     }
 
@@ -1025,9 +1064,13 @@ impl Driver {
                 // A mode this model does not list is never sent: its bit would be another mode's.
                 let Some(bit) = self.s.modes.bit(&mode) else { return vec![] };
                 // The level waits for the buds; a refused write keeps the old one.
-                self.level_pending = LEVELS.contains(&mode.as_str()).then_some(mode);
-                // The state keeps the old mode: the buds' push `03` or the read after the reply sets it.
-                self.anc_confirm = true;
+                self.level_pending = LEVELS.contains(&mode.as_str()).then(|| mode.clone());
+                // The state keeps the old mode: the buds' push `03` or the read after the reply sets it. The UI shows
+                // the pick until then.
+                self.anc_due += 1;
+                self.anc_deadline = Some(self.now + ACK_MS);
+                self.s.anc_pending = Some(mode);
+                self.out.push(Effect::State);
                 vec![tx(cmd::anc_set(bit))]
             }
             Cmd::LowLatency(on) => {
@@ -1139,12 +1182,22 @@ impl Driver {
             }
             Cmd::ControlsReads(types) => {
                 if !self.s.caps.supports(CMD_QUERY_KEY_FUNCTION) { return vec![]; }
-                let mut st = vec![Step::Tx(CMD_QUERY_KEY_FUNCTION, None, vec![])];
+                let mut st = vec![Step::Tx(CMD_QUERY_KEY_FUNCTION, None, Profile(self.s.model).gesture_query())];
                 for t in types { st.extend([Step::Wait(120), tx(cmd::anc_read(2, t))]); }
                 st
             }
             // The whole table goes back with this bud's slots changed; adopted at once so a second
             // write before the read-back does not undo the first. No table read: nothing is sent.
+            // A sparse table (realme Buds Air Pro) takes one entry, and that entry can be new: Off has none.
+            Cmd::Gesture(dev, act, f) if Profile(self.s.model).sparse_gestures() => {
+                let table = self.s.keyfn.get_or_insert_with(Vec::new);
+                match table.iter_mut().find(|e| e[0] == dev && e[1] == BUTTON_PRIMARY && e[2] == act) {
+                    Some(e) => e[3] = f,
+                    None => table.push([dev, BUTTON_PRIMARY, act, f]),
+                }
+                let p = cmd::gesture_table(&[crate::msg::Binding { dev, button: BUTTON_PRIMARY, act, func: f }]);
+                vec![Step::Emit, tx(p), Step::Wait(600), Step::Tx(CMD_QUERY_KEY_FUNCTION, None, Profile(self.s.model).gesture_query())]
+            }
             Cmd::Gesture(dev, act, f) => {
                 let Some(table) = self.s.keyfn.as_mut() else { return vec![] };
                 let mut hit = false;

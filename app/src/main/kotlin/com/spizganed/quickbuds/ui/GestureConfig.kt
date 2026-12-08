@@ -275,7 +275,11 @@ class GestureModel private constructor(
     /** Our own key `oneButton` (realme Link data, OPPO-PROTOCOL.md §15): a neckband, one button on `dev 01`. */
     val oneButton: Boolean = false,
     /** Our own key `bothHold` (realme Link data): the [OnCallGesture.BOTH_HOLD] row. */
-    val bothHold: Boolean = false
+    val bothHold: Boolean = false,
+    /** Our own key `holdType`: the noise type of the hold cycle, for a model that uses neither 1, 3 nor 4. */
+    private val holdTypeKey: Int? = null,
+    /** Our own key `sparseGestures`: the buds list only the gestures that do something, so an absent entry is Off. */
+    val sparseTable: Boolean = false
 ) {
     val isEmpty get() = rows.isEmpty() && onCall.isEmpty()
 
@@ -317,6 +321,7 @@ class GestureModel private constructor(
 
     /** The hold cycle's noise type for a bud ([OpoProtocol.HOLD_TYPE_SHARED] unless [perBudHold]). */
     fun holdType(side: GestureSide): Int = when {
+        holdTypeKey != null -> holdTypeKey
         !perBudHold || sharedHoldMask -> OpoProtocol.HOLD_TYPE_SHARED
         side == GestureSide.LEFT -> OpoProtocol.HOLD_TYPE_LEFT
         else -> OpoProtocol.HOLD_TYPE_RIGHT
@@ -390,7 +395,7 @@ class GestureModel private constructor(
             val holdChoices = if (longPressType == 0) emptyList()
                 else intArrayOf(512, HOLD_NOISE, 1, 8192).filter { longPressType and it != 0 }
             return GestureModel(rows, holdBits, onCall, p.oldTrackBytes,
-                longPressType != 0, holdChoices, holdMin, levelBits, p.sharedHold, p.oneButton, p.bothHold)
+                longPressType != 0, holdChoices, holdMin, levelBits, p.sharedHold, p.oneButton, p.bothHold, p.holdType, p.sparseGestures)
         }
 
         /**
@@ -540,8 +545,9 @@ object GestureConfigStore {
         for (side in GestureSide.values()) {
             for ((gesture, options) in model.rows) {
                 if (gesture == Gesture.TAP_HOLD) continue
-                val entry = deviceEntryFor(table, side, gesture.keyFnAction) ?: continue
-                var action = options.firstOrNull { model.functionByte(it) == entry.function }
+                val fn = deviceEntryFor(table, side, gesture.keyFnAction)?.function
+                    ?: (if (model.sparseTable) 0x00 else continue)
+                var action = options.firstOrNull { model.functionByte(it) == fn }
                     ?: continue
                 // The voice assistant function is "Open app" when this gesture has an app.
                 if (action == GestureAction.VOICE_ASSISTANT && GestureAction.OPEN_APP in options) {
@@ -589,7 +595,7 @@ object GestureConfigStore {
             save(context, GestureSide.LEFT, Gesture.TAP_HOLD, emptyList())
             return
         }
-        val actions = model.holdActions(masks[OpoProtocol.HOLD_TYPE_SHARED] ?: return)
+        val actions = model.holdActions(masks[model.holdType(GestureSide.LEFT)] ?: return)
         if (actions.isNotEmpty()) save(context, GestureSide.LEFT, Gesture.TAP_HOLD, actions)
     }
 }

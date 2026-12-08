@@ -43,6 +43,7 @@ pub fn state(d: &Driver) -> Value {
         "battery": c.battery.map(|b| b.map_or(-1, |l| (l.value as i32 * 100) / l.max.max(1) as i32)),
         "charging": c.battery.map(|b| b.is_some_and(|l| l.charging)),
         "anc": c.noise.map(|n| if n == NOISE_ANC { APP_ANC.into() } else { n }),
+        "ancPending": c.noise_pending.map(|n| if n == NOISE_ANC { APP_ANC.into() } else { n }),
         "noiseModes": c.noise_modes,
         "lowLatency": c.low_latency,
         "features": c.features,

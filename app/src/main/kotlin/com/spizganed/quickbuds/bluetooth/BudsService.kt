@@ -434,7 +434,7 @@ class BudsService : Service(), BudsConnectionManager.Listener {
      */
     private fun actions(st: WidgetStateStore.State): List<Notification.Action> {
         val rows = com.spizganed.quickbuds.ui.Rows.of(this)
-        val current = WidgetSettings.modeOf(st.ancMode)
+        val current = WidgetSettings.modeOf(st.shownAnc)
         val on = getString(R.string.tile_on)
         val short = getSharedPreferences(ThemeRes.PREFS_NAME, MODE_PRIVATE).getBoolean(PREF_SHORT_BUTTONS, false)
         return WidgetSettings.notificationButtons(this).filter { WidgetSettings.available(this, it, rows) }.map { key ->
@@ -478,7 +478,7 @@ class BudsService : Service(), BudsConnectionManager.Listener {
         val st = WidgetStateStore.read(this)
         // The buttons' state too: a mode or switch change relabels them.
         val buttons = WidgetSettings.notificationButtons(this).let { keys ->
-            if (keys.isEmpty()) "" else "$keys ${st.ancMode} ${st.gameMode} " + WidgetSettings.FEATURE_BUTTONS.values.map { WidgetSettings.featureOn(this, it) }
+            if (keys.isEmpty()) "" else "$keys ${st.shownAnc} ${st.gameMode} " + WidgetSettings.FEATURE_BUTTONS.values.map { WidgetSettings.featureOn(this, it) }
         }
         val key = "$goodbye ${linkUp()} ${st.connected} ${st.leftBattery} ${st.caseBattery} ${st.rightBattery} ${st.leftStatus} ${st.rightStatus} $buttons"
         if (key == shownLevels) return
@@ -612,8 +612,6 @@ class BudsService : Service(), BudsConnectionManager.Listener {
     }
 
     override fun onConnected(connected: Boolean) {
-        // Each link applies "ANC mode on connect" once, a link that drops in our sleep too.
-        if (!connected) ancConnectApplied = false
         // A restore in progress ends; the next ready link starts it again.
         if (!connected) com.spizganed.quickbuds.ui.ModelTestRestore.linkLost(this)
         // Our own sleep, not a lost link: the widget keeps showing the connected state and the last levels until the unlock reconnects.
@@ -634,6 +632,7 @@ class BudsService : Service(), BudsConnectionManager.Listener {
             connectPopupShown = false
             dismissConnectPopup()
             statusLog("[SVC] Disconnected")
+            st.ancPending = null
             st.leftBattery = -1
             st.caseBattery = -1
             st.rightBattery = -1
@@ -781,15 +780,13 @@ class BudsService : Service(), BudsConnectionManager.Listener {
         updateNotification()
     }
 
-    private var ancConnectApplied = false
-
     override fun onAncModeState(mode: String) {
         val prefs = getSharedPreferences(ThemeRes.PREFS_NAME, MODE_PRIVATE)
         val anc = AncModes.of(this)
         val normalized = if (mode == "ANC" && !anc.supports("ANC") && anc.supports("ANC-Medium")) "ANC-Medium" else mode
         var overriding = false
-        if (!ancConnectApplied) {
-            ancConnectApplied = true
+        if (prefs.getBoolean(PREF_ANC_CONNECT_PENDING, false)) {
+            setAncConnectPending(this, false)
             val setting = prefs.getString(com.spizganed.quickbuds.ui.SettingsActivity.KEY_ANC_ON_CONNECT, "") ?: ""
             val target = when (setting) {
                 "" -> null
@@ -810,7 +807,22 @@ class BudsService : Service(), BudsConnectionManager.Listener {
         WidgetStateStore.update(this) { it.ancMode = normalized }
     }
 
+    /** The pick the buds have not settled. Display only: the last-mode save and "on connect" read [onAncModeState]. */
+    override fun onAncPending(mode: String?) {
+        val anc = AncModes.of(this)
+        val normalized = mode?.let { if (it == "ANC" && !anc.supports("ANC") && anc.supports("ANC-Medium")) "ANC-Medium" else it }
+        if (WidgetStateStore.read(this).ancPending == normalized) return
+        WidgetStateStore.update(this) { it.ancPending = normalized }
+    }
+
     companion object {
+        /** True from the buds' Bluetooth connect (ACL) until the first noise mode report: "ANC mode on connect" is due. */
+        private const val PREF_ANC_CONNECT_PENDING = "ancConnectPending"
+
+        fun setAncConnectPending(context: Context, on: Boolean) {
+            context.getSharedPreferences(ThemeRes.PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean(PREF_ANC_CONNECT_PENDING, on).apply()
+        }
+
         /** The service notification's channel. */
         private const val CHANNEL_ID = "QuickBuds_Service"
         /** The full notification's channel: open in the shade, with the battery rings. */

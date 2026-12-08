@@ -521,7 +521,6 @@
     <string name="problem_failed">Impossible d’envoyer les commentaires. Vérifiez la connexion internet et réessayez.</string>
     <string name="problem_unsupported">QuickBuds prend en charge uniquement les écouteurs OnePlus, OPPO, realme et Soundcore. Choisissez votre modèle dans la liste.</string>
     <string name="problem_supported_list">Voir tous les écouteurs pris en charge</string>
-    <string name="problem_log_empty">Le journal est vide : vos écouteurs ne se sont pas encore connectés. Connectez-les d’abord, puis envoyez vos commentaires.</string>
     <string name="problem_capture_hint">Une fonction ne marche pas ou manque ? Le journal de l\'app ne suffit pas. Ouvrez une issue GitHub avec un journal snoop Bluetooth de HeyMelody ou realme Link et un enregistrement d\'écran.</string>
     <string name="problem_capture_link">Comment créer un journal snoop</string>
     <string name="capture_ask_title">Aidez à corriger cette fonction</string>

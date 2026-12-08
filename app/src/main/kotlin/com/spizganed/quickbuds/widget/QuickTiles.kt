@@ -65,7 +65,7 @@ abstract class LiveTileService : TrackedTileService() {
 class NoiseTileService : LiveTileService() {
 
     override fun paint(tile: Tile) {
-        val current = WidgetSettings.modeOf(WidgetStateStore.read(this).ancMode)
+        val current = WidgetSettings.modeOf(WidgetStateStore.read(this).shownAnc)
         val usable = connected() && WidgetSettings.available(this, "cycle")
         tile.label = getString(R.string.anc_section)
         tile.icon = Icon.createWithResource(this, if (usable) current.icon else R.drawable.ic_mode_anc_medium)
@@ -79,7 +79,7 @@ class NoiseTileService : LiveTileService() {
 
     override fun onClick() {
         if (!connected() || !WidgetSettings.available(this, "cycle")) return
-        val current = WidgetSettings.modeOf(WidgetStateStore.read(this).ancMode)
+        val current = WidgetSettings.modeOf(WidgetStateStore.read(this).shownAnc)
         send(Intent(WidgetActions.ACTION_ANC_SELECT)
             .putExtra(WidgetActions.EXTRA_ANC_TARGET, WidgetSettings.cycleNext(this, current))
             .putExtra(WidgetActions.EXTRA_CYCLE, true))

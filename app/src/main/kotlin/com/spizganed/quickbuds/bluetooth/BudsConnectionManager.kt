@@ -143,6 +143,12 @@ class BudsConnectionManager(private val context: Context) {
          */
         fun onAncModeState(mode: String) {}
 
+        /**
+         * The mode the user picked and the buds have not settled yet, or null once settled, refused or dropped. It is for
+         * display only: never save it as the last mode. The settle comes after [onAncModeState] in the same state.
+         */
+        fun onAncPending(mode: String?) {}
+
         /** A `0x810D` status reply arrived — feature id -> value, see [featureStates]. */
         fun onFeatureStates(states: Map<Int, Int>) {}
 
@@ -205,6 +211,12 @@ class BudsConnectionManager(private val context: Context) {
     private var lastDevice: BluetoothDevice? = null
     private var lossRetries = 0
     private var connectedAt = 0L
+    /** The service of the open link, null on the raw channel. */
+    private var linkUuid: String? = null
+    /** Services that opened a link which never answered ([RustDriver.Shell.silent]). The retry skips them. */
+    private val silentUuids = mutableSetOf<String>()
+    /** The first byte of the buds came: the UI shows the link as connected from then on. */
+    @Volatile private var announced = false
     private var pendingReconnect: Runnable? = null
 
     /** The 5 s auto-retry of a failed connect, so a deliberate disconnect cancels it. */
@@ -311,11 +323,17 @@ class BudsConnectionManager(private val context: Context) {
      * Starts the socket tries. [withAudio] brings the phone audio up (a user connect only).
      * [user] is true for the Connect button, the widget tap and Dev tools: only then the tries
      * show toasts. An automatic connect stays silent.
+     * [retry] is true for the connects this class starts itself after a lost or a silent link: they keep the
+     * loss count and the silent services. Every other connect starts both over.
      */
-    fun connect(device: BluetoothDevice, withAudio: Boolean = false, user: Boolean = false) {
+    fun connect(device: BluetoothDevice, withAudio: Boolean = false, user: Boolean = false, retry: Boolean = false) {
         if (isConnecting || isConnected()) {
             log("Already connecting/connected, ignoring.")
             return
+        }
+        if (!retry) {
+            lossRetries = 0
+            silentUuids.clear()
         }
         isConnecting = true
         lastDevice = device
@@ -353,8 +371,9 @@ class BudsConnectionManager(private val context: Context) {
                 val uuids = linkBrand.services(offered)
                 // Secure first, then insecure: a stale bond or a firmware that refuses an
                 // authenticated link fails both secure tries, and the desktop app never asks for one.
-                val tries = listOf(false, true).flatMap { insecure -> uuids.map { it to insecure } }
+                val tries = listOf(false, true).flatMap { insecure -> uuids.filter { it !in silentUuids }.map { it to insecure } }
                 var socket: BluetoothSocket? = null
+                var socketUuid: String? = null
                 var lastError: String? = null
                 // Every socket try counts: the UUID tries (secure and insecure) and channel 15, then the app stops.
                 // Channel 15 is an OPPO fallback: on Soundcore buds it opens a service without their protocol.
@@ -381,6 +400,7 @@ class BudsConnectionManager(private val context: Context) {
                             else device.createRfcommSocketToServiceRecord(uuid)
                         handler.postDelayed(watchdog, CONNECT_TIMEOUT_MS)
                         socket?.connect()
+                        socketUuid = uuidStr
                         log("Connected via UUID: $uuidStr ($kind) (${SystemClock.elapsedRealtime() - tryStart} ms)")
                         break
                     } catch (e: Exception) {
@@ -425,6 +445,8 @@ class BudsConnectionManager(private val context: Context) {
                 }
                 if (socket != null) {
                     bluetoothSocket = socket
+                    linkUuid = socketUuid
+                    announced = false
                     connectedThread = ConnectedThread(socket.inputStream, socket.outputStream) { socket.close() }
                     connectedThread?.start()
                     onLinkUp(device)
@@ -531,7 +553,6 @@ class BudsConnectionManager(private val context: Context) {
         rustEq = null
         if (audioDevice != null && audioAfterRestart) { audioAfterRestart = false; setPhoneAudio(audioDevice, on = true) }
         (audioDevice ?: lastDevice)?.let { audioCheck(it, connectGeneration) }
-        handler.post { listeners.forEach { it.onConnected(true) } }
         val r = rust ?: return
         val device = audioDevice ?: lastDevice
         eqMac = device?.address
@@ -569,7 +590,7 @@ class BudsConnectionManager(private val context: Context) {
      * change, which drops us 2-3 times in a row while they settle. Nothing else
      * would reconnect: KeepAliveReceiver connects when an audio profile reports connected; the
      * buds can drop just our RFCOMM channel while the Bluetooth link stays up. Growing delays
-     * give them time to settle; a connection that lived 30 s starts the count over.
+     * give them time to settle; a connection that lived 30 s, or a connect that is not one of these retries, starts the count over.
      */
     private fun reconnectAfterLoss() {
         val device = lastDevice ?: return
@@ -581,7 +602,7 @@ class BudsConnectionManager(private val context: Context) {
         lossRetries++
         val wait = 3000L * lossRetries
         log("Reconnect after loss $lossRetries/8 in ${wait / 1000}s...")
-        val r = Runnable { if (!isConnected() && !isConnecting) connect(device) }
+        val r = Runnable { if (!isConnected() && !isConnecting) connect(device, retry = true) }
         pendingReconnect = r
         handler.postDelayed(r, wait)
     }
@@ -912,10 +933,13 @@ class BudsConnectionManager(private val context: Context) {
      * Changes one binding on one bud. The core writes the whole table back, with every slot this bud has for the
      * action changed (not the on-call slots), then reads it back (OPPO-PROTOCOL.md §14). [side] is the table's
      * `deviceType` (0x01 left, 0x02 right); [keyFnAction] is the table's action, not the `F1` action byte.
-     * Returns false, and sends nothing, before the first table read: a write needs every other entry.
+     * Returns false, and sends nothing, before the first table read: a write needs every other entry. A model with a
+     * sparse table writes one entry, so an empty table read is enough there.
      */
     fun writeGestureBinding(side: Int, keyFnAction: Int, functionByte: Int): Boolean {
-        if (lastKeyFnTable?.entries.isNullOrEmpty()) {
+        val table = lastKeyFnTable
+        val sparse = ModelProfile(ModelCatalog.current(context)?.json).sparseGestures
+        if (table == null || (table.entries.isEmpty() && !sparse)) {
             log("KEYFN WRITE: refused - no 0x8108 reading yet, will not invent a table")
             return false
         }
@@ -971,7 +995,11 @@ class BudsConnectionManager(private val context: Context) {
                     val bytes = inputStream.read(buffer)
                     // Target 37+: a dropped RFCOMM link returns -1 instead of throwing.
                     if (bytes < 0) throw IOException("stream closed")
-                    if (bytes > 0) rust?.bytes(buffer, bytes)
+                    if (bytes > 0) {
+                        // A link counts as connected when the buds first answer, not when the socket opens.
+                        if (!announced) { announced = true; handler.post { listeners.forEach { it.onConnected(true) } } }
+                        rust?.bytes(buffer, bytes)
+                    }
                 } catch (e: IOException) {
                     // Our own disconnect() closed this socket, or a newer connection has already
                     // replaced it — either way this thread must not tear anything down.
@@ -1182,6 +1210,21 @@ class BudsConnectionManager(private val context: Context) {
             com.spizganed.quickbuds.ui.AssistantGesture.noteGesture(side, act, func)
         }
         override fun lidClose() { caseClosing = true }
+        override fun silent() {
+            handler.post {
+                val device = lastDevice
+                if (device == null || connectedThread?.cancelled != false) return@post
+                val uuid = linkUuid
+                log("No answer on ${uuid ?: "raw channel 15"}: trying next")
+                // A link that never spoke is no connection: no count, no retry loop on the same service.
+                isReady = false
+                teardownLink()
+                if (uuid == null) return@post
+                silentUuids += uuid
+                startUuidRefresh(device, attempts = 0)
+                connect(device, retry = true)
+            }
+        }
         override fun caseUnknown() { handler.post { readCaseFromAdvert() } }
         override fun fallen() { FallAlert.notify(context) }
         override fun hearing(event: org.json.JSONObject) {
@@ -1240,6 +1283,10 @@ class BudsConnectionManager(private val context: Context) {
         ancMode = st.optString("anc").takeIf { !st.isNull("anc") && st.has("anc") }
         tapLevel = st.optJSONArray("tap")?.optInt(0)
         if (changed("anc")) st.optString("anc").takeIf { !st.isNull("anc") }?.let { m -> calls += { it.onAncModeState(m) } }
+        if (changed("ancPending")) {
+            val pending = st.optString("ancPending").takeIf { !st.isNull("ancPending") && st.has("ancPending") }
+            calls += { it.onAncPending(pending) }
+        }
         if (changed("ancRefused") && prev != null && st.optInt("ancRefused") > prev.optInt("ancRefused")) {
             handler.post { Toast.makeText(context, R.string.anc_need_ear, Toast.LENGTH_SHORT).show() }
             calls += { it.onAncRefused() }

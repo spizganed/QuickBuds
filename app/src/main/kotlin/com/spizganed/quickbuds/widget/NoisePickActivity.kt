@@ -39,7 +39,7 @@ class NoisePickActivity : Activity() {
             finish()
             return
         }
-        val current = WidgetSettings.modeOf(WidgetStateStore.read(this).ancMode)
+        val current = WidgetSettings.modeOf(WidgetStateStore.read(this).shownAnc)
         val items = WidgetSettings.cycleOffered(this).map { key ->
             val mode = WidgetSettings.MODES.first { it.key == key }
             BottomSheetDialog.Item(getString(mode.name), key == current.key) {

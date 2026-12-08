@@ -521,7 +521,6 @@
     <string name="problem_failed">A visszajelzést nem sikerült elküldeni. Ellenőrizd az internetkapcsolatot, és próbáld újra.</string>
     <string name="problem_unsupported">A QuickBuds csak OnePlus, OPPO, realme és Soundcore fülhallgatókat támogat. Válaszd ki a modelledet a listából.</string>
     <string name="problem_supported_list">Az összes támogatott fülhallgató</string>
-    <string name="problem_log_empty">A napló üres: a fülhallgatód még nem csatlakozott. Előbb csatlakoztasd, utána küldd el a visszajelzést.</string>
     <string name="problem_capture_hint">Egy funkció nem működik vagy hiányzik? Az alkalmazás naplója nem elég. Nyiss egy GitHub issue-t a HeyMelody vagy a realme Link Bluetooth snoop naplójával és egy képernyőfelvétellel.</string>
     <string name="problem_capture_link">Hogyan készíts snoop logot</string>
     <string name="capture_ask_title">Segíts javítani ezt a funkciót</string>

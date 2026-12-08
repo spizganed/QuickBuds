@@ -523,7 +523,6 @@
     <string name="problem_failed">Không thể gửi phản hồi. Hãy kiểm tra kết nối internet rồi thử lại.</string>
     <string name="problem_unsupported">QuickBuds chỉ hỗ trợ tai nghe OnePlus, OPPO, realme và Soundcore. Hãy chọn mẫu của bạn trong danh sách.</string>
     <string name="problem_supported_list">Xem tất cả tai nghe được hỗ trợ</string>
-    <string name="problem_log_empty">Nhật ký trống: tai nghe của bạn chưa kết nối. Hãy kết nối tai nghe trước, rồi gửi phản hồi.</string>
     <string name="problem_capture_hint">Một tính năng không chạy hoặc bị thiếu? Nhật ký ứng dụng là chưa đủ. Hãy mở issue trên GitHub kèm nhật ký snoop Bluetooth của HeyMelody hoặc realme Link và một video quay màn hình.</string>
     <string name="problem_capture_link">Cách tạo nhật ký snoop</string>
     <string name="capture_ask_title">Giúp sửa tính năng này</string>

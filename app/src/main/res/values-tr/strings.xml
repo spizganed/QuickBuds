@@ -521,7 +521,6 @@
     <string name="problem_failed">Geri bildirim gönderilemedi. İnternet bağlantısını kontrol edip tekrar dene.</string>
     <string name="problem_unsupported">QuickBuds yalnızca OnePlus, OPPO, realme ve Soundcore kulaklıkları destekler. Listeden modelinizi seçin.</string>
     <string name="problem_supported_list">Desteklenen tüm kulaklıkları gör</string>
-    <string name="problem_log_empty">Kayıt boş: kulaklıkların henüz bağlanmadı. Önce kulaklıkları bağla, sonra geri bildirimini gönder.</string>
     <string name="problem_capture_hint">Bir özellik çalışmıyor ya da eksik mi? Uygulama günlüğü yetmez. HeyMelody veya realme Link\'in Bluetooth snoop günlüğü ve bir ekran kaydıyla GitHub\'da bir issue açın.</string>
     <string name="problem_capture_link">Snoop günlüğü nasıl oluşturulur</string>
     <string name="capture_ask_title">Bu özelliği düzeltmeye yardım edin</string>

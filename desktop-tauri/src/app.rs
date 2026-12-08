@@ -13,7 +13,7 @@ pub const LANGUAGES: &[&str] = &[
 ];
 
 /// The settings the page may write, with the type each one holds.
-const KEYS: &[&str] = &["anc_pick_first", "usage_ping", "clear_battery", "dev_tools_button", "update_auto", "update_beta"];
+const KEYS: &[&str] = &["anc_pick_first", "usage_ping", "clear_battery", "dev_tools_button", "update_auto", "update_beta", "connect_popup"];
 const STR_KEYS: &[&str] = &["anc_on_connect"];
 
 /// A reply of the developer to a report of this install, from the daily count.
@@ -50,6 +50,7 @@ pub fn get_settings() -> Value {
         "usage_ping": flag("usage_ping", true),
         "clear_battery": flag("clear_battery", false),
         "anc_pick_first": flag("anc_pick_first", false),
+        "connect_popup": flag("connect_popup", false),
         "dev_tools_button": flag("dev_tools_button", false),
         "update_auto": flag("update_auto", true),
         "update_beta": flag("update_beta", update::is_beta(env!("CARGO_PKG_VERSION"))),
