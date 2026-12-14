@@ -63,7 +63,7 @@ A model is confirmed when its owner sends a model test from the app. To confirm 
 - **realme Buds Air8 Pro**: confirmed by its owner on Android: battery, noise control, low latency, high-quality audio, 3D audio, hearing profile, dual connection, gestures, wear detection.
 - **realme Buds Clip**: confirmed by its owner on Android: battery, 3D audio, equalizer, gestures, find my earbuds.
 - **realme Buds T01**: confirmed by its owners on Android and Windows: battery, gestures. Low latency works on Windows, not on Android.
-- **realme Buds T100**: confirmed by its owners on Android and Windows: battery, low latency, hearing profile.
+- **realme Buds T100**: confirmed by its owners on Android and Windows: battery, low latency.
 - **realme Buds T110**: confirmed by its owners on Android: battery, low latency, gestures.
 - **realme Buds T200**: confirmed by its owner on Android: battery, noise control, low latency, high-quality audio, 3D audio, hearing profile, equalizer, dual connection, gestures, wear detection, find my earbuds.
 - **realme Buds T200x**: confirmed by its owner on Android: battery, noise control, low latency, equalizer, dual connection, gestures.
