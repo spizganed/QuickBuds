@@ -21,7 +21,7 @@ import android.widget.TextView
 import com.spizganed.quickbuds.R
 
 /**
- * Floating connection card shown at the bottom of the screen when earbuds connect while
+ * Floating connection card (the buds and the case, the model name below them) shown at the bottom of the screen when earbuds connect while
  * [MainActivity] is not in the foreground. Styled after the active QuickBuds theme (Classic,
  * Material 3, Dot matrix, or Glass) and auto-dismisses after 6 seconds.
  */
@@ -114,6 +114,7 @@ class ConnectPopup(private val context: Context) {
             setTextColor(p.text)
             textSize = 18f
             typeface = ThemeRes.bold(context)
+            gravity = Gravity.CENTER
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
@@ -121,16 +122,12 @@ class ConnectPopup(private val context: Context) {
         titleView = title
         header.addView(title)
 
-        card.addView(header)
-
         val batteryRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                topMargin = dp(10f)
-            }
+            )
         }
 
         val specs = listOf(
@@ -145,7 +142,9 @@ class ConnectPopup(private val context: Context) {
             slot
         }
         slotViews = slots
+        // As on iOS: the buds and the case first, the model name centred below them.
         card.addView(batteryRow)
+        card.addView(header, (header.layoutParams as LinearLayout.LayoutParams).apply { topMargin = dp(12f) })
 
         val maxCardWidth = dp(420f)
         val width = minOf(context.resources.displayMetrics.widthPixels - dp(32f), maxCardWidth)
