@@ -469,8 +469,8 @@ function buildWindow(){
     <div class="group">
       <div class="row">${ic('language')}<div class="txt"><div class="t">${$t('settings_language_title')}</div></div><button class="sel press pick" data-act="langdlg" id="langBtn" style="width:200px">${$t('language_system')}</button></div>
       ${swRow('power',$t('desktop_autostart_title','Start with your computer'),$t('desktop_autostart_sub','Opens in the tray when you sign in'),'svc')}
-      <div class="row" id="qsRow" hidden>${ic('tray')}<div class="txt"><div class="t">${$t('qs_card_title')}</div><div class="s">${$t('qs_card_sub')}</div></div>${sw('qs')}</div>
-      ${swRow('tray',$t('settings_connect_popup_title'),$t('settings_connect_popup_sub'),'popup')}
+      <div class="row" id="qsRow" hidden>${ic('tray')}<div class="txt"><div class="t">${$t('qs_card_title')} ${$t('experimental_tag')}</div><div class="s">${$t('qs_card_sub')}</div></div>${sw('qs')}</div>
+      ${swRow('tray',$t('settings_connect_popup_title')+' '+$t('experimental_tag'),$t('settings_connect_popup_sub'),'popup')}
       <div class="row">${ic('tray')}<div class="txt"><div class="t">${$t('panel_corner_title')}</div><div class="s">${$t('panel_corner_sub')}</div></div><button class="sel press pick" data-act="cornerdlg" id="cornerBtn" style="width:200px">${$t('panel_corner_auto')}</button></div>
       <div class="row">${ic('connectMode')}<div class="txt"><div class="t">${$t('settings_anc_connect_title','Noise control on connect')}</div><div class="s">${$t('settings_anc_connect_sub','Choose what mode to apply when earbuds connect')}</div></div><button class="sel press pick" data-act="ancconndlg" id="ancConnBtn" style="width:200px">${$t('anc_connect_keep',"Keep earbuds' mode")}</button></div>
       ${swRow('anc',$t('settings_anc_pick_title'),$t('settings_anc_pick_sub'),'ancPick')}

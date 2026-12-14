@@ -68,7 +68,7 @@ pub fn supported() -> bool {
 }
 
 /// The setting "Show above Quick Settings". On by default.
-pub fn enabled() -> bool { supported() && crate::load_settings()["qs_card"].as_bool().unwrap_or(true) }
+pub fn enabled() -> bool { supported() && crate::load_settings()["qs_card"].as_bool().unwrap_or(false) }
 
 /// At app start: builds the card and starts the hooks when the setting is on.
 pub fn start(app: &AppHandle) {
