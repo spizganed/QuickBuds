@@ -58,7 +58,7 @@ pub fn get_settings() -> Value {
         "panel_corner": st["panel_corner"].as_u64().filter(|&c| c <= 4).unwrap_or(0),
         "autostart": autostart_on(),
         "qs_supported": qs_supported(),
-        "qs_card": qs_supported() && flag("qs_card", true),
+        "qs_card": qs_supported() && flag("qs_card", false),
         "reply": REPLY.lock().unwrap().clone(),
         "canInstall": update::can_install(),
     })
