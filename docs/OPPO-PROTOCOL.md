@@ -149,7 +149,7 @@ AA  <TotalLen>  <Slice> 00  <Fsn>  <part of Cmd/Seq/PayLen/Payload>
 - The receiver reads a byte stream, not separate reads. It discards bytes before `AA`, reads `TotalLen`, and waits for that many bytes. The core framer drops a `Len` below 2 or above 4096.
 - A read that starts with `AA` begins a new frame. Any other read continues the frame in progress.
 - The sender splits a message when it exceeds the frame budget. The budget is 660 bytes by default. For the upgrade data command `0x0302`, a value of 1-659 from the buds replaces it `[VENDOR]`. Some bulk transfers use a larger budget. QuickBuds sends none.
-- `Slice` bit 3 (`0x08`) adds 2 bytes after the payload, probably a check value `[FIRMWARE]` (Buds 4). QuickBuds never sets it.
+- `Slice` bit 3 (`0x08`) marks a message the buds send on their own. The realme Buds T310 and OnePlus Bullets Wireless Z3 send every push as `08` with no extra bytes `[CAPTURE]`. Buds 4 firmware adds 2 bytes after the payload, probably a check value `[FIRMWARE]`. `PayLen` ends the message either way. QuickBuds never sets it, and reads it only on a whole message.
 - One write at a time. Wait for the write to finish (5 s limit) and pause a model-specific interval between slices.
 
 **Code:** `core/src/wire.rs`.
