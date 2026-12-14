@@ -526,10 +526,10 @@ function buildTray(){
 document.getElementById('tbIcon').innerHTML=ic('earbud');
 }
 
-/* The connect popup (src/popup.rs), as the phone's (ConnectPopup.kt): the model name, then the left bud, the case and
-   the right bud, each a glyph, its level and its name. */
+/* The connect popup (src/popup.rs), as the phone's (ConnectPopup.kt): the left bud, the case and the right bud, each a
+   glyph, its level and its name, then the model name centred below them. */
 function buildPopup(){
-  document.getElementById('tray').innerHTML=`<div class="pph"><div class="t" data-cn>QuickBuds</div></div><div class="ppbat" data-ppbat></div>`;
+  document.getElementById('tray').innerHTML=`<div class="ppbat" data-ppbat></div><div class="pph"><div class="t" data-cn>QuickBuds</div></div>`;
 }
 function renderPopBat(d){const one=(g,pct,name)=>`<div class="ppb${pct==null?' none':''}"><div class="ppi">${ic(g)}</div><span class="t">${pct==null?'—':pct+'%'}</span><span class="s">${esc(name)}</span></div>`;
   document.querySelectorAll('[data-ppbat]').forEach(w=>{w.innerHTML=d.neck?one('neck',d.L[0],$t('problem_cat_battery')):one('budL',d.L[0],$t('status_left'))+one('case',d.C[0],$t('status_case'))+one('budR',d.R[0],$t('status_right'));});}

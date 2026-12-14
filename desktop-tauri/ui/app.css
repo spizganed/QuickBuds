@@ -846,7 +846,8 @@ html.popwin .tray.out{opacity:0;animation:ppout calc(180ms*var(--speed)) var(--d
 @keyframes ppin{from{opacity:0;transform:translateY(var(--ppy,14px))}}
 @keyframes ppout{from{opacity:1;transform:none}to{opacity:0;transform:translateY(var(--ppy,14px))}}
 html.popwin[data-style="glass"] .tray{border-radius:28px}
-.pph .t{font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pph{margin-top:2px}
+.pph .t{font-size:18px;font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* The phone's battery row: a 50x48 glyph box (bud 36x48, case 50x36), the level, the name. */
 .ppbat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .ppbat:has(>:only-child){grid-template-columns:minmax(0,1fr)}
