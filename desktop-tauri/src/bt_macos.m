@@ -186,8 +186,19 @@ static IOReturn start_sdp_query(IOBluetoothDevice *dev, QBSDPHelper *sdp, NSArra
     void *writeRefcon;
     // Chunks that writeAsync may still read. Touched only on the bt thread.
     NSMutableArray<NSData *> *pendingWrites;
+    // The open channel owns one reference ([drop_channel_ref]).
+    BOOL channelRef;
 }
 @end
+
+/// Drops the channel's reference to its delegate. IOBluetooth does not retain the delegate and still calls it
+/// after setDelegate:nil (Apple FB13705522, see Chromium's bluetooth_rfcomm_channel_mac.mm), so the holder lives
+/// until the channel's last callback. Runs on the bt thread only.
+static void drop_channel_ref(QBChannelHolder *h) {
+    if (!h->channelRef) return;
+    h->channelRef = NO;
+    [h release];
+}
 
 @implementation QBChannelHolder
 - (instancetype)init {
@@ -203,10 +214,11 @@ static IOReturn start_sdp_query(IOBluetoothDevice *dev, QBSDPHelper *sdp, NSArra
         writeStatus = kIOReturnSuccess;
         writeRefcon = NULL;
         pendingWrites = [[NSMutableArray alloc] init];
+        channelRef = NO;
     }
     return self;
 }
-// shutdown_holder releases the channel on the bt thread first, so channel is nil here.
+// The last reference goes on the bt thread, after the channel's last callback.
 - (void)dealloc {
     [channel release];
     [pendingWrites release];
@@ -221,6 +233,11 @@ static IOReturn start_sdp_query(IOBluetoothDevice *dev, QBSDPHelper *sdp, NSArra
     openDone = YES;
     [cond broadcast];
     [cond unlock];
+    // A failed open sends no rfcommChannelClosed. A callback already queued behind this one still runs first:
+    // the block keeps self alive until the next run-loop turn.
+    if (error != kIOReturnSuccess) {
+        CFRunLoopPerformBlock(CFRunLoopGetCurrent(), kCFRunLoopCommonModes, ^{ drop_channel_ref(self); });
+    }
 }
 - (void)rfcommChannelData:(IOBluetoothRFCOMMChannel *)rfcommChannel data:(void *)dataPointer length:(size_t)dataLength {
     (void)rfcommChannel;
@@ -237,6 +254,8 @@ static IOReturn start_sdp_query(IOBluetoothDevice *dev, QBSDPHelper *sdp, NSArra
     closed = YES;
     [cond broadcast];
     [cond unlock];
+    // The channel's last callback.
+    drop_channel_ref(self);
 }
 // Runs on the bt thread. [refcon] is the NSData of the chunk, which writeAsync no longer reads.
 - (void)rfcommChannelWriteComplete:(IOBluetoothRFCOMMChannel *)rfcommChannel refcon:(void *)refcon status:(IOReturn)error {
@@ -253,23 +272,16 @@ static IOReturn start_sdp_query(IOBluetoothDevice *dev, QBSDPHelper *sdp, NSArra
 }
 @end
 
-/// Closes the channel and drops [holder]'s reference. Call it only inside bt_sync: the delegate callbacks
-/// run on the bt thread, so after setDelegate:nil no callback can reach the holder, and IOBluetooth
-/// objects are released only on that thread.
+/// Closes the channel and drops the caller's reference to [holder]. Call it only inside bt_sync. The channel
+/// keeps its own reference until its last callback ([drop_channel_ref]); the channel and the chunks that
+/// writeAsync may still read go with the holder.
 static void shutdown_holder(QBChannelHolder *holder) {
     [holder->cond lock];
     holder->closing = YES;
     holder->closed = YES;
     [holder->cond broadcast];
     [holder->cond unlock];
-    IOBluetoothRFCOMMChannel *chan = holder->channel;
-    holder->channel = nil;
-    if (chan) {
-        [chan setDelegate:nil];
-        [chan closeChannel];
-        [chan release];
-    }
-    [holder->pendingWrites removeAllObjects];
+    [holder->channel closeChannel];
     [holder release];
 }
 
@@ -360,9 +372,11 @@ static QBChannelHolder *open_channel(IOBluetoothDevice *dev, BluetoothRFCOMMChan
         sync_err = [dev openRFCOMMChannelAsync:&chan withChannelID:ch_id delegate:holder];
         if (chan) {
             // The SDK header: the channel is already retained on success; the caller releases it.
-            // The holder owns it, so shutdown_holder also clears the delegate if open failed.
+            // The holder owns it (released in dealloc), and the channel owns a holder reference until its last callback.
             [holder->cond lock];
             holder->channel = chan;
+            holder->channelRef = YES;
+            [holder retain];
             if (sync_err == kIOReturnSuccess && [chan isOpen]) {
                 holder->openStatus = kIOReturnSuccess;
                 holder->openDone = YES;
@@ -614,7 +628,7 @@ int qb_bt_write(void *handle, const uint8_t *data, size_t len, char **out_err) {
 
         __block IOReturn sync_ret = kIOReturnSuccess;
         bt_sync(^{
-            if (!holder->channel) {
+            if (!holder->channel || holder->closing) {
                 sync_ret = kIOReturnNotOpen;
                 return;
             }
