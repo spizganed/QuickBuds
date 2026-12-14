@@ -227,8 +227,8 @@ class GoldenSoundActivity : Activity(), BudsConnectionManager.Listener {
             GoldenSound.put(this, GoldenSound.Record(uid, name, values, ByteArray(0), 0))
         paintList()
         paintRadar()
-        // After the ear-scan read (`0x811E`, right behind this one) has filled the record in.
-        radar.postDelayed({ requestCurves() }, 600)
+        // The ear-scan curves follow when the ear-scan read (`0x811E`) fills the record in (onGoldenActiveScan).
+        requestCurves()
     }
 
     override fun onGoldenActiveScan(uid: Int, data: ByteArray) {
