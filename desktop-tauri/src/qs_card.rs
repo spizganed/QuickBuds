@@ -52,9 +52,14 @@ static GEN: AtomicU64 = AtomicU64::new(0);
 /// The thread of the event hooks. 0: the hooks are off.
 static HOOKS: AtomicU32 = AtomicU32::new(0);
 
+/// The card is not yet seen above the flyout on a real PC. `true` brings the setting back.
+const CARD_WORKS: bool = false;
+
 /// Windows 11 (build 22000 or later). The build number comes from the registry: GetVersionEx reports
 /// Windows 8 to an app without a compatibility manifest.
+/// Off for now: the card never showed on a Windows 11 PC (6.5.2-beta.3), so the setting is hidden and no hook starts.
 pub fn supported() -> bool {
+    if !CARD_WORKS { return false; }
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
         let key = wide(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion");
@@ -67,7 +72,7 @@ pub fn supported() -> bool {
     })
 }
 
-/// The setting "Show above Quick Settings". On by default.
+/// The setting "Show above Quick Settings". Off by default.
 pub fn enabled() -> bool { supported() && crate::load_settings()["qs_card"].as_bool().unwrap_or(false) }
 
 /// At app start: builds the card and starts the hooks when the setting is on.
