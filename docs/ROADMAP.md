@@ -6,7 +6,7 @@ The parked and unverified work. Finished work leaves this file. Protocol finding
 
 ## Planned
 
-- **Confirm more models.** The goal is about 100 models, or 80% of the list, confirmed. Today 52 are. Fix what the
+- **Confirm more models.** The goal is about 100 models, or 80% of the list, confirmed. Fix what the
   model tests and the issues report. A missing feature needs a snoop log and a screen recording
   ([PACKET-CAPTURE.md](./PACKET-CAPTURE.md#send-a-snoop-log-for-a-missing-feature)).
 - **Protocol: keep `core/` and the facts ledger aligned.** Build a facts ledger that lists every command, push and

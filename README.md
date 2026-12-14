@@ -48,9 +48,9 @@ An APK from another site is genuine only with this signing certificate (SHA-256,
 
 ## Supported earbuds
 
-QuickBuds knows all 140 models of the HeyMelody and realme Link lists. Owners confirmed 52 of them.
+QuickBuds knows all 140 models of the HeyMelody and realme Link lists, and most of them work. A feature that does not work on your model is a bug: send a report from the app and it gets fixed.
 It works on any Android phone, not only on OnePlus, OPPO and realme phones.
-The full list: [MODELS.md](./docs/MODELS.md).
+The full list, with the features owners tested: [MODELS.md](./docs/MODELS.md).
 QuickBuds also controls 40 Soundcore earbuds and headphones on Android ([SOUNDCORE-PROTOCOL.md](./docs/SOUNDCORE-PROTOCOL.md)).
 The next brands and their open source projects: [BRANDS-PLANS.md](./docs/BRANDS-PLANS.md).
 
