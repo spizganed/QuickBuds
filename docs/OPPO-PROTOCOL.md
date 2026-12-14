@@ -595,6 +595,7 @@ Every part must be `1`-`3`.
 
 - The state is a set of bits `[VENDOR]`. Bit 0 means out of the case, bit 1 means in ear, bit 2 means lid open. Bit 3 means "safe remind": an earbud fell out (fall detection, switch `16`). The receiver clears bit 3 from the state. A part with bit 3 sets a fall flag for the report.
 - Fall detection `[VENDOR]`: with switch `16` on, the buds play a sound and set bit 3. HeyMelody then shows a notification with "Find my earbuds". QuickBuds shows its notification once for each fall, only while the status read gives `16` on.
+- Fall on the OnePlus Buds 4 `[CAPTURE]`: a right bud dropped out of the ear gave the push `0x0204 02 03 01 0F 02 00 03 04`. The bit 3 sits on the bud still in the ear (`07` → `0F`), and the dropped bud reports `00`. The bud played its sound and QuickBuds showed its notification.
 
 | State | Meaning |
 |---|---|
