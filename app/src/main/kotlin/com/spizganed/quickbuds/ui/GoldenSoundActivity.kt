@@ -114,11 +114,15 @@ class GoldenSoundActivity : Activity(), BudsConnectionManager.Listener {
     /** Asks the buds for the active record's filters (queries only, as HeyMelody's result screen). */
     private fun requestCurves() {
         val r = GoldenSound.records(this).firstOrNull { it.uid == activeUid } ?: return
-        if (hearingCurves.containsKey(r.uid)) { paintRadar(); return }
-        manager?.golden(*listOfNotNull(
-            GoldenOps.filter(r.uid, r.values),
-            if (r.scan.isNotEmpty()) GoldenOps.scanFilter(r.uid, r.scan) else null
-        ).toTypedArray())
+        val ops = mutableListOf<org.json.JSONObject>()
+        if (!hearingCurves.containsKey(r.uid)) {
+            ops.add(GoldenOps.filter(r.uid, r.values))
+        }
+        if (r.scan.isNotEmpty() && !scanCurves.containsKey(r.uid)) {
+            ops.add(GoldenOps.scanFilter(r.uid, r.scan))
+        }
+        if (ops.isEmpty()) { paintRadar(); return }
+        manager?.golden(*ops.toTypedArray())
     }
 
     /** Until the buds' filters arrive, the last radar drawn for this record (saved on the phone). */
@@ -230,6 +234,7 @@ class GoldenSoundActivity : Activity(), BudsConnectionManager.Listener {
     override fun onGoldenActiveScan(uid: Int, data: ByteArray) {
         val r = GoldenSound.records(this).firstOrNull { it.uid == uid && it.scan.isEmpty() } ?: return
         GoldenSound.put(this, GoldenSound.Record(r.uid, r.name, r.values, data, r.descId))
+        if (uid == activeUid) radar.post { requestCurves() }
     }
 
     override fun onGoldenCurves(uid: Int, scan: Boolean, fs: Int, left: FloatArray, right: FloatArray) {
