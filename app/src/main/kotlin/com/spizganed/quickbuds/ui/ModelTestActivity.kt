@@ -76,6 +76,8 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
     private var wear = intArrayOf(-1, -1, -1)
     private val busyStarted = mutableMapOf<Int, Long>()
     private val busyEnded = mutableMapOf<Int, Long>()
+    /** The keys the sync engine still writes. */
+    private val busyKeys = mutableSetOf<Int>()
     /** The time of the last core refusal notice of each setting. */
     private val refusedAt = mutableMapOf<Int, Long>()
 
@@ -310,6 +312,7 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
     override fun onWearState(left: Int, right: Int, caseSt: Int) { wear = intArrayOf(left, right, caseSt) }
     override fun onSettingBusy(key: Int, on: Boolean) {
         (if (on) busyStarted else busyEnded)[key] = SystemClock.elapsedRealtime()
+        if (on) busyKeys += key else busyKeys -= key
     }
 
     override fun onNotice(key: Int, kind: String) {
@@ -495,7 +498,9 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
                     val value = probe.read()
                     // The buds refused it, or the write ended with no change: the busy mark went off and no value came.
                     val refused = refusedSince(probe.busyKey, writeAt, now)
-                    if (value == want || refused || now >= deadline) {
+                    // The value can show before the sync engine ends the write (a read-confirmed key), and the engine
+                    // drops a write to a busy key: the next write waits for the end.
+                    if ((value == want && probe.busyKey.let { it == null || it !in busyKeys }) || refused || now >= deadline) {
                         val outcome = ModelTestAuto.outcome(want, before, value, refused && value != want)
                         val first = change
                         if (first == null) {
