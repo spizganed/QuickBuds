@@ -13,9 +13,9 @@ Use Settings › Bluetooth › your earbuds for the rest.
 A model is confirmed when its owner sends a model test from the app. To confirm yours, see
 [REPORTING.md](./REPORTING.md).
 
-## Confirmed (52 models)
+## Confirmed (55 models)
 
-### OnePlus (17 models)
+### OnePlus (18 models)
 
 - **OnePlus Buds 3**: confirmed by its owner on Android, Windows and Linux: battery, noise control, low latency, high-quality audio, 3D audio, hearing profile, equalizer, dual connection, gestures, wear detection, find my earbuds.
 - **OnePlus Buds 4**: fully working. Every feature is tested on an Android 16 phone, and on Windows and Linux.
@@ -23,6 +23,7 @@ A model is confirmed when its owner sends a model test from the app. To confirm 
 - **OnePlus Buds Clip**: confirmed by its owner on Android and Windows: battery, low latency, high-quality audio, 3D audio, equalizer, dual connection, gestures, wear detection, find my earbuds.
 - **OnePlus Buds Pro 2**: confirmed by its owner on Windows: battery, noise control, find my earbuds. Low latency and high-quality audio do not work yet.
 - **OnePlus Buds Pro 4**: confirmed by its owner on Android: battery, noise control, low latency, high-quality audio, 3D audio, hearing profile, equalizer, dual connection, gestures, wear detection, find my earbuds.
+- **OnePlus Buds Pro 2R**: confirmed by its owner on Windows: battery, equalizer, gestures, find my earbuds. Low latency does not work yet.
 - **OnePlus Buds Pro 3**: confirmed by its owner on Android: battery, noise control, high-quality audio, 3D audio, hearing profile, equalizer, dual connection, gestures, wear detection, find my earbuds.
 - **OnePlus Buds Z2**: confirmed by its owner on Android: battery, noise control, low latency, gestures, wear detection, find my earbuds.
 - **OnePlus BulletsWireless Z2 ANC**: confirmed by its owner on Windows: battery, noise control, equalizer, find my earbuds.
@@ -35,18 +36,20 @@ A model is confirmed when its owner sends a model test from the app. To confirm 
 - **OnePlus Nord Buds 4**: confirmed by its owner on Windows: battery, noise control, low latency, 3D audio, hearing profile, equalizer, dual connection, gestures, wear detection, find my earbuds.
 - **OnePlus Nord Buds 4 Pro**: confirmed by its owner on Android and Windows: battery, noise control, low latency, high-quality audio, 3D audio, hearing profile, equalizer, dual connection, gestures, wear detection, find my earbuds.
 
-### OPPO (11 models)
+### OPPO (13 models)
 
 - **OPPO Enco Air2 Pro**: confirmed by its owner on Android: battery, noise control, equalizer, gestures, wear detection, find my earbuds.
 - **OPPO Enco Air3i**: confirmed by its owner on Android: battery of each bud, low latency, 3D audio, equalizer, gestures. The case level shows 0.
 - **OPPO Enco Air3 Pro**: confirmed by its owner on Android: battery, noise control, low latency, high-quality audio, 3D audio, hearing profile, equalizer, dual connection, gestures, wear detection, find my earbuds.
 - **OPPO Enco Air5**: confirmed by its owner on Windows and Linux: battery, noise control, low latency, 3D audio, hearing profile, equalizer, dual connection, gestures, wear detection, find my earbuds.
 - **OPPO Enco Air5 Pro**: confirmed by its owner on Windows: battery, noise control, 3D audio, dual connection, gestures, find my earbuds.
-- **OPPO Enco Buds2**: confirmed by its owner on Windows and Linux: battery, low latency, equalizer, gestures.
+- **OPPO Enco Buds**: confirmed by its owner on Android: battery. Find my earbuds plays no sound yet.
+- **OPPO Enco Buds2**: confirmed by its owner on Android, Windows and Linux: battery, low latency, equalizer, gestures.
 - **OPPO Enco Buds2 Pro**: confirmed by its owner on Android: battery, equalizer, gestures, find my earbuds.
 - **OPPO Enco Buds3 Pro**: confirmed by its owner on Windows and Android: battery, low latency, equalizer, dual connection, gestures, find my earbuds.
 - **OPPO Enco Free2**: confirmed by its owner on Android: battery, noise control, hearing profile, equalizer, dual connection, gestures, wear detection, find my earbuds. Low latency: the buds switch, but the app shows it off.
 - **OPPO Enco Free3**: confirmed by its owner on Android: battery, noise control, low latency, high-quality audio, hearing profile, equalizer, gestures, wear detection, find my earbuds.
+- **OPPO Enco X4**: confirmed by its owner on Android: battery, noise control, high-quality audio, 3D audio, hearing profile, equalizer, dual connection, wear detection, find my earbuds. Gestures do not work yet.
 - **OPPO Enco X**: confirmed by its owner on Android: battery, noise control, high-quality audio, hearing profile, equalizer, gestures, wear detection, find my earbuds.
 
 ### realme (24 models)
@@ -73,22 +76,22 @@ A model is confirmed when its owner sends a model test from the app. To confirm 
 - **realme Buds T500**: confirmed by its owner on Android: battery, low latency, equalizer, gestures.
 - **realme Buds T500 Pro**: confirmed by its owner on Android and Linux: battery, noise control, wind noise reduction, low latency, high-quality audio, 3D audio, hearing profile, equalizer, dual connection, gestures, wear detection, find my earbuds.
 - **realme Buds Wireless 3**: confirmed by its owner on Android: battery, noise control, low latency, high-quality audio, 3D audio, hearing profile, equalizer, dual connection, wear detection.
-- **realme Buds Wireless 5 ANC**: confirmed by its owner on Android: battery, noise control, wind noise reduction, 3D audio, equalizer, dual connection, gestures, find my earbuds. Low latency is fixed in 6.4.0, not confirmed yet.
+- **realme Buds Wireless 5 ANC**: confirmed by its owner on Android: battery, noise control, wind noise reduction, low latency, 3D audio, equalizer, dual connection, gestures, find my earbuds.
 - **realme Cobble Speaker**: confirmed by its owner on Android: battery, low latency.
 
 **realme Buds Air Pro** (product id 200006): noise control, low latency and gestures follow a realme Link capture (issue #49). No owner has tested the app on these buds. Volume booster is not offered. In-ear detection shows, but the buds gave no ack for its write in the capture.
 
-## Not confirmed yet (88 models)
+## Not confirmed yet (85 models)
 
 The app detects these models. Their features come from HeyMelody's and realme Link's data. Some may not work.
 
-### OnePlus (15 models)
+### OnePlus (14 models)
 
-OnePlus Bullets Wireless Z2, OnePlus Buds, OnePlus Buds Z, OnePlus Buds Pro, OnePlus Nord Buds, OnePlus Buds N, OnePlus Nord Buds CE, OnePlus Buds Pro 2（轻享版）, OnePlus Buds Pro 2R, OnePlus Buds V, OnePlus Buds Ace 2, OnePlus Open Buds, OnePlus Buds 3V, OnePlus Buds Ace 3, OnePlus Flow Buds
+OnePlus Bullets Wireless Z2, OnePlus Buds, OnePlus Buds Z, OnePlus Buds Pro, OnePlus Nord Buds, OnePlus Buds N, OnePlus Nord Buds CE, OnePlus Buds Pro 2（轻享版）, OnePlus Buds V, OnePlus Buds Ace 2, OnePlus Open Buds, OnePlus Buds 3V, OnePlus Buds Ace 3, OnePlus Flow Buds
 
-### OPPO (46 models)
+### OPPO (44 models)
 
-OPPO Enco Quiet, OPPO Enco M31, OPPO Enco M32, OPPO Enco M33, OPPO Enco Free, OPPO O-Free, OPPO Enco W31, OPPO Enco W51, OPPO Enco W11, OPPO Enco Air, OPPO Enco Play, OPPO Enco Buds, OPPO Enco Air Lite, OPPO Enco W31 Lite, OPPO Enco R, OPPO Enco Air2, OPPO Enco X2, OPPO Enco Free2i, OPPO Enco Air2i, OPPO Enco Air3, OPPO Enco R Pro, OPPO Enco R2, OPPO Enco X3i, OPPO Enco Air2（新声版）, OPPO Enco X3, OPPO Enco Air3s, OPPO Enco Air4 Pro, OPPO Enco R3, OPPO Enco Free4, OPPO Enco Air4, OPPO Enco Air4i, OPPO Enco R3 Pro, OPPO Enco Buds3 Pro+, OPPO Enco Buds3, OPPO Enco R4, OPPO Enco Air4（新声版）, OPPO Enco R5, OPPO Enco Clip, OPPO Enco X3s, OPPO Enco Free4（丹拿版）, OPPO Enco Air5s, OPPO Enco Clip2, OPPO Enco Air5s（星光版）, OPPO Enco X4, OPPO Enco Air4s, OPPO Enco Buds3s
+OPPO Enco Quiet, OPPO Enco M31, OPPO Enco M32, OPPO Enco M33, OPPO Enco Free, OPPO O-Free, OPPO Enco W31, OPPO Enco W51, OPPO Enco W11, OPPO Enco Air, OPPO Enco Play, OPPO Enco Air Lite, OPPO Enco W31 Lite, OPPO Enco R, OPPO Enco Air2, OPPO Enco X2, OPPO Enco Free2i, OPPO Enco Air2i, OPPO Enco Air3, OPPO Enco R Pro, OPPO Enco R2, OPPO Enco X3i, OPPO Enco Air2（新声版）, OPPO Enco X3, OPPO Enco Air3s, OPPO Enco Air4 Pro, OPPO Enco R3, OPPO Enco Free4, OPPO Enco Air4, OPPO Enco Air4i, OPPO Enco R3 Pro, OPPO Enco Buds3 Pro+, OPPO Enco Buds3, OPPO Enco R4, OPPO Enco Air4（新声版）, OPPO Enco R5, OPPO Enco Clip, OPPO Enco X3s, OPPO Enco Free4（丹拿版）, OPPO Enco Air5s, OPPO Enco Clip2, OPPO Enco Air5s（星光版）, OPPO Enco Air4s, OPPO Enco Buds3s
 
 ### realme (26 models)
 
