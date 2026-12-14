@@ -812,7 +812,10 @@ fn write_once(p: &Probe, value: &Value, before: Option<&Value>) -> Result<(Outco
         if let Some(a) = abort(&s) { return Err(a); }
         let v = (p.read)(&s);
         let refused = refusals(&s, p) != refused0;
-        if v.as_ref() == Some(value) || refused || Instant::now() >= until {
+        // The value can show before the sync engine ends the write (a read-confirmed key), and the engine drops a
+        // write to a busy key: the next write waits for the end.
+        let settled = p.busy.is_none_or(|k| !s.busy.contains(&k));
+        if (v.as_ref() == Some(value) && settled) || refused || Instant::now() >= until {
             return Ok((outcome(value, before, v.as_ref(), refused && v.as_ref() != Some(value)), v));
         }
     }
