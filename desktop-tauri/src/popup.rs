@@ -5,7 +5,7 @@
 //!
 //! The "popup" window has no focus (`focusable: false`): it never takes the keyboard from the app in front. It has
 //! a 12 px transparent margin around the card, so the card sits 12 px from the screen edge, as the quick panel does.
-//! It opens in the panel's corner (App settings > Panel corner) of the work area, clear of the taskbar.
+//! It opens at the bottom centre of the work area, clear of the taskbar, as the phone's popup does.
 //! The page (`ui/app.js`, view `popup`) draws the card, closes it after 6 s and sends the click.
 
 use crate::Slot;
@@ -44,8 +44,8 @@ fn show(app: &AppHandle) {
     }
 }
 
-/// The page has drawn, or its content changed: sizes the window to it and puts it in the panel's corner. A window
-/// that waits for its page shows now. Returns true when the card is at the top, so the page slides it from the top.
+/// The page has drawn, or its content changed: sizes the window to it and puts it at the bottom centre. A window
+/// that waits for its page shows now. Returns true when the card is at the top (never: it slides up from the bottom).
 #[tauri::command]
 pub fn fit_popup(app: AppHandle, height: f64) -> bool {
     let Some(p) = app.get_webview_window("popup") else { return false };
@@ -63,24 +63,30 @@ pub fn fit_popup(app: AppHandle, height: f64) -> bool {
     top
 }
 
-/// Puts the window in the panel's corner of the work area. The window margin is the card's distance to the edge.
+/// Puts the window at the bottom centre of the work area, clear of the taskbar, as the phone's popup sits at the
+/// bottom centre of the screen. The card slides up from the bottom.
 fn place(p: &WebviewWindow) -> bool {
-    let (left, top) = crate::panel_corner(p);
     #[cfg(target_os = "linux")]
     {
-        use gtk_layer_shell::LayerShell;
+        use gtk_layer_shell::{Edge, LayerShell};
         let win = p.clone();
         let _ = p.run_on_main_thread(move || {
-            if let Ok(g) = win.gtk_window() { if g.is_layer_window() { crate::anchor_panel(&g, (left, top), 0); } }
+            if let Ok(g) = win.gtk_window() {
+                if g.is_layer_window() {
+                    // Bottom only: the compositor centres the surface across.
+                    for (e, on) in [(Edge::Top, false), (Edge::Bottom, true), (Edge::Left, false), (Edge::Right, false)] { g.set_anchor(e, on); }
+                    g.set_layer_shell_margin(Edge::Bottom, 0);
+                }
+            }
         });
     }
     if let (Ok(Some(m)), Ok(size)) = (p.current_monitor(), p.outer_size()) {
         let wa = m.work_area();
-        let x = if left { wa.position.x } else { wa.position.x + wa.size.width as i32 - size.width as i32 };
-        let y = if top { wa.position.y } else { wa.position.y + wa.size.height as i32 - size.height as i32 };
+        let x = wa.position.x + (wa.size.width as i32 - size.width as i32) / 2;
+        let y = wa.position.y + wa.size.height as i32 - size.height as i32;
         let _ = p.set_position(PhysicalPosition::new(x, y));
     }
-    top
+    false
 }
 
 /// The page has faded out (or the 6 s are over): hides the window.
