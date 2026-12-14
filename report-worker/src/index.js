@@ -1,12 +1,11 @@
 // The problem-report Worker. The apps POST /report as JSON; the developer reads GET /reports with the key in the
 // Authorization header, or types the key on the page at GET /.
 // It stores only reports the apps would send: a known model, a description and, when a log is on, frames from the buds.
-import catalog from "../../app/src/main/assets/models.json" with { type: "json" };
+import { MODELS } from "./known.js";
 import { latest } from "./update.js";
 import { scheduled as digestScheduled, queue as digestQueue } from "./digest.js";
 import { refresh as refreshStats, serve as serveStats } from "./stats.js";
 
-const MODELS = new Set([...catalog.whiteList, ...(catalog.soundcore ?? [])].map((m) => m.name.toLowerCase()));
 // "Test": a model test (Test my earbuds). It always carries the log.
 const CATEGORIES = new Set(["UI", "Lag", "Connection", "Feature not working", "Battery", "Other", "Test"]);
 const MAX_LOG = 1_000_000; // characters; a D1 value holds up to 2 MB
@@ -134,7 +133,7 @@ async function hash(s) {
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-const PLATFORMS = new Set(["Android", "Windows", "Linux"]);
+const PLATFORMS = new Set(["Android", "Windows", "Linux", "macOS"]);
 
 const APP_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
