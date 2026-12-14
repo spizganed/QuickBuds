@@ -117,12 +117,12 @@ h3{margin:0 0 6px;font-size:17px}
 .tile{padding:18px 18px 16px}
 .tile b{display:block;font-size:30px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .tile span{color:var(--text2);font-size:13.5px}
-.charts{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);margin-top:var(--gap)}
+.charts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--gap);margin-top:var(--gap)}
 .bars{display:flex;flex-direction:column;gap:8px}
 .bar{display:grid;grid-template-columns:minmax(90px,30%) 1fr auto;align-items:center;gap:12px;font-size:14px}
 .bar .l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar .track{height:12px;border-radius:6px;background:var(--g-track);overflow:hidden}
-.bar .fill{height:100%;width:0;border-radius:0 4px 4px 0;background:var(--accent);transition:width .9s var(--decel)}
+.bar .fill{display:block;height:100%;width:0;border-radius:0 4px 4px 0;background:var(--accent);transition:width .9s var(--decel)}
 .bar .v{color:var(--text2);font-variant-numeric:tabular-nums;min-width:3.2em;text-align:right}
 .last{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .last li{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:var(--g-track);font-size:14px}
@@ -151,7 +151,7 @@ h3{margin:0 0 6px;font-size:17px}
   .hero{grid-template-columns:1fr;padding-top:48px}
   .feat,.plat{grid-template-columns:repeat(2,1fr)}
   .tiles{grid-template-columns:repeat(3,1fr)}
-  .charts,.rel{grid-template-columns:1fr}
+  .charts,.rel{grid-template-columns:minmax(0,1fr)}
   .top nav{display:none}
   .top .theme{margin-left:auto}
 }

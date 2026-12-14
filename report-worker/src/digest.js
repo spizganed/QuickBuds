@@ -1,11 +1,9 @@
-import catalog from "../../app/src/main/assets/models.json" with { type: "json" };
+import { publicModel } from "./known.js";
 
 // The report digest. A cron reads the new reports from D1 and puts messages on the queue. The queue consumer
 // posts them to Discord: the full digest to the private webhook (DISCORD_WEBHOOK), and one line with no
 // description and no log to the public channel (DISCORD_WEBHOOK_PUBLIC). The secrets stay in the Worker.
 const LAST_ID = "digest:last_id";
-// Model names the public line may show. Any other name can be a Bluetooth name the person chose.
-const KNOWN = new Set([...catalog.whiteList, ...(catalog.soundcore ?? [])].map((m) => m.name.toLowerCase()));
 const PER_RUN = 20; // the free plan holds a small number of queue writes a day
 const MAX_DESCRIPTION = 400;
 const MAX_CONTENT = 1900; // a Discord message holds 2000 characters
@@ -71,7 +69,7 @@ function format(report) {
  *  person wrote and the log stay private (docs/PRIVACY.md). */
 function formatPublic(report) {
   const app = String(report.app ?? "").replace(/^QuickBuds\s+/i, "").trim() || "-";
-  const model = KNOWN.has(String(report.model ?? "").toLowerCase()) ? report.model : "other earbuds";
+  const model = publicModel(report.model) || "no earbuds";
   return `#${report.id} · ${app} · ${model} · ${report.categories || "-"} · ${report.status}`;
 }
 

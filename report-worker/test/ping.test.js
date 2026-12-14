@@ -141,3 +141,9 @@ test("a beta version counts; another suffix does not", async () => {
   assert.deepEqual(env.DB.log.find((entry) => entry.sql.startsWith("INSERT INTO daily_use")).binds.slice(1, 3), ["Android", "6.5.0-beta.3"]);
   assert.equal((await worker.fetch(request({ ...BASE, version: "6.5.0-debug" }), envWith([]))).status, 422);
 });
+
+test("every app platform counts, macOS too; an unknown one does not", async () => {
+  for (const platform of ["Android", "Windows", "Linux", "macOS"])
+    assert.notEqual((await worker.fetch(request({ ...BASE, platform }), envWith([]))).status, 422, platform);
+  assert.equal((await worker.fetch(request({ ...BASE, platform: "iOS" }), envWith([]))).status, 422);
+});

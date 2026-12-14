@@ -2,6 +2,8 @@
 // KV. GET /public/stats only reads that copy: nobody can start a rebuild, and no request reads D1.
 // The numbers hold no report text, no log and no install id: counts, versions, models and statuses only.
 
+import { publicModel } from "./known.js";
+
 const KEY = "public:stats";
 const EVERY_MS = 3 * 60 * 60 * 1000;
 const LAST_REPORTS = 10;
@@ -42,11 +44,11 @@ export async function build(env, now = Date.now()) {
     last: last.map((r) => ({
       at: r.at,
       app: r.app,
-      model: r.model,
+      model: publicModel(r.model),
       test: String(r.categories || "").split(",").includes("Test"),
       status: r.status,
     })),
-    tested: tested.map((r) => r.model),
+    tested: tested.map((r) => publicModel(r.model)).filter((m) => m && m !== "other earbuds"),
   };
 }
 

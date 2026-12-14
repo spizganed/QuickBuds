@@ -197,7 +197,7 @@ function showStats(s) {
   const rep = Object.entries(s.reports).map(([k, n]) => ({ label: STATUS[k] || k, n })).sort((a, b) => b.n - a.n);
   bars($('#statuses'), rep, rep.reduce((t, r) => t + r.n, 0), 'n');
   $('#lastReports').innerHTML = s.last.map((r) =>
-    `<li><span class="m">${esc(r.model)}</span><span class="a">${esc(String(r.app).replace(/^QuickBuds /, ''))} · ${r.test ? 'model test' : 'problem'} · ${ago(r.at)}</span><span class="st">${esc(STATUS[r.status] || r.status)}</span></li>`).join('') ||
+    `<li><span class="m">${esc(r.model || 'No earbuds connected')}</span><span class="a">${esc(String(r.app).replace(/^QuickBuds /, ''))} · ${r.test ? 'model test' : 'problem'} · ${ago(r.at)}</span><span class="st">${esc(STATUS[r.status] || r.status)}</span></li>`).join('') ||
     '<li class="empty">No reports yet.</li>';
 }
 
