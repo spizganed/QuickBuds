@@ -526,10 +526,13 @@ function buildTray(){
 document.getElementById('tbIcon').innerHTML=ic('earbud');
 }
 
-/* The connect popup (src/popup.rs): the model name and the rings of the left bud, the case and the right bud. */
+/* The connect popup (src/popup.rs), as the phone's (ConnectPopup.kt): the model name, then the left bud, the case and
+   the right bud, each a glyph, its level and its name. */
 function buildPopup(){
-  document.getElementById('tray').innerHTML=`<div class="pph"><div class="t" data-cn>QuickBuds</div></div><div class="bwr" data-buds></div>`;
+  document.getElementById('tray').innerHTML=`<div class="pph"><div class="t" data-cn>QuickBuds</div></div><div class="ppbat" data-ppbat></div>`;
 }
+function renderPopBat(d){const one=(g,pct,name)=>`<div class="ppb${pct==null?' none':''}"><div class="ppi">${ic(g)}</div><span class="t">${pct==null?'—':pct+'%'}</span><span class="s">${esc(name)}</span></div>`;
+  document.querySelectorAll('[data-ppbat]').forEach(w=>{w.innerHTML=d.neck?one('neck',d.L[0],$t('problem_cat_battery')):one('budL',d.L[0],$t('status_left'))+one('case',d.C[0],$t('status_case'))+one('budR',d.R[0],$t('status_right'));});}
 
 /* The Windows 11 Quick Settings card (src/qs_card.rs): name, state and codec, battery, noise control and its level. */
 function buildQs(){
@@ -546,7 +549,7 @@ function renderQsBat(d){const one=(g,[pct],name)=>`<div class="qb">${ic(g)}<span
 
 /* ================= page content that follows the state ================= */
 const BUDS={case:{L:[100,'In case'],R:[100,'In case'],C:[60,'Charging case']},ears:{L:[82,'In ear'],R:[79,'In ear'],C:[60,'Charging case']},mixed:{L:[82,'In ear'],R:[100,'In case'],C:[60,'Charging case']}};
-function renderBuds(){const d=window.QBLIVE?QBLIVE.buds():(BUDS[S.budState]||BUDS.case);renderQsBat(d);
+function renderBuds(){const d=window.QBLIVE?QBLIVE.buds():(BUDS[S.budState]||BUDS.case);renderQsBat(d);renderPopBat(d);
   // A bud's label is its wear state (In ear, Out of ear, In case); the case has no state to read, so it keeps its name.
   const lab=(g,st,name)=>g!=='case'&&st?st:name;
   const one=(g,[pct,st],name)=>`<div class="bud">${ring(g,pct,name,'')}<div class="bst"><span class="t">${esc(lab(g,st,name))}</span></div></div>`;
