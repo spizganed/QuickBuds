@@ -181,6 +181,9 @@
     <string name="eq_vibrant">Vibrante</string>
     <string name="eq_dyn_vocal">Voz de Dynaudio</string>
     <string name="eq_clear_crisp">Clara y nítida</string>
+    <string name="eq_dyn_original">Sonido original de Dynaudio</string>
+    <string name="eq_dyn_hires">Alta resolución de Dynaudio</string>
+    <string name="eq_crisp_highs">Agudos nítidos</string>
     <string name="eq_basswave">Refuerzo de graves</string>
     <string name="eq_basswave_sub">Graves más profundos que se adaptan a la música</string>
     <string name="eq_bass_low">Frecuencias bajas</string>

@@ -181,6 +181,9 @@
     <string name="eq_vibrant">Živý</string>
     <string name="eq_dyn_vocal">Dynaudio vokály</string>
     <string name="eq_clear_crisp">Čistý a ostrý</string>
+    <string name="eq_dyn_original">Dynaudio původní zvuk</string>
+    <string name="eq_dyn_hires">Dynaudio vysoké rozlišení</string>
+    <string name="eq_crisp_highs">Čisté výšky</string>
     <string name="eq_basswave">Zesílení basů</string>
     <string name="eq_basswave_sub">Hlubší basy, které se přizpůsobují hudbě</string>
     <string name="eq_bass_low">Nízké frekvence</string>

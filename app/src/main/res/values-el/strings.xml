@@ -181,6 +181,9 @@
     <string name="eq_vibrant">Ζωντανό</string>
     <string name="eq_dyn_vocal">Dynaudio φωνητικά</string>
     <string name="eq_clear_crisp">Καθαρό &amp; ευκρινές</string>
+    <string name="eq_dyn_original">Dynaudio αυθεντικός ήχος</string>
+    <string name="eq_dyn_hires">Dynaudio υψηλή ανάλυση</string>
+    <string name="eq_crisp_highs">Καθαρά πρίμα</string>
     <string name="eq_basswave">Ενίσχυση μπάσων</string>
     <string name="eq_basswave_sub">Βαθύτερα μπάσα που προσαρμόζονται στη μουσική</string>
     <string name="eq_bass_low">Χαμηλές συχνότητες</string>

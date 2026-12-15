@@ -103,14 +103,20 @@ same file to accept a report only for a known model.
 
 1. The user taps a control. The UI calls `setFeature(id, on)` on the connection manager (Android) or sends a
    `Cmd` to the link thread (desktop). The screens, the widgets and the tiles take this one path. The manager picks
-   the confirmation, the restart and the coupled switch (3D audio and high-quality audio).
-2. The engine in `FeatureSync` takes the operation. It shows "Applying" and sends the first write.
-   The control does not move.
-3. The buds ack each write with a status. The next write goes out after status 0.
-4. The engine confirms the setting by one of three ways: a status read, a push from the buds, or the ack alone.
-   The model entry in `models.json` can change the way.
-5. The buds' report decides. The engine emits `changed`, and the UI shows the new value.
-   A refusal or a missing answer shows a toast that names the setting.
+   the command, the restart and the coupled switch (3D audio and high-quality audio).
+2. Game mode (`Cmd::LowLatency`) and Hi-Res (`Cmd::Hires`) go through the engine in `FeatureSync`
+   (`core/src/feature_sync.rs`). It shows "Applying" and sends the first write. The control does not move.
+   The buds ack each write with a status. The next write goes out after status 0. The engine confirms the setting
+   by a status read, a push from the buds, or the ack alone. The model entry in `models.json` can change the way
+   (`gameConfirm`). The engine emits `changed`, and the UI shows the new value. A refusal or a missing answer
+   shows a toast that names the setting.
+3. The other switches write directly in the driver (`core/src/oppo/driver.rs`): `Cmd::Features` (3D audio,
+   hearing, auto play/pause, wind noise and the rest), `Cmd::BassWave` and `Cmd::Dual`. Each sends the feature write,
+   then a status read (`Cmd::Dual` also sends the phone state). The ack with status 0 applies the value, and the
+   status read has the last word.
+4. On desktop, a tap moves the switch at once. The game mode switch keeps the tapped value for 2.5 s or while its
+   engine operation runs (`S._llHold` in `desktop-tauri/ui/app.js`), so an older snapshot does not flip it back.
+   After that the buds' report sets it.
 
 The buds are the only source of truth. The app is a remote control.
 

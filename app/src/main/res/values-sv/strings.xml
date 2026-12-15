@@ -181,6 +181,9 @@
     <string name="eq_vibrant">Livfull</string>
     <string name="eq_dyn_vocal">Dynaudio sång</string>
     <string name="eq_clear_crisp">Klar och skarp</string>
+    <string name="eq_dyn_original">Dynaudio originalljud</string>
+    <string name="eq_dyn_hires">Dynaudio hög upplösning</string>
+    <string name="eq_crisp_highs">Klar diskant</string>
     <string name="eq_basswave">Basförstärkning</string>
     <string name="eq_basswave_sub">Djupare bas som anpassar sig efter musiken</string>
     <string name="eq_bass_low">Låga frekvenser</string>

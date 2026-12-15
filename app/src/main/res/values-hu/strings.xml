@@ -181,6 +181,9 @@
     <string name="eq_vibrant">Élénk</string>
     <string name="eq_dyn_vocal">Dynaudio ének</string>
     <string name="eq_clear_crisp">Tiszta és éles</string>
+    <string name="eq_dyn_original">Dynaudio eredeti hang</string>
+    <string name="eq_dyn_hires">Dynaudio nagy felbontás</string>
+    <string name="eq_crisp_highs">Tiszta magasak</string>
     <string name="eq_basswave">Basszuskiemelés</string>
     <string name="eq_basswave_sub">Mélyebb basszus, amely a zenéhez igazodik</string>
     <string name="eq_bass_low">Mély frekvenciák</string>

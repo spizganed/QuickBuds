@@ -181,6 +181,9 @@
     <string name="eq_vibrant">Wigor</string>
     <string name="eq_dyn_vocal">Głos Dynaudio</string>
     <string name="eq_clear_crisp">Wyraźne i ostre</string>
+    <string name="eq_dyn_original">Dynaudio: oryginalne brzmienie</string>
+    <string name="eq_dyn_hires">Dynaudio: wysoka rozdzielczość</string>
+    <string name="eq_crisp_highs">Wyraźne soprany</string>
     <string name="eq_basswave">Wzmocnienie basu</string>
     <string name="eq_basswave_sub">Głębszy bas dopasowany do muzyki</string>
     <string name="eq_bass_low">Niskie częstotliwości</string>

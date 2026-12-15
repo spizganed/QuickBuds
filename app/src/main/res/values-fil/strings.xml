@@ -181,6 +181,9 @@
     <string name="eq_vibrant">Masigla</string>
     <string name="eq_dyn_vocal">Dynaudio vocal</string>
     <string name="eq_clear_crisp">Malinaw at matalas</string>
+    <string name="eq_dyn_original">Dynaudio orihinal na tunog</string>
+    <string name="eq_dyn_hires">Dynaudio high-resolution</string>
+    <string name="eq_crisp_highs">Malinaw na highs</string>
     <string name="eq_basswave">Bass boost</string>
     <string name="eq_basswave_sub">Mas malalim na bass na umaangkop sa musika</string>
     <string name="eq_bass_low">Mababang frequency</string>

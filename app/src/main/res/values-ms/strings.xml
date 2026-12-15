@@ -181,6 +181,9 @@
     <string name="eq_vibrant">Bertenaga ceria</string>
     <string name="eq_dyn_vocal">Vokal Dynaudio</string>
     <string name="eq_clear_crisp">Jelas &amp; tajam</string>
+    <string name="eq_dyn_original">Bunyi asal Dynaudio</string>
+    <string name="eq_dyn_hires">Resolusi tinggi Dynaudio</string>
+    <string name="eq_crisp_highs">Treble jelas</string>
     <string name="eq_basswave">Penggalak bes</string>
     <string name="eq_basswave_sub">Bes lebih dalam yang menyesuaikan dengan muzik</string>
     <string name="eq_bass_low">Frekuensi rendah</string>

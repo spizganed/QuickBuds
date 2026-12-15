@@ -404,8 +404,8 @@ pub fn eq_model_freqs(model: Option<&Value>) -> Vec<u16> {
 }
 
 /// The model's built-in presets as (`0x0406` id, `strings.xml` key), in HeyMelody's order (`EqActivity.builtInPresets`).
+/// An unknown model has none, as on Android: another model's ids would be a guessed write.
 pub fn eq_builtins(model: Option<&Value>, firmware: Option<&str>) -> Vec<(u8, &'static str)> {
-    let buds4 = serde_json::json!([{"mode":11,"slot":0},{"mode":14,"slot":1},{"mode":12,"slot":2}]);
     let modes: Vec<Value> = match model {
         Some(m) => {
             // The lower non-zero of the two buds' versions; unknown = 0.
@@ -418,7 +418,7 @@ pub fn eq_builtins(model: Option<&Value>, firmware: Option<&str>) -> Vec<(u8, &'
             v.sort_by_key(|e| e["order"].as_i64().unwrap_or(0));
             v
         }
-        None => buds4.as_array().unwrap().clone(),
+        None => return vec![],
     };
     let p = crate::profile::Profile(model);
     let alt = p.eq_alt_names() || p.eq_kind() == 2;
@@ -457,6 +457,9 @@ pub fn eq_builtins(model: Option<&Value>, firmware: Option<&str>) -> Vec<(u8, &'
             34 => "eq_vibrant",
             40 => "eq_dyn_vocal",
             41 => "eq_clear_crisp",
+            42 => "eq_dyn_original",
+            43 => "eq_dyn_hires",
+            46 => "eq_crisp_highs",
             // realme Link's four presets; HeyMelody has none, so the types are ours (OPPO-PROTOCOL.md section 17).
             101 => "eq_nature_balance",
             102 => "eq_bass_boost",

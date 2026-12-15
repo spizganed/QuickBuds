@@ -181,6 +181,9 @@
     <string name="eq_vibrant">Vibrant</string>
     <string name="eq_dyn_vocal">Dynaudio voce</string>
     <string name="eq_clear_crisp">Clar și precis</string>
+    <string name="eq_dyn_original">Dynaudio sunet original</string>
+    <string name="eq_dyn_hires">Dynaudio rezoluție înaltă</string>
+    <string name="eq_crisp_highs">Înalte clare</string>
     <string name="eq_basswave">Bas amplificat</string>
     <string name="eq_basswave_sub">Bas mai profund care se adaptează muzicii</string>
     <string name="eq_bass_low">Frecvențe joase</string>

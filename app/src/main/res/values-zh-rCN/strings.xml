@@ -181,6 +181,9 @@
     <string name="eq_vibrant">活力动感</string>
     <string name="eq_dyn_vocal">丹拿人声</string>
     <string name="eq_clear_crisp">清晰通透</string>
+    <string name="eq_dyn_original">丹拿原声</string>
+    <string name="eq_dyn_hires">丹拿高清解析</string>
+    <string name="eq_crisp_highs">清亮高音</string>
     <string name="eq_basswave">低音增强</string>
     <string name="eq_basswave_sub">随音乐自适应的更深沉低音</string>
     <string name="eq_bass_low">低频</string>

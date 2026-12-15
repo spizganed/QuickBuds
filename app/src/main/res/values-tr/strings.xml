@@ -181,6 +181,9 @@
     <string name="eq_vibrant">Enerjik</string>
     <string name="eq_dyn_vocal">Dynaudio vocal</string>
     <string name="eq_clear_crisp">Net ve canlı</string>
+    <string name="eq_dyn_original">Dynaudio orijinal ses</string>
+    <string name="eq_dyn_hires">Dynaudio yüksek çözünürlük</string>
+    <string name="eq_crisp_highs">Net tizler</string>
     <string name="eq_basswave">Bas güçlendirme</string>
     <string name="eq_basswave_sub">Müziğe uyum sağlayan daha derin bas</string>
     <string name="eq_bass_low">Düşük frekanslar</string>

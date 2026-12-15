@@ -181,6 +181,9 @@
     <string name="eq_vibrant">Vibrante</string>
     <string name="eq_dyn_vocal">Dynaudio vocal</string>
     <string name="eq_clear_crisp">Nítido e claro</string>
+    <string name="eq_dyn_original">Dynaudio som original</string>
+    <string name="eq_dyn_hires">Dynaudio alta resolução</string>
+    <string name="eq_crisp_highs">Agudos nítidos</string>
     <string name="eq_basswave">Reforço de graves</string>
     <string name="eq_basswave_sub">Graves mais profundos que se adaptam à música</string>
     <string name="eq_bass_low">Frequências baixas</string>

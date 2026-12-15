@@ -41,7 +41,8 @@ class RustDriver(private val shell: Shell) {
 
     private val thread = HandlerThread("rust-driver").apply { start() }
     private val handler = Handler(thread.looper)
-    private val handle: Long = if (loaded) nativeNew() else 0L
+    /** 0 after [close]: every native call runs on [thread], and the free is the last one. */
+    @Volatile private var handle: Long = if (loaded) nativeNew() else 0L
     private val tickRun: Runnable = Runnable { drive { nativeTick(handle, now()) } }
 
     /** The native library loaded: driver mode can run. */
@@ -119,8 +120,11 @@ class RustDriver(private val shell: Shell) {
 
     fun caseStandIn(level: Int, charging: Boolean) = drive { nativeCaseStandIn(handle, now(), level, charging) }
 
-    /** Ends the driver thread after the calls already queued (the disconnect of a closing service). */
-    fun close() { thread.quitSafely() }
+    /** Ends the driver thread after the calls already queued (the disconnect of a closing service), then frees the driver. */
+    fun close() {
+        handler.post { val h = handle; handle = 0L; nativeFree(h) }
+        thread.quitSafely()
+    }
 
     companion object {
         private val loaded: Boolean = try { System.loadLibrary("buds_core_jni"); true } catch (_: Throwable) { false }
@@ -144,6 +148,7 @@ class RustDriver(private val shell: Shell) {
         private fun spaced(hex: String) = hex.chunked(2).joinToString(" ")
 
         @JvmStatic private external fun nativeNew(): Long
+        @JvmStatic private external fun nativeFree(h: Long)
         @JvmStatic private external fun nativeBrand(h: Long, brand: String)
         @JvmStatic private external fun nativeDetect(offered: String, name: String): String?
         @JvmStatic private external fun nativeServices(brand: String, offered: String): String?

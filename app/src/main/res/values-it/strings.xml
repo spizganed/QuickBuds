@@ -181,6 +181,9 @@
     <string name="eq_vibrant">Vivace</string>
     <string name="eq_dyn_vocal">Dynaudio voce</string>
     <string name="eq_clear_crisp">Chiaro e nitido</string>
+    <string name="eq_dyn_original">Dynaudio suono originale</string>
+    <string name="eq_dyn_hires">Dynaudio alta risoluzione</string>
+    <string name="eq_crisp_highs">Alti nitidi</string>
     <string name="eq_basswave">Bassi potenziati</string>
     <string name="eq_basswave_sub">Bassi più profondi che si adattano alla musica</string>
     <string name="eq_bass_low">Frequenze basse</string>

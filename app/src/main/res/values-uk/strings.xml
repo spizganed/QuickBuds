@@ -181,6 +181,9 @@
     <string name="eq_vibrant">Яскравий</string>
     <string name="eq_dyn_vocal">Вокал Dynaudio</string>
     <string name="eq_clear_crisp">Чіткий і чистий</string>
+    <string name="eq_dyn_original">Оригінальний звук Dynaudio</string>
+    <string name="eq_dyn_hires">Висока роздільність Dynaudio</string>
+    <string name="eq_crisp_highs">Чисті високі</string>
     <string name="eq_basswave">Підсилення басу</string>
     <string name="eq_basswave_sub">Глибший бас, що підлаштовується під музику</string>
     <string name="eq_bass_low">Низькі частоти</string>

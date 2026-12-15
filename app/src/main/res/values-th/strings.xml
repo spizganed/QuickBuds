@@ -181,6 +181,9 @@
     <string name="eq_vibrant">มีชีวิตชีวา</string>
     <string name="eq_dyn_vocal">เสียงแบบ Dynaudio</string>
     <string name="eq_clear_crisp">คมชัด</string>
+    <string name="eq_dyn_original">เสียงต้นฉบับ Dynaudio</string>
+    <string name="eq_dyn_hires">Dynaudio ความละเอียดสูง</string>
+    <string name="eq_crisp_highs">เสียงแหลมคมชัด</string>
     <string name="eq_basswave">เพิ่มเบส</string>
     <string name="eq_basswave_sub">เบสลึกขึ้นที่ปรับตามเพลง</string>
     <string name="eq_bass_low">ความถี่ต่ำ</string>

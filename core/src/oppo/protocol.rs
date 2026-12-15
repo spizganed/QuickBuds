@@ -272,6 +272,10 @@ mod tests {
         // realme Buds T01 (report 25): Bass Boost+ and Bright, like the phone app.
         let t01 = eq_builtins(find_model(Some("064412"), None), None);
         assert!(t01.contains(&(0, "eq_bass_boost_plus")) && t01.contains(&(2, "eq_bright")), "{t01:?}");
+        // An unknown product id gets no presets: no other model's ids.
+        assert!(eq_builtins(find_model(Some("FFFFFF"), None), None).is_empty());
+        // Enco X4: modes 42, 43 and 46 carry HeyMelody's names.
+        assert_eq!(eq_builtins(find_model(Some("06EC10"), None), None).len(), 5);
     }
 
     #[test]

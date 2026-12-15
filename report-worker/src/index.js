@@ -1,6 +1,7 @@
 // The problem-report Worker. The apps POST /report as JSON; the developer reads GET /reports with the key in the
 // Authorization header, or types the key on the page at GET /.
-// It stores only reports the apps would send: a known model, a description and, when a log is on, frames from the buds.
+// It stores only reports the apps would send: a known model and a description. A model test needs the log; a crash
+// report skips the model and description checks.
 import { MODELS, publicApp } from "./known.js";
 import { latest } from "./update.js";
 import { scheduled as digestScheduled, queue as digestQueue } from "./digest.js";

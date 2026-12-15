@@ -181,6 +181,9 @@
     <string name="eq_vibrant">생동감</string>
     <string name="eq_dyn_vocal">Dynaudio 보컬</string>
     <string name="eq_clear_crisp">맑고 선명함</string>
+    <string name="eq_dyn_original">Dynaudio 오리지널 사운드</string>
+    <string name="eq_dyn_hires">Dynaudio 고해상도</string>
+    <string name="eq_crisp_highs">선명한 고음</string>
     <string name="eq_basswave">베이스 강화</string>
     <string name="eq_basswave_sub">음악에 맞춰 변하는 더 깊은 베이스</string>
     <string name="eq_bass_low">저주파</string>
