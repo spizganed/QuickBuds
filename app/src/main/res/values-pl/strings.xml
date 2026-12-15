@@ -745,6 +745,8 @@
     <string name="sc_section_about">Informacje</string>
     <string name="sc_serial_title">Numer seryjny</string>
     <string name="sc_buttons_pair_note">W tych słuchawkach gest jest włączony lub wyłączony na obu słuchawkach naraz.</string>
+    <string name="sc_half_both">Obie słuchawki</string>
+    <string name="sc_half_alone">Jedna słuchawka</string>
     <string name="sc_action_noise">Tryb sterowania szumami</string>
     <string name="sc_eq_custom">Własny</string>
     <string name="sc_eq_presets">Ustawienia wstępne</string>

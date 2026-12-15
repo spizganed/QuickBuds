@@ -745,6 +745,8 @@
     <string name="sc_section_about">সম্পর্কে</string>
     <string name="sc_serial_title">সিরিয়াল নম্বর</string>
     <string name="sc_buttons_pair_note">এই ইয়ারবাডে একটি জেসচার দুই ইয়ারবাডে একসাথে চালু বা বন্ধ হয়।</string>
+    <string name="sc_half_both">দুটি ইয়ারবাড</string>
+    <string name="sc_half_alone">একটি ইয়ারবাড</string>
     <string name="sc_action_noise">নয়েজ কন্ট্রোল মোড</string>
     <string name="sc_eq_custom">কাস্টম</string>
     <string name="sc_eq_presets">প্রিসেট</string>

@@ -745,6 +745,8 @@
     <string name="sc_section_about">О наушниках</string>
     <string name="sc_serial_title">Серийный номер</string>
     <string name="sc_buttons_pair_note">На этих наушниках жест включается или выключается сразу на обоих наушниках.</string>
+    <string name="sc_half_both">Оба наушника</string>
+    <string name="sc_half_alone">Один наушник</string>
     <string name="sc_action_noise">Режим управления шумом</string>
     <string name="sc_eq_custom">Свой</string>
     <string name="sc_eq_presets">Предустановки</string>

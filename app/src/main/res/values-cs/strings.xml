@@ -745,6 +745,8 @@
     <string name="sc_section_about">O sluchátkách</string>
     <string name="sc_serial_title">Sériové číslo</string>
     <string name="sc_buttons_pair_note">U těchto sluchátek je gesto zapnuté nebo vypnuté na obou sluchátkách zároveň.</string>
+    <string name="sc_half_both">Obě sluchátka</string>
+    <string name="sc_half_alone">Jedno sluchátko</string>
     <string name="sc_action_noise">Režim ovládání hluku</string>
     <string name="sc_eq_custom">Vlastní</string>
     <string name="sc_eq_presets">Předvolby</string>

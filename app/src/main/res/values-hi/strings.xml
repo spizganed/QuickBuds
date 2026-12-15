@@ -747,6 +747,8 @@
     <string name="sc_section_about">जानकारी</string>
     <string name="sc_serial_title">सीरियल नंबर</string>
     <string name="sc_buttons_pair_note">इन ईयरबड पर एक जेस्चर दोनों ईयरबड पर एक साथ चालू या बंद होता है।</string>
+    <string name="sc_half_both">दोनों ईयरबड</string>
+    <string name="sc_half_alone">एक ईयरबड</string>
     <string name="sc_action_noise">नॉइज़ कंट्रोल मोड</string>
     <string name="sc_eq_custom">कस्टम</string>
     <string name="sc_eq_presets">प्रीसेट</string>

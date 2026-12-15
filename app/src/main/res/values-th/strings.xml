@@ -747,6 +747,8 @@
     <string name="sc_section_about">เกี่ยวกับ</string>
     <string name="sc_serial_title">หมายเลขซีเรียล</string>
     <string name="sc_buttons_pair_note">หูฟังรุ่นนี้เปิดหรือปิดท่าทางบนหูฟังทั้งสองข้างพร้อมกัน</string>
+    <string name="sc_half_both">หูฟังทั้งสองข้าง</string>
+    <string name="sc_half_alone">หูฟังข้างเดียว</string>
     <string name="sc_action_noise">โหมดควบคุมเสียงรบกวน</string>
     <string name="sc_eq_custom">กำหนดเอง</string>
     <string name="sc_eq_presets">ค่าที่ตั้งไว้</string>

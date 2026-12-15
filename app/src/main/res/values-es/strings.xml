@@ -745,6 +745,8 @@
     <string name="sc_section_about">Información</string>
     <string name="sc_serial_title">Número de serie</string>
     <string name="sc_buttons_pair_note">En estos auriculares, un gesto se activa o desactiva en los dos auriculares a la vez.</string>
+    <string name="sc_half_both">Dos auriculares</string>
+    <string name="sc_half_alone">Un auricular</string>
     <string name="sc_action_noise">Modo de control de ruido</string>
     <string name="sc_eq_custom">Personalizado</string>
     <string name="sc_eq_presets">Preajustes</string>

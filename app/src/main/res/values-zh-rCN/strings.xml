@@ -747,6 +747,8 @@
     <string name="sc_section_about">关于</string>
     <string name="sc_serial_title">序列号</string>
     <string name="sc_buttons_pair_note">这款耳机的手势在两只耳机上同时开启或关闭。</string>
+    <string name="sc_half_both">两只耳机</string>
+    <string name="sc_half_alone">单只耳机</string>
     <string name="sc_action_noise">降噪控制模式</string>
     <string name="sc_eq_custom">自定义</string>
     <string name="sc_eq_presets">预设</string>

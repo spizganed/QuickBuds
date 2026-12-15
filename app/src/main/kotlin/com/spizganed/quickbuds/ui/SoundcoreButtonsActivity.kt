@@ -16,6 +16,9 @@ class SoundcoreButtonsActivity : SoundcoreScreen() {
     /** Every view [layout] added, for the next layout. */
     private val views = mutableListOf<android.view.View>()
     private var built: String? = null
+    /** The half shown on a model whose presses have two (`buttonsHalf`): "both" or "alone". Null: the half in use now. */
+    private var half: String? = null
+    private var halves: AncSegmentedView? = null
 
     override fun build() {
         root.addView(SettingRowFactory.title(this, R.string.gesture_title))
@@ -27,7 +30,17 @@ class SoundcoreButtonsActivity : SoundcoreScreen() {
         val all = (0 until list.length()).map { list.getJSONObject(it) }
         val shape = all.joinToString { key(it) }
         if (shape != built) layout(all, shape)
-        for (b in all) rows[key(b)]?.second?.text = actionLabel(b, if (b.isNull("action")) null else b.optInt("action"))
+        val h = shown(s)
+        halves?.selected = if (h == "alone") 1 else 0
+        for (b in all) rows[key(b)]?.second?.text = actionLabel(b, action(b, h))
+    }
+
+    private fun shown(s: JSONObject): String? = s.optString("buttonsHalf").ifEmpty { null }?.let { half ?: it }
+
+    /** The action of [b] in half [h], or its action now when the press has one action only. */
+    private fun action(b: JSONObject, h: String?): Int? {
+        val k = if (h != null && b.has(h)) h else "action"
+        return if (b.isNull(k)) null else b.optInt(k)
     }
 
     private fun key(b: JSONObject) = "${b.optString("group")}:${b.optString("press")}:${b.optInt("side")}"
@@ -41,6 +54,12 @@ class SoundcoreButtonsActivity : SoundcoreScreen() {
         views.forEach { root.removeView(it) }
         views.clear()
         rows.clear()
+        halves = if (state?.has("buttonsHalf") == true) AncSegmentedView(this,
+            listOf(getString(R.string.sc_half_both), getString(R.string.sc_half_alone))).apply {
+            onSegmentTapped = { i -> half = if (i == 1) "alone" else "both"; state?.let { render(it) } }
+            root.addView(this)
+            views += this
+        } else null
         for (group in all.map { it.optString("group") }.distinct()) {
             val items = all.filter { it.optString("group") == group }
             val sides = items.map { it.optInt("side") }.distinct()
@@ -83,11 +102,12 @@ class SoundcoreButtonsActivity : SoundcoreScreen() {
         val list = s.optJSONArray("buttons") ?: return
         val b = (0 until list.length()).map { list.getJSONObject(it) }.firstOrNull { key(it) == key } ?: return
         val actions = b.optJSONArray("actions")?.let { a -> (0 until a.length()).map { a.getJSONObject(it).getInt("id") } }.orEmpty()
-        val current = if (b.isNull("action")) null else b.optInt("action")
+        val h = shown(s)
+        val current = action(b, h)
         val options: List<Int?> = actions + if (b.optBoolean("canOff")) listOf(null) else emptyList()
         choose(pressLabel(b.optString("press")), options.map { actionLabel(b, it) to (it == current) }) { i ->
             set("button", JSONObject().put("group", b.optString("group")).put("press", b.optString("press"))
-                .put("side", b.optInt("side")).put("action", options[i] ?: JSONObject.NULL))
+                .put("side", b.optInt("side")).put("action", options[i] ?: JSONObject.NULL).apply { if (h != null) put("half", h) })
         }
     }
 

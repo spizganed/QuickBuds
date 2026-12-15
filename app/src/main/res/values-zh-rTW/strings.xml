@@ -747,6 +747,8 @@
     <string name="sc_section_about">關於</string>
     <string name="sc_serial_title">序號</string>
     <string name="sc_buttons_pair_note">這款耳機的手勢會在兩隻耳機上同時開啟或關閉。</string>
+    <string name="sc_half_both">兩隻耳機</string>
+    <string name="sc_half_alone">單隻耳機</string>
     <string name="sc_action_noise">降噪控制模式</string>
     <string name="sc_eq_custom">自訂</string>
     <string name="sc_eq_presets">預設</string>

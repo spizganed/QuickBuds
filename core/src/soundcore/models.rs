@@ -183,6 +183,8 @@ const fn press(key: &'static str, id: u8, en: En, act: Act, actions: Actions, of
 
 impl Press {
     pub fn len(&self) -> usize { if self.en == En::No { 1 } else { 2 } }
+    /// The button keeps one setting while both buds are connected and another while one bud is alone.
+    pub fn halves(&self) -> bool { self.act == Act::Tws || self.en == En::Tws }
 }
 
 /// A button group: the field key that holds it, the buttons in state order (press index, side 0 left 1 right).

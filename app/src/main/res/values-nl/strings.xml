@@ -745,6 +745,8 @@
     <string name="sc_section_about">Over</string>
     <string name="sc_serial_title">Serienummer</string>
     <string name="sc_buttons_pair_note">Op deze oordopjes staat een gebaar op beide oordopjes samen aan of uit.</string>
+    <string name="sc_half_both">Beide oordopjes</string>
+    <string name="sc_half_alone">Eén oordopje</string>
     <string name="sc_action_noise">Modus van ruisregeling</string>
     <string name="sc_eq_custom">Aangepast</string>
     <string name="sc_eq_presets">Voorinstellingen</string>

@@ -745,6 +745,8 @@
     <string name="sc_section_about">Perihal</string>
     <string name="sc_serial_title">Nombor siri</string>
     <string name="sc_buttons_pair_note">Pada fon telinga ini, gerak isyarat dihidupkan atau dimatikan pada kedua-dua fon telinga serentak.</string>
+    <string name="sc_half_both">Dua fon telinga</string>
+    <string name="sc_half_alone">Satu fon telinga</string>
     <string name="sc_action_noise">Mod kawalan hingar</string>
     <string name="sc_eq_custom">Tersuai</string>
     <string name="sc_eq_presets">Pratetap</string>

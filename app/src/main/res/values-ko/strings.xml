@@ -745,6 +745,8 @@
     <string name="sc_section_about">정보</string>
     <string name="sc_serial_title">일련번호</string>
     <string name="sc_buttons_pair_note">이 이어버드는 제스처가 두 이어버드에서 함께 켜지거나 꺼집니다.</string>
+    <string name="sc_half_both">양쪽 이어버드</string>
+    <string name="sc_half_alone">한쪽 이어버드</string>
     <string name="sc_action_noise">노이즈 제어 모드</string>
     <string name="sc_eq_custom">사용자 지정</string>
     <string name="sc_eq_presets">프리셋</string>

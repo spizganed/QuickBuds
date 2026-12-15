@@ -745,6 +745,8 @@
     <string name="sc_section_about">Про навушники</string>
     <string name="sc_serial_title">Серійний номер</string>
     <string name="sc_buttons_pair_note">На цих навушниках жест вмикається або вимикається одразу на обох навушниках.</string>
+    <string name="sc_half_both">Обидва навушники</string>
+    <string name="sc_half_alone">Один навушник</string>
     <string name="sc_action_noise">Режим керування шумом</string>
     <string name="sc_eq_custom">Свій</string>
     <string name="sc_eq_presets">Набори</string>

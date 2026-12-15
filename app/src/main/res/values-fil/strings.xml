@@ -745,6 +745,8 @@
     <string name="sc_section_about">Tungkol</string>
     <string name="sc_serial_title">Serial number</string>
     <string name="sc_buttons_pair_note">Sa mga earbud na ito, naka-on o naka-off ang gesture sa dalawang earbud nang sabay.</string>
+    <string name="sc_half_both">Dalawang earbud</string>
+    <string name="sc_half_alone">Isang earbud</string>
     <string name="sc_action_noise">Mode ng noise control</string>
     <string name="sc_eq_custom">Custom</string>
     <string name="sc_eq_presets">Mga preset</string>
