@@ -140,6 +140,9 @@ class EqActivity : Activity(), BudsConnectionManager.Listener {
                 34 -> R.string.eq_vibrant
                 40 -> R.string.eq_dyn_vocal
                 41 -> R.string.eq_clear_crisp
+                42 -> R.string.eq_dyn_original
+                43 -> R.string.eq_dyn_hires
+                46 -> R.string.eq_crisp_highs
                 // realme Link's four presets; HeyMelody has none, so the types are ours (OPPO-PROTOCOL.md §17).
                 101 -> R.string.eq_nature_balance
                 102 -> R.string.eq_bass_boost

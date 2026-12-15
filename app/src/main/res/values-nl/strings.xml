@@ -181,6 +181,9 @@
     <string name="eq_vibrant">Levendig</string>
     <string name="eq_dyn_vocal">Dynaudio zang</string>
     <string name="eq_clear_crisp">Helder en scherp</string>
+    <string name="eq_dyn_original">Dynaudio originele klank</string>
+    <string name="eq_dyn_hires">Dynaudio hoge resolutie</string>
+    <string name="eq_crisp_highs">Heldere hoge tonen</string>
     <string name="eq_basswave">Basversterking</string>
     <string name="eq_basswave_sub">Diepere bas die zich aanpast aan de muziek</string>
     <string name="eq_bass_low">Lage frequenties</string>

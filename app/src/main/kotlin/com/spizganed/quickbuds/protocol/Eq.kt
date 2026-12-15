@@ -31,22 +31,4 @@ object EqCodec {
 
     /** HeyMelody's bands where the model list gives none (`customEqBands`: 10 bands on 10 models). */
     val DEFAULT_FREQS = listOf(62, 250, 1000, 4000, 8000, 16000)
-
-    /** `0x0418` payload: `<action> <tag> <id> <nameLen> <name> <bandCount> <bands...>`. */
-    fun encode(action: Int, p: Preset): ByteArray {
-        val name = p.name.toByteArray(Charsets.UTF_8)
-        val out = ArrayList<Byte>()
-        out += action.toByte()
-        out += p.tag.toList()
-        out += p.id.toByte()
-        out += name.size.toByte()
-        out += name.toList()
-        out += p.freqs.size.toByte()
-        for (i in p.freqs.indices) {
-            out += (p.freqs[i] and 0xFF).toByte()
-            out += ((p.freqs[i] shr 8) and 0xFF).toByte()
-            out += p.gains[i].toByte()
-        }
-        return out.toByteArray()
-    }
 }

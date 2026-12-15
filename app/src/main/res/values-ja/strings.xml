@@ -181,6 +181,9 @@
     <string name="eq_vibrant">刺激的</string>
     <string name="eq_dyn_vocal">Dynaudio ボーカル</string>
     <string name="eq_clear_crisp">クリアで鮮明</string>
+    <string name="eq_dyn_original">Dynaudio オリジナルサウンド</string>
+    <string name="eq_dyn_hires">Dynaudio ハイレゾ</string>
+    <string name="eq_crisp_highs">クリアな高音</string>
     <string name="eq_basswave">低音ブースト</string>
     <string name="eq_basswave_sub">音楽に合わせて変化する深い低音</string>
     <string name="eq_bass_low">低周波数</string>

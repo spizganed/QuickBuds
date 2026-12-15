@@ -41,7 +41,8 @@ impl Link {
 
 fn link<R>(h: jlong, f: impl FnOnce(&mut Link) -> R) -> Option<R> {
     if h == 0 { return None; }
-    // SAFETY: `h` comes from `RustDriver.nativeNew` and the app never frees it.
+    // SAFETY: `h` comes from `RustDriver.nativeNew`. `nativeFree` runs on the driver thread after every other
+    // call, and `RustDriver` passes 0 from then on.
     let m = unsafe { &*(h as *const Mutex<Link>) };
     catch_unwind(AssertUnwindSafe(|| f(&mut m.lock().unwrap_or_else(|e| e.into_inner())))).ok()
 }
@@ -55,6 +56,14 @@ fn act(h: jlong, f: impl FnOnce(&mut dyn BudsDriver) -> Vec<buds_core::driver::E
 pub extern "system" fn Java_com_spizganed_quickbuds_protocol_RustDriver_nativeNew(_env: JNIEnv, _this: JObject) -> jlong {
     let l = Link { brand: Brand::Oppo, drivers: HashMap::new() };
     Box::into_raw(Box::new(Mutex::new(l))) as jlong
+}
+
+/// Frees the handle of `nativeNew`. The caller makes no call with it afterwards.
+#[no_mangle]
+pub extern "system" fn Java_com_spizganed_quickbuds_protocol_RustDriver_nativeFree(_env: JNIEnv, _this: JObject, h: jlong) {
+    if h == 0 { return; }
+    // SAFETY: `h` comes from `nativeNew` and is freed once (see `link`).
+    let _ = catch_unwind(|| drop(unsafe { Box::from_raw(h as *mut Mutex<Link>) }));
 }
 
 /// The brand of the next link, by its id (`Brand::id`). An unknown id keeps the current brand. Call before

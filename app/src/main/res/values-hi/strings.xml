@@ -181,6 +181,9 @@
     <string name="eq_vibrant">जीवंत</string>
     <string name="eq_dyn_vocal">Dynaudio वोकल</string>
     <string name="eq_clear_crisp">साफ और स्पष्ट</string>
+    <string name="eq_dyn_original">Dynaudio मूल ध्वनि</string>
+    <string name="eq_dyn_hires">Dynaudio हाई-रिज़ॉल्यूशन</string>
+    <string name="eq_crisp_highs">साफ़ ट्रेबल</string>
     <string name="eq_basswave">बेस बूस्ट</string>
     <string name="eq_basswave_sub">संगीत के अनुसार ढलने वाला गहरा बेस</string>
     <string name="eq_bass_low">निम्न आवृत्ति</string>

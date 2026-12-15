@@ -181,6 +181,9 @@
     <string name="eq_vibrant">Lebendig</string>
     <string name="eq_dyn_vocal">Dynaudio Stimmen</string>
     <string name="eq_clear_crisp">Klar und scharf</string>
+    <string name="eq_dyn_original">Dynaudio Originalklang</string>
+    <string name="eq_dyn_hires">Dynaudio High-Resolution</string>
+    <string name="eq_crisp_highs">Klare Höhen</string>
     <string name="eq_basswave">Bass-Boost</string>
     <string name="eq_basswave_sub">Tieferer Bass, der sich der Musik anpasst</string>
     <string name="eq_bass_low">Tiefe Frequenzen</string>

@@ -264,6 +264,10 @@ pub fn get_log(from: usize) -> Value {
     json!({ "next": from + lines.len(), "lines": lines })
 }
 
+/// The log for Copy log, as a report sends it: no addresses, device data or computer name.
+#[tauri::command]
+pub fn copy_log(link: tauri::State<Link>) -> String { crate::report::log_text(&link.snapshot()) }
+
 /// Every phone string in the chosen language.
 #[tauri::command]
 pub fn get_strings() -> Value { crate::pages::strings() }

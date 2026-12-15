@@ -24,16 +24,6 @@ object Capabilities {
     private const val KEY_FEATURES = "lastFeatureStates"
     private const val KEY_FIRMWARE = "firmwareVersion"
 
-    /**
-     * `0x8103` payload `00 <id, 3 bytes LE>` -> "065414". `[CAPTURE]` Buds 4 answers `00 14 54 06`;
-     * `[OSS]` OppoPods `ProductIdParser` reads it the same way. Colour variants are
-     * folded into one id ([ModelCatalog.normalise]).
-     */
-    fun productId(payload: ByteArray): String? {
-        if (payload.size != 4 || payload[0].toInt() != 0) return null
-        return productId(OpoProtocol.u16(payload, 1) or ((payload[3].toInt() and 0xFF) shl 16))
-    }
-
     /** The 24-bit product id as text, colour variants folded. */
     fun productId(id: Int): String = "%06X".format(ModelCatalog.normalise(id))
 

@@ -99,7 +99,7 @@ const STRINGS: &[&str] = &[
     "eq_dyn_real", "eq_hisaishi", "eq_bold", "eq_enco_x_classic", "eq_reno_dawn", "eq_hans_zimmer",
     "eq_natural_inspiration", "eq_reno_sunrise", "eq_punchy", "eq_spacious", "eq_reno_galaxy", "eq_ultimate",
     "eq_hd_clarity", "eq_pure_vocals", "eq_thundering_bass", "eq_clear_bass", "eq_dyn_featured", "eq_galactic", "eq_vibrant",
-    "eq_dyn_vocal", "eq_clear_crisp", "eq_bass_boost_plus", "eq_bright",
+    "eq_dyn_vocal", "eq_clear_crisp", "eq_dyn_original", "eq_dyn_hires", "eq_crisp_highs", "eq_bass_boost_plus", "eq_bright",
     // Setup guide, Home layout, Edit preset, Test, Feedback, App update and the sheets.
     "welcome_title", "welcome_body", "welcome_done", "setup_look_title", "setup_look_body", "setup_perm_title",
     "setup_perm_body", "setup_perm_bt", "setup_perm_notif", "setup_allow", "setup_allowed", "setup_earbuds_title",

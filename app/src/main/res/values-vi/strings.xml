@@ -181,6 +181,9 @@
     <string name="eq_vibrant">Sôi động</string>
     <string name="eq_dyn_vocal">Dynaudio giọng hát</string>
     <string name="eq_clear_crisp">Trong và sắc nét</string>
+    <string name="eq_dyn_original">Dynaudio âm thanh gốc</string>
+    <string name="eq_dyn_hires">Dynaudio độ phân giải cao</string>
+    <string name="eq_crisp_highs">Âm cao trong trẻo</string>
     <string name="eq_basswave">Tăng cường bass</string>
     <string name="eq_basswave_sub">Bass sâu hơn, thích ứng theo nhạc</string>
     <string name="eq_bass_low">Tần số thấp</string>

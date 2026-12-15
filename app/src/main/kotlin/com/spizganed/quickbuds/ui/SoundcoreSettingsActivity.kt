@@ -89,6 +89,7 @@ class SoundcoreSettingsActivity : SoundcoreScreen() {
     private lateinit var budsCard: LinearLayout
     private lateinit var hearId: LinearLayout
     private var hearSheet: SoundcoreHearIdSheet? = null
+    private var findSheet: SoundcoreFindSheet? = null
     private lateinit var volumeLabel: View
     private lateinit var volumeCard: LinearLayout
     /** The groups of the model (spatial audio, case, easy chat, lights, sleep): built when the list changes. */
@@ -101,6 +102,13 @@ class SoundcoreSettingsActivity : SoundcoreScreen() {
         hearSheet?.close()
         hearSheet = null
         super.onStop()
+    }
+
+    /** The find beeps play on while the screen is off, and end with the screen. */
+    override fun onDestroy() {
+        findSheet?.close()
+        findSheet = null
+        super.onDestroy()
     }
 
     override fun build() {
@@ -136,7 +144,7 @@ class SoundcoreSettingsActivity : SoundcoreScreen() {
         section(R.string.sc_section_earbuds)
         budsCard = card()
         SettingRowFactory.addRow(budsCard, SettingRowFactory.build(this, 0, R.string.row_find_title, R.string.sc_find_sub,
-            SettingRowFactory.buildChevron(this)) { SoundcoreFindSheet(this).show() })
+            SettingRowFactory.buildChevron(this)) { findSheet = SoundcoreFindSheet(this).also { it.show() } })
         hearId = SettingRowFactory.build(this, 0, R.string.row_golden_title, R.string.golden_test_sub,
             SettingRowFactory.buildChevron(this)) {
             hearSheet = SoundcoreHearIdSheet(this, { connected }) { k, v -> set(k, v) }.also { it.show() }

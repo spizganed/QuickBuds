@@ -181,6 +181,9 @@
     <string name="eq_vibrant">প্রাণবন্ত</string>
     <string name="eq_dyn_vocal">Dynaudio কণ্ঠ</string>
     <string name="eq_clear_crisp">স্পষ্ট ও তীক্ষ্ণ</string>
+    <string name="eq_dyn_original">Dynaudio আসল সাউন্ড</string>
+    <string name="eq_dyn_hires">Dynaudio হাই-রেজোলিউশন</string>
+    <string name="eq_crisp_highs">তীক্ষ্ণ হাই</string>
     <string name="eq_basswave">বেস বুস্ট</string>
     <string name="eq_basswave_sub">গানের সাথে মানিয়ে নেওয়া গভীর বেস</string>
     <string name="eq_bass_low">নিম্ন কম্পাঙ্ক</string>

@@ -181,6 +181,9 @@
     <string name="eq_vibrant">Vibrant</string>
     <string name="eq_dyn_vocal">Dynaudio vocal</string>
     <string name="eq_clear_crisp">Clair et net</string>
+    <string name="eq_dyn_original">Dynaudio son original</string>
+    <string name="eq_dyn_hires">Dynaudio haute résolution</string>
+    <string name="eq_crisp_highs">Aigus nets</string>
     <string name="eq_basswave">Basses renforcées</string>
     <string name="eq_basswave_sub">Des basses plus profondes qui s\'adaptent à la musique</string>
     <string name="eq_bass_low">Fréquences basses</string>

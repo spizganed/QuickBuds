@@ -871,7 +871,7 @@ document.addEventListener('click',ev=>{
   if(a==='gpick'){const i=+v,side=b.dataset.side,g=GROWS[i];pickDialog(`${g[1]} · ${side==='L'?'left':'right'} earbud`,g[2].map(x=>[x,ACTS[x]]),S.gest[side][i],x=>{S.gest[side][i]=x;save();renderGestures();pixelize(document.getElementById('gt'));toast(`${g[1]} on the ${side==='L'?'left':'right'} earbud: ${ACTS[x]}.`);});return;}
   if(a==='devreconnect'&&window.QBLIVE){QBLIVE.send({t:'disconnect'});QBLIVE.send({t:'connect'});return;}
   if(a==='devdisc'&&window.QBLIVE){QBLIVE.send({t:'disconnect'});return;}
-  if(a==='devcopy'){const t=document.getElementById('devlog').innerText;navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>toast('Log copied.'));return;}
+  if(a==='devcopy'){if(window.__TAURI__)__TAURI__.core.invoke('copy_log').then(t=>navigator.clipboard&&navigator.clipboard.writeText(t)).then(()=>toast('Log copied.'));return;}
   if(window.QBLIVE&&QBLIVE.live){
     if(a==='updgo'){QBLIVE.updGo();return;}
     if(a==='fbprev'){QBLIVE.fbPreview();return;}
