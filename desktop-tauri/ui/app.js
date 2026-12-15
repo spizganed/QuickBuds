@@ -508,7 +508,6 @@ function buildWindow(){
     <div class="card hero"><div class="logoBig">${ic('budL')}${ic('budR')}</div>
       <div class="herot"><div class="t" style="font-size:17px;font-weight:400">${$t('app_name')} <span class="s" id="aboutVer" style="display:inline;font-size:12px;font-weight:400"></span></div><div class="s" style="font-size:12px">${$t('about_tagline')}</div></div></div>
     <div class="btnrow"><button class="btn press" data-act="url" data-v="https://github.com/spizganed/QuickBuds">${ic('github')}GitHub</button><button class="btn press" data-act="url" data-v="https://ko-fi.com/spizganed">${ic('kofi')}Ko-fi</button><button class="btn press" data-act="url" data-v="https://discord.gg/pvsnEf9TrZ">${ic('discord')}Discord</button></div>
-    <div id="replyBox" hidden><div class="lbl">${$t('reply_title')}</div><div class="card pad prose"></div></div>
     <div class="col"><div class="lbl">${$t('about_license_title')}</div><div class="card pad prose">${$t('about_license_body')}</div></div>
   </section>
   </main>
@@ -1489,6 +1488,11 @@ if(window.__TAURI__){
   let AS=null;   // get_settings
   const CORNERS=()=>['panel_corner_auto','panel_corner_tl','panel_corner_tr','panel_corner_bl','panel_corner_br'].map((k,i)=>[i,$t(k)]);
   const ANC_CONN_OPTS=()=>[['',$t('anc_connect_keep',"Keep earbuds' mode")],['last',$t('anc_connect_last','Restore last mode')],['Off',$t('anc_seg_off')],['Transparency',$t('anc_seg_trans')],['ANC-Light',$t('widget_mode_anc_low')],['ANC-Medium',$t('widget_mode_anc_medium')],['ANC-Deep',$t('widget_mode_anc_high')],['ANC-Smart',$t('widget_mode_anc_smart')],['Adaptive',$t('anc_seg_adapt')]];
+  // A reply of the developer, until the user closes it. The daily ping can store one while the app runs: focus looks again.
+  let replyOpen=false;
+  const showReply=st=>{if(!st.reply||replyOpen)return;replyOpen=true;
+    dialog(`<h3>${esc($t('reply_title'))}</h3><div class="s" style="text-align:center;margin:0;white-space:pre-line">${esc(st.reply)}</div><div class="acts"><button class="btn press" data-close>${esc($t('dialog_close'))}</button></div>`,null,()=>{replyOpen=false;T.core.invoke('reply_seen');});};
+  window.addEventListener('focus',()=>T.core.invoke('get_settings').then(showReply).catch(()=>{}));
   const loadSettings=()=>T.core.invoke('get_settings').then(st=>{AS=st;
     S.ancPick=st.anc_pick_first;S.count=st.usage_ping;S.hide=st.clear_battery;S.devtools=st.dev_tools_button;S.upd=st.update_auto;S.beta=st.update_beta;S.svc=st.autostart;S.qs=st.qs_card;S.qsWin=st.qs_native;S.popup=st.connect_popup;S.lang=st.language;
     ['qsRow','qsStyleRow'].forEach(id=>{const r=byId(id);if(r)r.hidden=!st.qs_supported;});
@@ -1496,7 +1500,7 @@ if(window.__TAURI__){
     const cb=byId('cornerBtn');if(cb)cb.textContent=CORNERS()[st.panel_corner||0][1];
     const acb=byId('ancConnBtn');if(acb){const o=ANC_CONN_OPTS().find(x=>x[0]===(st.anc_on_connect||''));acb.textContent=o?o[1]:st.anc_on_connect;}
     const ab=byId('aboutVer');if(ab)ab.textContent=$t('about_version').replace('%1$s',st.version);
-    const rp=byId('replyBox');if(rp){rp.hidden=!st.reply;if(st.reply)rp.querySelector('.prose').textContent=st.reply;}
+    showReply(st);
     apply();});
   loadSettings();
   // The last run's crash, once: the saved file, the text, and Send.

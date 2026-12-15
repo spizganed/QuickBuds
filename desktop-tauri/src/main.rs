@@ -456,14 +456,15 @@ fn main() {
     #[cfg(target_os = "linux")]
     gtk::glib::set_prgname(Some("quickbuds"));
     let app = tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![fit_panel, main_size, main_ready, open_main, quit, link::get_snapshot, link::get_log, link::send, link::get_strings, app::get_settings, app::set_setting, app::set_panel_corner, app::set_language, app::reset_install_id, app::open_url, app::set_autostart, app::set_qs_card, app::fit_qs, popup::fit_popup, popup::close_popup, popup::popup_open, app::update_check, app::update_install, app::report_preview, app::report_send, app::test_preview, app::js_log, app::crash_pending, app::crash_send, support::support_due, support::support_off])
+        .invoke_handler(tauri::generate_handler![fit_panel, main_size, main_ready, open_main, quit, link::get_snapshot, link::get_log, link::send, link::get_strings, app::get_settings, app::set_setting, app::reply_seen, app::set_panel_corner, app::set_language, app::reset_install_id, app::open_url, app::set_autostart, app::set_qs_card, app::fit_qs, popup::fit_popup, popup::close_popup, popup::popup_open, app::update_check, app::update_install, app::report_preview, app::report_send, app::test_preview, app::js_log, app::crash_pending, app::crash_send, support::support_due, support::support_off])
         .setup(move |app| {
             if let Some(l) = instance { serve_instance(app.handle().clone(), l); }
             hearing::init(app.handle());
             modeltest::init(app.handle());
             popup::init(app.handle());
             link::start(app.handle());
-            std::thread::spawn(app::ping);
+            // The ping counts once a day; a tray app runs for days, so it tries every hour. The answer can carry a reply.
+            std::thread::spawn(|| loop { app::ping(); std::thread::sleep(std::time::Duration::from_secs(3600)); });
             let update_app = app.handle().clone();
             std::thread::spawn(move || {
                 std::thread::sleep(std::time::Duration::from_secs(5));

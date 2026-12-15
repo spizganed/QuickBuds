@@ -16,8 +16,6 @@ pub const LANGUAGES: &[&str] = &[
 const KEYS: &[&str] = &["anc_pick_first", "usage_ping", "clear_battery", "dev_tools_button", "update_auto", "update_beta", "connect_popup", "qs_native"];
 const STR_KEYS: &[&str] = &["anc_on_connect"];
 
-/// A reply of the developer to a report of this install, from the daily count.
-static REPLY: Mutex<Option<String>> = Mutex::new(None);
 /// The release the last update check found.
 static FOUND: Mutex<Option<Release>> = Mutex::new(None);
 
@@ -31,12 +29,25 @@ pub fn ping() {
         "platform": if cfg!(windows) { "Windows" } else if cfg!(target_os = "macos") { "macOS" } else { "Linux" },
         "version": env!("CARGO_PKG_VERSION"),
         "id": crate::report::app_id(),
+        // The id of the last reply stored: the Worker marks it seen only now (0 = none), as on Android.
+        "ack": st["reply_id"].as_u64().unwrap_or(0),
     });
     let (code, text) = crate::report::post_to("ping", &body.to_string());
     if code != 200 { return; }
     crate::save_setting("usage_ping_day", today.into());
-    let reply = serde_json::from_str::<Value>(&text).ok().and_then(|v| v["reply"]["text"].as_str().map(String::from));
-    if let Some(r) = reply.filter(|r| !r.trim().is_empty()) { *REPLY.lock().unwrap() = Some(r); }
+    // A reply of the developer to a report of this install: keep one until the user sees it.
+    let Ok(v) = serde_json::from_str::<Value>(&text) else { return };
+    let (rt, rid) = (v["reply"]["text"].as_str().unwrap_or(""), v["reply"]["id"].as_u64().unwrap_or(0));
+    if !rt.trim().is_empty() && rid > 0 && st["reply_id"].as_u64() != Some(rid) && st["reply_text"].as_str().is_none() {
+        crate::save_setting("reply_id", rid.into());
+        crate::save_setting("reply_text", rt.into());
+    }
+}
+
+/// The reply was shown: forget its text. The id stays, and the next count sends it as `ack`.
+#[tauri::command]
+pub fn reply_seen() {
+    crate::save_setting("reply_text", Value::Null);
 }
 
 #[tauri::command]
@@ -61,7 +72,7 @@ pub fn get_settings() -> Value {
         "qs_card": qs_supported() && flag("qs_card", false),
         // The card's look: Windows 11 (the flyout's cards and tiles) or the app's own.
         "qs_native": flag("qs_native", true),
-        "reply": REPLY.lock().unwrap().clone(),
+        "reply": st["reply_text"].as_str(),
         "canInstall": update::can_install(),
     })
 }
@@ -122,6 +133,8 @@ pub fn set_language(app: AppHandle, index: usize) {
 pub fn reset_install_id() {
     crate::save_setting("app_id", Value::Null);
     crate::save_setting("usage_ping_day", Value::Null);
+    crate::save_setting("reply_id", Value::Null);
+    crate::save_setting("reply_text", Value::Null);
 }
 
 #[tauri::command]
@@ -285,8 +298,10 @@ pub fn crash_pending() -> Value {
 /// Sends the crash record [text]. Answer: { ok } or { note }.
 #[tauri::command]
 pub async fn crash_send(text: String) -> Result<Value, ()> {
-    let d = crate::report::Draft { model: String::new(), categories: vec!["Other"], description: "App crash".into(), log: Some(text), crash: true };
-    let (ok, message) = tauri::async_runtime::spawn_blocking(move || crate::report::send(d)).await.unwrap_or((false, None));
+    let (ok, message) = tauri::async_runtime::spawn_blocking(move || {
+        let log = Some(crate::crash::with_system_report(text));
+        crate::report::send(crate::report::Draft { model: String::new(), categories: vec!["Other"], description: "App crash".into(), log, crash: true })
+    }).await.unwrap_or((false, None));
     Ok(if ok { json!({ "ok": true }) } else { json!({ "note": message.unwrap_or_else(|| tr("problem_failed")) }) })
 }
 
