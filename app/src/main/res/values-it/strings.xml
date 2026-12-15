@@ -303,6 +303,8 @@
     <string name="panel_corner_br">In basso a destra</string>
     <string name="qs_card_title">Mostra sopra Impostazioni rapide</string>
     <string name="qs_card_sub">Windows 11: una scheda QuickBuds sopra Impostazioni rapide (Win+A)</string>
+    <string name="qs_native_title">Stile Windows 11</string>
+    <string name="qs_native_sub">La scheda ha l\'aspetto del pannello Impostazioni rapide</string>
     <string name="qs_anc_level">Livello di cancellazione del rumore</string>
     <string name="settings_behavior">Comportamento</string>
     <string name="settings_notif_widgets">Notifiche e widget</string>

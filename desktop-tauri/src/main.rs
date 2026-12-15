@@ -181,7 +181,8 @@ fn style(w: &WebviewWindow, label: &str) {
     {
         use tauri::{utils::config::WindowEffectsConfig, window::Effect};
         // The panel gets no Acrylic: it fills the whole rectangular window, a grey box around the round card. The page tints itself (app.css).
-        if !matches!(label, "panel" | "popup") {
+        // The Quick Settings card draws its own Acrylic (qs_card.rs).
+        if !matches!(label, "panel" | "popup" | "qs") {
             let _ = w.set_effects(WindowEffectsConfig { effects: vec![Effect::Acrylic], state: None, radius: None, color: None, interactive: false });
         }
     }

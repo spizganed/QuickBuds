@@ -11,6 +11,9 @@
 //!   "QuickActions". The Notification Center has the same class on the thread "ActionCenter".
 //!   Sources: the reviews of windhawk-mods PR #6229 and PR #6481 (the check of the Shell Flyout Positions mod).
 //!
+//! On 26H2 (build 26300) ControlCenterWindow is a window as tall as the work area, shown and hidden, never destroyed.
+//! Its window region is the panel plus a margin: 12 px at the sides and bottom, 8 px at the top (measured at 100 %).
+//! The card takes the panel from the region ([flyout_rect]); the window rectangle put it above the screen.
 //! ShellHost moves the flyout with SetWindowPos (PR #6229), so EVENT_OBJECT_LOCATIONCHANGE follows it.
 //! A CoreWindow opens by uncloak, so the cloak events count as show and hide.
 //!
@@ -23,8 +26,9 @@ use std::sync::OnceLock;
 use tauri::{AppHandle, Emitter};
 use windows_sys::Win32::Foundation::{CloseHandle, LocalFree, HWND, POINT, RECT};
 use windows_sys::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DwmSetWindowAttribute, DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND};
-use windows_sys::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromRect, MONITORINFO, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTONULL};
-use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ};
+use windows_sys::Win32::Graphics::Gdi::{CreateRectRgn, DeleteObject, GetRgnBox, GetWindowRgn, GetMonitorInfoW, SIMPLEREGION, COMPLEXREGION, MonitorFromRect, MONITORINFO, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTONULL};
+use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
+use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_BINARY, RRF_RT_REG_DWORD, RRF_RT_REG_SZ};
 use windows_sys::Win32::System::Threading::{GetCurrentThreadId, GetThreadDescription, OpenProcess, OpenThread, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION, THREAD_QUERY_LIMITED_INFORMATION};
 use windows_sys::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
 use windows_sys::Win32::UI::HiDpi::GetDpiForWindow;
@@ -53,11 +57,10 @@ static GEN: AtomicU64 = AtomicU64::new(0);
 static HOOKS: AtomicU32 = AtomicU32::new(0);
 
 /// The card is not yet seen above the flyout on a real PC. `true` brings the setting back.
-const CARD_WORKS: bool = false;
+const CARD_WORKS: bool = true;
 
 /// Windows 11 (build 22000 or later). The build number comes from the registry: GetVersionEx reports
 /// Windows 8 to an app without a compatibility manifest.
-/// Off for now: the card never showed on a Windows 11 PC (6.5.2-beta.3), so the setting is hidden and no hook starts.
 pub fn supported() -> bool {
     if !CARD_WORKS { return false; }
     static ON: OnceLock<bool> = OnceLock::new();
@@ -217,7 +220,7 @@ fn thread_name(tid: u32) -> String {
     }
 }
 
-/// The flyout's rectangle on the screen without its shadow, in physical px. None: the flyout is closed.
+/// The flyout's panel on the screen without its shadow, in physical px. None: the flyout is closed.
 fn flyout_rect(hwnd: HWND) -> Option<RECT> {
     // SAFETY: valid out pointers of the sizes given.
     unsafe {
@@ -228,9 +231,30 @@ fn flyout_rect(hwnd: HWND) -> Option<RECT> {
         if DwmGetWindowAttribute(hwnd, DWMWA_EXTENDED_FRAME_BOUNDS as u32, (&mut r as *mut RECT).cast(), std::mem::size_of::<RECT>() as u32) < 0 {
             GetWindowRect(hwnd, &mut r);
         }
+        if let Some(panel) = region_panel(hwnd) { r = panel; }
         // A closed flyout can stay "visible" off every screen or with no size.
         if r.right - r.left < 40 || r.bottom - r.top < 40 || MonitorFromRect(&r, MONITOR_DEFAULTTONULL).is_null() { return None; }
         Some(r)
+    }
+}
+
+/// The visible panel of a flyout window with a window region (ControlCenterWindow on 26H2): the region box on the
+/// screen, less the margin around the panel. None: the window has no region.
+fn region_panel(hwnd: HWND) -> Option<RECT> {
+    // SAFETY: the region handle is checked and deleted; valid out pointers.
+    unsafe {
+        let rgn = CreateRectRgn(0, 0, 0, 0);
+        if rgn.is_null() { return None; }
+        let mut b: RECT = std::mem::zeroed();
+        let kind = GetWindowRgn(hwnd, rgn);
+        let ok = (kind == SIMPLEREGION as i32 || kind == COMPLEXREGION as i32) && GetRgnBox(rgn, &mut b) != 0;
+        DeleteObject(rgn);
+        let mut w: RECT = std::mem::zeroed();
+        if !ok || GetWindowRect(hwnd, &mut w) == 0 { return None; }
+        let scale = f64::from(match GetDpiForWindow(hwnd) { 0 => 96, d => d }) / 96.0;
+        let (side, top) = ((12.0 * scale).round() as i32, (8.0 * scale).round() as i32);
+        // The region is in window coordinates.
+        Some(RECT { left: w.left + b.left + side, top: w.top + b.top + top, right: w.left + b.right - side, bottom: w.top + b.bottom - side })
     }
 }
 
@@ -263,7 +287,12 @@ fn place(flyout: HWND, r: RECT) {
         // On a monitor with another DPI the first move changes the card's DPI, and the window resizes itself for it.
         // The second move then sets the exact size.
         if GetDpiForWindow(card) != dpi { SetWindowPos(card, HWND_TOPMOST, r.left, y, w, h, flags); }
-        SetWindowPos(card, HWND_TOPMOST, r.left, y, w, h, flags | SWP_ASYNCWINDOWPOS);
+        // The window shadow adds an invisible frame (7 px at 100 %, not at the top): the window grows by it, so the
+        // visible card has the flyout's x and width.
+        let f = frame(card);
+        let light = shell_light();
+        if !SHOWN.load(SeqCst) { acrylic(card, light); }
+        SetWindowPos(card, HWND_TOPMOST, r.left - f.left, y - f.top, w + f.left + f.right, h + f.top + f.bottom, flags | SWP_ASYNCWINDOWPOS);
         // One line for each show: the flyout window and the place the card took.
         if !SHOWN.load(SeqCst) {
             let w_ = mi.rcWork;
@@ -273,7 +302,90 @@ fn place(flyout: HWND, r: RECT) {
         }
     }
     // The page plays its opening animation.
-    if !SHOWN.swap(true, SeqCst) { if let Some(app) = APP.get() { let _ = app.emit_to("qs", "qs-shown", ()); } }
+    if !SHOWN.swap(true, SeqCst) {
+        // The Windows 11 look takes the shell's theme and accent, as the flyout does. Read on each show: the user may change them.
+        let light = shell_light();
+        if let Some(app) = APP.get() { let _ = app.emit_to("qs", "qs-shown", serde_json::json!({ "light": light, "accent": accent(light) })); }
+        follow(flyout);
+    }
+}
+
+/// Settings › Personalization › Colors › "Choose your default Windows mode" is Light. The flyout follows it.
+fn shell_light() -> bool {
+    let key = wide(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+    let name = wide("SystemUsesLightTheme");
+    let (mut v, mut size) = (0u32, 4u32);
+    // SAFETY: a 4-byte buffer and its size.
+    let r = unsafe { RegGetValueW(HKEY_CURRENT_USER, key.as_ptr(), name.as_ptr(), RRF_RT_REG_DWORD, std::ptr::null_mut(), (&mut v as *mut u32).cast(), &mut size) };
+    r == 0 && v != 0
+}
+
+/// The flyout's Acrylic on the card. The system backdrop (DWMSBT_TRANSIENTWINDOW, what Tauri's effect sets) draws a
+/// flat fallback colour while its window is inactive, and the card never activates. The accent policy of
+/// SetWindowCompositionAttribute (user32, undocumented, used by Windows Terminal and window-vibrancy on Windows 10)
+/// blurs the desktop behind the card whether it is active or not. The tint is the flyout's, by shell theme.
+fn acrylic(card: HWND, light: bool) {
+    #[repr(C)]
+    struct Accent { state: u32, flags: u32, color: u32, animation: u32 }
+    #[repr(C)]
+    struct Data { attrib: u32, data: *mut Accent, size: usize }
+    type SetWca = unsafe extern "system" fn(HWND, *mut Data) -> i32;
+    static SET: OnceLock<Option<SetWca>> = OnceLock::new();
+    // SAFETY: user32 stays loaded; the export has this signature on every Windows 10 and 11 build.
+    let set = SET.get_or_init(|| unsafe {
+        let m = GetModuleHandleW(wide("user32.dll").as_ptr());
+        GetProcAddress(m, c"SetWindowCompositionAttribute".as_ptr().cast()).map(|f| std::mem::transmute::<_, SetWca>(f))
+    });
+    let Some(set) = set else { return };
+    // No system backdrop under the blur. 38: DWMWA_SYSTEMBACKDROP_TYPE, 1: DWMSBT_NONE.
+    let none = 1i32;
+    // ACCENT_ENABLE_ACRYLICBLURBEHIND (4); the colour is AABBGGRR.
+    let mut accent = Accent { state: 4, flags: 0, color: if light { 0xB8EE_EEEE } else { 0xB820_2020 }, animation: 0 };
+    let mut data = Data { attrib: 19, data: &mut accent, size: std::mem::size_of::<Accent>() };
+    // SAFETY: a valid window and structs that live for the calls; 19 is WCA_ACCENT_POLICY.
+    unsafe {
+        DwmSetWindowAttribute(card, 38, (&none as *const i32).cast(), 4);
+        set(card, &mut data);
+    }
+}
+
+/// The accent shade the flyout fills an active tile with, as #rrggbb: AccentPalette (8 RGBA colours, lightest
+/// first) entry 1 (Light 2) on dark, entry 4 (Dark 1) on light. None: no palette.
+fn accent(light: bool) -> Option<String> {
+    let key = wide(r"Software\Microsoft\Windows\CurrentVersion\Explorer\Accent");
+    let name = wide("AccentPalette");
+    let mut buf = [0u8; 32];
+    let mut size = buf.len() as u32;
+    // SAFETY: the buffer and its size in bytes are valid for the call.
+    let r = unsafe { RegGetValueW(HKEY_CURRENT_USER, key.as_ptr(), name.as_ptr(), RRF_RT_REG_BINARY, std::ptr::null_mut(), buf.as_mut_ptr().cast(), &mut size) };
+    if r != 0 || size < 32 { return None; }
+    let c = &buf[if light { 16 } else { 4 }..];
+    Some(format!("#{:02x}{:02x}{:02x}", c[0], c[1], c[2]))
+}
+
+/// The invisible frame of [card] on each side: its window rectangle less its visible bounds.
+unsafe fn frame(card: HWND) -> RECT {
+    let (mut w, mut v): (RECT, RECT) = (std::mem::zeroed(), std::mem::zeroed());
+    if GetWindowRect(card, &mut w) == 0
+        || DwmGetWindowAttribute(card, DWMWA_EXTENDED_FRAME_BOUNDS as u32, (&mut v as *mut RECT).cast(), std::mem::size_of::<RECT>() as u32) < 0
+    {
+        return std::mem::zeroed();
+    }
+    RECT { left: (v.left - w.left).max(0), top: (v.top - w.top).max(0), right: (w.right - v.right).max(0), bottom: (w.bottom - v.bottom).max(0) }
+}
+
+/// While the card shows, follows the flyout's panel. On 26H2 the panel changes height (the media card comes a moment
+/// after the flyout opens) with no window event: only its window region changes.
+fn follow(flyout: HWND) {
+    let flyout = flyout as isize;
+    std::thread::spawn(move || {
+        let mut last = None;
+        while SHOWN.load(SeqCst) {
+            let now = flyout_rect(flyout as HWND).map(|r| (r.left, r.top, r.right, r.bottom));
+            if now != last { if last.is_some() { update(flyout as HWND); } last = now; }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+    });
 }
 
 /// The card's top edge. The card goes on the side of the flyout that has room for it: above with the taskbar at the

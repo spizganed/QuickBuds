@@ -303,6 +303,8 @@
     <string name="panel_corner_br">Jobb alsó</string>
     <string name="qs_card_title">Megjelenítés a Gyorsbeállítások felett</string>
     <string name="qs_card_sub">Windows 11: QuickBuds-kártya a Gyorsbeállítások panel (Win+A) felett</string>
+    <string name="qs_native_title">Windows 11 stílus</string>
+    <string name="qs_native_sub">A kártya a Gyorsbeállítások panelhez hasonlít</string>
     <string name="qs_anc_level">Zajszűrés szintje</string>
     <string name="settings_behavior">Működés</string>
     <string name="settings_notif_widgets">Értesítések és widgetek</string>

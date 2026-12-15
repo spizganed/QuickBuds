@@ -13,7 +13,7 @@ pub const LANGUAGES: &[&str] = &[
 ];
 
 /// The settings the page may write, with the type each one holds.
-const KEYS: &[&str] = &["anc_pick_first", "usage_ping", "clear_battery", "dev_tools_button", "update_auto", "update_beta", "connect_popup"];
+const KEYS: &[&str] = &["anc_pick_first", "usage_ping", "clear_battery", "dev_tools_button", "update_auto", "update_beta", "connect_popup", "qs_native"];
 const STR_KEYS: &[&str] = &["anc_on_connect"];
 
 /// A reply of the developer to a report of this install, from the daily count.
@@ -59,6 +59,8 @@ pub fn get_settings() -> Value {
         "autostart": autostart_on(),
         "qs_supported": qs_supported(),
         "qs_card": qs_supported() && flag("qs_card", false),
+        // The card's look: Windows 11 (the flyout's cards and tiles) or the app's own.
+        "qs_native": flag("qs_native", true),
         "reply": REPLY.lock().unwrap().clone(),
         "canInstall": update::can_install(),
     })
