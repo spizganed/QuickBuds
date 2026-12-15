@@ -1,8 +1,9 @@
 //! Crash records. The app writes each log line to `log.txt` while it runs. A panic writes its message to
-//! `crash.txt`; on Linux a fatal signal (SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT) writes its name there too.
+//! `crash.txt`; on Linux and macOS a fatal signal (SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT) writes its name there too.
 //! At the next start a non-empty `crash.txt` and the old `log.txt` become `crash-<time>.txt`, and the main
 //! window offers to send it. All files are in the settings folder. Why: the log lives in memory, and a crash
-//! lost it (report #228).
+//! lost it (report #228). On macOS the record also gets the crashed thread from the system's crash report
+//! (`~/Library/Logs/DiagnosticReports/*.ips`): the signal name alone did not show the cause (D1 #330, #331).
 
 use std::fs::{File, OpenOptions};
 use std::io::Write;
@@ -33,6 +34,8 @@ pub fn start() {
     let found = std::fs::read_to_string(&crash).unwrap_or_default();
     if !found.trim().is_empty() {
         let old = std::fs::read_to_string(&log).unwrap_or_default();
+        #[cfg(target_os = "macos")]
+        let found = match system_report(&crash) { Some(r) => format!("{}\n{r}", found.trim_end()), None => found };
         let text = crate::report::scrub(format!("{}\n{}", found.trim_end(), tail(&old, RECORD_LOG)));
         let [y, mo, d, h, mi, s, _] = crate::local_now();
         let saved = dir.join(format!("crash-{y:04}{mo:02}{d:02}-{h:02}{mi:02}{s:02}.txt"));
@@ -56,6 +59,53 @@ pub fn start() {
     }));
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     signals::install();
+}
+
+/// The system's crash report of the crash that wrote [crash]: the newest `QuickBuds*.ips` written from 1 min
+/// before to 10 min after it. The handler writes `crash.txt` at the crash; ReportCrash writes the `.ips` a few s later.
+#[cfg(target_os = "macos")]
+fn system_report(crash: &std::path::Path) -> Option<String> {
+    use std::time::Duration;
+    let at = std::fs::metadata(crash).ok()?.modified().ok()?;
+    let (from, to) = (at - Duration::from_secs(60), at + Duration::from_secs(600));
+    let dir = PathBuf::from(std::env::var_os("HOME")?).join("Library/Logs/DiagnosticReports");
+    let newest = std::fs::read_dir(dir).ok()?.flatten()
+        .filter(|e| { let n = e.file_name().to_string_lossy().to_lowercase(); n.starts_with("quickbuds") && n.ends_with(".ips") })
+        .filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path())))
+        .filter(|(t, _)| *t >= from && *t <= to)
+        .max_by_key(|(t, _)| *t)?;
+    ips_digest(&std::fs::read_to_string(newest.1).ok()?)
+}
+
+/// The exception, the termination reason, the app's own message and the crashed thread's frames of a macOS `.ips`
+/// report (a JSON header line, then the JSON body). Image names only, no paths. None when it does not parse.
+#[cfg(any(target_os = "macos", test))]
+fn ips_digest(ips: &str) -> Option<String> {
+    let body: serde_json::Value = serde_json::from_str(ips.split_once('\n')?.1).ok()?;
+    let mut out = String::from("macOS crash report:\n");
+    let e = &body["exception"];
+    out += &format!("Exception: {} {} {}\n", e["type"].as_str().unwrap_or("?"), e["signal"].as_str().unwrap_or(""), e["subtype"].as_str().unwrap_or(""));
+    if !body["termination"].is_null() { out += &format!("Termination: {}\n", body["termination"]); }
+    if !body["asi"].is_null() { out += &format!("Info: {}\n", body["asi"]); }
+    let images = body["usedImages"].as_array().map(Vec::as_slice).unwrap_or_default();
+    let frames = |label: &str, frames: &serde_json::Value| -> String {
+        let mut s = format!("{label}:\n");
+        for (i, f) in frames.as_array().map(Vec::as_slice).unwrap_or_default().iter().take(40).enumerate() {
+            let image = f["imageIndex"].as_u64().and_then(|n| images.get(n as usize)).and_then(|m| m["name"].as_str()).unwrap_or("?");
+            let at = match f["symbol"].as_str() {
+                Some(sym) => format!("{sym} + {}", f["symbolLocation"].as_u64().unwrap_or(0)),
+                None => format!("+0x{:x}", f["imageOffset"].as_u64().unwrap_or(0)),
+            };
+            s += &format!("  {i:2} {image}  {at}\n");
+        }
+        s
+    };
+    if !body["lastExceptionBacktrace"].is_null() { out += &frames("Exception backtrace", &body["lastExceptionBacktrace"]); }
+    let n = body["faultingThread"].as_u64()? as usize;
+    let thread = &body["threads"][n];
+    let name = thread["name"].as_str().or(thread["queue"].as_str()).unwrap_or("?");
+    out += &frames(&format!("Crashed thread {n} ({name})"), &thread["frames"]);
+    Some(out)
 }
 
 /// The last [max] bytes of [text] or fewer, from the start of a line.
@@ -141,7 +191,25 @@ mod signals {
 
 #[cfg(test)]
 mod tests {
-    use super::tail;
+    use super::{ips_digest, tail};
+
+    #[test]
+    fn ips_digest_names_the_crashed_frames() {
+        let ips = r#"{"app_name":"QuickBuds","bug_type":"309"}
+{"exception":{"type":"EXC_BAD_ACCESS","signal":"SIGSEGV","subtype":"KERN_INVALID_ADDRESS at 0x10"},
+ "faultingThread":1,
+ "usedImages":[{"name":"QuickBuds","path":"/Applications/QuickBuds.app/Contents/MacOS/QuickBuds"},{"name":"libobjc.A.dylib"}],
+ "threads":[{"frames":[]},{"name":"QuickBuds.IOBluetooth","frames":[
+   {"imageIndex":1,"imageOffset":28,"symbol":"objc_msgSend","symbolLocation":28},
+   {"imageIndex":0,"imageOffset":4660}]}]}"#;
+        let d = ips_digest(ips).unwrap();
+        assert!(d.contains("EXC_BAD_ACCESS SIGSEGV KERN_INVALID_ADDRESS at 0x10"));
+        assert!(d.contains("Crashed thread 1 (QuickBuds.IOBluetooth)"));
+        assert!(d.contains("0 libobjc.A.dylib  objc_msgSend + 28"));
+        assert!(d.contains("1 QuickBuds  +0x1234"));
+        assert!(!d.contains("/Applications"));
+        assert_eq!(ips_digest("not json"), None);
+    }
 
     #[test]
     fn tail_keeps_whole_lines_from_the_end() {
