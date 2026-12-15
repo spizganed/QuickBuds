@@ -30,7 +30,7 @@ use windows_sys::Win32::Graphics::Dwm::{
     DWMWA_SYSTEMBACKDROP_TYPE, DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND,
 };
 use windows_sys::Win32::UI::Controls::MARGINS;
-use windows_sys::Win32::Graphics::Gdi::{CreateRectRgn, DeleteObject, GetRgnBox, GetWindowRgn, GetMonitorInfoW, SIMPLEREGION, COMPLEXREGION, MonitorFromRect, MONITORINFO, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTONULL};
+use windows_sys::Win32::Graphics::Gdi::{CreateRectRgn, DeleteObject, GetRgnBox, GetWindowRgn, GetMonitorInfoW, MonitorFromPoint, MONITOR_DEFAULTTOPRIMARY, SIMPLEREGION, COMPLEXREGION, MonitorFromRect, MONITORINFO, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTONULL};
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_BINARY, RRF_RT_REG_DWORD, RRF_RT_REG_SZ};
 use windows_sys::Win32::System::Threading::{GetCurrentThreadId, GetThreadDescription, OpenProcess, OpenThread, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION, THREAD_QUERY_LIMITED_INFORMATION};
@@ -116,6 +116,9 @@ pub fn set(app: &AppHandle, on: bool) {
 /// The page has drawn or changed its height (`app::fit_qs`). A shown card takes the new height at once.
 pub fn fit(height: f64) {
     HEIGHT.store(height.ceil().max(0.0) as u32, SeqCst);
+    // The page has drawn, so DWM has the backdrop by now: the active hint sent at creation came before it.
+    let card = CARD.load(SeqCst) as HWND;
+    if !card.is_null() { acrylic(card, shell_light()); }
     let f = FLYOUT.load(SeqCst);
     if f != 0 { update(f as HWND); }
 }
@@ -132,6 +135,17 @@ fn turn_on(app: &AppHandle) {
         // SAFETY: a valid window and a 4-byte value of the attribute's type.
         unsafe { DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE as u32, (&pref as *const i32).cast(), 4) };
         CARD.store(hwnd as isize, SeqCst);
+        // Shown from the start, behind the taskbar (below the primary work area): WebView2 draws nothing for about
+        // 200 ms after its window shows, and the first open would slide an empty card. [hide_now] parks it there after.
+        // SAFETY: a valid window and out pointers.
+        unsafe {
+            let mut mi: MONITORINFO = std::mem::zeroed();
+            mi.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+            GetMonitorInfoW(MonitorFromPoint(POINT { x: 0, y: 0 }, MONITOR_DEFAULTTOPRIMARY), &mut mi);
+            SetWindowPos(hwnd, below_taskbar(), mi.rcWork.left, mi.rcWork.bottom + 32, 0, 0, SWP_NOACTIVATE | SWP_NOSIZE | SWP_SHOWWINDOW);
+        }
+        // The backdrop too: set on the first open, its first frame was the flat fallback.
+        acrylic(hwnd, shell_light());
     });
     if HOOKS.load(SeqCst) == 0 { std::thread::spawn(run_hooks); }
 }
