@@ -834,11 +834,11 @@ html.qswin .seg.txt .cell{min-height:32px}
 html.qswin:not([data-qs=win]) .seg.qtile .cell .ic{display:none}
 
 /* The Windows 11 look of the card (App settings › Windows 11 style): a card of the Quick Settings flyout, as Encodeck
-   draws it. The window has the flyout's Acrylic (qs_card.rs); the flyout's dark cards are about half as bright over the
-   same backdrop (--w-dim, measured on 26H2). The active tile and level take the shell accent (--wacc). */
+   draws it. The window has the flyout's Acrylic (qs_card.rs); over the same backdrop the flyout's cards are darker in
+   dark mode and lighter in light mode (--w-dim, measured on 26H2). The active tile and level take the shell accent (--wacc). */
 html.qswin[data-qs=win]{--w-dim:rgba(0,0,0,.36);--w-edge:rgba(255,255,255,.09);--w-tile:rgba(255,255,255,.06);--w-tile-h:rgba(255,255,255,.09);
   --w-tile-p:rgba(255,255,255,.04);--w-tx:#fff;--w-tx2:rgba(255,255,255,.79);--w-on:var(--wacc,#4cc2ff);--w-on-tx:#000}
-html.qswin[data-qs=win][data-wlight="1"]{--w-dim:transparent;--w-edge:rgba(0,0,0,.08);--w-tile:rgba(255,255,255,.7);--w-tile-h:rgba(255,255,255,.5);
+html.qswin[data-qs=win][data-wlight="1"]{--w-dim:rgba(255,255,255,.55);--w-edge:rgba(0,0,0,.08);--w-tile:rgba(255,255,255,.7);--w-tile-h:rgba(255,255,255,.5);
   --w-tile-p:rgba(255,255,255,.3);--w-tx:#1b1b1b;--w-tx2:rgba(0,0,0,.62);--w-on:var(--wacc,#005fb8);--w-on-tx:#fff}
 html.qswin[data-qs=win] .tray.app{background:var(--w-dim);border-radius:8px;box-shadow:inset 0 0 0 1px var(--w-edge);padding:16px 20px 20px;gap:16px;
   color:var(--w-tx);font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
