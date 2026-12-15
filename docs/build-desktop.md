@@ -46,4 +46,6 @@ An uninstall by hand asks if it also deletes the settings. The answer "No" is th
 The macOS DMG comes only from the Build workflow (job `macos`): `tauri build --target universal-apple-darwin --bundles dmg`
 on a macOS runner gives one app for Apple silicon and Intel, `QuickBuds<version>-macos.dmg`. The bundle settings for macOS
 are in `tauri.macos.conf.json`, so the Linux and Windows bundles do not change. The app is ad-hoc signed, not notarized:
-macOS asks once before the first start. The macOS app does not replace itself; the update page opens the release page.
+macOS asks once before the first start. The macOS app does not replace itself; the update page opens the release page. The
+job also keeps line tables in a dSYM for both arches (artifact `macos-dsym`, `QuickBuds<version>-macos-dSYM.zip`; the shipped
+binary stays stripped). Attach it to the release: crash reports need it to decode our frames (see ARCHITECTURE.md, A crash report).

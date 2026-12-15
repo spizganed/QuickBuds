@@ -155,16 +155,32 @@ jobs:
         with:
           workspaces: desktop-tauri -> target
       - name: DMG
+        # Line tables in a packed dSYM: rustc runs dsymutil before it strips the binary, so the DMG stays as small.
+        env:
+          CARGO_PROFILE_RELEASE_DEBUG: line-tables-only
+          CARGO_PROFILE_RELEASE_SPLIT_DEBUGINFO: packed
         run: |
           ver=$(sed -n 's/^version = "\(.*\)"/\1/p' desktop-tauri/Cargo.toml | head -1)
           cd desktop-tauri
           tauri build --target universal-apple-darwin --bundles dmg
-          mkdir -p ../out
+          mkdir -p ../out ../dsym
           cp target/universal-apple-darwin/release/bundle/dmg/*.dmg "../out/QuickBuds$ver-macos.dmg"
+          # One dSYM for both arches, like the universal binary. Its UUIDs must match the binary's.
+          dwarf=Contents/Resources/DWARF/quickbuds
+          cp -R target/aarch64-apple-darwin/release/quickbuds.dSYM QuickBuds.dSYM
+          lipo -create "target/aarch64-apple-darwin/release/quickbuds.dSYM/$dwarf" "target/x86_64-apple-darwin/release/quickbuds.dSYM/$dwarf" -output "QuickBuds.dSYM/$dwarf"
+          diff <(dwarfdump --uuid target/universal-apple-darwin/release/quickbuds | awk '{print $2, $3}' | sort) <(dwarfdump --uuid QuickBuds.dSYM | awk '{print $2, $3}' | sort)
+          dwarfdump --uuid QuickBuds.dSYM
+          ditto -c -k --keepParent QuickBuds.dSYM "../dsym/QuickBuds$ver-macos-dSYM.zip"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: macos
           path: out/*
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-dsym
+          path: dsym/*
           retention-days: 14
 
   checksums:
