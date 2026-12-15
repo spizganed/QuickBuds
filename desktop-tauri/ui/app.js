@@ -770,10 +770,11 @@ function fitDialog(){dialog(`<h3>Earbud fit test</h3><div class="fitbuds"><div c
 function langDialog(){dialog(`<h3>Language</h3><div class="langs">${LANGS.map((l,i)=>`<button class="lang press" data-lang="${i}" aria-pressed="${S.lang===i}">${l}</button>`).join('')}</div><div class="acts"><button class="btn press" data-close>Done</button></div>`,
   (d,close)=>d.addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if(!b)return;S.lang=+b.dataset.lang;d.querySelectorAll('.lang').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));apply();pixelize(d);}));}
 /* one list dialog, like the app's: tap a choice, the highlight glides to it, Done applies */
+// The title and the labels are plain text: a label can be a Bluetooth name from another device.
 function pickDialog(title,opts,cur,onDone,cls=''){let v=String(cur);
   // The options are the same rows as the Equalizer presets, so they follow the style, the theme and the colours.
   const mark=b=>{b.parentNode.querySelectorAll('.pkopt').forEach(x=>{const on=x===b;x.setAttribute('aria-pressed',String(on));const c=x.querySelector('.ch');if(on&&!c)x.insertAdjacentHTML('beforeend',ic('check','ch'));if(!on&&c)c.remove();});};
-  dialog(`<h3>${title}</h3><div class="group opts ${cls}${opts.length>5&&!cls.includes('scroll')?' many':''}">${opts.map(([k,l])=>`<button class="row press pkopt" data-o="${esc(String(k))}" aria-pressed="${String(k)===v}"><div class="txt"><div class="t">${l}</div></div>${String(k)===v?ic('check','ch'):''}</button>`).join('')}</div>
+  dialog(`<h3>${esc(title)}</h3><div class="group opts ${cls}${opts.length>5&&!cls.includes('scroll')?' many':''}">${opts.map(([k,l])=>`<button class="row press pkopt" data-o="${esc(String(k))}" aria-pressed="${String(k)===v}"><div class="txt"><div class="t">${esc(l)}</div></div>${String(k)===v?ic('check','ch'):''}</button>`).join('')}</div>
     <div class="acts two"><button class="btn press" data-close>${$t('dialog_cancel')}</button><button class="btn pri press" id="pkDone">Done</button></div>`,
   (d,close)=>{d.classList.add('pk');
     d.addEventListener('click',e=>{const b=e.target.closest('.pkopt');if(!b)return;v=b.dataset.o;mark(b);});
@@ -1264,7 +1265,7 @@ if(window.__TAURI__){
   const scSet=(key,value)=>send({t:'sc',key,value});
   QBLIVE.scGo={};
   // A list dialog with plain text; a message goes under the title. Nothing is sent when the choice stays the same.
-  const scChoose=(title,opts,cur,onDone,msg)=>{pickDialog(esc(title),opts.map(([k,l])=>[k,esc(l)]),cur,v=>{if(v!==String(cur))onDone(v);});
+  const scChoose=(title,opts,cur,onDone,msg)=>{pickDialog(title,opts,cur,v=>{if(v!==String(cur))onDone(v);});
     if(msg){const h=[...document.querySelectorAll('.scrim h3')].pop();if(h)h.insertAdjacentHTML('afterend',`<div class="s" style="text-align:center;margin:0 0 6px">${esc(msg)}</div>`);}};
   const scMode=(s,k)=>arr(s.modes).find(m=>m.key===k);
   const VAL={transport:'sc_anc_transport',outdoor:'sc_anc_outdoor',indoor:'sc_anc_indoor',custom:'sc_anc_custom',manual:'sc_anc_manual',adaptive:'sc_anc_adaptive',multiScene:'sc_anc_multi_scene',full:'sc_transparency_full',vocal:'sc_transparency_vocal',talk:'sc_transparency_talk',plane:'sc_transport_plane',train:'sc_transport_train',bus:'sc_transport_bus',car:'sc_transport_car',weak:'sc_level_weak',moderate:'sc_level_moderate',strong:'sc_level_strong',lowNoise:'sc_noise_low',mediumNoise:'sc_noise_medium',highNoise:'sc_noise_high',manualUpdate:'sc_airplane_manual',automaticUpdate:'sc_airplane_auto'};
