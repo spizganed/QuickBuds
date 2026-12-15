@@ -196,6 +196,8 @@ class BottomSheetDialog(private val activity: Activity) {
         inputInitial?.let { initial ->
             val field = EditText(activity).apply {
                 setText(initial)
+                // Android 11 crashes in SmartSelectSprite when it draws a smart selection (D1 #267).
+                setTextClassifier(android.view.textclassifier.TextClassifier.NO_OP)
                 setSelection(initial.length)
                 filters = arrayOf(InputFilter.LengthFilter(inputMaxLength))
                 isSingleLine = true

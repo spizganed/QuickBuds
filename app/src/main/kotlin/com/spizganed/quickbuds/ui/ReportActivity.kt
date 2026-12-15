@@ -54,6 +54,8 @@ class ReportActivity : Activity() {
         })
 
         fun field(view: EditText, multiLine: Boolean) = view.apply {
+            // Android 11 crashes in SmartSelectSprite when it draws a smart selection (D1 #267).
+            setTextClassifier(android.view.textclassifier.TextClassifier.NO_OP)
             setTextColor(p.text)
             setHintTextColor(p.textSecondary)
             textSize = 16f
