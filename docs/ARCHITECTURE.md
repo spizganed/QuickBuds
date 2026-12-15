@@ -196,19 +196,19 @@ Each click goes to the log as `TRAY CLICK` with the point or "no position".
 
 ### The desktop connect popup
 
-App settings › Connect popup (`connect_popup`, off by default) shows a card in the panel's corner when earbuds connect.
+App settings › Connection popup (`connect_popup`, experimental, off by default) shows a card at the bottom centre of the work area when earbuds connect, as the phone's popup does.
 The "popup" window (`desktop-tauri/src/popup.rs`) has no focus, no taskbar entry and a transparent margin around the card.
 The link thread (`session.rs`) asks for it once per Bluetooth connect: on the same edge as "Noise control on connect"
 (a lost link or the earbud test is no new connect), when the link is ready and the buds have reported a battery level.
-It does not show over a main window that is visible and has the focus. The page shows the name and the three battery rings,
-closes after 6 s (the pointer on the card holds the timer) and opens the main window on a click.
+It does not show over a main window that is visible and has the focus. The page shows the left bud, the case and the right bud
+(glyph, level, name) with the model name centred below, as `ConnectPopup.kt` does. It closes after 6 s (the pointer on the card holds the timer) and opens the main window on a click.
 
 ### The Windows 11 Quick Settings card
 
 The "qs" window (`desktop-tauri/src/qs_card.rs`) shows a small card next to the Quick Settings flyout (Win+A).
 The card shows the device name, the link state, the codec, the battery, the noise modes and the noise cancelling levels.
 The page is `index.html?view=qs` (`buildQs` in `desktop-tauri/ui/app.js`). It reads the same snapshot as the panel and the main window.
-App settings › Show above Quick Settings turns the card on and off. It is on by default, and only Windows 11 (build 22000 or later) shows the row.
+The card is off since 6.6.0: `CARD_WORKS` in `qs_card.rs` is `false`, so the setting row is hidden and no hook starts. It never showed above the flyout on a real PC. With `CARD_WORKS` on, App settings › Show above Quick Settings turns it on (off by default), and only Windows 11 (build 22000 or later) shows the row.
 
 The flow:
 1. At start, a thread sets out-of-context WinEvent hooks for show, hide, location change, cloak and uncloak.
