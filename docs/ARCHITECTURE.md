@@ -243,7 +243,12 @@ Android: an uncaught-exception handler (`QuickBudsApp.kt`) writes the stack trac
 with Send. Desktop (`desktop-tauri/src/crash.rs`): each log line also goes to `log.txt` in the settings folder. A panic writes
 its message to `crash.txt`. On Linux and macOS a fatal signal writes its name there too, with `write` only. At the next start a
 non-empty `crash.txt` and the old `log.txt` become `crash-<time>.txt`. On macOS the record also gets the exception and the
-crashed thread's frames from the system's `.ips` crash report (image names, no paths). The main window opens, also after a `--tray` start,
+crashed thread's frames from the system's `.ips` crash report (image names, no paths). ReportCrash can write the `.ips`
+after the app is open again: Send looks again with the time of `crash.txt` and updates the saved file. Our binary is stripped,
+so its frames show `+0x<imageOffset>`, and the record names the image's arch, UUID and base. To decode them, take
+`QuickBuds<version>-macos-dSYM.zip` of the release with that UUID (`dwarfdump --uuid QuickBuds.dSYM` shows it) and run
+`atos -arch <arch> -o QuickBuds.dSYM/Contents/Resources/DWARF/quickbuds -l 0x100000000 <0x100000000 + imageOffset>...`
+(the offset counts from the image base; the binary's `__TEXT` starts at 0x100000000). The main window opens, also after a `--tray` start,
 and offers Send. The report goes to the Worker with `crash` set, so the model check does not apply.
 Why: the desktop log lives in memory, and a crash lost it. A log file and a marker survive every crash. A clean exit, a
 logout or a kill leaves `crash.txt` empty, so they show no dialog.

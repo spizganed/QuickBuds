@@ -34,12 +34,20 @@ pub fn start() {
     let found = std::fs::read_to_string(&crash).unwrap_or_default();
     if !found.trim().is_empty() {
         let old = std::fs::read_to_string(&log).unwrap_or_default();
+        let old = tail(&old, RECORD_LOG);
+        // The handler writes `crash.txt` at the crash: its time finds the system's report, also later in [with_system_report].
         #[cfg(target_os = "macos")]
-        let found = match system_report(&crash) { Some(r) => format!("{}\n{r}", found.trim_end()), None => found };
-        let text = crate::report::scrub(format!("{}\n{}", found.trim_end(), tail(&old, RECORD_LOG)));
+        let at = std::fs::metadata(&crash).and_then(|m| m.modified()).ok();
+        #[cfg(target_os = "macos")]
+        let report = at.and_then(system_report);
+        #[cfg(not(target_os = "macos"))]
+        let report: Option<String> = None;
+        let text = record(&found, report.as_deref(), old);
         let [y, mo, d, h, mi, s, _] = crate::local_now();
         let saved = dir.join(format!("crash-{y:04}{mo:02}{d:02}-{h:02}{mi:02}{s:02}.txt"));
         let _ = std::fs::write(&saved, &text);
+        #[cfg(target_os = "macos")]
+        if let (None, Some(at)) = (&report, at) { *RETRY.lock().unwrap() = Some((at, found, old.to_string(), saved.clone())); }
         *PENDING.lock().unwrap() = Some((text, saved.display().to_string()));
     }
     let _ = std::fs::rename(&log, dir.join("log-previous.txt"));
@@ -61,12 +69,37 @@ pub fn start() {
     signals::install();
 }
 
-/// The system's crash report of the crash that wrote [crash]: the newest `QuickBuds*.ips` written from 1 min
-/// before to 10 min after it. The handler writes `crash.txt` at the crash; ReportCrash writes the `.ips` a few s later.
+/// The crash record: the lines of `crash.txt`, the system's crash report, then the end of the old log.
+fn record(found: &str, report: Option<&str>, log: &str) -> String {
+    let found = match report { Some(r) => format!("{}\n{r}", found.trim_end()), None => found.to_string() };
+    crate::report::scrub(format!("{}\n{}", found.trim_end(), log))
+}
+
+/// The record parts when the start found no system report: (crash time, `crash.txt` lines, old log end, saved file).
 #[cfg(target_os = "macos")]
-fn system_report(crash: &std::path::Path) -> Option<String> {
+static RETRY: Mutex<Option<(std::time::SystemTime, String, String, PathBuf)>> = Mutex::new(None);
+
+/// [text], or on macOS the record with the system's crash report when the start found none yet: ReportCrash
+/// can write the `.ips` after the app is open again. The saved `crash-<time>.txt` gets it too.
+pub fn with_system_report(text: String) -> String {
+    #[cfg(target_os = "macos")]
+    {
+        let mut retry = RETRY.lock().unwrap();
+        let full = retry.as_ref().and_then(|(at, found, log, saved)| {
+            let full = record(found, Some(&system_report(*at)?), log);
+            let _ = std::fs::write(saved, &full);
+            Some(full)
+        });
+        if let Some(full) = full { *retry = None; return full; }
+    }
+    text
+}
+
+/// The system's crash report of the crash at [at]: the newest `QuickBuds*.ips` written from 1 min before to
+/// 10 min after it. ReportCrash writes the `.ips` seconds or more after the crash.
+#[cfg(target_os = "macos")]
+fn system_report(at: std::time::SystemTime) -> Option<String> {
     use std::time::{Duration, SystemTime};
-    let at = std::fs::metadata(crash).ok()?.modified().ok()?;
     let from = at.checked_sub(Duration::from_secs(60)).unwrap_or(SystemTime::UNIX_EPOCH);
     let to = at + Duration::from_secs(600);
     let dir = PathBuf::from(std::env::var_os("HOME")?).join("Library/Logs/DiagnosticReports");
@@ -107,6 +140,18 @@ fn ips_digest(ips: &str) -> Option<String> {
     let thread = &body["threads"][n];
     let name = thread["name"].as_str().or(thread["queue"].as_str()).unwrap_or("?");
     out += &frames(&format!("Crashed thread {n} ({name})"), &thread["frames"]);
+    // The images of the frames without a symbol (our stripped binary): the UUID finds the build's dSYM, the arch picks its slice.
+    let mut unnamed: Vec<u64> = [&body["lastExceptionBacktrace"], &thread["frames"]].iter()
+        .flat_map(|f| f.as_array().map(Vec::as_slice).unwrap_or_default())
+        .filter(|f| f["symbol"].is_null())
+        .filter_map(|f| f["imageIndex"].as_u64())
+        .collect();
+    unnamed.sort_unstable();
+    unnamed.dedup();
+    for m in unnamed.iter().filter_map(|&n| images.get(n as usize)) {
+        out += &format!("Image {}: arch {} UUID {} base 0x{:x}\n", m["name"].as_str().unwrap_or("?"), m["arch"].as_str().unwrap_or("?"),
+            m["uuid"].as_str().unwrap_or("?"), m["base"].as_u64().unwrap_or(0));
+    }
     Some(out)
 }
 
@@ -193,14 +238,14 @@ mod signals {
 
 #[cfg(test)]
 mod tests {
-    use super::{ips_digest, tail};
+    use super::{ips_digest, record, tail};
 
     #[test]
     fn ips_digest_names_the_crashed_frames() {
         let ips = r#"{"app_name":"QuickBuds","bug_type":"309"}
 {"exception":{"type":"EXC_BAD_ACCESS","signal":"SIGSEGV","subtype":"KERN_INVALID_ADDRESS at 0x10"},
  "faultingThread":1,
- "usedImages":[{"name":"QuickBuds","path":"/Applications/QuickBuds.app/Contents/MacOS/QuickBuds"},{"name":"libobjc.A.dylib"}],
+ "usedImages":[{"name":"QuickBuds","path":"/Applications/QuickBuds.app/Contents/MacOS/QuickBuds","arch":"arm64","uuid":"0a1b2c3d-0000-4000-8000-000000000001","base":4294967296},{"name":"libobjc.A.dylib","arch":"arm64","uuid":"ffff"}],
  "threads":[{"frames":[]},{"name":"QuickBuds.IOBluetooth","frames":[
    {"imageIndex":1,"imageOffset":28,"symbol":"objc_msgSend","symbolLocation":28},
    {"imageIndex":0,"imageOffset":4660}]}]}"#;
@@ -209,8 +254,16 @@ mod tests {
         assert!(d.contains("Crashed thread 1 (QuickBuds.IOBluetooth)"));
         assert!(d.contains("0 libobjc.A.dylib  objc_msgSend + 28"));
         assert!(d.contains("1 QuickBuds  +0x1234"));
+        assert!(d.contains("Image QuickBuds: arch arm64 UUID 0a1b2c3d-0000-4000-8000-000000000001 base 0x100000000\n"));
+        assert!(!d.contains("Image libobjc"));
         assert!(!d.contains("/Applications"));
         assert_eq!(ips_digest("not json"), None);
+    }
+
+    #[test]
+    fn record_puts_the_system_report_between_the_crash_and_the_log() {
+        assert_eq!(record("crash: signal SIGSEGV\n", Some("macOS crash report:\nx\n"), "log\n"), "crash: signal SIGSEGV\nmacOS crash report:\nx\nlog\n");
+        assert_eq!(record("crash: signal SIGSEGV\n", None, "log\n"), "crash: signal SIGSEGV\nlog\n");
     }
 
     #[test]
