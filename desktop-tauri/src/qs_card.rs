@@ -31,21 +31,17 @@ use windows_sys::Win32::Graphics::Dwm::{
 };
 use windows_sys::Win32::UI::Controls::MARGINS;
 use windows_sys::Win32::Graphics::Gdi::{CreateRectRgn, DeleteObject, GetRgnBox, GetWindowRgn, GetMonitorInfoW, MonitorFromPoint, MONITOR_DEFAULTTOPRIMARY, SIMPLEREGION, COMPLEXREGION, MonitorFromRect, MONITORINFO, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTONULL};
-use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_BINARY, RRF_RT_REG_DWORD, RRF_RT_REG_SZ};
 use windows_sys::Win32::System::Threading::{GetCurrentThreadId, GetThreadDescription, OpenProcess, OpenThread, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION, THREAD_QUERY_LIMITED_INFORMATION};
 use windows_sys::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
 use windows_sys::Win32::UI::HiDpi::GetDpiForWindow;
-use windows_sys::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
-use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_ESCAPE, VK_LBUTTON, VK_LWIN, VK_RWIN};
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_ESCAPE, VK_LBUTTON, VK_LWIN, VK_MBUTTON, VK_RBUTTON, VK_RWIN};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     DispatchMessageW, GetClassNameW, GetCursorPos, GetMessageW, GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindowVisible,
     PostThreadMessageW, SetWindowPos, CHILDID_SELF, EVENT_OBJECT_CLOAKED, EVENT_OBJECT_HIDE, EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_SHOW,
     EVENT_OBJECT_UNCLOAKED, HWND_TOPMOST, MSG, OBJID_WINDOW, SWP_ASYNCWINDOWPOS, SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
     SWP_NOZORDER, SWP_SHOWWINDOW, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WM_QUIT,
-    CallNextHookEx, FindWindowW, SendMessageW, SetWindowsHookExW, SystemParametersInfoW, UnhookWindowsHookEx, HHOOK, KBDLLHOOKSTRUCT, MSLLHOOKSTRUCT,
-    SPI_GETCLIENTAREAANIMATION, WH_KEYBOARD_LL, WH_MOUSE_LL, WM_APP, WM_KEYDOWN, WM_LBUTTONDOWN, WM_MBUTTONDOWN, WM_NCACTIVATE, WM_RBUTTONDOWN,
-    WM_SYSKEYDOWN,
+    FindWindowW, SendMessageW, SystemParametersInfoW, SPI_GETCLIENTAREAANIMATION, WM_NCACTIVATE,
 };
 use std::sync::Mutex;
 
@@ -73,9 +69,6 @@ static MOTION: AtomicU32 = AtomicU32::new(0);
 static BACKDROP: AtomicU32 = AtomicU32::new(0);
 /// Counts the slides: a newer one stops an older one.
 static SLIDE: AtomicU64 = AtomicU64::new(0);
-/// Thread messages to the hook thread: the input hooks on (while the card shows) and off.
-const INPUT_ON: u32 = WM_APP + 1;
-const INPUT_OFF: u32 = WM_APP + 2;
 
 /// The card is not yet seen above the flyout on a real PC. `true` brings the setting back.
 const CARD_WORKS: bool = true;
@@ -176,20 +169,7 @@ fn run_hooks() {
         // The message queue exists now (SetWinEventHook makes it), so WM_QUIT from `turn_off` arrives.
         HOOKS.store(GetCurrentThreadId(), SeqCst);
         let mut msg: MSG = std::mem::zeroed();
-        let mut input: Vec<HHOOK> = Vec::new();
-        let off = |input: &mut Vec<HHOOK>| for h in input.drain(..) { UnhookWindowsHookEx(h); };
-        while GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) > 0 {
-            match msg.message {
-                INPUT_ON if input.is_empty() => {
-                    let me = GetModuleHandleW(std::ptr::null());
-                    input = [SetWindowsHookExW(WH_KEYBOARD_LL, Some(on_key), me, 0), SetWindowsHookExW(WH_MOUSE_LL, Some(on_mouse), me, 0)]
-                        .into_iter().filter(|h| !h.is_null()).collect();
-                }
-                INPUT_OFF => off(&mut input),
-                _ => { DispatchMessageW(&msg); }
-            }
-        }
-        off(&mut input);
+        while GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) > 0 { DispatchMessageW(&msg); }
         for h in hooks { if !h.is_null() { UnhookWinEvent(h); } }
     }
 }
@@ -360,8 +340,7 @@ fn place(flyout: HWND, r: RECT) {
         let light = shell_light();
         if let Some(app) = APP.get() { let _ = app.emit_to("qs", "qs-shown", serde_json::json!({ "light": light, "accent": accent(light) })); }
         follow(flyout);
-        // SAFETY: a thread message to the hook thread.
-        unsafe { PostThreadMessageW(HOOKS.load(SeqCst), INPUT_ON, 0, 0) };
+        watch_close();
     }
 }
 
@@ -466,8 +445,6 @@ fn hide_now() {
     SHOWN.store(false, SeqCst);
     SLIDE.fetch_add(1, SeqCst);
     MOTION.store(0, SeqCst);
-    // SAFETY: a thread message to the hook thread.
-    unsafe { PostThreadMessageW(HOOKS.load(SeqCst), INPUT_OFF, 0, 0) };
     let card = CARD.load(SeqCst) as HWND;
     if card.is_null() { return; }
     // The card waits behind the taskbar, still shown: WebView2 draws nothing for about 200 ms after its window shows,
@@ -563,30 +540,41 @@ fn below_taskbar() -> HWND {
     if bar.is_null() { HWND_TOPMOST } else { bar }
 }
 
-/// Starts the card's slide out with the flyout's: Esc and the Windows key close the flyout, and so does a press outside
-/// the flyout and the card. Windows tells nothing else until the flyout is gone.
-fn closing() {
-    if SHOWN.load(SeqCst) && MOTION.load(SeqCst) != 2 { slide(2); }
+/// Starts the card's slide out with the flyout's. Windows tells nothing until the flyout is gone (its hide comes at the
+/// end of its slide), so while the card shows, a loop reads the state of the keys and buttons that close the flyout:
+/// Esc, the Windows keys, and a mouse button pressed outside the flyout and the card. Only a press counts (up, then
+/// down), so the Windows key still held from Win+A does not close it. GetAsyncKeyState for these six keys only, every
+/// 8 ms while the card shows: no input hook.
+fn watch_close() {
+    const KEYS: [u16; 6] = [VK_ESCAPE, VK_LWIN, VK_RWIN, VK_LBUTTON, VK_RBUTTON, VK_MBUTTON];
+    // SAFETY: GetAsyncKeyState has no pointers.
+    let down = |k: u16| unsafe { GetAsyncKeyState(i32::from(k)) } < 0;
+    std::thread::spawn(move || {
+        let mut was = KEYS.map(down);
+        while SHOWN.load(SeqCst) && MOTION.load(SeqCst) != 2 {
+            for (i, k) in KEYS.into_iter().enumerate() {
+                let now = down(k);
+                if now && !was[i] && (i < 3 || !pointer_on_flyout_or_card()) {
+                    if SHOWN.load(SeqCst) && MOTION.load(SeqCst) != 2 { slide(2); }
+                    return;
+                }
+                was[i] = now;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(8));
+        }
+    });
 }
 
-unsafe extern "system" fn on_key(code: i32, w: WPARAM, l: LPARAM) -> LRESULT {
-    if code >= 0 && (w == WM_KEYDOWN as usize || w == WM_SYSKEYDOWN as usize) {
-        let vk = (*(l as *const KBDLLHOOKSTRUCT)).vkCode;
-        if vk == u32::from(VK_ESCAPE) || vk == u32::from(VK_LWIN) || vk == u32::from(VK_RWIN) { closing(); }
-    }
-    CallNextHookEx(std::ptr::null_mut(), code, w, l)
-}
-
-unsafe extern "system" fn on_mouse(code: i32, w: WPARAM, l: LPARAM) -> LRESULT {
-    if code >= 0 && matches!(w as u32, WM_LBUTTONDOWN | WM_RBUTTONDOWN | WM_MBUTTONDOWN) {
-        let p = (*(l as *const MSLLHOOKSTRUCT)).pt;
+fn pointer_on_flyout_or_card() -> bool {
+    // SAFETY: valid out pointers.
+    unsafe {
+        let mut p: POINT = std::mem::zeroed();
+        if GetCursorPos(&mut p) == 0 { return true; }
         let inside = |r: RECT| p.x >= r.left && p.x < r.right && p.y >= r.top && p.y < r.bottom;
-        let f = FLYOUT.load(SeqCst) as HWND;
         let mut c: RECT = std::mem::zeroed();
-        let on_card = GetWindowRect(CARD.load(SeqCst) as HWND, &mut c) != 0 && inside(c);
-        if !on_card && !(!f.is_null() && flyout_rect(f).is_some_and(inside)) { closing(); }
+        let f = FLYOUT.load(SeqCst) as HWND;
+        (GetWindowRect(CARD.load(SeqCst) as HWND, &mut c) != 0 && inside(c)) || (!f.is_null() && flyout_rect(f).is_some_and(inside))
     }
-    CallNextHookEx(std::ptr::null_mut(), code, w, l)
 }
 
 fn pointer_on_card() -> bool {
