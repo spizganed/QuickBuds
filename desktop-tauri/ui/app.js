@@ -1618,8 +1618,8 @@ if(document.documentElement.classList.contains('native')&&window.__TAURI__){
     const look=p=>{window.__TAURI__.core.invoke('get_settings').then(st=>{root.dataset.qs=st.qs_native===false?'app':'win';});
       if(p){root.dataset.wlight=p.light?'1':'0';if(p.accent)root.style.setProperty('--wacc',p.accent);}};
     look(null);
-    // The flyout opened: the card rises with it.
-    window.__TAURI__.event.listen('qs-shown',e=>{look(e.payload);tray.classList.remove('pop');void tray.offsetWidth;tray.classList.add('pop');});
+    // The flyout opened. The card slides in with it from Rust (qs_card.rs `slide`).
+    window.__TAURI__.event.listen('qs-shown',e=>{look(e.payload);tray.classList.remove('in');void tray.offsetWidth;tray.classList.add('in');});
   }else if(root.classList.contains('popwin')){
     // The connect popup: Rust shows the window once the page has asked for its size (`fit_popup`). Auto-close after
     // 6 s; the pointer on the card holds the timer. A click opens the app.
