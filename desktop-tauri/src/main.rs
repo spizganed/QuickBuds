@@ -163,7 +163,7 @@ fn style(w: &WebviewWindow, label: &str) {
         // The compositor pins the panel to a corner (KDE, wlroots). Others place it themselves ([place_panel]).
         if matches!(label, "panel" | "popup") && gtk_layer_shell::is_supported() {
             use gtk::prelude::WidgetExt;
-            use gtk_layer_shell::{KeyboardMode, Layer, LayerShell};
+            use gtk_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
             // The layer role needs a window that is not realized, and the compositor needs a size to map it.
             gw.unrealize();
             gw.set_size_request(if label == "popup" { 340 } else { 350 }, if label == "popup" { 160 } else { 360 });
@@ -172,7 +172,12 @@ fn style(w: &WebviewWindow, label: &str) {
             gw.set_namespace(if label == "popup" { "quickbuds-popup" } else { "quickbuds-panel" });
             // The popup never takes the keyboard focus.
             gw.set_keyboard_mode(if label == "popup" { KeyboardMode::None } else { KeyboardMode::OnDemand });
-            anchor_panel(&gw, panel_corner(w), if label == "popup" { 0 } else { 12 });
+            if label == "popup" {
+                gw.set_anchor(Edge::Bottom, true);
+                gw.set_layer_shell_margin(Edge::Bottom, 0);
+            } else {
+                anchor_panel(&gw, panel_corner(w), 12);
+            }
         }
         // The popup is a card with a margin in a transparent window: a blur would show as a box around it.
         if label != "popup" { blur::enable(&gw, radius(label)); }
@@ -326,8 +331,13 @@ fn hide_later(app: &AppHandle, label: &'static str, slot: &'static Slot) {
     let app = app.clone();
     std::thread::spawn(move || {
         std::thread::sleep(std::time::Duration::from_secs(45));
-        // `destroy`, not `close`: `close` emits CloseRequested, and the main window's handler turns that back into a hide.
-        if slot.gen.load(SeqCst) == gen { if let Some(w) = app.get_webview_window(label) { let _ = w.destroy(); } }
+        if slot.gen.load(SeqCst) != gen { return; }
+        let h = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            // Re-check on the main thread so a concurrent show() cannot have its newly opened window destroyed.
+            // `destroy`, not `close`: `close` emits CloseRequested, and the main window's handler turns that back into a hide.
+            if slot.gen.load(SeqCst) == gen { if let Some(w) = h.get_webview_window(label) { let _ = w.destroy(); } }
+        });
     });
 }
 
