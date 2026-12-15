@@ -72,6 +72,8 @@ class PresetEditActivity : Activity() {
         root.addView(SettingRowFactory.sectionLabel(this, R.string.preset_name))
         root.addView(EditText(this).apply {
             setText(preset.name)
+            // Android 11 crashes in SmartSelectSprite when it draws a smart selection (D1 #267).
+            setTextClassifier(android.view.textclassifier.TextClassifier.NO_OP)
             setTextColor(p.text)
             textSize = 16f
             typeface = ThemeRes.medium(context)
