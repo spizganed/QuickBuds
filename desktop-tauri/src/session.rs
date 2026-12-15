@@ -133,6 +133,8 @@ fn run(rx: Receiver<Ui>, emit: Emit) {
     // Buds that got "Noise control on connect" in this Bluetooth connect. A new link to them (a lost link, the
     // earbud test) is not a new connect. They leave the set when the system reports no link to them.
     let mut anc_done: HashSet<u64> = HashSet::new();
+    // Buds the system had a link to when the app started: their first link is no connect, so no popup.
+    let mut at_start: Option<HashSet<u64>> = None;
     loop {
         if !paused {
             // Auto-connect follows audio: only buds the system has a link to. Buds are found by the brand's
@@ -147,6 +149,8 @@ fn run(rx: Receiver<Ui>, emit: Emit) {
             }
             let paired = bt::paired();
             anc_done.retain(|a| paired.iter().any(|d| d.addr == *a && d.connected));
+            let at_start = at_start.get_or_insert_with(|| paired.iter().filter(|d| d.connected).map(|d| d.addr).collect());
+            at_start.retain(|a| paired.iter().any(|d| d.addr == *a && d.connected));
             let mut devices: Vec<_> = paired.into_iter().filter(|d| d.connected && (manual || rank(d) < 2)).collect();
             devices.sort_by_key(rank);
             for d in devices.into_iter().filter(|d| !silent.contains(&d.addr)) {
@@ -169,9 +173,12 @@ fn run(rx: Receiver<Ui>, emit: Emit) {
                 let driver = drivers.entry(brand).or_insert_with(|| brand.driver()).as_mut();
                 // The link closes at the end of this block.
                 let new_connect = anc_done.insert(d.addr);
+                let popup_due = new_connect && !at_start.remove(&d.addr);
                 let anc = if new_connect { AncOnConnect::Waiting } else { AncOnConnect::Done(String::new()) };
-                let end = Conn { link, addr: d.addr, driver: &mut *driver, emit: &emit, ready: false, silent: false, anc, popup_due: new_connect }
-                    .serve(&rx, d.name);
+                let (end, lid_closed) = {
+                    let mut c = Conn { link, addr: d.addr, driver: &mut *driver, emit: &emit, ready: false, silent: false, anc, popup_due, lid_closed: false };
+                    (c.serve(&rx, d.name), c.lid_closed)
+                };
                 let outs = driver.disconnected(now_ms());
                 effects(&emit, driver, d.addr, outs.into_iter().filter(|e| !matches!(e, Effect::Send(_))).collect());
                 match end {
@@ -180,7 +187,12 @@ fn run(rx: Receiver<Ui>, emit: Emit) {
                         log("NOTE", Vec::new(), Some("No answer on the link: not trying again until Connect".into()));
                         silent.insert(d.addr);
                     }
-                    End::Lost => log("NOTE", Vec::new(), Some("Connection lost".into())),
+                    End::Lost => {
+                        log("NOTE", Vec::new(), Some("Connection lost".into()));
+                        // The buds went into the case and the lid closed: that ends the Bluetooth connection, also when
+                        // the system still lists it as connected at the next scan (Windows clears it seconds later).
+                        if lid_closed { anc_done.remove(&d.addr); }
+                    }
                     End::UserDisconnect => { log("NOTE", Vec::new(), Some("Disconnected".into())); paused = true }
                     End::Quit => return,
                 }
@@ -246,6 +258,8 @@ struct Conn<'a> {
     /// The connect popup is due on this link: it is the first link of a Bluetooth connect (the same edge as
     /// "Noise control on connect"), and the popup has not shown yet.
     popup_due: bool,
+    /// The driver gave [`Effect::LidClose`]: the buds are in the closed case.
+    lid_closed: bool,
 }
 
 /// Settings › Noise control on connect, once for each Bluetooth connect, and the last mode the buds reported.
@@ -278,6 +292,7 @@ impl Conn<'_> {
         }
         self.ready |= rest.iter().any(|e| matches!(e, Effect::Ready));
         self.silent |= rest.iter().any(|e| matches!(e, Effect::Silent));
+        self.lid_closed |= rest.iter().any(|e| matches!(e, Effect::LidClose));
         effects(self.emit, self.driver, self.addr, rest);
         // The popup shows the battery: it waits for the first level the buds report.
         if self.popup_due && self.ready && self.driver.common().battery.iter().any(Option::is_some) {

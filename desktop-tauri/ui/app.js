@@ -1619,10 +1619,10 @@ if(document.documentElement.classList.contains('native')&&window.__TAURI__){
       if(p){root.dataset.wlight=p.light?'1':'0';if(p.accent)root.style.setProperty('--wacc',p.accent);}};
     look(null);
     // The flyout opened. The card slides in with it from Rust (qs_card.rs `slide`).
-    window.__TAURI__.event.listen('qs-shown',e=>{look(e.payload);tray.classList.remove('in');void tray.offsetWidth;tray.classList.add('in');});
+    window.__TAURI__.event.listen('qs-shown',e=>look(e.payload));
   }else if(root.classList.contains('popwin')){
     // The connect popup: Rust shows the window once the page has asked for its size (`fit_popup`). Auto-close after
-    // 6 s; the pointer on the card holds the timer. A click opens the app.
+    // 4 s; the pointer on the card holds the timer. A click opens the app.
     document.getElementById('vTray').click();
     const tray=document.getElementById('tray'),desk=document.getElementById('desk'),inv=window.__TAURI__.core.invoke;
     let timer=0,left=0,t0=0,closing=false;
@@ -1636,7 +1636,9 @@ if(document.documentElement.classList.contains('native')&&window.__TAURI__){
       await inv('get_snapshot');renderBuds();
       await new Promise(r=>requestAnimationFrame(r));
       const top=await inv('fit_popup',{height:Math.ceil(desk.offsetHeight)});
-      tray.style.setProperty('--ppy',(top?-14:14)+'px');void tray.offsetWidth;tray.classList.add('in');arm(6000);};
+      tray.style.setProperty('--ppy',(top?-14:14)+'px');void tray.offsetWidth;tray.classList.add('in');arm(4000);};
+    // The rings and the name draw a frame after the first size: the window follows the card, as the quick panel does.
+    let lastH=0;new ResizeObserver(()=>{const h=Math.ceil(desk.offsetHeight);if(h!==lastH&&tray.classList.contains('in')){lastH=h;inv('fit_popup',{height:h});}}).observe(tray);
     open();window.__TAURI__.event.listen('popup-shown',open);
   }else if(root.classList.contains('traywin')){
     // The quick panel window: show the tray view only and size the window to it.

@@ -6,7 +6,7 @@
 //! The "popup" window has no focus (`focusable: false`): it never takes the keyboard from the app in front. It has
 //! a 12 px transparent margin around the card, so the card sits 12 px from the screen edge, as the quick panel does.
 //! It opens at the bottom centre of the work area, clear of the taskbar, as the phone's popup does.
-//! The page (`ui/app.js`, view `popup`) draws the card, closes it after 6 s and sends the click.
+//! The page (`ui/app.js`, view `popup`) draws the card, closes it after 4 s and sends the click.
 
 use crate::Slot;
 use std::sync::OnceLock;
@@ -28,6 +28,7 @@ pub fn request() {
     let h = app.clone();
     let _ = app.run_on_main_thread(move || {
         let main_in_use = h.get_webview_window("main").is_some_and(|m| m.is_visible().unwrap_or(false) && m.is_focused().unwrap_or(false));
+        crate::session::log("NOTE", Vec::new(), Some(format!("Popup: {}", if main_in_use { "not shown, the main window is in use" } else { "show" })));
         if !main_in_use { show(&h); }
     });
 }
@@ -41,6 +42,7 @@ fn show(app: &AppHandle) {
         let _ = app.emit_to("popup", "popup-shown", ());
     } else if crate::window(app, "popup").is_none() {
         POPUP.pending.store(false, SeqCst);
+        crate::session::log("NOTE", Vec::new(), Some("Popup: no window".into()));
     }
 }
 
@@ -50,7 +52,8 @@ fn show(app: &AppHandle) {
 pub fn fit_popup(app: AppHandle, height: f64) -> bool {
     let Some(p) = app.get_webview_window("popup") else { return false };
     let scale = p.scale_factor().unwrap_or(1.0);
-    let _ = p.set_size(tauri::PhysicalSize::new((WIDTH * scale).round() as u32, (height * scale).ceil() as u32));
+    let size = tauri::PhysicalSize::new((WIDTH * scale).round() as u32, (height * scale).ceil() as u32);
+    let _ = p.set_size(size);
     // A layer-shell surface takes its size from the size request.
     #[cfg(target_os = "linux")]
     {
@@ -58,14 +61,20 @@ pub fn fit_popup(app: AppHandle, height: f64) -> bool {
         let win = p.clone();
         let _ = p.run_on_main_thread(move || { if let Ok(g) = win.gtk_window() { g.set_size_request(WIDTH as i32, height as i32); } });
     }
-    let top = place(&p);
-    if POPUP.pending.swap(false, std::sync::atomic::Ordering::SeqCst) { let _ = p.show(); }
+    let top = place(&p, size);
+    if POPUP.pending.swap(false, std::sync::atomic::Ordering::SeqCst) {
+        // Over the app in front: the config's alwaysOnTop did not hold on Windows (the browser drew over the card).
+        let _ = p.set_always_on_top(true);
+        let shown = p.show();
+        crate::session::log("NOTE", Vec::new(), Some(format!("Popup: page drawn, height {height}, {}", if shown.is_ok() { "shown" } else { "show failed" })));
+    }
     top
 }
 
 /// Puts the window at the bottom centre of the work area, clear of the taskbar, as the phone's popup sits at the
-/// bottom centre of the screen. The card slides up from the bottom.
-fn place(p: &WebviewWindow) -> bool {
+/// bottom centre of the screen. The card slides up from the bottom. [size]: the size just set; the window may not have
+/// it yet (on Windows `outer_size` still gave the old one, and the grown window went behind the taskbar).
+fn place(p: &WebviewWindow, size: tauri::PhysicalSize<u32>) -> bool {
     #[cfg(target_os = "linux")]
     {
         use gtk_layer_shell::{Edge, LayerShell};
@@ -80,7 +89,7 @@ fn place(p: &WebviewWindow) -> bool {
             }
         });
     }
-    if let (Ok(Some(m)), Ok(size)) = (p.current_monitor(), p.outer_size()) {
+    if let Ok(Some(m)) = p.current_monitor() {
         let wa = m.work_area();
         let x = wa.position.x + (wa.size.width as i32 - size.width as i32) / 2;
         let y = wa.position.y + wa.size.height as i32 - size.height as i32;
@@ -89,7 +98,7 @@ fn place(p: &WebviewWindow) -> bool {
     false
 }
 
-/// The page has faded out (or the 6 s are over): hides the window.
+/// The page has faded out (or the 4 s are over): hides the window.
 #[tauri::command]
 pub fn close_popup(app: AppHandle) {
     let h = app.clone();

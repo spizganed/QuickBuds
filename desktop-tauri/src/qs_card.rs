@@ -25,9 +25,13 @@ use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU32, AtomicU64, Ordering:
 use std::sync::OnceLock;
 use tauri::{AppHandle, Emitter};
 use windows_sys::Win32::Foundation::{CloseHandle, LocalFree, HWND, POINT, RECT};
-use windows_sys::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DwmSetWindowAttribute, DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND};
+use windows_sys::Win32::Graphics::Dwm::{
+    DwmExtendFrameIntoClientArea, DwmGetWindowAttribute, DwmSetWindowAttribute, DWMSBT_TRANSIENTWINDOW, DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS,
+    DWMWA_SYSTEMBACKDROP_TYPE, DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND,
+};
+use windows_sys::Win32::UI::Controls::MARGINS;
 use windows_sys::Win32::Graphics::Gdi::{CreateRectRgn, DeleteObject, GetRgnBox, GetWindowRgn, GetMonitorInfoW, SIMPLEREGION, COMPLEXREGION, MonitorFromRect, MONITORINFO, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTONULL};
-use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
+use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_BINARY, RRF_RT_REG_DWORD, RRF_RT_REG_SZ};
 use windows_sys::Win32::System::Threading::{GetCurrentThreadId, GetThreadDescription, OpenProcess, OpenThread, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION, THREAD_QUERY_LIMITED_INFORMATION};
 use windows_sys::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
@@ -39,8 +43,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     PostThreadMessageW, SetWindowPos, CHILDID_SELF, EVENT_OBJECT_CLOAKED, EVENT_OBJECT_HIDE, EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_SHOW,
     EVENT_OBJECT_UNCLOAKED, HWND_TOPMOST, MSG, OBJID_WINDOW, SWP_ASYNCWINDOWPOS, SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
     SWP_NOZORDER, SWP_SHOWWINDOW, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WM_QUIT,
-    CallNextHookEx, FindWindowW, SetWindowsHookExW, SystemParametersInfoW, UnhookWindowsHookEx, HHOOK, KBDLLHOOKSTRUCT, MSLLHOOKSTRUCT,
-    SPI_GETCLIENTAREAANIMATION, WH_KEYBOARD_LL, WH_MOUSE_LL, WM_APP, WM_KEYDOWN, WM_LBUTTONDOWN, WM_MBUTTONDOWN, WM_RBUTTONDOWN,
+    CallNextHookEx, FindWindowW, SendMessageW, SetWindowsHookExW, SystemParametersInfoW, UnhookWindowsHookEx, HHOOK, KBDLLHOOKSTRUCT, MSLLHOOKSTRUCT,
+    SPI_GETCLIENTAREAANIMATION, WH_KEYBOARD_LL, WH_MOUSE_LL, WM_APP, WM_KEYDOWN, WM_LBUTTONDOWN, WM_MBUTTONDOWN, WM_NCACTIVATE, WM_RBUTTONDOWN,
     WM_SYSKEYDOWN,
 };
 use std::sync::Mutex;
@@ -65,6 +69,8 @@ static HOOKS: AtomicU32 = AtomicU32::new(0);
 static TARGET: Mutex<Option<(RECT, i32, i32)>> = Mutex::new(None);
 /// The slide that runs: 0 none, 1 in, 2 out. While one runs, `place` only moves TARGET.
 static MOTION: AtomicU32 = AtomicU32::new(0);
+/// The card window's backdrop: 0 not set, 1 dark, 2 light ([acrylic]).
+static BACKDROP: AtomicU32 = AtomicU32::new(0);
 /// Counts the slides: a newer one stops an older one.
 static SLIDE: AtomicU64 = AtomicU64::new(0);
 /// Thread messages to the hook thread: the input hooks on (while the card shows) and off.
@@ -137,6 +143,7 @@ fn turn_off(app: &AppHandle) {
     hide_now();
     CARD.store(0, SeqCst);
     HEIGHT.store(0, SeqCst);
+    BACKDROP.store(0, SeqCst);
     // `destroy`: the card's web engine stops while the setting is off.
     let h = app.clone();
     let _ = app.run_on_main_thread(move || { if let Some(w) = tauri::Manager::get_webview_window(&h, "qs") { let _ = w.destroy(); } });
@@ -354,33 +361,24 @@ fn shell_light() -> bool {
     r == 0 && v != 0
 }
 
-/// The flyout's Acrylic on the card. The system backdrop (DWMSBT_TRANSIENTWINDOW, what Tauri's effect sets) draws a
-/// flat fallback colour while its window is inactive, and the card never activates. The accent policy of
-/// SetWindowCompositionAttribute (user32, undocumented, used by Windows Terminal and window-vibrancy on Windows 10)
-/// blurs the desktop behind the card whether it is active or not. The tint is the Windows 11 acrylic's (dark #2C2C2C at
-/// 96 % luminosity, light #FCFCFC at 85 %), close to opaque as the flyout is.
+/// The flyout's Acrylic on the card: the system backdrop (DWMSBT_TRANSIENTWINDOW), the material the flyout uses. It
+/// draws a flat fallback colour while its window is inactive, and the card never activates (it would take the focus
+/// from the flyout), so WM_NCACTIVATE tells the window it is active without activating it: DWM then draws the live
+/// Acrylic. The backdrop is set once (again when the shell theme changes: setting it makes DWM draw it anew, a flicker);
+/// WM_NCACTIVATE goes on each show. The blur of SetWindowCompositionAttribute's accent policy stays live too, but it
+/// only mixes a flat tint over the blur, and the flyout keeps the hue of what is behind it.
 fn acrylic(card: HWND, light: bool) {
-    #[repr(C)]
-    struct Accent { state: u32, flags: u32, color: u32, animation: u32 }
-    #[repr(C)]
-    struct Data { attrib: u32, data: *mut Accent, size: usize }
-    type SetWca = unsafe extern "system" fn(HWND, *mut Data) -> i32;
-    static SET: OnceLock<Option<SetWca>> = OnceLock::new();
-    // SAFETY: user32 stays loaded; the export has this signature on every Windows 10 and 11 build.
-    let set = SET.get_or_init(|| unsafe {
-        let m = GetModuleHandleW(wide("user32.dll").as_ptr());
-        GetProcAddress(m, c"SetWindowCompositionAttribute".as_ptr().cast()).map(|f| std::mem::transmute::<_, SetWca>(f))
-    });
-    let Some(set) = set else { return };
-    // No system backdrop under the blur. 38: DWMWA_SYSTEMBACKDROP_TYPE, 1: DWMSBT_NONE.
-    let none = 1i32;
-    // ACCENT_ENABLE_ACRYLICBLURBEHIND (4); the colour is AABBGGRR.
-    let mut accent = Accent { state: 4, flags: 0, color: if light { 0xE0FC_FCFC } else { 0xF02C_2C2C }, animation: 0 };
-    let mut data = Data { attrib: 19, data: &mut accent, size: std::mem::size_of::<Accent>() };
-    // SAFETY: a valid window and structs that live for the calls; 19 is WCA_ACCENT_POLICY.
+    let want = if light { 2 } else { 1 };
+    // SAFETY: a valid window and values of the attributes' types.
     unsafe {
-        DwmSetWindowAttribute(card, 38, (&none as *const i32).cast(), 4);
-        set(card, &mut data);
+        if BACKDROP.swap(want, SeqCst) != want {
+            let (dark, kind) = (i32::from(!light), DWMSBT_TRANSIENTWINDOW);
+            let all = MARGINS { cxLeftWidth: -1, cxRightWidth: -1, cyTopHeight: -1, cyBottomHeight: -1 };
+            DwmSetWindowAttribute(card, DWMWA_USE_IMMERSIVE_DARK_MODE as u32, (&dark as *const i32).cast(), 4);
+            DwmExtendFrameIntoClientArea(card, &all);
+            DwmSetWindowAttribute(card, DWMWA_SYSTEMBACKDROP_TYPE as u32, (&kind as *const i32).cast(), 4);
+        }
+        SendMessageW(card, WM_NCACTIVATE, 1, 0);
     }
 }
 
