@@ -77,9 +77,19 @@ object WidgetSettings {
 
     private fun prefs(c: Context) = c.getSharedPreferences(ThemeRes.PREFS_NAME, Context.MODE_PRIVATE)
 
+    /**
+     * [MODES] with the names these buds use. Buds with one ANC level (plain noise cancelling, which [AncModes]
+     * offers as Medium) name it plain noise cancelling, not the level.
+     */
+    fun modes(c: Context): List<Mode> {
+        if (AncModes.of(c).levels.size != 1) return MODES
+        return MODES.map { if (it.store in AncModes.LEVELS) Mode(it.key, it.store, R.string.anc_seg_anc, R.string.anc_seg_anc, it.icon) else it }
+    }
+
     /** The mode a stored ANC name shows as; an ANC name without a known level counts as Medium. */
-    fun modeOf(ancMode: String): Mode =
-        MODES.firstOrNull { it.store == ancMode } ?: MODES.first { it.key == if (ancMode.isEmpty()) "off" else "med" }
+    fun modeOf(c: Context, ancMode: String): Mode = modes(c).let { m ->
+        m.firstOrNull { it.store == ancMode } ?: m.first { it.key == if (ancMode.isEmpty()) "off" else "med" }
+    }
 
     /**
      * The controls page's ANC level picker: the levels these buds have, no Off (the lit
@@ -87,7 +97,7 @@ object WidgetSettings {
      */
     fun ancPicker(c: Context): List<Mode> {
         val anc = AncModes.of(c)
-        return MODES.filter { it.key in PICKER && anc.supports(it.store) }
+        return modes(c).filter { it.key in PICKER && anc.supports(it.store) }
     }
     private val PICKER = setOf("low", "med", "high", "smart")
 

@@ -70,7 +70,7 @@ class AncModes private constructor(
                 }
             }
             // Plain noise cancelling with no levels is offered as the one level the UI has for it.
-            // ponytail: shows as "Medium" in the widget; a level-less ANC name if that confuses.
+            // Widgets, tile and notification name it plain noise cancelling ([com.spizganed.quickbuds.widget.WidgetSettings.modes]).
             set.remove(NC)?.let { if (LEVELS.none { l -> l in set }) set["ANC-Medium"] = it }
             set.remove("Voice")
             return AncModes(set, report)
