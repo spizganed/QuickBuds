@@ -747,6 +747,8 @@
     <string name="sc_section_about">Tentang</string>
     <string name="sc_serial_title">Nomor seri</string>
     <string name="sc_buttons_pair_note">Pada earbud ini, gestur aktif atau nonaktif di kedua earbud sekaligus.</string>
+    <string name="sc_half_both">Dua earbud</string>
+    <string name="sc_half_alone">Satu earbud</string>
     <string name="sc_action_noise">Mode kontrol bising</string>
     <string name="sc_eq_custom">Kustom</string>
     <string name="sc_eq_presets">Preset</string>

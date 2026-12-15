@@ -745,6 +745,8 @@
     <string name="sc_section_about">Info</string>
     <string name="sc_serial_title">Seriennummer</string>
     <string name="sc_buttons_pair_note">Bei diesen Ohrhörern ist eine Geste an beiden Ohrhörern zusammen an oder aus.</string>
+    <string name="sc_half_both">Beide Ohrhörer</string>
+    <string name="sc_half_alone">Ein Ohrhörer</string>
     <string name="sc_action_noise">Modus der Geräuschsteuerung</string>
     <string name="sc_eq_custom">Eigene</string>
     <string name="sc_eq_presets">Voreinstellungen</string>

@@ -745,6 +745,8 @@
     <string name="sc_section_about">Hakkında</string>
     <string name="sc_serial_title">Seri numarası</string>
     <string name="sc_buttons_pair_note">Bu kulaklıklarda bir hareket iki kulaklıkta birlikte açılır veya kapanır.</string>
+    <string name="sc_half_both">İki kulaklık</string>
+    <string name="sc_half_alone">Tek kulaklık</string>
     <string name="sc_action_noise">Gürültü kontrolü modu</string>
     <string name="sc_eq_custom">Özel</string>
     <string name="sc_eq_presets">Hazır ayarlar</string>

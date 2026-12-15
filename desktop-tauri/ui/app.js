@@ -800,6 +800,7 @@ document.addEventListener('click',ev=>{
       apply();requestAnimationFrame(()=>pixelize(document));return;}
     if(k==='level'){if(!window.QBLIVE)S.level=S.lvLast=i;else if(S.anc===1){QBLIVE.ancAwait=null;QBLIVE.sendAnc(1,i);}apply();return;}
     if(k==='fbtab'){go(i?'test':'feedback');return;}
+    if(k==='scHalf'){QBLIVE.scHalf=i?'alone':'both';QBLIVE.scGo.half();return;}
     if(k==='style'){reveal(ev,()=>{S.style=STYLES[i];apply();});return;}
     if(k==='colorMode'){reveal(ev,()=>{S.colorMode=MODES[i];if(S.colorMode==='palette'&&!S.active&&S.presets[0])S.active=S.presets[0].id;apply();renderColorPanel();});return;}
     if(k==='theme'){reveal(ev,()=>{const id=THEMES[i];if(S.auto&&id!=='white')S.autoDark=id;else{S.auto=false;S.theme=id;}apply();if(S.colorMode==='accent')renderColorPanel();});return;}}
@@ -1410,15 +1411,19 @@ if(window.__TAURI__){
     ankaAssistant:'sc_action_anka',translation:'sc_action_translation',napMode:'sc_action_nap'};
   const actLabel=(b,id)=>{if(id==null)return $t('gesture_action_none');const a=arr(b.actions).find(x=>x.id===id);return $t(ACT[a&&a.name]||'sc_unknown');};
   const gestLabel=(g,side,n)=>g==='mfb'?'sc_group_mfb':g==='callButtons'?(side===0?'sc_group_call_left':'sc_group_call_right'):n===1?'sc_group_buttons':side===0?'gesture_bud_left':'gesture_bud_right';
-  function buttonDialog(b){const opts=arr(b.actions).map(a=>[a.id,actLabel(b,a.id)]);if(b.canOff)opts.push(['off',$t('gesture_action_none')]);
-    scChoose($t(pressOf(b.press)[0]),opts,b.action==null?'off':b.action,v=>scSet('button',{group:b.group,press:b.press,side:b.side,action:v==='off'?null:+v}));}
-  function scGest(s){const el=byId('scGt');if(!el)return;const all=arr(s.buttons),sig=JSON.stringify([all,s.buttonsPaired]);if(el._k===sig)return;el._k=sig;
+  // A press with two halves (both earbuds connected, one earbud alone) shows the half picked at the top.
+  const halfAct=(b,half)=>half&&b[half]!==undefined?b[half]:b.action;
+  function buttonDialog(b,half){const opts=arr(b.actions).map(a=>[a.id,actLabel(b,a.id)]),cur=halfAct(b,half);if(b.canOff)opts.push(['off',$t('gesture_action_none')]);
+    scChoose($t(pressOf(b.press)[0]),opts,cur==null?'off':cur,v=>scSet('button',{group:b.group,press:b.press,side:b.side,action:v==='off'?null:+v,...(half?{half}:{})}));}
+  QBLIVE.scGo.half=()=>scGest(QBLIVE.sc||{});
+  function scGest(s){const el=byId('scGt');if(!el)return;const all=arr(s.buttons),half=s.buttonsHalf&&(QBLIVE.scHalf||s.buttonsHalf),sig=JSON.stringify([all,s.buttonsPaired,half]);if(el._k===sig)return;el._k=sig;
     const kk=b=>`${b.group}:${b.press}:${b.side}`;
-    el.innerHTML=[...new Set(all.map(b=>b.group))].map(g=>{const items=all.filter(b=>b.group===g),sides=[...new Set(items.map(b=>b.side))],presses=[...new Set(items.map(b=>b.press))];
+    el.innerHTML=(half?`<div class="card">${segm('scHalf',[[0,$t('sc_half_both')],[0,$t('sc_half_alone')]],'txt')}</div>`:'')+[...new Set(all.map(b=>b.group))].map(g=>{const items=all.filter(b=>b.group===g),sides=[...new Set(items.map(b=>b.side))],presses=[...new Set(items.map(b=>b.press))];
       const th=side=>{const k=gestLabel(g,side,sides.length);return `<th>${k.startsWith('gesture_bud')?`<span class="budh">${ic(side===0?'budL':'budR')}${esc($t(k))}</span>`:esc($t(k))}</th>`;};
-      const sel=b=>{QBLIVE.scGo['b.'+kk(b)]=()=>buttonDialog(b);return `<button class="sel press pick" data-act="scrow" data-rid="b.${kk(b)}" aria-label="${esc($t(pressOf(b.press)[0]))}">${esc(actLabel(b,b.action))}</button>`;};
+      const sel=b=>{QBLIVE.scGo['b.'+kk(b)]=()=>buttonDialog(b,half);return `<button class="sel press pick" data-act="scrow" data-rid="b.${kk(b)}" aria-label="${esc($t(pressOf(b.press)[0]))}">${esc(actLabel(b,halfAct(b,half)))}</button>`;};
       return `<div class="card gtc"><table class="gt"><thead><tr><th></th>${sides.map(th).join('')}</tr></thead><tbody>${presses.map(p=>`<tr class="r"><td><div class="gl">${ic(pressOf(p)[1])}${esc($t(pressOf(p)[0]))}</div></td>${sides.map(sd=>{const b=items.find(x=>x.press===p&&x.side===sd);return `<td>${b?sel(b):''}</td>`;}).join('')}</tr>`).join('')}</tbody></table></div>`;}).join('')
       +(s.buttonsPaired?`<div class="s wrapok" style="padding:0 4px">${esc($t('sc_buttons_pair_note'))}</div>`:'');
+    if(half)setSeg('scHalf',half==='alone'?1:0);
     pixelize(el);}
   // Equalizer: the presets, and a custom curve of 8 bands (tenths of a dB, -12 to +12 dB).
   const PRESET={SoundcoreSignature:'sc_eq_signature',Acoustic:'sc_eq_acoustic',BassBooster:'sc_eq_bass_booster',BassReducer:'sc_eq_bass_reducer',Classical:'sc_eq_classical',Podcast:'sc_eq_podcast',Dance:'sc_eq_dance',Deep:'sc_eq_deep',

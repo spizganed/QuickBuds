@@ -843,6 +843,8 @@
     <string name="sc_section_about">About</string>
     <string name="sc_serial_title">Serial number</string>
     <string name="sc_buttons_pair_note">On these earbuds, a gesture is on or off on both earbuds together.</string>
+    <string name="sc_half_both">Both earbuds</string>
+    <string name="sc_half_alone">One earbud</string>
     <string name="sc_action_noise">Noise control mode</string>
     <string name="sc_eq_custom">Custom</string>
     <string name="sc_eq_presets">Presets</string>

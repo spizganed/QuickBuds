@@ -745,6 +745,8 @@
     <string name="sc_section_about">À propos</string>
     <string name="sc_serial_title">Numéro de série</string>
     <string name="sc_buttons_pair_note">Sur ces écouteurs, un geste est activé ou désactivé sur les deux écouteurs à la fois.</string>
+    <string name="sc_half_both">Deux écouteurs</string>
+    <string name="sc_half_alone">Un écouteur</string>
     <string name="sc_action_noise">Mode de contrôle du bruit</string>
     <string name="sc_eq_custom">Personnalisé</string>
     <string name="sc_eq_presets">Préréglages</string>

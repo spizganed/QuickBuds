@@ -745,6 +745,8 @@
     <string name="sc_section_about">Despre</string>
     <string name="sc_serial_title">Număr de serie</string>
     <string name="sc_buttons_pair_note">La aceste căști, un gest este activat sau dezactivat pe ambele căști deodată.</string>
+    <string name="sc_half_both">Ambele căști</string>
+    <string name="sc_half_alone">O cască</string>
     <string name="sc_action_noise">Modul de control al zgomotului</string>
     <string name="sc_eq_custom">Personalizat</string>
     <string name="sc_eq_presets">Presetări</string>

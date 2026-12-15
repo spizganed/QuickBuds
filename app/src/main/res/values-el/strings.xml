@@ -745,6 +745,8 @@
     <string name="sc_section_about">Πληροφορίες</string>
     <string name="sc_serial_title">Σειριακός αριθμός</string>
     <string name="sc_buttons_pair_note">Σε αυτά τα ακουστικά, μια κίνηση ενεργοποιείται ή απενεργοποιείται και στα δύο ακουστικά μαζί.</string>
+    <string name="sc_half_both">Και τα δύο ακουστικά</string>
+    <string name="sc_half_alone">Ένα ακουστικό</string>
     <string name="sc_action_noise">Λειτουργία ελέγχου θορύβου</string>
     <string name="sc_eq_custom">Προσαρμοσμένο</string>
     <string name="sc_eq_presets">Προεπιλογές</string>

@@ -745,6 +745,8 @@
     <string name="sc_section_about">Névjegy</string>
     <string name="sc_serial_title">Sorozatszám</string>
     <string name="sc_buttons_pair_note">Ezeken a fülhallgatókon egy mozdulat mindkét fülhallgatón együtt kapcsol be vagy ki.</string>
+    <string name="sc_half_both">Két fülhallgató</string>
+    <string name="sc_half_alone">Egy fülhallgató</string>
     <string name="sc_action_noise">Zajvezérlési mód</string>
     <string name="sc_eq_custom">Egyéni</string>
     <string name="sc_eq_presets">Előbeállítások</string>

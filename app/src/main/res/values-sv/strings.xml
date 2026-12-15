@@ -745,6 +745,8 @@
     <string name="sc_section_about">Om</string>
     <string name="sc_serial_title">Serienummer</string>
     <string name="sc_buttons_pair_note">På de här lurarna är en gest på eller av på båda lurarna samtidigt.</string>
+    <string name="sc_half_both">Båda lurarna</string>
+    <string name="sc_half_alone">En lur</string>
     <string name="sc_action_noise">Läge för brusstyrning</string>
     <string name="sc_eq_custom">Anpassad</string>
     <string name="sc_eq_presets">Förinställningar</string>

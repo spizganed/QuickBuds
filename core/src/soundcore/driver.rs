@@ -524,25 +524,26 @@ impl Driver {
         Some((on, abs(rel)?))
     }
 
-    /// The part of a byte that applies now: low nibble while both buds are connected, high nibble otherwise.
-    fn nibble(&self, b: u8) -> u8 { if self.tws { b & 0x0F } else { b >> 4 } }
-    fn with_nibble(&self, b: u8, v: u8) -> u8 { if self.tws { (b & 0xF0) | (v & 0x0F) } else { (b & 0x0F) | (v << 4) } }
+    /// One half of a byte: the low nibble applies while both buds are connected (`both`), the high nibble
+    /// while one bud is alone.
+    fn nibble(b: u8, both: bool) -> u8 { if both { b & 0x0F } else { b >> 4 } }
+    fn with_nibble(b: u8, v: u8, both: bool) -> u8 { if both { (b & 0xF0) | (v & 0x0F) } else { (b & 0x0F) | (v << 4) } }
 
-    /// A button's action id, or None when it is off.
-    fn action(&self, g: &Buttons, i: usize) -> Option<u8> {
+    /// A button's action id in one half (`both`: both buds connected), or None when it is off.
+    fn action(&self, g: &Buttons, i: usize, both: bool) -> Option<u8> {
         let p = &g.presses[g.order[i].0];
         let (on_at, at) = self.button_at(g, i)?;
-        let action = match p.act { Act::Tws => self.nibble(self.byte(at)), Act::One => self.byte(at) };
+        let action = match p.act { Act::Tws => Self::nibble(self.byte(at), both), Act::One => self.byte(at) };
         let on = match (on_at, p.en) {
             (Some(o), En::One) if !g.ignore_enabled => self.byte(o) != 0,
-            (Some(o), En::Tws) if !g.ignore_enabled => self.nibble(self.byte(o)) == 1,
+            (Some(o), En::Tws) if !g.ignore_enabled => Self::nibble(self.byte(o), both) == 1,
             _ => action != NO_ACTION,
         };
         on.then_some(action)
     }
 
     /// Changes one button in the state copy (OpenSCQ30 `ButtonStatus::with_current_action_id`). No write.
-    fn put_button(&mut self, g: &Buttons, i: usize, action: Option<u8>) {
+    fn put_button(&mut self, g: &Buttons, i: usize, action: Option<u8>, both: bool) {
         let p = &g.presses[g.order[i].0];
         let Some((on_at, at)) = self.button_at(g, i) else { return };
         // With the "on" byte ignored, off is action 0xF and the button stays on.
@@ -551,10 +552,10 @@ impl Driver {
             a => (a, a.is_some()),
         };
         if let Some(a) = action {
-            self.state[at] = match p.act { Act::Tws => self.with_nibble(self.byte(at), a), Act::One => a };
+            self.state[at] = match p.act { Act::Tws => Self::with_nibble(self.byte(at), a, both), Act::One => a };
         }
         if let Some(o) = on_at {
-            self.state[o] = match p.en { En::Tws => self.with_nibble(self.byte(o), on as u8), _ => on as u8 };
+            self.state[o] = match p.en { En::Tws => Self::with_nibble(self.byte(o), on as u8, both), _ => on as u8 };
         }
     }
 
@@ -567,6 +568,13 @@ impl Driver {
         let (Some(side), Some(pi)) = (side, pi) else { return self.note(format!("button {v} unknown")) };
         let Some(i) = g.order.iter().position(|&o| o == (pi, side)) else { return self.note(format!("button {v} absent")) };
         let p = g.presses[pi];
+        // The half to edit: "both" (both buds connected) or "alone" (one bud). Default: the half that applies now.
+        let both = match v["half"].as_str() {
+            None => self.tws,
+            Some("both") => true,
+            Some("alone") => false,
+            Some(h) => return self.note(format!("button half {h} unknown")),
+        };
         let action = v["action"].as_u64().map(|a| a as u8);
         match action {
             Some(a) if !p.actions.iter().any(|x| x.0 == a) => return self.note(format!("button action {a} not offered")),
@@ -575,17 +583,17 @@ impl Driver {
         }
         let before: Vec<Option<(Option<u8>, u8)>> = (0..g.order.len())
             .map(|j| self.button_at(g, j).map(|(o, a)| (o.map(|o| self.byte(o)), self.byte(a)))).collect();
-        self.put_button(g, i, action);
+        self.put_button(g, i, action, both);
         // One side off turns the other off; one side on turns the other on with its last action.
         if p.off == Off::Pair {
             if let Some(j) = g.order.iter().position(|&o| o == (pi, 1 - side)) {
-                match (action, self.action(g, j)) {
-                    (None, Some(_)) => self.put_button(g, j, None),
+                match (action, self.action(g, j, both)) {
+                    (None, Some(_)) => self.put_button(g, j, None, both),
                     (Some(a), None) => {
                         let at = self.button_at(g, j).map(|x| x.1).unwrap_or(0);
-                        let last = match p.act { Act::Tws => self.nibble(self.byte(at)), Act::One => self.byte(at) };
+                        let last = match p.act { Act::Tws => Self::nibble(self.byte(at), both), Act::One => self.byte(at) };
                         let keep = if p.actions.iter().any(|x| x.0 == last) { last } else { a };
-                        self.put_button(g, j, Some(keep));
+                        self.put_button(g, j, Some(keep), both);
                     }
                     _ => {}
                 }
@@ -844,12 +852,12 @@ impl Driver {
             }
             "cycle" if m.cycle != Cycle::No => {
                 let Some((at, _)) = self.field("cycle") else { return self.note("cycle: absent from this state".into()) };
-                let now = match m.cycle { Cycle::Tws => self.nibble(self.byte(at)), _ => self.byte(at) };
+                let now = match m.cycle { Cycle::Tws => Self::nibble(self.byte(at), self.tws), _ => self.byte(at) };
                 let bit = |k: &str, b: u8| if v[k].as_bool().unwrap_or(now & b != 0) { b } else { 0 };
                 let c = bit("anc", 1) | bit("transparency", 2) | bit("normal", 4);
                 // The buds need two modes to cycle between.
                 if c.count_ones() < 2 { return self.note("cycle needs two modes".into()); }
-                let byte = match m.cycle { Cycle::Tws => self.with_nibble(self.byte(at), c), _ => c };
+                let byte = match m.cycle { Cycle::Tws => Self::with_nibble(self.byte(at), c, self.tws), _ => c };
                 self.state[at] = byte;
                 self.send([0x06, 0x82], &[byte]);
             }
@@ -968,19 +976,28 @@ impl Driver {
             for g in m.buttons {
                 for (i, &(pi, side)) in g.order.iter().enumerate() {
                     let p = &g.presses[pi];
-                    list.push(json!({
-                        "group": g.key, "press": p.key, "side": side, "action": self.action(g, i),
+                    let mut b = json!({
+                        "group": g.key, "press": p.key, "side": side, "action": self.action(g, i, self.tws),
                         "actions": p.actions.iter().map(|(id, name)| json!({"id": id, "name": name})).collect::<Vec<_>>(),
                         "canOff": p.off != Off::No,
-                    }));
+                    });
+                    if p.halves() {
+                        b["both"] = json!(self.action(g, i, true));
+                        b["alone"] = json!(self.action(g, i, false));
+                    }
+                    list.push(b);
                 }
             }
             o.insert("buttons".into(), json!(list));
+            // The half that applies now, on a model whose buttons have two halves.
+            if m.buttons.iter().any(|g| g.presses.iter().any(|p| p.halves())) {
+                o.insert("buttonsHalf".into(), json!(if self.tws { "both" } else { "alone" }));
+            }
             o.insert("buttonsPaired".into(), json!(m.buttons.iter().any(|g| g.presses.iter().any(|p| p.off == Off::Pair))));
             o.insert("buttonsReset".into(), json!(m.buttons.iter().any(|g| g.key == "buttons" && g.cmd == [0x04, 0x81] && g.presses.len() > 1)));
         }
         if let (Cycle::Bits | Cycle::Tws, Some(c)) = (m.cycle, self.key_byte("cycle")) {
-            let c = if m.cycle == Cycle::Tws { self.nibble(c) } else { c };
+            let c = if m.cycle == Cycle::Tws { Self::nibble(c, self.tws) } else { c };
             o.insert("cycle".into(), json!({ "anc": c & 1 != 0, "transparency": c & 2 != 0, "normal": c & 4 != 0 }));
         }
         let mut switches = Vec::new();
@@ -1317,6 +1334,23 @@ mod tests {
         // Off on the A3957 is action 0xF.
         assert_eq!(set(&mut d, "button", json!({"press": "double", "side": 0, "action": null})), [encode([0x04, 0x81], &[0, 0, 0x3F], true)]);
         assert_eq!(button(&d.state_json(), "double", 0), Value::Null);
+    }
+
+    #[test]
+    fn a3949_shows_and_sets_both_halves() {
+        // A P20i state with both buds connected. Left double press: action byte 0x32 (2 with both, 3 alone).
+        let mut d = driver_named("00010505000031342E343331342E34333339343938314134454233394331413414006464\
+            646E828C8CA07800000000000000000000000E011101000132013301560165FFFFFF610001", "soundcore P20i");
+        let s = d.state_json();
+        assert_eq!(s["buttonsHalf"], "both");
+        let b = s["buttons"].as_array().unwrap().iter().find(|x| x["press"] == "double" && x["side"] == 0).unwrap();
+        assert_eq!((b["action"].clone(), b["both"].clone(), b["alone"].clone()), (json!(2), json!(2), json!(3)));
+        // The one-bud half while both are connected: the high nibble changes, the low nibble stays.
+        assert_eq!(set(&mut d, "button", json!({"press": "double", "side": 0, "action": 6, "half": "alone"})),
+            [encode([0x04, 0x81], &[0, 0, 0x62], true)]);
+        let b = d.state_json()["buttons"].as_array().unwrap().iter().find(|x| x["press"] == "double" && x["side"] == 0).unwrap().clone();
+        assert_eq!((b["both"].clone(), b["alone"].clone()), (json!(2), json!(6)));
+        assert!(set(&mut d, "button", json!({"press": "double", "side": 0, "action": 6, "half": "x"})).is_empty());
     }
 
     #[test]

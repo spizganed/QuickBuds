@@ -745,6 +745,8 @@
     <string name="sc_section_about">Sobre</string>
     <string name="sc_serial_title">Número de série</string>
     <string name="sc_buttons_pair_note">Nestes fones, um gesto fica ativado ou desativado nos dois fones juntos.</string>
+    <string name="sc_half_both">Dois fones</string>
+    <string name="sc_half_alone">Um fone</string>
     <string name="sc_action_noise">Modo de controle de ruído</string>
     <string name="sc_eq_custom">Personalizado</string>
     <string name="sc_eq_presets">Predefinições</string>

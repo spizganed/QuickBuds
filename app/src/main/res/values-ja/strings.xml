@@ -745,6 +745,8 @@
     <string name="sc_section_about">情報</string>
     <string name="sc_serial_title">シリアル番号</string>
     <string name="sc_buttons_pair_note">このイヤホンでは、操作のオンとオフが両方のイヤホンで同時に切り替わります。</string>
+    <string name="sc_half_both">両方のイヤホン</string>
+    <string name="sc_half_alone">片方のイヤホン</string>
     <string name="sc_action_noise">ノイズコントロールモード</string>
     <string name="sc_eq_custom">カスタム</string>
     <string name="sc_eq_presets">プリセット</string>

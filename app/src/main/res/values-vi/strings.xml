@@ -747,6 +747,8 @@
     <string name="sc_section_about">Giới thiệu</string>
     <string name="sc_serial_title">Số sê-ri</string>
     <string name="sc_buttons_pair_note">Trên tai nghe này, một cử chỉ được bật hoặc tắt trên cả hai tai nghe cùng lúc.</string>
+    <string name="sc_half_both">Cả hai tai nghe</string>
+    <string name="sc_half_alone">Một tai nghe</string>
     <string name="sc_action_noise">Chế độ điều khiển tiếng ồn</string>
     <string name="sc_eq_custom">Tùy chỉnh</string>
     <string name="sc_eq_presets">Cài đặt sẵn</string>
