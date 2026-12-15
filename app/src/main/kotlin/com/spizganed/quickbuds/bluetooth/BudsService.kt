@@ -80,7 +80,10 @@ class BudsService : Service(), BudsConnectionManager.Listener {
     /** Last non-zero startId from [onStartCommand], so [park] does not stop a concurrently arriving start. */
     private var lastStartId = 0
 
-    /** Activities bound to this service. While one is open the service stays. */
+    /**
+     * Activities bound to this service. While one is open the service stays. All screens bind the same intent, so
+     * Android calls [onBind] or [onRebind] for the first one and [onUnbind] after the last: 0 or 1.
+     */
     @Volatile private var bindCount = 0
 
     private fun bluetoothOff() =
@@ -600,7 +603,14 @@ class BudsService : Service(), BudsConnectionManager.Listener {
     override fun onUnbind(intent: Intent?): Boolean {
         bindCount = (bindCount - 1).coerceAtLeast(0)
         if (bindCount == 0) scheduleIdleCheck(IDLE_MS)
-        return false
+        // True: a screen that binds again while the service runs gets onRebind. With false, Android hands out the
+        // cached binder with no call, and bindCount stays 0 while a screen is open.
+        return true
+    }
+
+    override fun onRebind(intent: Intent?) {
+        statusLog("[SVC] onRebind")
+        bindCount++
     }
 
     override fun onDestroy() {
@@ -610,7 +620,7 @@ class BudsService : Service(), BudsConnectionManager.Listener {
         gameEq.stop()
         // Close the RFCOMM link with the service: with the background service switched off,
         // leaving the app stops the service, and a live socket must not outlive it.
-        try { manager?.disconnect() } catch (e: Exception) { PacketLogger.error("service stop disconnect", e) }
+        try { manager?.close() } catch (e: Exception) { PacketLogger.error("service stop disconnect", e) }
         try { manager?.removeListener(this) } catch (_: Exception) {}
         try { unregisterReceiver(widgetCommandReceiver) } catch (_: Exception) {}
         try { unregisterReceiver(screenReceiver) } catch (_: Exception) {}
@@ -781,7 +791,7 @@ class BudsService : Service(), BudsConnectionManager.Listener {
         if (wasWorn && !isWorn(st.leftStatus) && !isWorn(st.rightStatus)) smartPause()
     }
 
-    private fun isWorn(st: Int) = st == 3 || st == 7
+    private fun isWorn(st: Int) = com.spizganed.quickbuds.ui.ModelTestAuto.inEar(st)
 
     /**
      * Smart auto-pause (our own, not the firmware's): pause when the LAST bud leaves an ear.

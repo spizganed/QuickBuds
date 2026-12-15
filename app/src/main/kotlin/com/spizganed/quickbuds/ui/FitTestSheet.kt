@@ -36,11 +36,16 @@ class FitTestSheet(private val activity: Activity, private val send: (Boolean) -
             .message(s(R.string.fit_hint))
             .content(buds().also { results = it; it.visibility = android.view.View.GONE })
             .confirm(s(R.string.fit_play)) { play() }
-            .onDismiss {
-                handler.removeCallbacks(timeout)
-                if (started) send(false)
-            }
+            .onDismiss { end() }
             .show()
+    }
+
+    /** The screen stops: the test ends now, while the screen can still reach the buds (the dismiss comes later). */
+    fun close() { end(); sheet.close() }
+
+    private fun end() {
+        handler.removeCallbacks(timeout)
+        if (started) { started = false; send(false) }
     }
 
     private fun buds(): LinearLayout {
@@ -71,7 +76,7 @@ class FitTestSheet(private val activity: Activity, private val send: (Boolean) -
     private fun play() {
         if (running) return
         val st = WidgetStateStore.read(activity)
-        if (listOf(st.leftStatus, st.rightStatus).any { it != 3 && it != 7 }) {
+        if (listOf(st.leftStatus, st.rightStatus).any { !ModelTestAuto.inEar(it) }) {
             sheet.title(s(R.string.fit_insert))
             return
         }

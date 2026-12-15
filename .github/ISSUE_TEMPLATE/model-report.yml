@@ -1,11 +1,11 @@
 name: Model report
-description: How QuickBuds works with your OnePlus, OPPO, realme or DIZO earbuds.
+description: How QuickBuds works with your OnePlus, OPPO, realme, DIZO or Soundcore earbuds.
 labels: [model report]
 body:
   - type: markdown
     attributes:
       value: >-
-        QuickBuds supports OnePlus, OPPO, realme and DIZO earbuds only. Other brands use a different
+        QuickBuds supports OnePlus, OPPO, realme, DIZO and Soundcore earbuds only. Other brands use a different
         protocol, and QuickBuds cannot connect to them.
         A model report confirms what QuickBuds already does. It cannot add or fix a feature.
         Only a Bluetooth snoop log of HeyMelody or realme Link can do that: use the Missing feature form.
@@ -13,7 +13,7 @@ body:
     id: brand
     attributes:
       label: Brand
-      options: [OnePlus, OPPO, realme, DIZO]
+      options: [OnePlus, OPPO, realme, DIZO, Soundcore]
     validations:
       required: true
   - type: input

@@ -506,12 +506,11 @@ class EqActivity : Activity(), BudsConnectionManager.Listener {
                     deleting += key(p)
                     motion.onUserAction()
                     // Both at once: the fold takes 220 ms, the buds' re-read longer.
-                    // The buds refuse to delete the preset in use: switch to a recommended one first.
+                    // The buds refuse to delete the preset in use: switch to a recommended one first. The core
+                    // queues the commands in order, so the delete needs no timer (a timer died with the screen).
                     val other = builtInPresets().firstOrNull()?.first
-                    if (manager?.eqCurrent == p.id && other != null) {
-                        manager?.selectBuiltInEq(other)
-                        customCard.postDelayed({ manager?.deleteCustomEq(p) }, 300)
-                    } else manager?.deleteCustomEq(p)
+                    if (manager?.eqCurrent == p.id && other != null) manager?.selectBuiltInEq(other)
+                    manager?.deleteCustomEq(p)
                     customChoices.remove(p.id)?.let { fold(it) }
                 }
             }.apply {

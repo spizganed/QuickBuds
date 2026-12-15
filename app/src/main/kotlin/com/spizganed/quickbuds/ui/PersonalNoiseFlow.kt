@@ -30,7 +30,7 @@ class PersonalNoiseFlow(
     private fun s(res: Int) = activity.getString(res)
 
     private fun worn() = WidgetStateStore.read(activity).let { st ->
-        listOf(st.leftStatus, st.rightStatus).all { it == 3 || it == 7 }
+        listOf(st.leftStatus, st.rightStatus).all { ModelTestAuto.inEar(it) }
     }
 
     fun start() {

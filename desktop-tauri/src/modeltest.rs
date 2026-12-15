@@ -622,7 +622,7 @@ fn auto_line(entries: &[Entry], restore: &Res) -> String {
 /// A step time or the total as `m:ss`.
 fn clock(ms: u128) -> String { let s = ms / 1000; format!("{}:{:02}", s / 60, s % 60) }
 
-fn in_ear(w: Option<u8>) -> bool { matches!(w, Some(3 | 7)) }
+fn in_ear(w: Option<u8>) -> bool { matches!(w, Some(2 | 3 | 7)) }
 fn in_case(w: Option<u8>) -> bool { matches!(w, Some(0 | 4)) }
 
 /// A physical step is done when the wear report shows it.

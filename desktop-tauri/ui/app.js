@@ -354,7 +354,7 @@ function buildWindow(){
   </section>
 
   <section class="page" data-page="eq" hidden>
-    <div class="ph"><h2>${$t('eq_title')}</h2><button class="btn icon press" aria-label="${$t('eq_rename')}">${ic('pencil')}</button><button class="btn icon press" data-act="eqdel" aria-label="${$t('eq_delete')}">${ic('del')}</button><button class="btn pri press" data-act="eqsave">${$t('eq_save')}</button></div>
+    <div class="ph"><h2>${$t('eq_title')}</h2><button class="btn icon press" data-act="eqrename" aria-label="${$t('eq_rename')}">${ic('pencil')}</button><button class="btn icon press" data-act="eqdel" aria-label="${$t('eq_delete')}">${ic('del')}</button><button class="btn pri press" data-act="eqsave">${$t('eq_save')}</button></div>
     <div class="card pad">
       <div class="t" data-eqname style="font-size:14px"></div>
       <div class="eqed" id="eqed"><div class="axis"><span>+6 dB</span><span>0 dB</span><span>−6 dB</span></div><div class="zero"></div>
@@ -828,6 +828,7 @@ document.addEventListener('click',ev=>{
   if(window.QBLIVE&&QBLIVE.eq&&a==='eqp'){QBLIVE.eqPick(v);return;}
   if(window.QBLIVE&&QBLIVE.eq&&a==='eqnew'){QBLIVE.eqNew();return;}
   if(window.QBLIVE&&QBLIVE.eq&&a==='eqdel'){QBLIVE.eqDel();return;}
+  if(window.QBLIVE&&QBLIVE.eq&&a==='eqrename'){QBLIVE.eqRename();return;}
   if(window.QBLIVE&&QBLIVE.eq&&a==='eqsave'){QBLIVE.eqSave();return;}
   if(a==='eqp'){S.eqPreset=v;S.gains=(PRESETS[v]||S.cg[v]||[0,0,0,0,0,0]).slice();renderEq(true);save();return;}
   if(a==='eqnew'){const n=`Custom ${+v+1}`;S.custom[+v]=n;S.cg[n]=S.gains.slice();S.eqPreset=n;renderEq();save();toast(`${n} saved in slot ${+v+1}.`);return;}
@@ -902,7 +903,11 @@ const paintRange=t=>t.style.setProperty('--p',((+t.value-t.min)/(t.max-t.min)*10
 function glide(t){const to=stepped(t),from=+t.value,t0=performance.now(),dur=140;
   const f=now=>{const k=Math.min(1,(now-t0)/dur);t.value=from+(to-from)*(1-Math.pow(1-k,3));paintRange(t);
     if(k<1)requestAnimationFrame(f);else{t.value=to;paintRange(t);t.step=t._step||1;t._drag=false;}};requestAnimationFrame(f);}
-document.addEventListener('pointerdown',e=>{const t=e.target;if(t.classList&&t.classList.contains('range')&&t.tagName==='INPUT'){t._step=t.step||1;t.step='any';t._drag=true;}},true);
+let rangeDown=null;
+document.addEventListener('pointerdown',e=>{const t=e.target;if(t.classList&&t.classList.contains('range')&&t.tagName==='INPUT'){t._step=t.step||1;t.step='any';t._drag=true;rangeDown=t;}},true);
+// A press that moves nothing sends no change event: the release ends the drag too, or the buds' reports stop painting the slider.
+const rangeUp=()=>{const t=rangeDown;rangeDown=null;if(t)setTimeout(()=>{if(t._drag)glide(t);},0);};
+document.addEventListener('pointerup',rangeUp,true);document.addEventListener('pointercancel',rangeUp,true);
 document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='bassT'){S.bassLv=+t.value;apply();renderEq();}
   if(/^bassB[123]$/.test(t.id)){paintRange(t);const v=stepped(t);t.nextElementSibling.textContent=(v>0?'+':'')+v;}
@@ -914,12 +919,13 @@ document.addEventListener('pointerdown',e=>{const k=e.target.closest('.knob');if
   const mv=ev=>{const r=ed.getBoundingClientRect(),y=Math.min(Math.max(ev.clientY-r.top,0),r.height),raw=Math.max(-6,Math.min(6,(r.height/2-y)/(r.height/2)*6.6)),v=Math.round(raw);
     // The knob and the curve follow the pointer; the value, the label and the buds get whole dB.
     S.gains[i]=raw;if(S.cg[S.eqPreset])S.cg[S.eqPreset][i]=raw;renderEq();};
-  const up=()=>{k.removeEventListener('pointermove',mv);k.removeEventListener('pointerup',up);
+  const up=()=>{k.removeEventListener('pointermove',mv);k.removeEventListener('pointerup',up);k.removeEventListener('pointercancel',up);
     const to=Math.round(S.gains[i]),from=S.gains[i],t0=performance.now();
     const f=now=>{const q=Math.min(1,(now-t0)/140),v=from+(to-from)*(1-Math.pow(1-q,3));S.gains[i]=v;if(S.cg[S.eqPreset])S.cg[S.eqPreset][i]=v;renderEq();
       if(q<1)requestAnimationFrame(f);else{S.gains[i]=to;if(S.cg[S.eqPreset])S.cg[S.eqPreset][i]=to;renderEq();save();window.QBLIVE&&QBLIVE.eq&&QBLIVE.eqSave();}};
     requestAnimationFrame(f);};
-  k.addEventListener('pointermove',mv);k.addEventListener('pointerup',up);});
+  // A cancelled drag (focus loss, touch taken by the system) ends like a release.
+  k.addEventListener('pointermove',mv);k.addEventListener('pointerup',up);k.addEventListener('pointercancel',up);});
 document.addEventListener('keydown',e=>{const k=e.target.closest&&e.target.closest('.knob');if(!k||k.closest('.locked')||k.closest('#sceqed'))return;const i=+k.dataset.band;
   if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();S.gains[i]=Math.max(-6,Math.min(6,S.gains[i]+(e.key==='ArrowUp'?1:-1)));renderEq();save();window.QBLIVE&&QBLIVE.eq&&QBLIVE.eqSave();}});
 function setView(v){S.view=v;const tray=document.getElementById('tray'),win=document.getElementById('win'),desk=document.getElementById('desk');
@@ -955,7 +961,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{document.
 if(window.__TAURI__){
   const T=window.__TAURI__,LV=['ANC-Light','ANC-Medium','ANC-Deep','ANC-Smart'];
   let snap=null;
-  const wearText=(w,chg)=>w===3||w===7?$t('status_in_ear'):w===4?$t('status_in_case'):w===1||w===5?$t('status_out'):'';
+  const wearText=(w,chg)=>w===2||w===3||w===7?$t('status_in_ear'):w===4?$t('status_in_case'):w===1||w===5?$t('status_out'):'';
   const hzLabel=f=>f>=1000?(f/1000)+'k':String(f);
   const curEq=()=>{const e=QBLIVE.eq;return e&&e.custom.find(p=>p.id===e.current);};
   window.QBLIVE={
@@ -978,6 +984,11 @@ if(window.__TAURI__){
     eqDel(){const p=curEq();if(!p)return;const e=this.eq;this.send({t:'eq_delete',id:p.id});
       this.eqLocal(Object.assign({},e,{current:e.builtins.length?e.builtins[0].id:e.current,custom:e.custom.filter(x=>x.id!==p.id)}),2500);},
     eqSave(){const p=curEq();if(p)this.send({t:'eq_gains',id:p.id,gains:S.gains});},
+    // As the phone's rename sheet: 20 characters, sent only when the name changed.
+    eqRename(){const p=curEq();if(!p)return;
+      dialog(`<h3>${esc($t('eq_rename'))}</h3><input class="field" id="rnName" value="${esc(p.name)}" maxlength="20"><div class="acts two"><button class="btn press" data-close>${esc($t('dialog_cancel'))}</button><button class="btn pri press" id="rnOk">${esc($t('eq_save'))}</button></div>`,
+      (d,close)=>{const f=d.querySelector('#rnName');const ok=()=>{const n=f.value.trim();close();if(n&&n!==p.name)this.send({t:'eq_rename',id:p.id,name:n});};
+        d.querySelector('#rnOk').addEventListener('click',ok);f.addEventListener('keydown',e=>{if(e.key==='Enter')ok();});setTimeout(()=>f.select(),0);});},
   };
   // The EQ page follows the buds: their bands, presets and custom slots.
   const takeEq=eq=>{
@@ -1457,8 +1468,9 @@ if(window.__TAURI__){
   document.addEventListener('pointerdown',e=>{const k=e.target.closest('#sceqed .knob');if(!k)return;e.preventDefault();k.setPointerCapture(e.pointerId);
     const i=+k.dataset.band,ed=byId('sceqed');scDrag=true;
     const mv=ev=>{const r=ed.getBoundingClientRect(),y=Math.min(Math.max(ev.clientY-r.top,0),r.height);scBands[i]=Math.max(-EQ_MAX,Math.min(EQ_MAX,(r.height/2-y)/(r.height/2)*EQ_MAX));scDrawEq();};
-    const up=()=>{k.removeEventListener('pointermove',mv);k.removeEventListener('pointerup',up);const st=eqStep();scBands[i]=Math.round(scBands[i]/st)*st;scDrag=false;scDrawEq();scWriteEq();};
-    k.addEventListener('pointermove',mv);k.addEventListener('pointerup',up);});
+    const up=()=>{k.removeEventListener('pointermove',mv);k.removeEventListener('pointerup',up);k.removeEventListener('pointercancel',up);const st=eqStep();scBands[i]=Math.round(scBands[i]/st)*st;scDrag=false;scDrawEq();scWriteEq();};
+    // A cancelled drag ends like a release: scDrag would otherwise block every later EQ report.
+    k.addEventListener('pointermove',mv);k.addEventListener('pointerup',up);k.addEventListener('pointercancel',up);});
   document.addEventListener('keydown',e=>{const k=e.target.closest&&e.target.closest('#sceqed .knob');if(!k||(e.key!=='ArrowUp'&&e.key!=='ArrowDown'))return;e.preventDefault();
     const i=+k.dataset.band;scBands[i]=Math.max(-EQ_MAX,Math.min(EQ_MAX,(scBands[i]||0)+(e.key==='ArrowUp'?1:-1)*eqStep()));scDrawEq();scWriteEq();});
   // One pass over a Soundcore state: the Overview rows, the nav entries and the three pages.

@@ -33,7 +33,7 @@ const STRINGS: &[&str] = &[
     "app_name", "about_version", "about_tagline", "about_github", "about_kofi", "about_discord", "about_license_title", "about_license_body",
     "settings_about_title", "settings_about_sub", "settings_appearance", "settings_general", "settings_app", "theme_accent_sub",
     "panel_corner_title", "panel_corner_sub", "panel_corner_auto", "panel_corner_tl", "panel_corner_tr", "panel_corner_bl", "panel_corner_br", "qs_card_title", "qs_card_sub", "qs_native_title", "qs_native_sub", "settings_connect_popup_title", "settings_connect_popup_sub", "qs_anc_level",
-    "problem_title", "problem_sub", "problem_intro", "problem_model", "problem_category", "problem_description", "problem_description_hint", "problem_log_title", "problem_preview", "problem_send", "problem_sending", "problem_unsupported", "problem_supported_list", "problem_log_empty", "problem_cat_ui", "problem_cat_lag", "problem_cat_connection", "problem_cat_feature", "problem_cat_battery", "problem_cat_other", "crash_title",
+    "problem_title", "problem_sub", "problem_intro", "problem_model", "problem_category", "problem_description", "problem_description_hint", "problem_log_title", "problem_preview", "problem_send", "problem_sending", "problem_unsupported", "problem_supported_list", "problem_cat_ui", "problem_cat_lag", "problem_cat_connection", "problem_cat_feature", "problem_cat_battery", "problem_cat_other", "crash_title",
     "report_title", "test_title", "test_sub", "test_ask_body", "test_ask_later", "test_intro", "test_start", "test_restart",
     "test_reconnecting", "test_failed", "test_section_check", "test_check_battery", "test_check_features", "test_check_states",
     "test_answered", "test_no_answer", "test_section_features", "test_works", "test_broken", "test_skip", "test_skipped",
@@ -99,7 +99,7 @@ const STRINGS: &[&str] = &[
     "eq_dyn_real", "eq_hisaishi", "eq_bold", "eq_enco_x_classic", "eq_reno_dawn", "eq_hans_zimmer",
     "eq_natural_inspiration", "eq_reno_sunrise", "eq_punchy", "eq_spacious", "eq_reno_galaxy", "eq_ultimate",
     "eq_hd_clarity", "eq_pure_vocals", "eq_thundering_bass", "eq_clear_bass", "eq_dyn_featured", "eq_galactic", "eq_vibrant",
-    "eq_dyn_vocal", "eq_clear_crisp",
+    "eq_dyn_vocal", "eq_clear_crisp", "eq_bass_boost_plus", "eq_bright",
     // Setup guide, Home layout, Edit preset, Test, Feedback, App update and the sheets.
     "welcome_title", "welcome_body", "welcome_done", "setup_look_title", "setup_look_body", "setup_perm_title",
     "setup_perm_body", "setup_perm_bt", "setup_perm_notif", "setup_allow", "setup_allowed", "setup_earbuds_title",

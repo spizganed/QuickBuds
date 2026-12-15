@@ -320,6 +320,12 @@ class DevToolsActivity : Activity() {
         return true
     }
 
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        // Android 8-9: the export the tap asked for runs once the user allows storage.
+        if (requestCode == 1002 && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) exportLog()
+    }
+
     private fun exportLog() {
         try {
             if (PacketLogger.getFileContent().isEmpty()) {

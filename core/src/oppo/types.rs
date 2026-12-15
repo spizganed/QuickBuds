@@ -462,6 +462,9 @@ pub fn eq_builtins(model: Option<&Value>, firmware: Option<&str>) -> Vec<(u8, &'
             102 => "eq_bass_boost",
             103 => "eq_clear_vocals",
             104 => "eq_clear_bass",
+            // realme Buds T01 (report 25): 0x0406 ids 0, 1, 2 are Bass Boost+, Balanced, Bright.
+            105 => "eq_bass_boost_plus",
+            106 => "eq_bright",
             _ => return None, // unnamed in HeyMelody too
         };
         Some((m["slot"].as_u64()? as u8, key))

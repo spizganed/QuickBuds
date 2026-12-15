@@ -270,7 +270,6 @@ fn draft(snap: &crate::session::Snapshot, form: &Value) -> Result<crate::report:
     }
     if description.is_empty() { return Err(tr("problem_description_hint")); }
     let with_log = form["log"].as_bool().unwrap_or(true);
-    if with_log && !crate::session::LOG.lock().unwrap().iter().any(|l| l.dir == "RX") { return Err(tr("problem_log_empty")); }
     let log = with_log.then(|| crate::report::log_text(snap));
     Ok(crate::report::Draft { model, categories, description, log, crash: false })
 }

@@ -65,7 +65,7 @@ fn wear_sensor_seen(s: &session::Snapshot) -> bool {
     let Some(id) = s.model.and_then(|m| m["id"].as_str()) else { return true };
     let mut seen = load_settings()["wear_seen"].clone();
     if seen[id] == true { return true; }
-    if !s.wear.iter().any(|w| matches!(w, Some(3 | 7))) { return false; }
+    if !s.wear.iter().any(|w| matches!(w, Some(2 | 3 | 7))) { return false; }
     seen[id] = true.into();
     save_setting("wear_seen", seen);
     true
@@ -89,12 +89,21 @@ fn load_settings() -> serde_json::Value {
         .and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_else(|| serde_json::json!({}))
 }
 
+/// One save at a time: the session, the ping, the hearing test and the UI save from their own threads.
+static SETTINGS_SAVE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// Read, change one key, write. The write goes to a temp file and a rename replaces the file, so a reader never
+/// sees a half-written file (which reads as `{}`, and the next save would then drop every other key).
 fn save_setting(key: &str, value: serde_json::Value) {
     let Some(path) = settings_path() else { return };
+    let _one = SETTINGS_SAVE.lock().unwrap_or_else(|e| e.into_inner());
     let mut all = load_settings();
     all[key] = value;
     if let Some(dir) = path.parent() { let _ = std::fs::create_dir_all(dir); }
-    let _ = std::fs::write(path, serde_json::to_string_pretty(&all).unwrap_or_default());
+    let tmp = path.with_extension("json.tmp");
+    if std::fs::write(&tmp, serde_json::to_string_pretty(&all).unwrap_or_default()).is_ok() {
+        let _ = std::fs::rename(&tmp, &path);
+    }
 }
 
 // ---- strings ----

@@ -119,6 +119,9 @@ class RustDriver(private val shell: Shell) {
 
     fun caseStandIn(level: Int, charging: Boolean) = drive { nativeCaseStandIn(handle, now(), level, charging) }
 
+    /** Ends the driver thread after the calls already queued (the disconnect of a closing service). */
+    fun close() { thread.quitSafely() }
+
     companion object {
         private val loaded: Boolean = try { System.loadLibrary("buds_core_jni"); true } catch (_: Throwable) { false }
 

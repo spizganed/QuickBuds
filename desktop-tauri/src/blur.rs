@@ -60,7 +60,9 @@ pub fn enable(win: &gtk::ApplicationWindow, radius: i32) {
         // The effect must go before its surface does, or the compositor ends the connection.
         if let Some(l) = live.borrow_mut().take() { l.effect.destroy(); let _ = l.conn.flush(); }
     });
-    if win.is_mapped() { on_map(win) } else { win.connect_map(on_map); }
+    // Every map, the first one included when it already happened: a hidden window loses its surface and the effect.
+    if win.is_mapped() { on_map(win) }
+    win.connect_map(on_map);
 }
 
 /// Set the blur region to a rounded rectangle of the current window size.
