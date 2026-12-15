@@ -38,7 +38,7 @@ class BudsService : Service(), BudsConnectionManager.Listener {
     private val binder = LocalBinder()
     var manager: BudsConnectionManager? = null
         private set
-    private val gameEq = GameEqWatcher(this, { manager }, { asleep })
+    private val gameEq = GameEqWatcher(this, { manager }, { asleep || shouldSleep() })
 
     private val handler = Handler(Looper.getMainLooper())
 
@@ -64,7 +64,7 @@ class BudsService : Service(), BudsConnectionManager.Listener {
             }
             if (intent.action != ACTION_WIDGET_COMMAND) return
             statusLog("<< WIDGET broadcast")
-            executeWidgetCommand(intent)
+            handleWidgetCommand(intent)
         }
     }
 
@@ -123,9 +123,21 @@ class BudsService : Service(), BudsConnectionManager.Listener {
 
     private fun smartPauseOn() = getSharedPreferences(ThemeRes.PREFS_NAME, MODE_PRIVATE).getBoolean(PREF_SMART_PAUSE, false)
 
+    /** Last tile/widget tap waiting for the link to come up (e.g. a tap on the lock screen while asleep). */
+    private var pendingWidgetCommand: Intent? = null
+    private val clearPendingWidgetCommand = Runnable { pendingWidgetCommand = null }
+    /** Puts the service back to sleep after a brief lock-screen wake if the phone is still locked. */
+    private val lockSleep = Runnable { if (shouldSleep()) sleep() }
+
+    private fun scheduleLockSleep() {
+        handler.removeCallbacks(lockSleep)
+        handler.postDelayed(lockSleep, LOCK_WAKE_MS)
+    }
+
     private fun sleep() {
         if (asleep) return
         asleep = true
+        pendingWidgetCommand = null
         svcLog("[SVC] Sleep (screen locked)")
         handler.removeCallbacksAndMessages(null)
         // The game-EQ poll must not wake the phone every 2 s.
@@ -134,7 +146,8 @@ class BudsService : Service(), BudsConnectionManager.Listener {
     }
 
     private fun wake() {
-        if (!asleep) return
+        handler.removeCallbacks(lockSleep)
+        if (!asleep) { gameEq.update(); return }
         asleep = false
         svcLog("[SVC] Wake (unlocked)")
         // Start the poll again only when game EQ is on; the link comes up after this call.
@@ -223,12 +236,7 @@ class BudsService : Service(), BudsConnectionManager.Listener {
             }
             ACTION_WIDGET_COMMAND -> {
                 statusLog("<< startService WIDGET_COMMAND")
-                if (manager?.isConnected() == true) {
-                    executeWidgetCommand(intent)
-                } else {
-                    statusLog("<< not connected yet — will retry in 800ms")
-                    handler.postDelayed({ executeWidgetCommand(intent) }, 800)
-                }
+                handleWidgetCommand(intent)
             }
             ACTION_SET_GESTURE -> {
                 val device = intent.getIntExtra(EXTRA_GESTURE_DEVICE, -1)
@@ -323,6 +331,23 @@ class BudsService : Service(), BudsConnectionManager.Listener {
         } catch (e: Exception) {
             statusLog("[SVC] Force connect failed: ${e.message}")
         }
+    }
+
+    private fun handleWidgetCommand(intent: Intent) {
+        if (manager?.isConnected() == true) {
+            executeWidgetCommand(intent)
+            if (shouldSleep()) scheduleLockSleep()
+            return
+        }
+        pendingWidgetCommand = intent
+        handler.removeCallbacks(clearPendingWidgetCommand)
+        handler.postDelayed(clearPendingWidgetCommand, PENDING_CMD_MS)
+        if (asleep) {
+            asleep = false
+            svcLog("[SVC] Wake (tile/widget command while locked)")
+            scheduleLockSleep()
+        }
+        if (backgroundAllowed(this) && manager?.isIdle() == true) forceConnect(false)
     }
 
     private fun executeWidgetCommand(intent: Intent) {
@@ -581,6 +606,7 @@ class BudsService : Service(), BudsConnectionManager.Listener {
 
     private fun maybeShowConnectPopup() {
         if (connectPopupShown) return
+        if (shouldSleep()) return
         if (!linkUp()) return
         connectPopupShown = true
         val prefs = getSharedPreferences(ThemeRes.PREFS_NAME, MODE_PRIVATE)
@@ -609,6 +635,11 @@ class BudsService : Service(), BudsConnectionManager.Listener {
     /** A Test my earbuds run cut off earlier left settings changed: this link sets them back. */
     override fun onReady() {
         manager?.let { com.spizganed.quickbuds.ui.ModelTestRestore.start(this, it) }
+        val cmd = pendingWidgetCommand ?: return
+        pendingWidgetCommand = null
+        handler.removeCallbacks(clearPendingWidgetCommand)
+        executeWidgetCommand(cmd)
+        if (shouldSleep()) scheduleLockSleep()
     }
 
     override fun onConnected(connected: Boolean) {
@@ -885,6 +916,10 @@ class BudsService : Service(), BudsConnectionManager.Listener {
         private const val IDLE_MS = 60_000L
         /** Bluetooth off: nothing can connect, so the service stops soon. */
         private const val BT_OFF_MS = 3_000L
+        /** A tile/widget tap while disconnected expires if the link does not come up in time. */
+        private const val PENDING_CMD_MS = 5_000L
+        /** How long the link stays up after a lock-screen tile/widget tap before sleeping again. */
+        private const val LOCK_WAKE_MS = 15_000L
 
         fun backgroundAllowed(c: Context) =
             c.getSharedPreferences(ThemeRes.PREFS_NAME, Context.MODE_PRIVATE).getBoolean(PREF_BACKGROUND, true)
