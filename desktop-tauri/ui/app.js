@@ -1581,6 +1581,7 @@ if(window.__TAURI__){
   document.addEventListener('change',e=>{const n=e.target.dataset&&e.target.dataset.note;if(n!=null)QBLIVE.send({t:'test_note',i:+n,text:e.target.value});});
   const takeTest=s=>{QBLIVE.test=s.test;renderTest();};
   QBLIVE.takeTest=takeTest;
+  QBLIVE.take=take;
 
   T.event.listen('snapshot',e=>take(e.payload));
   T.core.invoke('get_snapshot').then(take);
@@ -1625,15 +1626,15 @@ if(document.documentElement.classList.contains('native')&&window.__TAURI__){
     // 4 s; the pointer on the card holds the timer. A click opens the app.
     document.getElementById('vTray').click();
     const tray=document.getElementById('tray'),desk=document.getElementById('desk'),inv=window.__TAURI__.core.invoke;
-    let timer=0,left=0,t0=0,closing=false;
+    let timer=0,hideTimer=null,left=0,t0=0,closing=false;
     const arm=ms=>{clearTimeout(timer);left=ms;t0=Date.now();timer=setTimeout(close,ms);};
-    const close=()=>{if(closing)return;closing=true;clearTimeout(timer);tray.classList.remove('in');tray.classList.add('out');setTimeout(()=>inv('close_popup'),reduce()?0:190);};
+    const close=()=>{if(closing)return;closing=true;clearTimeout(timer);clearTimeout(hideTimer);tray.classList.remove('in');tray.classList.add('out');hideTimer=setTimeout(()=>{hideTimer=null;inv('close_popup');},reduce()?0:190);};
     tray.addEventListener('mouseenter',()=>{if(closing)return;clearTimeout(timer);left-=Date.now()-t0;});
     tray.addEventListener('mouseleave',()=>{if(!closing)arm(Math.max(left,1500));});
-    tray.addEventListener('click',()=>{if(closing)return;closing=true;clearTimeout(timer);inv('popup_open');});
+    tray.addEventListener('click',()=>{if(closing)return;closing=true;clearTimeout(timer);clearTimeout(hideTimer);hideTimer=null;inv('popup_open');});
     const open=async()=>{
-      closing=false;clearTimeout(timer);tray.classList.remove('in','out');
-      await inv('get_snapshot');renderBuds();
+      closing=false;clearTimeout(timer);clearTimeout(hideTimer);hideTimer=null;tray.classList.remove('in','out');
+      const snap=await inv('get_snapshot');if(window.QBLIVE&&QBLIVE.take)QBLIVE.take(snap);renderBuds();
       await new Promise(r=>requestAnimationFrame(r));
       const top=await inv('fit_popup',{height:Math.ceil(desk.offsetHeight)});
       tray.style.setProperty('--ppy',(top?-14:14)+'px');void tray.offsetWidth;tray.classList.add('in');arm(4000);};

@@ -54,15 +54,24 @@ pub fn fit_popup(app: AppHandle, height: f64) -> bool {
     let scale = p.scale_factor().unwrap_or(1.0);
     let size = tauri::PhysicalSize::new((WIDTH * scale).round() as u32, (height * scale).ceil() as u32);
     let _ = p.set_size(size);
-    // A layer-shell surface takes its size from the size request.
+    let top = place(&p, size);
+    let show_now = POPUP.pending.swap(false, std::sync::atomic::Ordering::SeqCst);
+    // A layer-shell surface takes its size from the size request; show inside the same main-thread closure so it never flashes at the old size/anchor.
     #[cfg(target_os = "linux")]
     {
         use gtk::prelude::WidgetExt;
         let win = p.clone();
-        let _ = p.run_on_main_thread(move || { if let Ok(g) = win.gtk_window() { g.set_size_request(WIDTH as i32, height as i32); } });
+        let _ = p.run_on_main_thread(move || {
+            if let Ok(g) = win.gtk_window() { g.set_size_request(WIDTH as i32, height as i32); }
+            if show_now {
+                let _ = win.set_always_on_top(true);
+                let shown = win.show();
+                crate::session::log("NOTE", Vec::new(), Some(format!("Popup: page drawn, height {height}, {}", if shown.is_ok() { "shown" } else { "show failed" })));
+            }
+        });
     }
-    let top = place(&p, size);
-    if POPUP.pending.swap(false, std::sync::atomic::Ordering::SeqCst) {
+    #[cfg(not(target_os = "linux"))]
+    if show_now {
         // Over the app in front: the config's alwaysOnTop did not hold on Windows (the browser drew over the card).
         let _ = p.set_always_on_top(true);
         let shown = p.show();
@@ -89,7 +98,7 @@ fn place(p: &WebviewWindow, size: tauri::PhysicalSize<u32>) -> bool {
             }
         });
     }
-    if let Ok(Some(m)) = p.current_monitor() {
+    if let Some(m) = p.current_monitor().ok().flatten().or_else(|| p.primary_monitor().ok().flatten()) {
         let wa = m.work_area();
         let x = wa.position.x + (wa.size.width as i32 - size.width as i32) / 2;
         let y = wa.position.y + wa.size.height as i32 - size.height as i32;

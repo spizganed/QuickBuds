@@ -1,7 +1,7 @@
 //! Windows 11: the Quick Settings card. The "qs" window shows the QuickBuds controls next to the Quick Settings
 //! flyout (Win+A). It sits on the side of the flyout away from the taskbar, with the same x and width.
 //! It follows the flyout when the flyout moves or changes height, and it hides when the flyout closes.
-//! Windows 10 has no such flyout: below build 22000 this module does nothing.
+//! Windows 10 and Windows 11 21H2 have no DWMSBT_TRANSIENTWINDOW backdrop: below build 22621 this module does nothing.
 //!
 //! The flyout title is localized, so the card finds the flyout by window class and process image:
 //! - 24H2 and later: class `ControlCenterWindow` in ShellHost.exe. Sources: windhawk-mods PR #6229
@@ -41,7 +41,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     PostThreadMessageW, SetWindowPos, CHILDID_SELF, EVENT_OBJECT_CLOAKED, EVENT_OBJECT_HIDE, EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_SHOW,
     EVENT_OBJECT_UNCLOAKED, HWND_TOPMOST, MSG, OBJID_WINDOW, SWP_ASYNCWINDOWPOS, SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
     SWP_NOZORDER, SWP_SHOWWINDOW, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WM_QUIT,
-    FindWindowW, SendMessageW, SystemParametersInfoW, SPI_GETCLIENTAREAANIMATION, WM_NCACTIVATE,
+    FindWindowW, GetSystemMetrics, SendNotifyMessageW, SystemParametersInfoW, SM_CYVIRTUALSCREEN, SM_YVIRTUALSCREEN,
+    SPI_GETCLIENTAREAANIMATION, WM_NCACTIVATE,
 };
 use std::sync::Mutex;
 
@@ -60,9 +61,13 @@ static SHOWN: AtomicBool = AtomicBool::new(false);
 static GEN: AtomicU64 = AtomicU64::new(0);
 /// The thread of the event hooks. 0: the hooks are off.
 static HOOKS: AtomicU32 = AtomicU32::new(0);
-/// Where the card window goes (with its invisible frame) and the work area's top and bottom: `place` sets it, the slide
-/// reads it on each frame.
-static TARGET: Mutex<Option<(RECT, i32, i32)>> = Mutex::new(None);
+/// Serializes `turn_on` and `turn_off` so hook threads cannot race or leak.
+static HOOK_LOCK: Mutex<()> = Mutex::new(());
+/// Serializes `place`, `hide`, and `hide_now` so concurrent callers cannot race on `SHOWN`, `TARGET`, or `SetWindowPos`.
+static STATE: Mutex<()> = Mutex::new(());
+/// Where the card window goes (with its invisible frame) and whether it sits above the flyout: `place` sets it,
+/// the slide and `hide_now` read it.
+static TARGET: Mutex<Option<(RECT, bool)>> = Mutex::new(None);
 /// The slide that runs: 0 none, 1 in, 2 out. While one runs, `place` only moves TARGET.
 static MOTION: AtomicU32 = AtomicU32::new(0);
 /// The card window's backdrop: 0 not set, 1 dark, 2 light ([acrylic]).
@@ -73,8 +78,8 @@ static SLIDE: AtomicU64 = AtomicU64::new(0);
 /// The card is not yet seen above the flyout on a real PC. `true` brings the setting back.
 const CARD_WORKS: bool = true;
 
-/// Windows 11 (build 22000 or later). The build number comes from the registry: GetVersionEx reports
-/// Windows 8 to an app without a compatibility manifest.
+/// Windows 11 22H2 (build 22621 or later, required for DWMSBT_TRANSIENTWINDOW). The build number comes from the
+/// registry: GetVersionEx reports Windows 8 to an app without a compatibility manifest.
 pub fn supported() -> bool {
     if !CARD_WORKS { return false; }
     static ON: OnceLock<bool> = OnceLock::new();
@@ -85,7 +90,7 @@ pub fn supported() -> bool {
         let mut size = (buf.len() * 2) as u32;
         // SAFETY: the buffer and its size in bytes are valid for the call.
         let r = unsafe { RegGetValueW(HKEY_LOCAL_MACHINE, key.as_ptr(), name.as_ptr(), RRF_RT_REG_SZ, std::ptr::null_mut(), buf.as_mut_ptr().cast(), &mut size) };
-        r == 0 && text(&buf).parse::<u32>().is_ok_and(|b| b >= 22000)
+        r == 0 && text(&buf).parse::<u32>().is_ok_and(|b| b >= 22621)
     })
 }
 
@@ -117,6 +122,7 @@ pub fn fit(height: f64) {
 }
 
 fn turn_on(app: &AppHandle) {
+    let _g = HOOK_LOCK.lock().unwrap();
     let h = app.clone();
     // A window is built on the main thread.
     let _ = app.run_on_main_thread(move || {
@@ -128,22 +134,27 @@ fn turn_on(app: &AppHandle) {
         // SAFETY: a valid window and a 4-byte value of the attribute's type.
         unsafe { DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE as u32, (&pref as *const i32).cast(), 4) };
         CARD.store(hwnd as isize, SeqCst);
-        // Shown from the start, behind the taskbar (below the primary work area): WebView2 draws nothing for about
-        // 200 ms after its window shows, and the first open would slide an empty card. [hide_now] parks it there after.
+        // Shown from the start, parked beyond the virtual screen: WebView2 draws nothing for about 200 ms after its
+        // window shows, and the first open would slide an empty card. [hide_now] parks it there after.
         // SAFETY: a valid window and out pointers.
         unsafe {
             let mut mi: MONITORINFO = std::mem::zeroed();
             mi.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
             GetMonitorInfoW(MonitorFromPoint(POINT { x: 0, y: 0 }, MONITOR_DEFAULTTOPRIMARY), &mut mi);
-            SetWindowPos(hwnd, below_taskbar(), mi.rcWork.left, mi.rcWork.bottom + 32, 0, 0, SWP_NOACTIVATE | SWP_NOSIZE | SWP_SHOWWINDOW);
+            SetWindowPos(hwnd, below_taskbar(), mi.rcWork.left, park_y(true, 0), 0, 0, SWP_NOACTIVATE | SWP_NOSIZE | SWP_SHOWWINDOW);
         }
         // The backdrop too: set on the first open, its first frame was the flat fallback.
         acrylic(hwnd, shell_light());
     });
-    if HOOKS.load(SeqCst) == 0 { std::thread::spawn(run_hooks); }
+    if HOOKS.load(SeqCst) == 0 {
+        let (tx, rx) = std::sync::mpsc::sync_channel(1);
+        std::thread::spawn(move || run_hooks(tx));
+        if let Ok(tid) = rx.recv() { HOOKS.store(tid, SeqCst); }
+    }
 }
 
 fn turn_off(app: &AppHandle) {
+    let _g = HOOK_LOCK.lock().unwrap();
     let tid = HOOKS.swap(0, SeqCst);
     // SAFETY: WM_QUIT ends the message loop of the hook thread.
     if tid != 0 { unsafe { PostThreadMessageW(tid, WM_QUIT, 0, 0) }; }
@@ -157,7 +168,7 @@ fn turn_off(app: &AppHandle) {
 }
 
 /// The hook thread. Out-of-context hooks call back on this thread through its message loop.
-fn run_hooks() {
+fn run_hooks(ready: std::sync::mpsc::SyncSender<u32>) {
     let flags = WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS;
     // SAFETY: the callback is a valid `extern "system"` function; the hooks end on this thread.
     unsafe {
@@ -167,7 +178,9 @@ fn run_hooks() {
             SetWinEventHook(EVENT_OBJECT_CLOAKED, EVENT_OBJECT_UNCLOAKED, std::ptr::null_mut(), Some(on_event), 0, 0, flags),
         ];
         // The message queue exists now (SetWinEventHook makes it), so WM_QUIT from `turn_off` arrives.
-        HOOKS.store(GetCurrentThreadId(), SeqCst);
+        let tid = GetCurrentThreadId();
+        HOOKS.store(tid, SeqCst);
+        let _ = ready.send(tid);
         let mut msg: MSG = std::mem::zeroed();
         while GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) > 0 { DispatchMessageW(&msg); }
         for h in hooks { if !h.is_null() { UnhookWinEvent(h); } }
@@ -293,49 +306,57 @@ fn update(flyout: HWND) {
 }
 
 fn place(flyout: HWND, r: RECT) {
-    let card = CARD.load(SeqCst) as HWND;
-    let css_h = HEIGHT.load(SeqCst);
-    if card.is_null() || css_h == 0 || HOOKS.load(SeqCst) == 0 {
-        if !SHOWN.load(SeqCst) {
-            crate::session::log("NOTE", Vec::new(), Some(format!("QS card: not shown (card {}, height {css_h}, hooks {})", !card.is_null(), HOOKS.load(SeqCst) != 0)));
+    let first = {
+        let _g = STATE.lock().unwrap();
+        let card = CARD.load(SeqCst) as HWND;
+        let css_h = HEIGHT.load(SeqCst);
+        if card.is_null() || css_h == 0 || HOOKS.load(SeqCst) == 0 {
+            if !SHOWN.load(SeqCst) {
+                crate::session::log("NOTE", Vec::new(), Some(format!("QS card: not shown (card {}, height {css_h}, hooks {})", !card.is_null(), HOOKS.load(SeqCst) != 0)));
+            }
+            return;
         }
-        return;
-    }
-    GEN.fetch_add(1, SeqCst);
-    // SAFETY: valid windows and out pointers.
-    unsafe {
-        // The DPI of the flyout's monitor. The card uses the same scale there.
-        let dpi = match GetDpiForWindow(flyout) { 0 => 96, d => d };
-        let scale = f64::from(dpi) / 96.0;
-        let (w, h, gap) = (r.right - r.left, (f64::from(css_h) * scale).ceil() as i32, (GAP * scale).round() as i32);
-        let mut mi: MONITORINFO = std::mem::zeroed();
-        mi.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
-        GetMonitorInfoW(MonitorFromRect(&r, MONITOR_DEFAULTTONEAREST), &mut mi);
-        let y = card_top(&r, &mi.rcWork, h, gap);
-        let flags = SWP_NOACTIVATE | SWP_SHOWWINDOW;
-        // On a monitor with another DPI the first move changes the card's DPI, and the window resizes itself for it.
-        // The second move then sets the exact size.
+        GEN.fetch_add(1, SeqCst);
         let first = !SHOWN.load(SeqCst);
-        if GetDpiForWindow(card) != dpi { SetWindowPos(card, below_taskbar(), r.left, y, w, h, if first { SWP_NOACTIVATE } else { flags }); }
-        // The window shadow adds an invisible frame (7 px at 100 %, not at the top): the window grows by it, so the
-        // visible card has the flyout's x and width.
-        let f = frame(card);
-        let light = shell_light();
-        if !SHOWN.load(SeqCst) { acrylic(card, light); }
-        let win = RECT { left: r.left - f.left, top: y - f.top, right: r.right + f.right, bottom: y + h + f.bottom };
-        *TARGET.lock().unwrap() = Some((win, mi.rcWork.top, mi.rcWork.bottom));
-        if first { slide(1); }
-        else if MOTION.load(SeqCst) == 0 { SetWindowPos(card, below_taskbar(), win.left, win.top, win.right - win.left, win.bottom - win.top, flags | SWP_ASYNCWINDOWPOS); }
-        // One line for each show: the flyout window and the place the card took.
-        if !SHOWN.load(SeqCst) {
-            let w_ = mi.rcWork;
-            crate::session::log("NOTE", Vec::new(), Some(format!(
-                "QS card: flyout {} {},{},{},{}; work {},{},{},{}; dpi {dpi}; card y {y} h {h}",
-                window_name(flyout), r.left, r.top, r.right, r.bottom, w_.left, w_.top, w_.right, w_.bottom)));
+        // SAFETY: valid windows and out pointers.
+        unsafe {
+            // The DPI of the flyout's monitor. The card uses the same scale there.
+            let dpi = match GetDpiForWindow(flyout) { 0 => 96, d => d };
+            let scale = f64::from(dpi) / 96.0;
+            let (w, h, gap) = (r.right - r.left, (f64::from(css_h) * scale).ceil() as i32, (GAP * scale).round() as i32);
+            let mut mi: MONITORINFO = std::mem::zeroed();
+            mi.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+            GetMonitorInfoW(MonitorFromRect(&r, MONITOR_DEFAULTTONEAREST), &mut mi);
+            let (y, above) = card_top(&r, &mi.rcWork, h, gap);
+            let flags = SWP_NOACTIVATE | SWP_SHOWWINDOW;
+            // On a monitor with another DPI the first move changes the card's DPI, and the window resizes itself for it.
+            // The second move then sets the exact size. On first open, move to the parked Y so it does not flash on screen.
+            if GetDpiForWindow(card) != dpi {
+                let py = if first { park_y(above, h) } else { y };
+                SetWindowPos(card, below_taskbar(), r.left, py, w, h, if first { SWP_NOACTIVATE } else { flags });
+            }
+            // The window shadow adds an invisible frame (7 px at 100 %, not at the top): the window grows by it, so the
+            // visible card has the flyout's x and width.
+            let f = frame(card);
+            let light = shell_light();
+            if first { acrylic(card, light); }
+            let win = RECT { left: r.left - f.left, top: y - f.top, right: r.right + f.right, bottom: y + h + f.bottom };
+            *TARGET.lock().unwrap() = Some((win, above));
+            if first { slide(1); }
+            else if MOTION.load(SeqCst) == 0 { SetWindowPos(card, below_taskbar(), win.left, win.top, win.right - win.left, win.bottom - win.top, flags | SWP_ASYNCWINDOWPOS); }
+            // One line for each show: the flyout window and the place the card took.
+            if first {
+                let w_ = mi.rcWork;
+                crate::session::log("NOTE", Vec::new(), Some(format!(
+                    "QS card: flyout {} {},{},{},{}; work {},{},{},{}; dpi {dpi}; card y {y} h {h}",
+                    window_name(flyout), r.left, r.top, r.right, r.bottom, w_.left, w_.top, w_.right, w_.bottom)));
+            }
         }
-    }
+        if first { SHOWN.store(true, SeqCst); }
+        first
+    };
     // The page plays its opening animation.
-    if !SHOWN.swap(true, SeqCst) {
+    if first {
         // The Windows 11 look takes the shell's theme and accent, as the flyout does. Read on each show: the user may change them.
         let light = shell_light();
         if let Some(app) = APP.get() { let _ = app.emit_to("qs", "qs-shown", serde_json::json!({ "light": light, "accent": accent(light) })); }
@@ -371,7 +392,7 @@ fn acrylic(card: HWND, light: bool) {
             DwmExtendFrameIntoClientArea(card, &all);
             DwmSetWindowAttribute(card, DWMWA_SYSTEMBACKDROP_TYPE as u32, (&kind as *const i32).cast(), 4);
         }
-        SendMessageW(card, WM_NCACTIVATE, 1, 0);
+        SendNotifyMessageW(card, WM_NCACTIVATE, 1, 0);
     }
 }
 
@@ -414,45 +435,69 @@ fn follow(flyout: HWND) {
     });
 }
 
-/// The card's top edge. The card goes on the side of the flyout that has room for it: above with the taskbar at the
-/// bottom, below with the taskbar at the top. With little room on both sides, the side with more room.
-fn card_top(flyout: &RECT, work: &RECT, h: i32, gap: i32) -> i32 {
+/// The card's top edge and whether it sits above the flyout (`true` with the taskbar at the bottom, `false` with the
+/// taskbar at the top). With little room on both sides, the side with more room.
+fn card_top(flyout: &RECT, work: &RECT, h: i32, gap: i32) -> (i32, bool) {
     let above = flyout.top - work.top;
     let below = work.bottom - flyout.bottom;
-    if above >= h + gap || above >= below { flyout.top - gap - h } else { flyout.bottom + gap }
+    if above >= h + gap || above >= below { (flyout.top - gap - h, true) } else { (flyout.bottom + gap, false) }
+}
+
+/// A Y coordinate beyond the virtual screen (below when the card sits above the flyout, above otherwise),
+/// so a parked card stays shown for WebView2 without appearing on a stacked monitor.
+fn park_y(above_flyout: bool, height: i32) -> i32 {
+    // SAFETY: GetSystemMetrics has no pointers.
+    unsafe {
+        let vy = GetSystemMetrics(SM_YVIRTUALSCREEN);
+        if above_flyout { vy + GetSystemMetrics(SM_CYVIRTUALSCREEN) + 32 } else { vy - height - 32 }
+    }
 }
 
 /// Hides the card. While the user holds the mouse button on the card, it stays until the button is up,
 /// so the click on the card completes when the flyout closes first.
 fn hide() {
-    if !SHOWN.load(SeqCst) || MOTION.load(SeqCst) == 2 { return; }
-    let gen = GEN.fetch_add(1, SeqCst) + 1;
-    // The flyout is gone already (the hide comes at the end of its own slide): the card goes at once.
-    if !pointer_on_card() { hide_now(); return; }
+    let gen = {
+        let _g = STATE.lock().unwrap();
+        if !SHOWN.load(SeqCst) || MOTION.load(SeqCst) == 2 { return; }
+        let gen = GEN.fetch_add(1, SeqCst) + 1;
+        // The flyout is gone already (the hide comes at the end of its own slide): the card goes at once.
+        if !pointer_on_card() { hide_now_locked(); return; }
+        gen
+    };
     std::thread::spawn(move || {
         let start = std::time::Instant::now();
+        // Check both buttons so swapped primary mouse buttons work too.
         // SAFETY: GetAsyncKeyState has no pointers.
-        while unsafe { GetAsyncKeyState(i32::from(VK_LBUTTON)) } < 0 && start.elapsed() < std::time::Duration::from_secs(3) {
+        while unsafe { GetAsyncKeyState(i32::from(VK_LBUTTON)) < 0 || GetAsyncKeyState(i32::from(VK_RBUTTON)) < 0 }
+            && start.elapsed() < std::time::Duration::from_secs(3)
+        {
             std::thread::sleep(std::time::Duration::from_millis(30));
         }
         // The page sends the command on the click; a short wait lets it go out first.
         std::thread::sleep(std::time::Duration::from_millis(250));
-        if GEN.load(SeqCst) == gen { hide_now(); }
+        let _g = STATE.lock().unwrap();
+        if GEN.load(SeqCst) == gen { hide_now_locked(); }
     });
 }
 
 fn hide_now() {
+    let _g = STATE.lock().unwrap();
+    hide_now_locked();
+}
+
+fn hide_now_locked() {
     SHOWN.store(false, SeqCst);
     SLIDE.fetch_add(1, SeqCst);
     MOTION.store(0, SeqCst);
     let card = CARD.load(SeqCst) as HWND;
     if card.is_null() { return; }
-    // The card waits behind the taskbar, still shown: WebView2 draws nothing for about 200 ms after its window shows,
-    // which is the whole slide in. Below the edge by its shadow too; with an auto-hiding taskbar that is off the screen.
+    // The card waits beyond the virtual screen, still shown: WebView2 draws nothing for about 200 ms after its window
+    // shows, which is the whole slide in. Beyond the virtual screen bounds keeps it off any stacked monitor.
     let target = *TARGET.lock().unwrap();
-    if let Some((w, top, bottom)) = target {
-        let far = if w.top < (top + bottom) / 2 { bottom - w.top } else { w.bottom - top };
-        frame_at(card, f64::from(far + 32));
+    if let Some((w, above)) = target {
+        let y = park_y(above, w.bottom - w.top);
+        // SAFETY: a valid window.
+        unsafe { SetWindowPos(card, below_taskbar(), w.left, y, w.right - w.left, w.bottom - w.top, SWP_NOACTIVATE | SWP_SHOWWINDOW) };
         return;
     }
     let flags = SWP_HIDEWINDOW | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS;
@@ -524,10 +569,9 @@ fn slide(kind: u32) {
 
 /// Puts the card [off] px from its place, towards the taskbar, where the taskbar covers it ([below_taskbar]).
 fn frame_at(card: HWND, off: f64) {
-    let Some((w, top, bottom)) = *TARGET.lock().unwrap() else { return };
-    let down = w.top < (top + bottom) / 2;
+    let Some((w, above)) = *TARGET.lock().unwrap() else { return };
     let off = off.round() as i32;
-    let y = if down { w.top + off } else { w.top - off };
+    let y = if above { w.top + off } else { w.top - off };
     // SAFETY: a valid window.
     unsafe { SetWindowPos(card, below_taskbar(), w.left, y, w.right - w.left, w.bottom - w.top, SWP_NOACTIVATE | SWP_SHOWWINDOW) };
 }
@@ -611,11 +655,13 @@ mod tests {
     #[test]
     fn the_card_goes_above_with_the_taskbar_at_the_bottom() {
         // 1080p, taskbar 48 px at the bottom, flyout 500 px tall 12 px above it.
-        assert_eq!(card_top(&rect(1500, 520, 1860, 1020), &rect(0, 0, 1920, 1032), 200, 12), 308);
+        assert_eq!(card_top(&rect(1500, 520, 1860, 1020), &rect(0, 0, 1920, 1032), 200, 12), (308, true));
+        // Tall 4K screen: card is still above the flyout even though its top is in the lower half of the work area.
+        assert_eq!(card_top(&rect(3400, 1600, 3760, 2100), &rect(0, 0, 3840, 2112), 200, 12), (1388, true));
     }
 
     #[test]
     fn the_card_goes_below_with_the_taskbar_at_the_top() {
-        assert_eq!(card_top(&rect(1500, 60, 1860, 560), &rect(0, 48, 1920, 1080), 200, 12), 572);
+        assert_eq!(card_top(&rect(1500, 60, 1860, 560), &rect(0, 48, 1920, 1080), 200, 12), (572, false));
     }
 }
