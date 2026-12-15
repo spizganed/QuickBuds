@@ -434,7 +434,7 @@ class BudsService : Service(), BudsConnectionManager.Listener {
      */
     private fun actions(st: WidgetStateStore.State): List<Notification.Action> {
         val rows = com.spizganed.quickbuds.ui.Rows.of(this)
-        val current = WidgetSettings.modeOf(st.shownAnc)
+        val current = WidgetSettings.modeOf(this, st.shownAnc)
         val on = getString(R.string.tile_on)
         val short = getSharedPreferences(ThemeRes.PREFS_NAME, MODE_PRIVATE).getBoolean(PREF_SHORT_BUTTONS, false)
         return WidgetSettings.notificationButtons(this).filter { WidgetSettings.available(this, it, rows) }.map { key ->
