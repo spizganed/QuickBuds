@@ -193,7 +193,7 @@ static IOReturn start_sdp_query(IOBluetoothDevice *dev, QBSDPHelper *sdp, NSArra
 
 /// Drops the channel's reference to its delegate. IOBluetooth does not retain the delegate and still calls it
 /// after setDelegate:nil (Apple FB13705522, see Chromium's bluetooth_rfcomm_channel_mac.mm), so the holder lives
-/// until the channel's last callback. Runs on the bt thread only.
+/// until the channel's last callback, and goes one run-loop turn after it. Runs on the bt thread only.
 static void drop_channel_ref(QBChannelHolder *h) {
     if (!h->channelRef) return;
     h->channelRef = NO;
@@ -254,8 +254,10 @@ static void drop_channel_ref(QBChannelHolder *h) {
     closed = YES;
     [cond broadcast];
     [cond unlock];
-    // The channel's last callback.
-    drop_channel_ref(self);
+    // The channel's last callback. The last holder reference can go with it, and dealloc releases the channel:
+    // dropped here, that could free the channel inside its own callback (D1 #330). The block keeps self alive
+    // until the next run-loop turn, outside the callback.
+    CFRunLoopPerformBlock(CFRunLoopGetCurrent(), kCFRunLoopCommonModes, ^{ drop_channel_ref(self); });
 }
 // Runs on the bt thread. [refcon] is the NSData of the chunk, which writeAsync no longer reads.
 - (void)rfcommChannelWriteComplete:(IOBluetoothRFCOMMChannel *)rfcommChannel refcon:(void *)refcon status:(IOReturn)error {
