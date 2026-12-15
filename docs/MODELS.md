@@ -43,7 +43,7 @@ A model is confirmed when its owner sends a model test from the app. To confirm 
 - **OPPO Enco Air3 Pro**: confirmed by its owner on Android: battery, noise control, low latency, high-quality audio, 3D audio, hearing profile, equalizer, dual connection, gestures, wear detection, find my earbuds.
 - **OPPO Enco Air5**: confirmed by its owner on Windows and Linux: battery, noise control, low latency, 3D audio, hearing profile, equalizer, dual connection, gestures, wear detection, find my earbuds.
 - **OPPO Enco Air5 Pro**: confirmed by its owner on Windows: battery, noise control, 3D audio, dual connection, gestures, find my earbuds.
-- **OPPO Enco Buds**: confirmed by its owner on Android: battery. Find my earbuds plays no sound yet.
+- **OPPO Enco Buds**: confirmed by its owner on Android: battery, low latency, gestures, find my earbuds.
 - **OPPO Enco Buds2**: confirmed by its owner on Android, Windows and Linux: battery, low latency, equalizer, gestures.
 - **OPPO Enco Buds2 Pro**: confirmed by its owner on Android: battery, equalizer, gestures, find my earbuds.
 - **OPPO Enco Buds3 Pro**: confirmed by its owner on Windows and Android: battery, low latency, equalizer, dual connection, gestures, find my earbuds.
