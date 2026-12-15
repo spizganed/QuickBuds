@@ -200,8 +200,10 @@ App settings › Connection popup (`connect_popup`, experimental, off by default
 The "popup" window (`desktop-tauri/src/popup.rs`) has no focus, no taskbar entry and a transparent margin around the card.
 The link thread (`session.rs`) asks for it once per Bluetooth connect: on the same edge as "Noise control on connect"
 (a lost link or the earbud test is no new connect), when the link is ready and the buds have reported a battery level.
+A link lost after the buds report the lid closing ends the connect: Windows lists the buds as connected for some seconds
+after, so the rescan alone missed it. Buds that were connected when the app started get no popup on their first link.
 It does not show over a main window that is visible and has the focus. The page shows the left bud, the case and the right bud
-(glyph, level, name) with the model name centred below, as `ConnectPopup.kt` does. It closes after 6 s (the pointer on the card holds the timer) and opens the main window on a click.
+(glyph, level, name) with the model name centred below, as `ConnectPopup.kt` does. On the desktop it closes after 4 s, on the phone after 6 s (the pointer on the card holds the timer) and opens the main window on a click.
 
 ### The Windows 11 Quick Settings card
 

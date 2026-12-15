@@ -834,13 +834,13 @@ html.qswin .seg.txt .cell{min-height:32px}
 html.qswin:not([data-qs=win]) .seg.qtile .cell .ic{display:none}
 
 /* The Windows 11 look of the card (App settings › Windows 11 style): a card of the Quick Settings flyout, as Encodeck
-   draws it. The window has the flyout's Acrylic (qs_card.rs), so the page is clear; the active tile and level take the
-   shell accent (--wacc). Measured on the 26H2 flyout. */
-html.qswin[data-qs=win]{--w-edge:rgba(255,255,255,.09);--w-tile:rgba(255,255,255,.06);--w-tile-h:rgba(255,255,255,.09);
+   draws it. The window has the flyout's Acrylic (qs_card.rs); the flyout's dark cards are about half as bright over the
+   same backdrop (--w-dim, measured on 26H2). The active tile and level take the shell accent (--wacc). */
+html.qswin[data-qs=win]{--w-dim:rgba(0,0,0,.36);--w-edge:rgba(255,255,255,.09);--w-tile:rgba(255,255,255,.06);--w-tile-h:rgba(255,255,255,.09);
   --w-tile-p:rgba(255,255,255,.04);--w-tx:#fff;--w-tx2:rgba(255,255,255,.79);--w-on:var(--wacc,#4cc2ff);--w-on-tx:#000}
-html.qswin[data-qs=win][data-wlight="1"]{--w-edge:rgba(0,0,0,.08);--w-tile:rgba(255,255,255,.7);--w-tile-h:rgba(255,255,255,.5);
+html.qswin[data-qs=win][data-wlight="1"]{--w-dim:transparent;--w-edge:rgba(0,0,0,.08);--w-tile:rgba(255,255,255,.7);--w-tile-h:rgba(255,255,255,.5);
   --w-tile-p:rgba(255,255,255,.3);--w-tx:#1b1b1b;--w-tx2:rgba(0,0,0,.62);--w-on:var(--wacc,#005fb8);--w-on-tx:#fff}
-html.qswin[data-qs=win] .tray{background:transparent;border-radius:8px;box-shadow:inset 0 0 0 1px var(--w-edge);padding:16px 20px 20px;gap:16px;
+html.qswin[data-qs=win] .tray.app{background:var(--w-dim);border-radius:8px;box-shadow:inset 0 0 0 1px var(--w-edge);padding:16px 20px 20px;gap:16px;
   color:var(--w-tx);font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
 html.qswin[data-qs=win] .qhead{min-height:40px;padding:0;gap:14px}
 html.qswin[data-qs=win] .qhead>.ic{width:32px;height:32px}
@@ -870,12 +870,6 @@ html.qswin[data-qs=win] .seg.qtile .cell .ic{width:20px;height:20px}
 html.qswin[data-qs=win] .seg.qtile .cell:hover{background:var(--w-tile-h)}
 html.qswin[data-qs=win] .seg.qtile .cell:active{background:var(--w-tile-p)}
 html.qswin[data-qs=win] .seg.qtile .cell[aria-checked=true]{background:var(--w-on);color:var(--w-on-tx);box-shadow:none}
-/* The window's Acrylic needs a few frames after the window shows: the card starts with the flyout's tint and clears it
-   over the slide in (qs_card.rs). */
-html.qswin[data-qs=win] .tray.in{animation:qsfill 300ms linear}
-html.qswin[data-qs=win]{--w-fill:rgb(40,41,42)}
-html.qswin[data-qs=win][data-wlight="1"]{--w-fill:rgb(238,238,238)}
-@keyframes qsfill{from,60%{background:var(--w-fill)}to{background:transparent}}
 /* Levels: an outlined box with a sliding accent pill. */
 html.qswin[data-qs=win] .qlv .seg{--pad:3px;border-radius:6px;box-shadow:inset 0 0 0 1px var(--w-edge)}
 html.qswin[data-qs=win] .qlv .seg .ind{background:var(--w-on);border-radius:4px;box-shadow:none}
@@ -887,7 +881,7 @@ html.qswin[data-qs=win] .qlv .seg .cell[aria-checked=true]{color:var(--w-on-tx)}
 html.popwin,html.popwin body{background:transparent!important}
 html.popwin body{padding:0}
 html.popwin .win,html.popwin .proto,html.popwin .taskbar{display:none!important}
-html.popwin .desk{display:block;padding:12px;min-height:0;border-radius:0;overflow:visible;background:transparent!important}
+html.popwin .desk{display:block;height:auto;flex:none;padding:12px;min-height:0;border-radius:0;overflow:visible;background:transparent!important}
 html.popwin .tray{width:100%;max-width:none;height:auto;padding:18px;gap:10px;border-radius:24px;cursor:pointer;opacity:0;
   box-shadow:0 4px 16px rgba(0,0,0,.28),0 0 0 1px color-mix(in srgb,var(--text) 12%,transparent)}
 html.popwin .tray.in{opacity:1;animation:ppin calc(260ms*var(--speed)) var(--decel)}
@@ -895,6 +889,10 @@ html.popwin .tray.out{opacity:0;animation:ppout calc(180ms*var(--speed)) var(--d
 @keyframes ppin{from{opacity:0;transform:translateY(var(--ppy,14px))}}
 @keyframes ppout{from{opacity:1;transform:none}to{opacity:0;transform:translateY(var(--ppy,14px))}}
 html.popwin[data-style="glass"] .tray{border-radius:28px}
+/* No desktop draws a blur behind the popup window (popup.rs gives it none: it would show as a box around the margin),
+   so the clear Glass card would be text over the app behind. The quick panel's Windows fill. */
+html.popwin[data-style="glass"][data-glassbg="none"] .tray{background:rgba(34,35,42,.86)}
+html.popwin[data-style="glass"][data-glassbg="none"][data-light="1"] .tray{background:rgba(240,241,247,.9)}
 .pph{margin-top:2px}
 .pph .t{font-size:18px;font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* The phone's battery row: a 50x48 glyph box (bud 36x48, case 50x36), the level, the name. */
