@@ -1,4 +1,4 @@
-import { publicModel } from "./known.js";
+import { publicApp, publicModel } from "./known.js";
 
 // The report digest. A cron reads the new reports from D1 and puts messages on the queue. The queue consumer
 // posts them to Discord: the full digest to the private webhook (DISCORD_WEBHOOK), and one line with no
@@ -10,23 +10,27 @@ const MAX_CONTENT = 1900; // a Discord message holds 2000 characters
 
 /** Reads the reports newer than the marker and puts one message on the queue for each. */
 export async function scheduled(event, env, ctx) {
-  const lastId = Number(await env.QUICKBUDS_KV.get(LAST_ID)) || 0;
+  const raw = await env.QUICKBUDS_KV.get(LAST_ID);
   // First run with no marker: start from the newest report. Never replay the history into the channel.
-  if (!lastId) {
+  if (raw === null) {
     const newest = await env.DB.prepare("SELECT MAX(id) AS m FROM reports").first("m");
     await env.QUICKBUDS_KV.put(LAST_ID, String(newest ?? 0));
     return;
   }
+  const lastId = Number(raw) || 0;
   const { results } = await env.DB.prepare(
     "SELECT id, app, model, categories, description, status FROM reports " +
       "WHERE id > ? AND status IN ('new', 'working') ORDER BY id LIMIT ?",
   ).bind(lastId, PER_RUN).all();
   if (results.length === 0) return;
 
+  const messages = [];
   for (const report of results) {
-    // The queue wraps this object as message.body. Do not nest it under another "body" key.
-    await env.DIGEST.send({ id: report.id, text: format(report) });
-    if (env.DISCORD_WEBHOOK_PUBLIC) await env.DIGEST.send({ id: report.id, text: formatPublic(report), to: "public" });
+    messages.push({ body: { id: report.id, text: format(report) } });
+    if (env.DISCORD_WEBHOOK_PUBLIC) messages.push({ body: { id: report.id, text: formatPublic(report), to: "public" } });
+  }
+  for (let i = 0; i < messages.length; i += 100) {
+    await env.DIGEST.sendBatch(messages.slice(i, i + 100));
   }
   await env.QUICKBUDS_KV.put(LAST_ID, String(results[results.length - 1].id));
 }
@@ -68,7 +72,7 @@ function format(report) {
 /** The public line of one report: number, app version and platform, model, categories, status. The text the
  *  person wrote and the log stay private (docs/PRIVACY.md). */
 function formatPublic(report) {
-  const app = String(report.app ?? "").replace(/^QuickBuds\s+/i, "").trim() || "-";
+  const app = publicApp(report.app).replace(/^QuickBuds\s+/i, "") || "-";
   const model = publicModel(report.model) || "no earbuds";
   return `#${report.id} · ${app} · ${model} · ${report.categories || "-"} · ${report.status}`;
 }

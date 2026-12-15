@@ -22,10 +22,15 @@ class KeepAliveReceiver : BroadcastReceiver() {
 
         if (device == null || !BudsDevice.isBuds(context, device)) return
 
-        // "ANC mode on connect" runs on the next noise mode report after the buds' classic link comes up.
-        // An LE link of the same buds is not a new connect. Our own RFCOMM drops (sleep, socket errors) do not set it.
+        // An LE link of the same buds is not a classic connect; ignore it completely.
         if (action == BluetoothDevice.ACTION_ACL_CONNECTED &&
-            intent.getIntExtra(EXTRA_TRANSPORT, BluetoothDevice.TRANSPORT_BREDR) != BluetoothDevice.TRANSPORT_LE) {
+            intent.getIntExtra(EXTRA_TRANSPORT, BluetoothDevice.TRANSPORT_BREDR) == BluetoothDevice.TRANSPORT_LE) {
+            return
+        }
+
+        // "ANC mode on connect" runs on the next noise mode report after the buds' classic link comes up.
+        // Our own RFCOMM drops (sleep, socket errors) do not set it.
+        if (action == BluetoothDevice.ACTION_ACL_CONNECTED) {
             BudsService.setAncConnectPending(context, true)
         }
 
@@ -43,9 +48,6 @@ class KeepAliveReceiver : BroadcastReceiver() {
                 BudsDevice.remember(context, device)
                 Log.d("BudsConn", "KeepAlive: ACL_CONNECTED (fallback connect in ${ACL_FALLBACK_MS}ms)")
                 fireForceConnect(context, ACL_FALLBACK_MS)
-            }
-            BluetoothDevice.ACTION_ACL_DISCONNECTED -> {
-                Log.d("BudsConn", "KeepAlive: ACL_DISCONNECTED (no action)")
             }
             "android.bluetooth.a2dp.profile.action.CONNECTION_STATE_CHANGED",
             "android.bluetooth.headset.profile.action.CONNECTION_STATE_CHANGED" -> {
