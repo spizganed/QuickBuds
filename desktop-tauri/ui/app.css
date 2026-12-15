@@ -816,7 +816,6 @@ html.qswin .win,html.qswin .proto,html.qswin .taskbar{display:none!important}
 html.qswin .desk{display:block;padding:0}
 html.qswin .tray{width:100%;max-width:none;height:auto;border-radius:0;box-shadow:none;padding:12px;gap:12px;
   background:color-mix(in srgb,var(--bg) 45%,transparent);-webkit-backdrop-filter:none;backdrop-filter:none}
-html.qswin .tray.pop{animation:pop calc(240ms*var(--speed)) var(--decel)}
 .qhead{min-height:36px;padding:0 0 0 4px;gap:12px}
 .qhead>.ic{width:20px;height:20px;flex:none}
 .qhead .txt{flex:1;min-width:0}
@@ -871,6 +870,12 @@ html.qswin[data-qs=win] .seg.qtile .cell .ic{width:20px;height:20px}
 html.qswin[data-qs=win] .seg.qtile .cell:hover{background:var(--w-tile-h)}
 html.qswin[data-qs=win] .seg.qtile .cell:active{background:var(--w-tile-p)}
 html.qswin[data-qs=win] .seg.qtile .cell[aria-checked=true]{background:var(--w-on);color:var(--w-on-tx);box-shadow:none}
+/* The window's Acrylic needs a few frames after the window shows: the card starts with the flyout's tint and clears it
+   over the slide in (qs_card.rs). */
+html.qswin[data-qs=win] .tray.in{animation:qsfill 300ms linear}
+html.qswin[data-qs=win]{--w-fill:rgb(40,41,42)}
+html.qswin[data-qs=win][data-wlight="1"]{--w-fill:rgb(238,238,238)}
+@keyframes qsfill{from,60%{background:var(--w-fill)}to{background:transparent}}
 /* Levels: an outlined box with a sliding accent pill. */
 html.qswin[data-qs=win] .qlv .seg{--pad:3px;border-radius:6px;box-shadow:inset 0 0 0 1px var(--w-edge)}
 html.qswin[data-qs=win] .qlv .seg .ind{background:var(--w-on);border-radius:4px;box-shadow:none}
