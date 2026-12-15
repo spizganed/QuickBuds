@@ -303,6 +303,8 @@
     <string name="panel_corner_br">Inferior direito</string>
     <string name="qs_card_title">Mostrar acima das Configurações rápidas</string>
     <string name="qs_card_sub">Windows 11: um cartão do QuickBuds acima das Configurações rápidas (Win+A)</string>
+    <string name="qs_native_title">Estilo do Windows 11</string>
+    <string name="qs_native_sub">O cartão fica igual ao painel de Configurações rápidas</string>
     <string name="qs_anc_level">Nível de cancelamento de ruído</string>
     <string name="settings_behavior">Comportamento</string>
     <string name="settings_notif_widgets">Notificações e widgets</string>

@@ -384,6 +384,8 @@
     <string name="panel_corner_br">Bottom right</string>
     <string name="qs_card_title">Show above Quick Settings</string>
     <string name="qs_card_sub">Windows 11: a QuickBuds card above the Quick Settings panel (Win+A)</string>
+    <string name="qs_native_title">Windows 11 style</string>
+    <string name="qs_native_sub">The card looks like the Quick Settings panel</string>
     <string name="qs_anc_level">Noise cancelling level</string>
     <string name="settings_behavior">Behavior</string>
     <string name="settings_notif_widgets">Notifications and widgets</string>

@@ -303,6 +303,8 @@
     <string name="panel_corner_br">En bas à droite</string>
     <string name="qs_card_title">Afficher au-dessus des Paramètres rapides</string>
     <string name="qs_card_sub">Windows 11 : une carte QuickBuds au-dessus des Paramètres rapides (Win+A)</string>
+    <string name="qs_native_title">Style Windows 11</string>
+    <string name="qs_native_sub">La carte ressemble au panneau Paramètres rapides</string>
     <string name="qs_anc_level">Niveau de réduction du bruit</string>
     <string name="settings_behavior">Comportement</string>
     <string name="settings_notif_widgets">Notifications et widgets</string>
