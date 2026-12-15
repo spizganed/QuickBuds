@@ -323,7 +323,7 @@ fn place(flyout: HWND, r: RECT) {
         if !SHOWN.load(SeqCst) { acrylic(card, light); }
         let win = RECT { left: r.left - f.left, top: y - f.top, right: r.right + f.right, bottom: y + h + f.bottom };
         *TARGET.lock().unwrap() = Some((win, mi.rcWork.top, mi.rcWork.bottom));
-        if first { slide(1, 0); }
+        if first { slide(1); }
         else if MOTION.load(SeqCst) == 0 { SetWindowPos(card, below_taskbar(), win.left, win.top, win.right - win.left, win.bottom - win.top, flags | SWP_ASYNCWINDOWPOS); }
         // One line for each show: the flyout window and the place the card took.
         if !SHOWN.load(SeqCst) {
@@ -357,7 +357,8 @@ fn shell_light() -> bool {
 /// The flyout's Acrylic on the card. The system backdrop (DWMSBT_TRANSIENTWINDOW, what Tauri's effect sets) draws a
 /// flat fallback colour while its window is inactive, and the card never activates. The accent policy of
 /// SetWindowCompositionAttribute (user32, undocumented, used by Windows Terminal and window-vibrancy on Windows 10)
-/// blurs the desktop behind the card whether it is active or not. The tint is the flyout's, by shell theme.
+/// blurs the desktop behind the card whether it is active or not. The tint is the Windows 11 acrylic's (dark #2C2C2C at
+/// 96 % luminosity, light #FCFCFC at 85 %), close to opaque as the flyout is.
 fn acrylic(card: HWND, light: bool) {
     #[repr(C)]
     struct Accent { state: u32, flags: u32, color: u32, animation: u32 }
@@ -374,7 +375,7 @@ fn acrylic(card: HWND, light: bool) {
     // No system backdrop under the blur. 38: DWMWA_SYSTEMBACKDROP_TYPE, 1: DWMSBT_NONE.
     let none = 1i32;
     // ACCENT_ENABLE_ACRYLICBLURBEHIND (4); the colour is AABBGGRR.
-    let mut accent = Accent { state: 4, flags: 0, color: if light { 0xB8EE_EEEE } else { 0xB820_2020 }, animation: 0 };
+    let mut accent = Accent { state: 4, flags: 0, color: if light { 0xE0FC_FCFC } else { 0xF02C_2C2C }, animation: 0 };
     let mut data = Data { attrib: 19, data: &mut accent, size: std::mem::size_of::<Accent>() };
     // SAFETY: a valid window and structs that live for the calls; 19 is WCA_ACCENT_POLICY.
     unsafe {
@@ -436,7 +437,7 @@ fn hide() {
     if !SHOWN.load(SeqCst) || MOTION.load(SeqCst) == 2 { return; }
     let gen = GEN.fetch_add(1, SeqCst) + 1;
     // The flyout is gone already (the hide comes at the end of its own slide): the card goes at once.
-    if !pointer_on_card() { slide(2, 0); return; }
+    if !pointer_on_card() { hide_now(); return; }
     std::thread::spawn(move || {
         let start = std::time::Instant::now();
         // SAFETY: GetAsyncKeyState has no pointers.
@@ -456,17 +457,42 @@ fn hide_now() {
     // SAFETY: a thread message to the hook thread.
     unsafe { PostThreadMessageW(HOOKS.load(SeqCst), INPUT_OFF, 0, 0) };
     let card = CARD.load(SeqCst) as HWND;
+    if card.is_null() { return; }
+    // The card waits behind the taskbar, still shown: WebView2 draws nothing for about 200 ms after its window shows,
+    // which is the whole slide in. Below the edge by its shadow too; with an auto-hiding taskbar that is off the screen.
+    let target = *TARGET.lock().unwrap();
+    if let Some((w, top, bottom)) = target {
+        let far = if w.top < (top + bottom) / 2 { bottom - w.top } else { w.bottom - top };
+        frame_at(card, f64::from(far + 32));
+        return;
+    }
     let flags = SWP_HIDEWINDOW | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS;
-    // SAFETY: a valid window or no call.
-    if !card.is_null() { unsafe { SetWindowPos(card, std::ptr::null_mut(), 0, 0, 0, 0, flags) }; }
+    // SAFETY: a valid window.
+    unsafe { SetWindowPos(card, std::ptr::null_mut(), 0, 0, 0, 0, flags) };
 }
 
-/// The flyout's own slide, measured on 26H2 at 100 % (dark, 60 Hz film at 12 ms per frame).
-/// In: it ends about 265 ms after the window shows and eases out, the offset falling as (1 - t/265 ms)³.
-/// Out: it starts about 35 ms after Esc (the card starts 10 ms after the key; the hook adds the rest) and speeds up, 11 px × (e^(t/40 ms) - 1), until it is behind the taskbar.
-/// Both go behind the taskbar.
-const IN_MS: f64 = 265.0;
-const OUT_DELAY: u64 = 10;
+/// The flyout's own slide, filmed on 26H2 at 100 % (one frame each 12 ms): ms after the flyout shows (in) or after the
+/// key or press that closes it (out), and its offset from its place in px. The times are 25 ms (in) and 37 ms (out)
+/// early: the card's moves reach the screen that much later (the event, the hook, DWM), filmed side by side. The card moves with it as one of its cards:
+/// the same offset at the same time, shown and gone in the same frame. Before the first point and after the last, the
+/// card is hidden.
+const IN_CURVE: [(f64, f64); 19] = [
+    (34.0, 248.0), (47.0, 181.0), (59.0, 150.0), (70.0, 125.0), (83.0, 104.0), (95.0, 87.0), (107.0, 72.0), (120.0, 59.0),
+    (133.0, 48.0), (145.0, 38.0), (158.0, 30.0), (169.0, 23.0), (181.0, 18.0), (193.0, 13.0), (205.0, 9.0), (218.0, 6.0),
+    (229.0, 3.0), (241.0, 2.0), (252.0, 0.0),
+];
+const OUT_CURVE: [(f64, f64); 12] = [
+    (0.0, 0.0), (3.0, 0.0), (16.0, 2.0), (28.0, 6.0), (43.0, 13.0), (52.0, 22.0), (64.0, 35.0), (76.0, 51.0), (90.0, 72.0),
+    (113.0, 120.0), (138.0, 197.0), (155.0, 350.0),
+];
+
+/// The offset at [t] ms on [curve], by straight lines between its points. None: before the first point.
+fn offset_at(curve: &[(f64, f64)], t: f64) -> Option<f64> {
+    if t < curve[0].0 { return None; }
+    let i = curve.iter().position(|&(ct, _)| ct >= t).unwrap_or(curve.len() - 1).max(1);
+    let ((t0, o0), (t1, o1)) = (curve[i - 1], curve[i]);
+    Some(o0 + (o1 - o0) * ((t - t0) / (t1 - t0)).clamp(0.0, 1.0))
+}
 
 /// Settings › Accessibility › Visual effects › Animation effects. Off, the flyout does not slide, and nor does the card.
 fn animations_on() -> bool {
@@ -476,9 +502,9 @@ fn animations_on() -> bool {
     on != 0
 }
 
-/// Slides the card in (1) or out (2) after [delay] ms, as the flyout slides. Out ends with the card hidden; when the
-/// flyout is still open then (Esc on one of its pages only goes back), the card comes back in.
-fn slide(kind: u32, delay: u64) {
+/// Slides the card in (1) or out (2) with the flyout. Out ends with the card hidden; when the flyout is still open then
+/// (Esc on one of its pages only goes back), the card comes back in.
+fn slide(kind: u32) {
     let n = SLIDE.fetch_add(1, SeqCst) + 1;
     MOTION.store(kind, SeqCst);
     std::thread::spawn(move || {
@@ -488,18 +514,15 @@ fn slide(kind: u32, delay: u64) {
             if kind == 1 { frame_at(card, 0.0); MOTION.store(0, SeqCst); } else { hide_now(); }
             return;
         }
-        if kind == 1 { frame_at(card, f64::MAX); }
-        std::thread::sleep(std::time::Duration::from_millis(delay));
+        let curve: &[(f64, f64)] = if kind == 1 { &IN_CURVE } else { &OUT_CURVE };
         let start = std::time::Instant::now();
         // SAFETY: GetDpiForWindow has no pointers.
         let scale = f64::from(match unsafe { GetDpiForWindow(card) } { 0 => 96, d => d }) / 96.0;
         while live() {
             let t = start.elapsed().as_secs_f64() * 1000.0;
-            let Some(far) = distance() else { break };
-            let off = if kind == 1 { far * (1.0 - t / IN_MS).max(0.0).powi(3) } else { 11.0 * scale * ((t / 40.0).exp() - 1.0) };
-            if (kind == 1 && t >= IN_MS) || (kind == 2 && off >= far) { break; }
-            frame_at(card, off);
-            std::thread::sleep(std::time::Duration::from_millis(7));
+            if t > curve[curve.len() - 1].0 { break; }
+            if let Some(off) = offset_at(curve, t) { frame_at(card, off * scale); }
+            std::thread::sleep(std::time::Duration::from_millis(4));
         }
         if !live() { return; }
         if kind == 1 { frame_at(card, 0.0); MOTION.store(0, SeqCst); return; }
@@ -510,18 +533,11 @@ fn slide(kind: u32, delay: u64) {
     });
 }
 
-/// How far the card goes to be fully behind the work area's edge: down with the card above the flyout, up below it.
-fn distance() -> Option<f64> {
-    let (w, top, bottom) = (*TARGET.lock().unwrap())?;
-    Some(f64::from(if w.top < (top + bottom) / 2 { bottom - w.top } else { w.bottom - top }))
-}
-
-/// Puts the card [off] px from its place, towards the work area's edge. f64::MAX: fully behind the edge.
-/// The taskbar covers the card there ([below_taskbar]); a window region would blank the WebView.
+/// Puts the card [off] px from its place, towards the taskbar, where the taskbar covers it ([below_taskbar]).
 fn frame_at(card: HWND, off: f64) {
     let Some((w, top, bottom)) = *TARGET.lock().unwrap() else { return };
     let down = w.top < (top + bottom) / 2;
-    let off = if off == f64::MAX { distance().unwrap_or(0.0) } else { off }.round() as i32;
+    let off = off.round() as i32;
     let y = if down { w.top + off } else { w.top - off };
     // SAFETY: a valid window.
     unsafe { SetWindowPos(card, below_taskbar(), w.left, y, w.right - w.left, w.bottom - w.top, SWP_NOACTIVATE | SWP_SHOWWINDOW) };
@@ -538,7 +554,7 @@ fn below_taskbar() -> HWND {
 /// Starts the card's slide out with the flyout's: Esc and the Windows key close the flyout, and so does a press outside
 /// the flyout and the card. Windows tells nothing else until the flyout is gone.
 fn closing() {
-    if SHOWN.load(SeqCst) && MOTION.load(SeqCst) != 2 { slide(2, OUT_DELAY); }
+    if SHOWN.load(SeqCst) && MOTION.load(SeqCst) != 2 { slide(2); }
 }
 
 unsafe extern "system" fn on_key(code: i32, w: WPARAM, l: LPARAM) -> LRESULT {
@@ -577,7 +593,18 @@ fn text(buf: &[u16]) -> String { String::from_utf16_lossy(&buf[..buf.iter().posi
 
 #[cfg(test)]
 mod tests {
-    use super::{card_top, RECT};
+    use super::{card_top, offset_at, IN_CURVE, OUT_CURVE, RECT};
+
+    #[test]
+    fn the_slide_follows_the_filmed_points() {
+        assert_eq!(offset_at(&IN_CURVE, 20.0), None);
+        assert_eq!(offset_at(&IN_CURVE, 34.0), Some(248.0));
+        assert_eq!(offset_at(&IN_CURVE, 252.0), Some(0.0));
+        // Halfway between (59, 150) and (70, 125).
+        assert!((offset_at(&IN_CURVE, 64.5).unwrap() - 137.5).abs() < 1e-9);
+        assert_eq!(offset_at(&OUT_CURVE, 2.0), Some(0.0));
+        assert_eq!(offset_at(&OUT_CURVE, 155.0), Some(350.0));
+    }
 
     fn rect(left: i32, top: i32, right: i32, bottom: i32) -> RECT { RECT { left, top, right, bottom } }
 

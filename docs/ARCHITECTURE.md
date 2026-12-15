@@ -221,12 +221,13 @@ The flow:
    checks the region every 100 ms while it shows. Older flyouts have no region: their `DWMWA_EXTENDED_FRAME_BOUNDS` is the panel.
    The card window has an invisible 7 px frame on three sides (its shadow); the card grows by it.
 4. The card goes 12 px above the flyout. With no room above (a taskbar at the top), it goes below.
-5. The card slides with the flyout, measured on 26H2: in, a cubic ease-out that ends about 265 ms after the flyout shows;
-   out, 11 px × (e^(t/40 ms) − 1). It sits right under the taskbar in the z-order, so the taskbar and the flyout cover it
-   where it passes behind them. Windows sends the flyout's hide only at the end of its slide out, so while the card shows,
-   low-level keyboard and mouse hooks start the slide out on Esc, the Windows key or a press outside the flyout and the card.
-   If the flyout is still open after that (Esc on one of its pages goes back), the card comes back in. With Animation
-   effects off, nothing slides.
+5. The card slides with the flyout as one of its cards: the same offset at the same time, from points filmed on 26H2
+   (`IN_CURVE`, `OUT_CURVE`). It sits right under the taskbar in the z-order, so the taskbar and the flyout cover it where
+   it passes behind them. Between opens it waits behind the taskbar, still shown: WebView2 draws nothing for about 200 ms
+   after its window shows. Windows sends the flyout's hide only at the end of its slide out, so while the card shows,
+   low-level keyboard and mouse hooks start the slide out on Esc, the Windows key or a press outside the flyout and the
+   card. If the flyout is still open after that (Esc on one of its pages goes back), the card comes back in. With
+   Animation effects off, nothing slides.
 
 The card window has `WS_EX_NOACTIVATE` and shows with `SWP_NOACTIVATE`, so a click on the card does not take the focus from the flyout.
 If the flyout closes all the same, the card stays until the mouse button is up, so the click completes.
