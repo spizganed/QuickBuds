@@ -177,8 +177,8 @@ object ModelTestAuto {
             .distinct()
     }
 
-    /** A wear state (OPPO-PROTOCOL.md §13): 3 and 7 in the ear. */
-    fun inEar(raw: Int): Boolean = raw == 3 || raw == 7
+    /** A wear state (OPPO-PROTOCOL.md §13): 2 (realme Buds Air Pro), 3 and 7 in the ear, as the core's `wear`. */
+    fun inEar(raw: Int): Boolean = raw == 2 || raw == 3 || raw == 7
 
     /** 0 and 4: in the case. */
     fun inCase(raw: Int): Boolean = raw == 0 || raw == 4

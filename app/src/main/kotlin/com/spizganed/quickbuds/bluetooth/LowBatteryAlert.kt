@@ -117,7 +117,10 @@ object LowBatteryAlert {
 
     /** Two short beeps on the media stream. */
     private fun tone() {
-        val gen = ToneGenerator(AudioManager.STREAM_MUSIC, 80)
+        // The constructor throws a RuntimeException when the audio system gives it no track.
+        val gen = try { ToneGenerator(AudioManager.STREAM_MUSIC, 80) } catch (e: RuntimeException) {
+            PacketLogger.error("low battery tone", e); return
+        }
         gen.startTone(ToneGenerator.TONE_PROP_BEEP2, 400)
         main.postDelayed({ gen.release() }, 700)
     }

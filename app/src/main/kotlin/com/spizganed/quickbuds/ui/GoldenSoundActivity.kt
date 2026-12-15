@@ -198,6 +198,8 @@ class GoldenSoundActivity : Activity(), BudsConnectionManager.Listener {
     }
 
     override fun onStop() {
+        testSheet?.close()
+        testSheet = null
         super.onStop()
         manager?.removeListener(this)
         if (bound) unbindService(connection)

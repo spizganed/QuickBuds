@@ -16,7 +16,7 @@ function db() {
     all: async () => {
       d.calls++;
       if (sql.includes("COUNT(*) AS installs")) return { results: [{ installs: 4871, day: 297, week: 1141, month: 3779 }] };
-      if (sql.includes("FROM installs WHERE last_day")) return { results: [{ platform: "Android", version: "6.4.2", n: 400 }] };
+      if (sql.includes("GROUP BY platform, version")) return { results: [{ platform: "Android", version: "6.4.2", n: 400 }] };
       if (sql.includes("GROUP BY status")) return { results: [{ status: "done", n: 221 }, { status: "new", n: 3 }] };
       if (sql.includes("ORDER BY id DESC")) return { results: [{ at: "2026-11-29T21:49:44Z", app: "QuickBuds 6.4.0 Android", model: "OPPO Enco Free2", categories: "Test", status: "done", description: "secret", log: "secret" }] };
       if (sql.includes("DISTINCT model")) return { results: [{ model: "OnePlus Buds 4" }] };
@@ -32,6 +32,7 @@ test("the numbers carry no report text", async () => {
   assert.equal(s.week, 1141);
   assert.equal(s.day, 297);
   assert.deepEqual(s.reports, { done: 221, new: 3 });
+  assert.deepEqual(s.active, [{ platform: "Android", version: "6.4.2", n: 400 }]);
   assert.deepEqual(s.last[0], { at: "2026-11-29T21:49:44Z", app: "QuickBuds 6.4.0 Android", model: "OPPO Enco Free2", test: true, status: "done" });
   assert.ok(!JSON.stringify(s).includes("secret"));
 });

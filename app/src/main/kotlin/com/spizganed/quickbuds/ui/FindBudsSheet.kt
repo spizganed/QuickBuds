@@ -35,7 +35,7 @@ class FindBudsSheet(private val activity: Activity, private val send: (Boolean) 
     /** The warning takes the place of the sheet's own text and button: one sheet, updated in place, not a second one on top. */
     private fun startWithWarning() {
         val st = WidgetStateStore.read(activity)
-        if (listOf(st.leftStatus, st.rightStatus).none { it == 3 || it == 7 }) return setTone(true)
+        if (listOf(st.leftStatus, st.rightStatus).none { ModelTestAuto.inEar(it) }) return setTone(true)
         sheet.title(activity.getString(R.string.find_warn_title))
             .message(activity.getString(R.string.find_warn_msg))
             .confirm(activity.getString(R.string.find_warn_play)) { showFind(); setTone(true) }

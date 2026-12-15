@@ -61,19 +61,24 @@ class GoldenTestSheet(
             .message(s(R.string.golden_prepare))
             .content(panel)
             .confirm(s(R.string.golden_start)) { start() }
-            .onDismiss {
-                handler.removeCallbacksAndMessages(null)
-                // Closed while the enhance type was being read: the result is still kept.
-                if (state == State.FINISH) save(0) else abort()
-            }
+            .onDismiss { end() }
             .show()
+    }
+
+    /** The screen stops: the test ends now, while the screen can still reach the buds (the dismiss comes later). */
+    fun close() { end(); sheet.close() }
+
+    private fun end() {
+        handler.removeCallbacksAndMessages(null)
+        // Closed while the enhance type was being read: the result is still kept.
+        if (state == State.FINISH) save(0) else abort()
     }
 
     /** The protocol the user chose; it builds the frames. */
 
     private fun start() {
         val st = WidgetStateStore.read(activity)
-        if (listOf(st.leftStatus, st.rightStatus).any { it != 3 && it != 7 }) {
+        if (listOf(st.leftStatus, st.rightStatus).any { !ModelTestAuto.inEar(it) }) {
             sheet.title(s(R.string.fit_insert))
             return
         }

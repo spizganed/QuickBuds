@@ -201,7 +201,7 @@ class BudsConnectionManager(private val context: Context) {
     private var bluetoothSocket: BluetoothSocket? = null
     private var connectedThread: ConnectedThread? = null
     private var isReady = false
-    private var isConnecting = false
+    @Volatile private var isConnecting = false
     private var reconnectAttempts = 0
     /** The receiver of the pending fresh-UUID query, and its timeout. Both live on [handler]. */
     private var uuidReceiver: BroadcastReceiver? = null
@@ -223,7 +223,7 @@ class BudsConnectionManager(private val context: Context) {
     private var pendingRetry: Runnable? = null
 
     /** Bumped on every connect and on every disconnect: a late connect thread must not install a socket. */
-    private var connectGeneration = 0
+    @Volatile private var connectGeneration = 0
     /** Set by the all-zero wear push the buds send just before a lid close drops the link (OPPO-PROTOCOL.md §13). */
     @Volatile private var caseClosing = false
     /**
@@ -391,6 +391,8 @@ class BudsConnectionManager(private val context: Context) {
                 val watchdog = Runnable { try { socket?.close() } catch (_: Exception) {} }
 
                 for ((uuidStr, insecure) in tries) {
+                    // A disconnect or a newer connect ended this attempt: no more tries next to the new one.
+                    if (generation != connectGeneration) break
                     val kind = if (insecure) "insecure" else "secure"
                     val tryStart = SystemClock.elapsedRealtime()
                     try {
@@ -417,7 +419,7 @@ class BudsConnectionManager(private val context: Context) {
                     }
                 }
 
-                if (socket == null && rawChannel) {
+                if (socket == null && rawChannel && generation == connectGeneration) {
                     val tryStart = SystemClock.elapsedRealtime()
                     try {
                         log("Trying RFCOMM channel 15...")
@@ -450,6 +452,10 @@ class BudsConnectionManager(private val context: Context) {
                     connectedThread = ConnectedThread(socket.inputStream, socket.outputStream) { socket.close() }
                     connectedThread?.start()
                     onLinkUp(device)
+                } else if (generation != connectGeneration) {
+                    // The link state belongs to the disconnect or to the newer connect: a teardown here would close it.
+                    log("Connect attempt cancelled: the link was dropped meanwhile.")
+                    return@Thread
                 } else {
                     log("All connection methods failed: $lastError")
                     startUuidRefresh(device, attempts = reconnectAttempts)
@@ -469,7 +475,8 @@ class BudsConnectionManager(private val context: Context) {
                 }
             } finally {
                 // Every exit clears the latch. An exception outside the socket tries used to keep it set.
-                isConnecting = false
+                // A stale attempt leaves it: a newer connect may hold it.
+                if (generation == connectGeneration) isConnecting = false
             }
         }.start()
     }
@@ -612,6 +619,20 @@ class BudsConnectionManager(private val context: Context) {
         connectGeneration++
         stopFastPair()
         teardownLink()
+    }
+
+    /**
+     * The service ends: [disconnect], then free what this manager holds for its life: the audio proxies, a waiting
+     * fresh-UUID receiver and the core's thread. Main thread. A new service makes a new manager.
+     */
+    fun close() {
+        disconnect()
+        uuidReceiver?.let(::finishUuidRefresh)
+        context.getSystemService(BluetoothManager::class.java)?.adapter?.let { adapter ->
+            for ((profile, proxy) in audioProxies) runCatching { adapter.closeProfileProxy(profile, proxy) }
+        }
+        audioProxies.clear()
+        if (rustLazy.isInitialized()) rustEngine?.close()
     }
 
     /**
@@ -1134,16 +1155,20 @@ class BudsConnectionManager(private val context: Context) {
     // --- The core (protocol/RustDriver.kt) drives the link; this class is the shell. ---
 
     /** The Rust engine, when the native library loaded. */
-    private val rustEngine: com.spizganed.quickbuds.protocol.RustDriver? by lazy {
+    private val rustLazy = lazy {
         if (!com.spizganed.quickbuds.protocol.RustDriver.libraryLoaded) null
         else com.spizganed.quickbuds.protocol.RustDriver(rustShell).takeIf { it.available }
     }
+    private val rustEngine: com.spizganed.quickbuds.protocol.RustDriver? by rustLazy
 
     /** The brand of the current or last link ([Brand.detect]). */
     @Volatile private var linkBrand = Brand.OPPO
 
     /** The core drives every link: OPPO and Soundcore. Null only when its native library is missing. */
     private val rust: com.spizganed.quickbuds.protocol.RustDriver? get() = rustEngine
+
+    /** The seq of the last core notice shown: a reconnect does not show it again. */
+    @Volatile private var lastNoticeSeq = 0
 
     /** The last state the core gave on this link, to call only the listeners whose part changed. */
     @Volatile private var rustLast: org.json.JSONObject? = null
@@ -1304,7 +1329,9 @@ class BudsConnectionManager(private val context: Context) {
             for (k in now - before) calls += { it.onSettingBusy(k, true) }
             for (k in before - now) calls += { it.onSettingBusy(k, false) }
         }
-        if (changed("notice")) st.optJSONObject("notice")?.let { n ->
+        // The core keeps its last notice across a reconnect, and [rustLast] starts over on each link: the seq tells a new one.
+        if (changed("notice")) st.optJSONObject("notice")?.takeIf { it.optInt("seq") != lastNoticeSeq }?.let { n ->
+            lastNoticeSeq = n.optInt("seq")
             val key = n.optInt("key")
             val kind = n.optString("kind")
             val text = toastText(key, kind)
@@ -1332,8 +1359,10 @@ class BudsConnectionManager(private val context: Context) {
         if (changed("alert")) intOrNull("alert")?.let { v -> alertVolume = v; calls += { it.onAlertVolume(v) } }
         if (changed("devices")) {
             val list = st.optJSONArray("devices")?.let { a -> (0 until a.length()).map { i ->
+                // "mac|name|connected|this": a name may hold '|' itself, so the flags count from the end.
                 val f = a.getString(i).split('|')
-                PairedDevice(f[0], f.getOrElse(1) { "" }, f.getOrNull(2) == "true", f.getOrNull(3) == "true")
+                PairedDevice(f[0], f.subList(1, maxOf(1, f.size - 2)).joinToString("|"),
+                    f.getOrNull(f.size - 2) == "true", f.size >= 4 && f.last() == "true")
             } }.orEmpty()
             devices = list
             calls += { it.onDevices(list) }
@@ -1357,6 +1386,9 @@ class BudsConnectionManager(private val context: Context) {
                 KeyFunctionParser.Entry(f[0], f[1], f[2], f[3])
             }
             onKeyFunctions(KeyFunctionParser.Table(0, entries.size, entries, ByteArray(0), false))
+        } else if (changed("holdMasks")) {
+            // The core reads the hold cycles after the gesture table: the hold sync needs both.
+            lastKeyFnTable?.let { GestureConfigStore.syncHoldFromDevice(context, it, lastHoldAncMasks) }
         }
         if (changed("fit")) st.optJSONArray("fit")?.let { f -> calls += { it.onFitResult(f.getInt(0), f.getInt(1)) } }
         if (changed("pnc")) st.optJSONArray("pnc")?.let { p ->
