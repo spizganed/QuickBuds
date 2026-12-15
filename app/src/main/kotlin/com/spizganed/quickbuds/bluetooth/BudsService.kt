@@ -38,7 +38,7 @@ class BudsService : Service(), BudsConnectionManager.Listener {
     private val binder = LocalBinder()
     var manager: BudsConnectionManager? = null
         private set
-    private val gameEq = GameEqWatcher(this, { manager }, { asleep || shouldSleep() })
+    private val gameEq = GameEqWatcher(this, { manager }, { asleep || shouldSleep() || screenOff() })
 
     private val handler = Handler(Looper.getMainLooper())
 
@@ -74,6 +74,12 @@ class BudsService : Service(), BudsConnectionManager.Listener {
      */
     @Volatile private var asleep = false
 
+    /** Set right before [sleep] disconnects the link so an async [onConnected](false) after [wake] still keeps widget state. */
+    private var sleepDisconnect = false
+
+    /** Last non-zero startId from [onStartCommand], so [park] does not stop a concurrently arriving start. */
+    private var lastStartId = 0
+
     /** Activities bound to this service. While one is open the service stays. */
     @Volatile private var bindCount = 0
 
@@ -104,8 +110,8 @@ class BudsService : Service(), BudsConnectionManager.Listener {
 
     private fun park() {
         svcLog("[SVC] Park: nothing connected (bluetooth off=${bluetoothOff()})")
-        stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        val stopped = if (lastStartId > 0) stopSelfResult(lastStartId) else { stopSelf(); true }
+        if (stopped) stopForeground(STOP_FOREGROUND_REMOVE)
     }
 
     private val bluetoothStateReceiver = object : BroadcastReceiver() {
@@ -115,9 +121,10 @@ class BudsService : Service(), BudsConnectionManager.Listener {
         }
     }
 
+    private fun screenOff() = !getSystemService(android.os.PowerManager::class.java).isInteractive
+
     private fun shouldSleep(): Boolean {
-        val locked = getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked ||
-            !getSystemService(android.os.PowerManager::class.java).isInteractive
+        val locked = getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked || screenOff()
         return locked && !smartPauseOn()
     }
 
@@ -139,10 +146,17 @@ class BudsService : Service(), BudsConnectionManager.Listener {
         asleep = true
         pendingWidgetCommand = null
         svcLog("[SVC] Sleep (screen locked)")
-        handler.removeCallbacksAndMessages(null)
+        handler.removeCallbacks(lockSleep)
+        handler.removeCallbacks(clearPendingWidgetCommand)
+        aclConnect?.let { handler.removeCallbacks(it) }
+        aclConnect = null
         // The game-EQ poll must not wake the phone every 2 s.
         gameEq.stop()
-        manager?.disconnect()
+        val m = manager
+        if (m != null) {
+            sleepDisconnect = true
+            m.disconnect()
+        }
     }
 
     private fun wake() {
@@ -152,14 +166,14 @@ class BudsService : Service(), BudsConnectionManager.Listener {
         svcLog("[SVC] Wake (unlocked)")
         // Start the poll again only when game EQ is on; the link comes up after this call.
         gameEq.update()
-        if (backgroundAllowed(this)) forceConnect(false)
+        if (backgroundAllowed(this) || bindCount > 0) forceConnect(false)
         scheduleIdleCheck(IDLE_MS)
     }
 
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
-                Intent.ACTION_SCREEN_OFF -> if (!smartPauseOn()) sleep()
+                Intent.ACTION_SCREEN_OFF -> if (!smartPauseOn()) sleep() else gameEq.stop()
                 Intent.ACTION_USER_PRESENT -> wake()
                 Intent.ACTION_SCREEN_ON -> if (!getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked) wake()
             }
@@ -201,10 +215,11 @@ class BudsService : Service(), BudsConnectionManager.Listener {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (startId > 0) lastStartId = startId
         statusLog("[SVC] onStartCommand action=${intent?.action}")
         // Android 12+ kills the app when a startForegroundService() call gets no startForeground() within 5 s. onCreate does
         // it once; a start of a running service needs it again (report 165). A repeat only reposts the notification.
-        if (intent != null) startForegroundService()
+        if (intent != null && !startForegroundService()) return START_NOT_STICKY
 
         when (intent?.action) {
             ACTION_FORCE_CONNECT -> {
@@ -330,6 +345,7 @@ class BudsService : Service(), BudsConnectionManager.Listener {
             else { svcLog("[SVC] No paired OPPO / OnePlus / realme buds found"); AncWidgetProvider.setConnecting(this, false) }
         } catch (e: Exception) {
             statusLog("[SVC] Force connect failed: ${e.message}")
+            AncWidgetProvider.setConnecting(this, false)
         }
     }
 
@@ -345,8 +361,8 @@ class BudsService : Service(), BudsConnectionManager.Listener {
         if (asleep) {
             asleep = false
             svcLog("[SVC] Wake (tile/widget command while locked)")
-            scheduleLockSleep()
         }
+        if (shouldSleep()) scheduleLockSleep()
         if (backgroundAllowed(this) && manager?.isIdle() == true) forceConnect(false)
     }
 
@@ -556,19 +572,22 @@ class BudsService : Service(), BudsConnectionManager.Listener {
     private fun lockNotification() =
         getSharedPreferences(ThemeRes.PREFS_NAME, MODE_PRIVATE).getBoolean(PREF_LOCK_NOTIFICATION, false)
 
-    private fun startForegroundService() {
+    private fun startForegroundService(): Boolean {
         createChannels()
         val notification = buildNotification()
         // Android 12+ refuses this when the app is in the background (report: realme RMX3890, Android 15). Stop instead of crashing.
-        try {
+        return try {
             startForeground(1, notification)
+            true
         } catch (e: IllegalStateException) {
             statusLog("[SVC] startForeground refused: ${e.javaClass.simpleName}")
             stopSelf()
+            false
         } catch (e: SecurityException) {
             // A phone without the permission stops here.
             statusLog("[SVC] startForeground refused: ${e.javaClass.simpleName}")
             stopSelf()
+            false
         }
     }
 
@@ -643,10 +662,13 @@ class BudsService : Service(), BudsConnectionManager.Listener {
     }
 
     override fun onConnected(connected: Boolean) {
+        if (connected) sleepDisconnect = false
         // A restore in progress ends; the next ready link starts it again.
         if (!connected) com.spizganed.quickbuds.ui.ModelTestRestore.linkLost(this)
         // Our own sleep, not a lost link: the widget keeps showing the connected state and the last levels until the unlock reconnects.
-        if (!connected && asleep) { svcLog("[SVC] Sleep: widget state kept"); dismissConnectPopup(); updateNotification(); return }
+        val fromSleep = !connected && (asleep || sleepDisconnect)
+        if (!connected) sleepDisconnect = false
+        if (fromSleep) { svcLog("[SVC] Sleep: widget state kept"); dismissConnectPopup(); updateNotification(); return }
         val st = WidgetStateStore.read(this)
         val before = st.copy()
         st.connected = connected
@@ -917,7 +939,7 @@ class BudsService : Service(), BudsConnectionManager.Listener {
         /** Bluetooth off: nothing can connect, so the service stops soon. */
         private const val BT_OFF_MS = 3_000L
         /** A tile/widget tap while disconnected expires if the link does not come up in time. */
-        private const val PENDING_CMD_MS = 5_000L
+        private const val PENDING_CMD_MS = 12_000L
         /** How long the link stays up after a lock-screen tile/widget tap before sleeping again. */
         private const val LOCK_WAKE_MS = 15_000L
 

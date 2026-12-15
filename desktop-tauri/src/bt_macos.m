@@ -70,6 +70,7 @@ static void bt_sync(void (^block)(void)) {
     });
     CFRunLoopWakeUp(s_bt_runloop);
     dispatch_semaphore_wait(done, DISPATCH_TIME_FOREVER);
+    dispatch_release(done);
 }
 
 static void addr_to_bt(uint64_t addr, BluetoothDeviceAddress *out) {
@@ -197,6 +198,7 @@ static IOReturn start_sdp_query(IOBluetoothDevice *dev, QBSDPHelper *sdp, NSArra
 static void drop_channel_ref(QBChannelHolder *h) {
     if (!h->channelRef) return;
     h->channelRef = NO;
+    [h->channel setDelegate:nil];
     [h release];
 }
 
@@ -220,6 +222,7 @@ static void drop_channel_ref(QBChannelHolder *h) {
 }
 // The last reference goes on the bt thread, after the channel's last callback.
 - (void)dealloc {
+    [channel setDelegate:nil];
     [channel release];
     [pendingWrites release];
     [rxBuf release];
@@ -227,16 +230,21 @@ static void drop_channel_ref(QBChannelHolder *h) {
     [super dealloc];
 }
 - (void)rfcommChannelOpenComplete:(IOBluetoothRFCOMMChannel *)rfcommChannel status:(IOReturn)error {
-    (void)rfcommChannel;
     [cond lock];
     openStatus = error;
     openDone = YES;
+    BOOL wasClosing = closing;
     [cond broadcast];
     [cond unlock];
     // A failed open sends no rfcommChannelClosed. A callback already queued behind this one still runs first:
     // the block keeps self alive until the next run-loop turn.
     if (error != kIOReturnSuccess) {
-        CFRunLoopPerformBlock(CFRunLoopGetCurrent(), kCFRunLoopCommonModes, ^{ drop_channel_ref(self); });
+        CFRunLoopPerformBlock(s_bt_runloop, kCFRunLoopCommonModes, ^{ drop_channel_ref(self); });
+        CFRunLoopWakeUp(s_bt_runloop);
+    } else if (wasClosing) {
+        // The caller timed out and ran shutdown_holder before the open completed; close the late-opened
+        // channel so rfcommChannelClosed fires and drops the holder reference.
+        [rfcommChannel closeChannel];
     }
 }
 - (void)rfcommChannelData:(IOBluetoothRFCOMMChannel *)rfcommChannel data:(void *)dataPointer length:(size_t)dataLength {
@@ -257,7 +265,8 @@ static void drop_channel_ref(QBChannelHolder *h) {
     // The channel's last callback. The last holder reference can go with it, and dealloc releases the channel:
     // dropped here, that could free the channel inside its own callback (D1 #330). The block keeps self alive
     // until the next run-loop turn, outside the callback.
-    CFRunLoopPerformBlock(CFRunLoopGetCurrent(), kCFRunLoopCommonModes, ^{ drop_channel_ref(self); });
+    CFRunLoopPerformBlock(s_bt_runloop, kCFRunLoopCommonModes, ^{ drop_channel_ref(self); });
+    CFRunLoopWakeUp(s_bt_runloop);
 }
 // Runs on the bt thread. [refcon] is the NSData of the chunk, which writeAsync no longer reads.
 - (void)rfcommChannelWriteComplete:(IOBluetoothRFCOMMChannel *)rfcommChannel refcon:(void *)refcon status:(IOReturn)error {
@@ -372,14 +381,14 @@ static QBChannelHolder *open_channel(IOBluetoothDevice *dev, BluetoothRFCOMMChan
     __block IOBluetoothRFCOMMChannel *chan = nil;
     bt_sync(^{
         sync_err = [dev openRFCOMMChannelAsync:&chan withChannelID:ch_id delegate:holder];
-        if (chan) {
+        if (sync_err == kIOReturnSuccess && chan) {
             // The SDK header: the channel is already retained on success; the caller releases it.
             // The holder owns it (released in dealloc), and the channel owns a holder reference until its last callback.
             [holder->cond lock];
             holder->channel = chan;
             holder->channelRef = YES;
             [holder retain];
-            if (sync_err == kIOReturnSuccess && [chan isOpen]) {
+            if ([chan isOpen]) {
                 holder->openStatus = kIOReturnSuccess;
                 holder->openDone = YES;
             }

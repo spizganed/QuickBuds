@@ -57,3 +57,26 @@ test("the endpoint reads only the stored copy", async () => {
   assert.equal(r.status, 200);
   assert.equal(r.headers.get("access-control-allow-origin"), "*");
 });
+
+test("multi-category Test and invalid app strings are handled safely", async () => {
+  const DB = {
+    prepare: (sql) => ({
+      all: async () => {
+        if (sql.includes("ORDER BY id DESC")) {
+          return {
+            results: [
+              { at: "2026-12-15T10:00:00Z", app: "QuickBuds 6.6.3-beta.1 Android", model: "OPPO Enco Free2", categories: "UI, Test", status: "new" },
+              { at: "2026-12-15T09:00:00Z", app: "spam https://evil.test", model: "OPPO Enco Free2", categories: "Other", status: "new" },
+            ],
+          };
+        }
+        return { results: [] };
+      },
+    }),
+  };
+  const s = await build({ DB }, Date.parse("2026-12-15T12:00:00Z"));
+  assert.equal(s.last[0].app, "QuickBuds 6.6.3-beta.1 Android");
+  assert.equal(s.last[0].test, true);
+  assert.equal(s.last[1].app, "");
+  assert.equal(s.last[1].test, false);
+});

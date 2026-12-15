@@ -1,7 +1,7 @@
 // The problem-report Worker. The apps POST /report as JSON; the developer reads GET /reports with the key in the
 // Authorization header, or types the key on the page at GET /.
 // It stores only reports the apps would send: a known model, a description and, when a log is on, frames from the buds.
-import { MODELS } from "./known.js";
+import { MODELS, publicApp } from "./known.js";
 import { latest } from "./update.js";
 import { scheduled as digestScheduled, queue as digestQueue } from "./digest.js";
 import { refresh as refreshStats, serve as serveStats } from "./stats.js";
@@ -31,7 +31,8 @@ export default {
     if (req.method === "GET" && url.pathname === "/public/stats") return serveStats(env);
     // Diagnostic for the digest, behind the read key: what the cron would see right now.
     if (req.method === "GET" && url.pathname === "/__digest") {
-      if ((req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? "") !== env.READ_KEY)
+      const given = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
+      if (!env.READ_KEY || given !== env.READ_KEY)
         return new Response("Not found", { status: 404 });
       const last = await env.QUICKBUDS_KV.get("digest:last_id");
       const { results } = await env.DB.prepare(
@@ -51,9 +52,10 @@ async function report(req, env) {
   } catch {
     return answer(400, "The report is not valid JSON.");
   }
+  if (!r || typeof r !== "object" || Array.isArray(r)) return answer(400, "The report is not valid JSON.");
   const model = str(r.model, 200);
   const description = str(r.description, MAX_TEXT);
-  const app = str(r.app, 200);
+  const app = publicApp(str(r.app, 200));
   const crash = r.crash === true;
   const appId = APP_ID.test(str(r.id, 36).toLowerCase()) ? str(r.id, 36).toLowerCase() : null;
   const categories = Array.isArray(r.categories) ? r.categories.filter((c) => CATEGORIES.has(c)) : [];
@@ -103,7 +105,7 @@ async function list(req, url, env) {
   if (!admin && !helper) return new Response("Not found", { status: 404 });
   if (url.searchParams.has("stats")) return admin ? stats(url, env) : new Response("Not found", { status: 404 });
   const after = Number(url.searchParams.get("after") ?? 0) || 0;
-  const limit = Math.min(Number(url.searchParams.get("limit") ?? 20) || 20, 100);
+  const limit = Math.max(1, Math.min(Math.trunc(Number(url.searchParams.get("limit") ?? 20)) || 20, 100));
   const { results } = await env.DB.prepare(
     `SELECT id, at, app, ${admin ? "app_id, " : ""}model, categories, description, crash, log, status, note FROM reports WHERE id > ? AND status IN ('new', 'working') ORDER BY id DESC LIMIT ?`,
   ).bind(after, limit).all();
@@ -149,12 +151,13 @@ async function ping(req, env) {
   } catch {
     return answer(400, "Not valid JSON.");
   }
+  if (!r || typeof r !== "object" || Array.isArray(r)) return answer(400, "Not valid JSON.");
   const platform = str(r.platform, 20);
   const version = str(r.version, 20);
   const id = str(r.id, 36).toLowerCase();
   if (!PLATFORMS.has(platform) || !/^\d+(\.\d+){1,3}(-beta\.\d+)?$/.test(version)) return answer(422, "Unknown platform or version.");
   // An app that sends `ack` stored the reply with that id: it confirms storage, not only display.
-  const ackGiven = r !== null && Object.hasOwn(r, "ack");
+  const ackGiven = Object.hasOwn(r, "ack");
   const ack = ackGiven && Number.isSafeInteger(r.ack) && r.ack > 0 ? r.ack : 0;
   const knownInstall = APP_ID.test(id);
   const day = new Date().toISOString().slice(0, 10);
@@ -208,21 +211,39 @@ async function takeReply(env, id, markSeen) {
  * installs, seen in the last 7 and 30 days.
  */
 async function stats(url, env) {
-  const days = Math.min(Number(url.searchParams.get("days") ?? 30) || 30, 365);
+  const days = Math.max(1, Math.min(Math.trunc(Number(url.searchParams.get("days") ?? 30)) || 30, 365));
   const since = new Date(Date.now() - days * 86400_000).toISOString().slice(0, 10);
-  const daily = await env.DB.prepare(
-    "SELECT u.day AS day, u.platform AS platform, SUM(u.n) AS pings, " +
-      "(SELECT COUNT(*) FROM activity a JOIN installs i ON i.id = a.id WHERE a.day = u.day AND i.platform = u.platform) AS active, " +
-      "(SELECT COUNT(*) FROM installs i WHERE i.first_day = u.day AND i.platform = u.platform) AS new_installs " +
-      "FROM daily_use u WHERE u.day >= ? GROUP BY u.day, u.platform ORDER BY u.day DESC, u.platform",
-  ).bind(since).all();
   const d7 = new Date(Date.now() - 7 * 86400_000).toISOString().slice(0, 10);
   const d30 = new Date(Date.now() - 30 * 86400_000).toISOString().slice(0, 10);
-  const totals = await env.DB.prepare(
-    "SELECT COUNT(*) AS installs, SUM(last_day >= ?) AS seen_7d, SUM(last_day >= ?) AS seen_30d FROM installs",
-  ).bind(d7, d30).first();
-  if (url.searchParams.get("format") === "json") return Response.json({ totals, daily: daily.results });
-  const lines = daily.results.map((r) => `${r.day}  ${r.platform.padEnd(8)} active ${String(r.active).padStart(4)}  new ${String(r.new_installs).padStart(4)}  pings ${r.pings}`);
+  const [usage, active, installs, totals] = await Promise.all([
+    env.DB.prepare(
+      "SELECT day, platform, SUM(n) AS pings FROM daily_use WHERE day >= ? GROUP BY day, platform ORDER BY day DESC, platform",
+    ).bind(since).all(),
+    env.DB.prepare(
+      "SELECT a.day AS day, i.platform AS platform, COUNT(*) AS n FROM activity a JOIN installs i ON i.id = a.id WHERE a.day >= ? GROUP BY a.day, i.platform",
+    ).bind(since).all(),
+    env.DB.prepare(
+      "SELECT first_day AS day, platform, COUNT(*) AS n FROM installs WHERE first_day >= ? GROUP BY first_day, platform",
+    ).bind(since).all(),
+    env.DB.prepare(
+      "SELECT COUNT(*) AS installs, SUM(last_day >= ?) AS seen_7d, SUM(last_day >= ?) AS seen_30d FROM installs",
+    ).bind(d7, d30).first(),
+  ]);
+  const byKey = (rows) => new Map(rows.map((r) => [`${r.day}\0${r.platform}`, r.n]));
+  const activeMap = byKey(active.results);
+  const newMap = byKey(installs.results);
+  const daily = usage.results.map((r) => {
+    const key = `${r.day}\0${r.platform}`;
+    return {
+      day: r.day,
+      platform: r.platform,
+      pings: r.pings,
+      active: activeMap.get(key) ?? 0,
+      new_installs: newMap.get(key) ?? 0,
+    };
+  });
+  if (url.searchParams.get("format") === "json") return Response.json({ totals, daily });
+  const lines = daily.map((r) => `${r.day}  ${r.platform.padEnd(8)} active ${String(r.active).padStart(4)}  new ${String(r.new_installs).padStart(4)}  pings ${r.pings}`);
   return new Response(`installs ${totals.installs}  seen 7d ${totals.seen_7d ?? 0}  seen 30d ${totals.seen_30d ?? 0}\n\n${lines.join("\n")}\n`, {
     headers: { "Content-Type": "text/plain; charset=utf-8" },
   });

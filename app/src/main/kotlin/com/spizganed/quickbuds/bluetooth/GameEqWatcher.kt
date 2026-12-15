@@ -26,6 +26,10 @@ class GameEqWatcher(
 
     private val tick = object : Runnable {
         override fun run() {
+            if (!hasUsageAccess(context)) {
+                update()
+                return
+            }
             poll()
             handler.postDelayed(this, POLL_MS)
         }
@@ -57,7 +61,7 @@ class GameEqWatcher(
     private fun poll() {
         val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         val now = System.currentTimeMillis()
-        val events = usm.queryEvents(now - if (inGame == null) FIRST_WINDOW_MS else WINDOW_MS, now)
+        val events = usm.queryEvents(now - if (inGame == null) FIRST_WINDOW_MS else WINDOW_MS, now) ?: return
         val e = UsageEvents.Event()
         while (events.hasNextEvent()) {
             events.getNextEvent(e)

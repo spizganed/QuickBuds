@@ -147,3 +147,12 @@ test("every app platform counts, macOS too; an unknown one does not", async () =
     assert.notEqual((await worker.fetch(request({ ...BASE, platform }), envWith([]))).status, 422, platform);
   assert.equal((await worker.fetch(request({ ...BASE, platform: "iOS" }), envWith([]))).status, 422);
 });
+
+test("non-object JSON bodies return 400 on /ping and /report", async () => {
+  for (const body of ["null", "[]", '"hi"', "42"]) {
+    const pingRes = await worker.fetch(new Request("https://quickbuds-report.test/ping", { method: "POST", body }), envWith([]));
+    assert.equal(pingRes.status, 400);
+    const reportRes = await worker.fetch(new Request("https://quickbuds-report.test/report", { method: "POST", body }), envWith([]));
+    assert.equal(reportRes.status, 400);
+  }
+});

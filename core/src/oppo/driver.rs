@@ -333,7 +333,8 @@ pub struct Driver {
     // The feature-sync engine and its state: kept across a reconnect (`docs/FEATURE-SYNC.md`).
     engine: FeatureSync,
     /// Wire sequence byte -> the engine's own number, for the writes and the reads the engine sent.
-    wire: HashMap<u8, u32>,
+    /// Wire seq of an in-flight engine request -> (expected reply cmd, engine seq).
+    wire: HashMap<u8, (u16, u32)>,
     /// The settings still applying: kept across a reconnect, for a fresh snapshot.
     busy: Vec<u8>,
     /// The last failure: kept, so a disconnect can still show it.
@@ -620,14 +621,16 @@ impl Driver {
         true
     }
 
-    /// The engine number for a reply with wire seq `seq`. A model with `"seqless":1` (realme Buds T100, report #100)
-    /// answers with its own counter, so the newest outstanding engine request is the one that the reply answers.
-    fn take_engine_seq(&mut self, seq: u8) -> Option<u32> {
-        if let Some(engine) = self.wire.remove(&seq) { return Some(engine); }
+    /// The engine number for a reply `(cmd, seq)`. A model with `"seqless":1` (realme Buds T100, report #100)
+    /// answers with its own counter, so the newest outstanding engine request for `cmd` is the one that the reply answers.
+    fn take_engine_seq(&mut self, cmd: u16, seq: u8) -> Option<u32> {
+        if self.wire.get(&seq).is_some_and(|&(c, _)| c == cmd) {
+            return self.wire.remove(&seq).map(|(_, e)| e);
+        }
         if !Profile(self.s.model).seqless() { return None; }
-        let wire = *self.wire.iter().max_by_key(|(_, e)| **e)?.0;
-        self.note(format!("SYNC: reply seq=0x{seq:02X} pairs with request seq=0x{wire:02X} (seqless model)"));
-        self.wire.remove(&wire)
+        let wire = *self.wire.iter().filter(|(_, &(c, _))| c == cmd).max_by_key(|(_, &(_, e))| e)?.0;
+        self.note(format!("SYNC: reply cmd=0x{cmd:04X} seq=0x{seq:02X} pairs with request seq=0x{wire:02X} (seqless model)"));
+        self.wire.remove(&wire).map(|(_, e)| e)
     }
 
     /// Runs the feature-sync engine's output list. True when the snapshot changed. With no link, only the
@@ -638,12 +641,12 @@ impl Driver {
         for out in outs {
             match out {
                 Out::Send { id, value, seq } if link => {
-                    self.wire.insert(wire_seq(seq), seq);
                     let (cmd, payload) = cmd::feature(id, value == 1);
+                    self.wire.insert(wire_seq(seq), (cmd | 0x8000, seq));
                     self.send(cmd, Some(wire_seq(seq)), &payload);
                 }
                 Out::Read { seq } if link => {
-                    self.wire.insert(wire_seq(seq), seq);
+                    self.wire.insert(wire_seq(seq), (CMD_QUERY_STATUS | 0x8000, seq));
                     let q = status_query(self.s.model);
                     self.send(CMD_QUERY_STATUS, Some(wire_seq(seq)), &q);
                 }
@@ -855,7 +858,7 @@ impl Driver {
         if cmd_of(p) == CMD_SET_FEATURE | 0x8000 {
             let seq = seq_of(p);
             let status = payload_of(p).first().copied().unwrap_or(0);
-            match self.take_engine_seq(seq) {
+            match self.take_engine_seq(cmd_of(p), seq) {
                 Some(engine_seq) => {
                     self.feature_writes.remove(&seq);
                     let outs = self.engine.ack(engine_seq, status, self.now);
@@ -905,10 +908,21 @@ impl Driver {
         }
         if read_anc { let f = cmd::anc_read(1, 1); self.send(f.0, None, &f.1); }
         if need_ear { self.s.anc_refused += 1; changed = true; }
+        // A status read reply counts only for the ids it asked. Some firmware runs past its own table and answers
+        // memory bytes as more ids (realme Buds Air 3 Neo, report 126): those are not features.
+        let e = match e {
+            Some(Event::Features(f)) => {
+                let asked = crate::oppo::row_rules::ask_ids(self.s.model);
+                Some(Event::Features(f.into_iter().filter(|x| {
+                    asked.contains(&x.0) || x.0 == FEATURE_GAME_EQ || x.0 == FEATURE_LOST_REMINDER
+                }).collect()))
+            }
+            e => e,
+        };
         // The engine's own reports: a status read reply, or a game-mode push.
         match &e {
             Some(Event::Features(f)) => {
-                let seq = self.take_engine_seq(seq_of(p));
+                let seq = self.take_engine_seq(cmd_of(p), seq_of(p));
                 let outs = self.engine.report(f, seq, self.now, false);
                 changed |= self.exec(outs);
             }
@@ -940,16 +954,7 @@ impl Driver {
     fn apply(&mut self, e: Event) -> bool {
         let now = self.now;
         let s = &mut self.s;
-        // A status read reply counts only for the ids it asked. Some firmware runs past its own table and answers
-        // memory bytes as more ids (realme Buds Air 3 Neo, report 126): those are not features.
-        let e = match e {
-            Event::Features(f) => {
-                s.features_read = true;
-                let asked = status_query(s.model);
-                Event::Features(f.into_iter().filter(|x| asked.contains(&x.0)).collect())
-            }
-            e => e,
-        };
+        if matches!(e, Event::Features(_)) { s.features_read = true; }
         match e {
             Event::Caps(c) => s.caps = c,
             Event::ProductId(id) => {
@@ -1261,5 +1266,36 @@ mod tests {
         d.now = 10 + STAND_IN_MS + 1;
         d.apply(Event::Battery(vec![(1, 65, false), (2, 65, false), (3, 0, false)]));
         assert_eq!(d.snapshot().battery[2], Some((80, false)));
+    }
+
+    #[test]
+    fn status_reply_filters_unasked_ids_before_engine_and_apply() {
+        let mut d = Driver::new(Settings::default());
+        d.connected(0, "realme Buds Air 3 Neo".into());
+        let asked = crate::oppo::row_rules::ask_ids(d.s.model);
+        let len_byte = asked.len() as u8;
+        assert!(!asked.contains(&len_byte) || !asked.contains(&0xFE));
+        // Status reply with one asked id (0x05), the status_query length byte, and a garbage id (0xFE).
+        let payload = [0x00, 0x03, 0x05, 0x01, len_byte, 0x01, 0xFE, 0x01];
+        let pkt = build_packet(CMD_QUERY_STATUS | 0x8000, 1, &payload);
+        d.on_bytes(10, 0, &pkt);
+        assert!(d.snapshot().features.contains(&(0x05, 1)));
+        assert!(!d.snapshot().features.iter().any(|&(id, _)| id == 0xFE));
+        if !asked.contains(&len_byte) {
+            assert!(!d.snapshot().features.iter().any(|&(id, _)| id == len_byte));
+        }
+        assert_eq!(d.engine.value(0xFE), None);
+    }
+
+    #[test]
+    fn seqless_wire_does_not_cross_match_commands() {
+        let mut d = Driver::new(Settings::default());
+        let seqless_model = models().iter().find(|m| Profile(Some(m)).seqless()).expect("seqless model in models.json");
+        d.connected(0, seqless_model["name"].as_str().unwrap().into());
+        d.s.model = Some(seqless_model);
+        d.wire.insert(1, (CMD_SET_FEATURE | 0x8000, 42));
+        // An unrelated status reply (0x810D) must not steal a pending 0x8403 ack.
+        assert_eq!(d.take_engine_seq(CMD_QUERY_STATUS | 0x8000, 99), None);
+        assert_eq!(d.take_engine_seq(CMD_SET_FEATURE | 0x8000, 99), Some(42));
     }
 }

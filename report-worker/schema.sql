@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS reports (
   reply_seen INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS reports_sender_at ON reports (sender, at);
+CREATE INDEX IF NOT EXISTS reports_unread_reply ON reports (app_id, id) WHERE reply IS NOT NULL AND reply_seen = 0;
 
 -- Active installs per day: one count per app start per day, no ID (the /ping route).
 CREATE TABLE IF NOT EXISTS daily_use (
@@ -36,6 +37,7 @@ CREATE TABLE IF NOT EXISTS installs (
   -- Added after the table: ALTER TABLE installs ADD COLUMN last_at TEXT;
   last_at TEXT
 );
+CREATE INDEX IF NOT EXISTS installs_first_day ON installs (first_day, platform);
 CREATE TABLE IF NOT EXISTS activity (
   day TEXT NOT NULL,
   id TEXT NOT NULL,

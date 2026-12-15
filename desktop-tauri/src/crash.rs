@@ -65,16 +65,18 @@ pub fn start() {
 /// before to 10 min after it. The handler writes `crash.txt` at the crash; ReportCrash writes the `.ips` a few s later.
 #[cfg(target_os = "macos")]
 fn system_report(crash: &std::path::Path) -> Option<String> {
-    use std::time::Duration;
+    use std::time::{Duration, SystemTime};
     let at = std::fs::metadata(crash).ok()?.modified().ok()?;
-    let (from, to) = (at - Duration::from_secs(60), at + Duration::from_secs(600));
+    let from = at.checked_sub(Duration::from_secs(60)).unwrap_or(SystemTime::UNIX_EPOCH);
+    let to = at + Duration::from_secs(600);
     let dir = PathBuf::from(std::env::var_os("HOME")?).join("Library/Logs/DiagnosticReports");
-    let newest = std::fs::read_dir(dir).ok()?.flatten()
+    let mut reports: Vec<_> = std::fs::read_dir(dir).ok()?.flatten()
         .filter(|e| { let n = e.file_name().to_string_lossy().to_lowercase(); n.starts_with("quickbuds") && n.ends_with(".ips") })
         .filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path())))
         .filter(|(t, _)| *t >= from && *t <= to)
-        .max_by_key(|(t, _)| *t)?;
-    ips_digest(&std::fs::read_to_string(newest.1).ok()?)
+        .collect();
+    reports.sort_by(|a, b| b.0.cmp(&a.0));
+    reports.into_iter().find_map(|(_, p)| ips_digest(&std::fs::read_to_string(p).ok()?))
 }
 
 /// The exception, the termination reason, the app's own message and the crashed thread's frames of a macOS `.ips`

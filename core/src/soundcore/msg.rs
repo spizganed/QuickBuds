@@ -44,9 +44,9 @@ impl SoundModes {
 
 /// A firmware version, two ASCII numbers: "02.43".
 pub fn firmware(b: &[u8]) -> Option<String> {
-    let s = std::str::from_utf8(b.get(..5)?).ok()?;
-    let ok = s.as_bytes()[2] == b'.' && s[..2].bytes().chain(s[3..].bytes()).all(|c| c.is_ascii_digit());
-    ok.then(|| s.to_string())
+    let b = b.get(..5)?;
+    let ok = b[2] == b'.' && b[..2].iter().chain(&b[3..5]).all(u8::is_ascii_digit);
+    ok.then(|| std::str::from_utf8(b).ok().map(str::to_string)).flatten()
 }
 
 /// One push from the buds that does not need the model's layout.
@@ -112,5 +112,13 @@ mod tests {
         assert!(matches!(decode(p(BATTERY_LEVEL, &[4, 4, 0])), Msg::Battery(ref v) if v == &[4, 4]));
         assert!(matches!(decode(p(BATTERY_LEVEL, &[1, 2, 3, 4, 5])), Msg::Other(_)));
         assert!(matches!(decode(p(FIRMWARE, b"2x.43")), Msg::Other(_)));
+    }
+
+    #[test]
+    fn firmware_rejects_multibyte_utf8_without_panicking() {
+        // Multi-byte UTF-8 straddling byte indices 2 and 3 previously panicked on str slicing.
+        assert_eq!(firmware("0\u{00A0}.4".as_bytes()), None);
+        assert_eq!(firmware("\u{00A0}.\u{00A0}".as_bytes()), None);
+        assert_eq!(firmware(b"02.43"), Some("02.43".into()));
     }
 }

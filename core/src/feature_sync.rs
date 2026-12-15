@@ -130,7 +130,7 @@ impl FeatureSync {
     }
 
     pub fn tap(&mut self, op: Operation, now: u64) -> Vec<Out> {
-        if self.busy_keys.contains(&op.key) {
+        if op.writes.is_empty() || self.busy_keys.contains(&op.key) {
             return Vec::new();
         }
         self.busy_keys.insert(op.key);
@@ -223,7 +223,7 @@ impl FeatureSync {
         let confirms = match a.phase {
             Phase::Reply => seq.is_some_and(|s| s == a.read_seq),
             Phase::Push => push && values.iter().any(|v| v.0 == a.op.key),
-            Phase::Restart => a.reconnected,
+            Phase::Restart => a.reconnected && (!push || values.iter().any(|v| v.0 == a.op.key)),
             Phase::Ack => false,
         };
         if !confirms {
@@ -345,5 +345,41 @@ impl FeatureSync {
         if let Some(op) = self.queue.pop_front() {
             self.start(op, now, out);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn empty_writes_tap_is_a_noop() {
+        let mut sync = FeatureSync::new();
+        let out = sync.tap(Operation { key: 0x05, writes: vec![], confirm: Confirm::Read, restarts: false }, 0);
+        assert!(out.is_empty());
+        assert!(!sync.active());
+        assert!(!sync.busy(0x05));
+    }
+
+    #[test]
+    fn restart_ignores_unrelated_push_after_reconnect() {
+        let mut sync = FeatureSync::new();
+        sync.init([(0x13, 0)]);
+        let out = sync.tap(Operation { key: 0x13, writes: vec![(0x13, 1)], confirm: Confirm::Read, restarts: true }, 0);
+        let seq = match out[1] { Out::Send { seq, .. } => seq, _ => panic!("expected send") };
+        sync.ack(seq, 0, 10);
+        sync.disconnect(20);
+        sync.reconnect(30);
+
+        // Unrelated push after reconnect must not prematurely confirm or emit NotChanged.
+        let out = sync.report(&[(0x05, 1)], None, 40, true);
+        assert_eq!(out, vec![Out::Changed { id: 0x05, value: 1 }]);
+        assert!(sync.active());
+        assert!(sync.busy(0x13));
+
+        // Status read reply with the new value confirms cleanly.
+        let out = sync.report(&[(0x13, 1)], None, 50, false);
+        assert_eq!(out, vec![Out::Changed { id: 0x13, value: 1 }, Out::Busy { key: 0x13, on: false }]);
+        assert!(!sync.active());
     }
 }
