@@ -166,9 +166,11 @@ jobs:
           mkdir -p ../out ../dsym
           cp target/universal-apple-darwin/release/bundle/dmg/*.dmg "../out/QuickBuds$ver-macos.dmg"
           # One dSYM for both arches, like the universal binary. Its UUIDs must match the binary's.
-          dwarf=Contents/Resources/DWARF/quickbuds
-          cp -R target/aarch64-apple-darwin/release/quickbuds.dSYM QuickBuds.dSYM
-          lipo -create "target/aarch64-apple-darwin/release/quickbuds.dSYM/$dwarf" "target/x86_64-apple-darwin/release/quickbuds.dSYM/$dwarf" -output "QuickBuds.dSYM/$dwarf"
+          # Cargo links `release/quickbuds.dSYM` to `deps/quickbuds-<hash>.dSYM`, whose DWARF file has the hash name.
+          dwarf=Contents/Resources/DWARF
+          cp -RL target/aarch64-apple-darwin/release/quickbuds.dSYM QuickBuds.dSYM
+          rm -f QuickBuds.dSYM/$dwarf/*
+          lipo -create target/aarch64-apple-darwin/release/quickbuds.dSYM/$dwarf/* target/x86_64-apple-darwin/release/quickbuds.dSYM/$dwarf/* -output QuickBuds.dSYM/$dwarf/quickbuds
           diff <(dwarfdump --uuid target/universal-apple-darwin/release/quickbuds | awk '{print $2, $3}' | sort) <(dwarfdump --uuid QuickBuds.dSYM | awk '{print $2, $3}' | sort)
           dwarfdump --uuid QuickBuds.dSYM
           ditto -c -k --keepParent QuickBuds.dSYM "../dsym/QuickBuds$ver-macos-dSYM.zip"
