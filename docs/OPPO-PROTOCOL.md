@@ -864,9 +864,10 @@ plays AAC. It accepts the same write while the phone plays LHDC V5.
 | `21` | Game equalizer | section 18 `[VENDOR]` |
 | `26` | Find phone | realme Link writes `0x0403 26` (setting type 42, find phone, 22 of our realme models). The switch lets a buds gesture ring the phone; the ring request is `0x0502 05` (section 11) `[VENDOR]`. QuickBuds asks `26` only for the 21 models with the `findPhone` flag |
 | `27` | Game sound; the apps call it game sound effects | the vendor app writes `0x0403 27` when the game-sound switch moves `[VENDOR]` |
-| `28` | Game mode main switch | both default id lists ask it next to `06`; 10 models `[VENDOR]` |
-| `30` `31` `32` `35` `37` `3A` `3B` | Adaptive volume, adaptive ear, conversation awareness, hold volume, Swift Pair, pause when asleep, head gestures | `[VENDOR]`, unverified on buds |
+| `28` | Game mode main switch | both default id lists ask it next to `06`; 10 models `[VENDOR]`. OPPO Enco Air5 `06D810`: `0x0403 28 01` and `28 00` ack `00`, the buds push `0x0503 01 28 <value>`, and `0x010D 01 28` reads the written value back `[TESTED]` |
+| `30` `31` `32` `35` `3A` `3B` | Adaptive volume, adaptive ear, conversation awareness, hold volume, pause when asleep, head gestures | `[VENDOR]`, unverified on buds |
 | `36` | Virtual bass | realme Link writes `0x0403 36` (setting type 46, virtual bass, realme Buds Clip) and reads it with `0x010D` id `36`; off by default `[VENDOR]`. QuickBuds asks `36` for the `virtualBass` flag |
+| `37` | Swift Pair; HeyMelody calls it Windows Swift Pair | OPPO Enco Air5 `06D810`: `0x0403 37 00` and `37 01` ack `00`, the buds push `0x0503 01 37 <value>`, and `0x010D 01 37` reads the written value back `[TESTED]`. The same push follows the HeyMelody toggle on a second connected device `[CAPTURE]`. Other models unverified `[VENDOR]` |
 | `38` | Hearing optimisation | the vendor UI writes `0x0403 38`; the `adaptive sound` label is unverified `[VENDOR]` |
 
 - **Power saving `17`** `[CAPTURE]`: either write restarts the buds. The link returns about 12 s later and `0x810D` shows the new value. ANC, gestures, wear, codec (LHDC V5 48 kHz / 24-bit) and link parameters do not change. The buds do not bring phone audio back; the app asks for it. HeyMelody does not show this row (China-market feature `[VENDOR]`).
@@ -1133,6 +1134,7 @@ Every rule in this section names the model id, the byte and the value. A topic s
 - realme Buds Air Pro `200006`: `0x010C` with an empty payload returns two replies, `00 02 02 0B` (hold cycle, kind `02`, mask `0B` = Off + Transparency + ANC) and `00 01 01 <mask>` `[CAPTURE]`. The app log shows the same replies for `01 01` and `02 01`. The mode is one byte, the SET mask itself: `08` ANC, `01` Off, `02` Transparency. Write `0x0404 01 01 <mask>`, ack `00` `[CAPTURE]`. This is the realme slot convention (`ancModes` slot 3 ANC, 0 Off, 1 Transparency, as on the T300) `[CAPTURE]`.
 - realme Buds Air Pro `200006`: the hold cycle is kind `02`, one mask for both buds. Write `0x0404 02 02 <mask>`, ack `00` (masks `03`, `0B`, `0A`, `09` seen) `[CAPTURE]`. Our key `holdType` 2 sets the kind. The app reads it with `0x010C 02 02`, not captured `[GUESS]`.
 - Buds 4 style: with or without Adaptive `11`, with or without Medium `[VENDOR]`.
+- OPPO Enco Air5 `06D810` (firmware `116.116.101`): the `ancModes` tree in `models.json` matches the buds `[TESTED]`. SET and the `0x0204 03 01 01` push use the same one-byte mask: Off `01`, Transparency `04`, Deep `10`, Medium `20`, Light `40`, Smart `80`. HeyMelody names the levels High, Moderate, Low and Auto. After Smart the buds push `03 01 01 80`, then `03 04 01 <mask>` with a one-byte mask; `20` came with HeyMelody's "Auto: Moderate" `[CAPTURE]`.
 - Buds 4 `065414` tree: `Off 0`, `ANC 1`, `Transparency 2`, `Deep 4`, `Medium 5`, `Light 6`, `Smart 7`, `Adaptive 11` `[CAPTURE]`. Off has a report child at 3. Transparency has one at 8.
 - Tree shape `NC 0, Off 1, Transparency 2` (9 models) `[VENDOR]`: Buds 4's Off bytes turn ANC on there `[VENDOR]`.
 - Tree shape `Off 0, Transparency 1, Light 2, Deep 3` (Enco X `061410`, Buds Z2 `061014`), plus `Smart 4` on Buds Pro `060C14` `[VENDOR]`.
@@ -1177,6 +1179,7 @@ Every rule in this section names the model id, the byte and the value. A topic s
 - OnePlus Buds Pro 3 `064014` acks `0x0403 28 01` with `00`, but every read after it shows `28=0` (reports #150, #179) `[CAPTURE]`. `06` reads `1` in every log. The firmware explains it (section 16). HeyMelody writes `28` too `[VENDOR]`; a snoop log shows what it confirms with.
 - `1E` log collection: asked on 16 models. `0F` zen mode: asked on 6 OnePlus and OPPO models. `13` sound record: asked on 5 models. `16` lost reminder: asked on 2 models (OPPO Enco Clip2 `06E010`, OnePlus Buds Clip `06E410`) `[VENDOR]`.
 - `28` game mode main switch: 10 models `[VENDOR]`.
+- OPPO Enco Air5 `06D810`: `28` reads back what was written, unlike the Buds Pro 3: `0x0403 28 01` then `0x010D 01 28` answers `00 01 28 01`, and `28 00` answers `00 01 28 00` `[TESTED]`.
 
 ### 21.6 Equalizer
 
