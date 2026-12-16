@@ -504,7 +504,14 @@ impl Driver {
     /// A UI command. It runs when the commands before it are done.
     pub fn command(&mut self, now: u64, c: Cmd) -> Vec<Effect> {
         self.now = now;
-        // With no link, a command does nothing: the next connect reads the buds again.
+        if self.phase == Phase::Off {
+            if matches!(c, Cmd::ModelPicked) {
+                self.pick_model();
+                self.out.push(Effect::State);
+            }
+            return std::mem::take(&mut self.out);
+        }
+        // With no link, commands do nothing: the next connect reads the buds again.
         if self.phase != Phase::Off && !matches!(c, Cmd::Connect | Cmd::Disconnect) { self.pending.push(c); }
         self.drive();
         std::mem::take(&mut self.out)
@@ -1297,5 +1304,19 @@ mod tests {
         // An unrelated status reply (0x810D) must not steal a pending 0x8403 ack.
         assert_eq!(d.take_engine_seq(CMD_QUERY_STATUS | 0x8000, 99), None);
         assert_eq!(d.take_engine_seq(CMD_SET_FEATURE | 0x8000, 99), Some(42));
+    }
+
+    #[test]
+    fn model_pick_updates_state_without_a_link() {
+        let mut driver = Driver::new(Settings {
+            model_manual: Some("065414".into()),
+            ..Settings::default()
+        });
+
+        let effects = driver.command(0, Cmd::ModelPicked);
+
+        assert!(effects.iter().any(|effect| matches!(effect, Effect::State)));
+        assert!(driver.snapshot().manual);
+        assert_eq!(driver.snapshot().model.and_then(|model| model["id"].as_str()), Some("065414"));
     }
 }

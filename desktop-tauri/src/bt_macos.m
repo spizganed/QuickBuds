@@ -57,14 +57,22 @@ static void bt_sync(void (^block)(void)) {
     ensure_bt_thread();
     if ([NSThread currentThread] == s_bt_thread) {
         @autoreleasepool {
-            block();
+            @try {
+                block();
+            } @catch (NSException *ex) {
+                NSLog(@"QuickBuds IOBluetooth exception: %@", ex);
+            }
         }
         return;
     }
     dispatch_semaphore_t done = dispatch_semaphore_create(0);
     CFRunLoopPerformBlock(s_bt_runloop, kCFRunLoopCommonModes, ^{
         @autoreleasepool {
-            block();
+            @try {
+                block();
+            } @catch (NSException *ex) {
+                NSLog(@"QuickBuds IOBluetooth exception: %@", ex);
+            }
         }
         dispatch_semaphore_signal(done);
     });
@@ -105,12 +113,16 @@ static char *dup_cstr(NSString *s) {
 /// The service class UUIDs of every cached SDP record of [dev], 16 bytes each, as malloc'd memory in [out].
 static size_t copy_service_uuids(IOBluetoothDevice *dev, uint8_t **out) {
     NSMutableData *d = [NSMutableData data];
-    for (IOBluetoothSDPServiceRecord *rec in [dev services]) {
-        IOBluetoothSDPDataElement *list = [rec getAttributeDataElement:kBluetoothSDPAttributeIdentifierServiceClassIDList];
-        for (IOBluetoothSDPDataElement *e in [list getArrayValue]) {
-            IOBluetoothSDPUUID *u = [[e getUUIDValue] getUUIDWithLength:16];
-            if (u && [u length] == 16) [d appendBytes:[u bytes] length:16];
+    @try {
+        for (IOBluetoothSDPServiceRecord *rec in [dev services]) {
+            IOBluetoothSDPDataElement *list = [rec getAttributeDataElement:kBluetoothSDPAttributeIdentifierServiceClassIDList];
+            for (IOBluetoothSDPDataElement *e in [list getArrayValue]) {
+                IOBluetoothSDPUUID *u = [[e getUUIDValue] getUUIDWithLength:16];
+                if (u && [u length] == 16) [d appendBytes:[u bytes] length:16];
+            }
         }
+    } @catch (NSException *exception) {
+        NSLog(@"QuickBuds: SDP record parsing failed: %@: %@", exception.name, exception.reason);
     }
     *out = NULL;
     if (d.length == 0) return 0;
@@ -125,7 +137,10 @@ static size_t copy_service_uuids(IOBluetoothDevice *dev, uint8_t **out) {
     NSCondition *cond;
     BOOL done;
     IOReturn status;
+    BOOL callbackRetained;
 }
+- (void)retainForCallback;
+- (void)releaseCallbackRetain;
 @end
 
 @implementation QBSDPHelper
@@ -134,12 +149,28 @@ static size_t copy_service_uuids(IOBluetoothDevice *dev, uint8_t **out) {
         cond = [[NSCondition alloc] init];
         done = NO;
         status = kIOReturnError;
+        callbackRetained = NO;
     }
     return self;
 }
 - (void)dealloc {
     [cond release];
     [super dealloc];
+}
+- (void)retainForCallback {
+    [cond lock];
+    if (!callbackRetained) {
+        callbackRetained = YES;
+        [self retain];
+    }
+    [cond unlock];
+}
+- (void)releaseCallbackRetain {
+    [cond lock];
+    BOOL release = callbackRetained;
+    callbackRetained = NO;
+    [cond unlock];
+    if (release) [self release];
 }
 - (void)remoteNameRequestComplete:(IOBluetoothDevice *)device status:(IOReturn)s {
     (void)device; (void)s;
@@ -177,6 +208,7 @@ static IOReturn start_sdp_query(IOBluetoothDevice *dev, QBSDPHelper *sdp, NSArra
     NSCondition *cond;
     NSMutableData *rxBuf;
     IOBluetoothRFCOMMChannel *channel;
+    UInt16 mtu;
     BOOL openDone;
     IOReturn openStatus;
     BOOL closed;
@@ -208,6 +240,7 @@ static void drop_channel_ref(QBChannelHolder *h) {
         cond = [[NSCondition alloc] init];
         rxBuf = [[NSMutableData alloc] init];
         channel = nil;
+        mtu = 0;
         openDone = NO;
         openStatus = kIOReturnError;
         closed = NO;
@@ -382,10 +415,10 @@ static QBChannelHolder *open_channel(IOBluetoothDevice *dev, BluetoothRFCOMMChan
     bt_sync(^{
         sync_err = [dev openRFCOMMChannelAsync:&chan withChannelID:ch_id delegate:holder];
         if (sync_err == kIOReturnSuccess && chan) {
-            // The SDK header: the channel is already retained on success; the caller releases it.
+            // Retain explicitly so IOBluetooth/CoreBluetooth teardown cannot over-release the channel.
             // The holder owns it (released in dealloc), and the channel owns a holder reference until its last callback.
             [holder->cond lock];
-            holder->channel = chan;
+            holder->channel = [chan retain];
             holder->channelRef = YES;
             [holder retain];
             if ([chan isOpen]) {
@@ -423,6 +456,15 @@ static QBChannelHolder *open_channel(IOBluetoothDevice *dev, BluetoothRFCOMMChan
         bt_sync(^{ shutdown_holder(holder); });
         return nil;
     }
+    __block UInt16 mtu = 0;
+    bt_sync(^{
+        [holder->cond lock];
+        BOOL closed = holder->closed;
+        IOBluetoothRFCOMMChannel *channel = holder->channel;
+        [holder->cond unlock];
+        if (!closed && channel) mtu = [channel getMTU];
+    });
+    holder->mtu = mtu ? mtu : 128;
     return holder;
   }
 }
@@ -480,10 +522,12 @@ void *qb_bt_connect(
 
     if (needs_sdp) {
         QBSDPHelper *sdp = [[QBSDPHelper alloc] init];
+        [sdp retainForCallback];
         NSMutableArray *all_uuids = [NSMutableArray arrayWithArray:vendor_uuids];
         if (plain_uuid) [all_uuids addObject:plain_uuid];
         IOReturn q_ret = start_sdp_query(dev, sdp, all_uuids);
         if (q_ret != kIOReturnSuccess) {
+            [sdp releaseCallbackRetain];
             offered = YES;
             last_err = [NSString stringWithFormat:@"performSDPQuery: 0x%08x", q_ret];
         } else {
@@ -663,12 +707,12 @@ int qb_bt_write(void *handle, const uint8_t *data, size_t len, char **out_err) {
         }
         BOOL ok = holder->writeDone && holder->writeStatus == kIOReturnSuccess && !holder->closed;
         IOReturn st = holder->writeStatus;
-        BOOL closed = holder->closed;
+        BOOL closed_after_write = holder->closed;
         BOOL timed_out = !holder->writeDone && !holder->closed;
         [holder->cond unlock];
         if (!ok) {
             if (out_err) {
-                NSString *msg = closed ? @"closed by the buds"
+                NSString *msg = closed_after_write ? @"closed by the buds"
                     : timed_out ? @"write timed out"
                     : [NSString stringWithFormat:@"write failed: 0x%08x", st];
                 *out_err = dup_cstr(msg);

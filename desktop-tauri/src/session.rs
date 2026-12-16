@@ -215,6 +215,14 @@ fn run(rx: Receiver<Ui>, emit: Emit) {
         match rx.recv_timeout(wait) {
             Ok(Ui::Connect) => { paused = false; manual = true; }
             Ok(Ui::Disconnect) => paused = true,
+            Ok(Ui::Oppo(Cmd::ModelPicked)) => {
+                let driver = drivers.get_mut(&Brand::Oppo).expect("OPPO driver");
+                if let Some(oppo) = oppo(driver.as_mut()) {
+                    oppo.set_settings(settings(0));
+                    let outs = oppo.command(now_ms(), Cmd::ModelPicked);
+                    effects(&emit, oppo, 0, outs);
+                }
+            }
             Ok(_) | Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => return,
         }

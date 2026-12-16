@@ -18,6 +18,12 @@ pub struct Link {
     last: Mutex<(Snapshot, Value)>,
 }
 
+fn initial_state() -> (Snapshot, Value) {
+    let snapshot = Snapshot::default();
+    let value = snapshot_json(&snapshot);
+    (snapshot, value)
+}
+
 impl Link {
     pub fn send_cmd(&self, c: impl Into<Ui>) { let _ = self.tx.lock().unwrap().send(c.into()); }
     /// The last state.
@@ -53,7 +59,7 @@ pub fn start(app: &AppHandle) {
     // `QB_FAKE=1` shows a made-up connected Buds 4 and never connects: for tests on an invisible screen.
     if std::env::var_os("QB_FAKE").is_some() {
         let (tx, _rx) = std::sync::mpsc::channel();
-        app.manage(Link { tx: Mutex::new(tx), last: Mutex::new((Snapshot::default(), Value::Null)) });
+        app.manage(Link { tx: Mutex::new(tx), last: Mutex::new(initial_state()) });
         std::thread::spawn(move || {
             std::thread::sleep(std::time::Duration::from_secs(3));
             let s = fake();
@@ -70,7 +76,7 @@ pub fn start(app: &AppHandle) {
         crate::support::note_link(s.status == Status::On);
         show(&h, s, own);
     });
-    app.manage(Link { tx: Mutex::new(tx), last: Mutex::new((Snapshot::default(), Value::Null)) });
+    app.manage(Link { tx: Mutex::new(tx), last: Mutex::new(initial_state()) });
 }
 
 /// Sends a new state to every window, and keeps it for the commands and for a window that opens later. `own`: the
@@ -357,5 +363,20 @@ fn fake() -> Snapshot {
         spatial_type: Some(1),
         devices: vec![PairedDevice { mac: [1, 2, 3, 4, 5, 6], name: "Phone".into(), connected: true, this_device: false }],
         ..Default::default()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn initial_snapshot_exposes_model_picker_without_a_device() {
+        let (snapshot, value) = initial_state();
+
+        assert!(snapshot.status == Status::Off);
+        assert_eq!(value["status"], "off");
+        assert!(value["models"]["sections"].as_array().is_some_and(|sections| !sections.is_empty()));
+        assert!(value["models"]["detected"].as_str().is_some_and(|message| !message.is_empty()));
     }
 }

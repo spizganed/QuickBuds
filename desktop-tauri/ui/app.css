@@ -757,7 +757,7 @@ html[data-style="material"] .win.sm .seg.big .cell .ic>svg{width:14px;height:14p
 .win.sm .hero{padding:8px 12px;gap:4px}
 .win.sm .btnrow .btn{height:32px;font-size:12px}.win.sm .btnrow .btn .ic{width:15px;height:15px}
 
-.opts.scroll{-webkit-mask-image:linear-gradient(#000 calc(100% - 28px),transparent);mask-image:linear-gradient(#000 calc(100% - 28px),transparent);padding-bottom:20px}
+.opts.scroll{padding-bottom:20px}
 .win.sm .radar{max-width:168px}
 .win.sm .tl{height:auto;min-height:52px;padding:7px 10px}
 .win.sm .tl>.ic{display:none}
@@ -916,6 +916,7 @@ html.native[data-style="glass"] .card,html.native[data-style="glass"] .group>.ro
   border:1px solid rgba(255,255,255,.18);box-shadow:0 8px 24px rgba(0,0,0,.12)}
 html.native[data-style="glass"] .win{box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
 html.traywin .tray{box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+html.traywin.macos .tray{border-radius:0;box-shadow:none;background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 
 /* The ring arc moves to a new value instead of jumping. */
 .ring .rf{transition:stroke-dashoffset calc(.8s*var(--speed)) var(--decel)}
@@ -923,7 +924,6 @@ html.traywin .tray{box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
 /* Disconnected (the phone's main screen): the device name fades, every tile but the battery dims to 35% and takes no input. */
 .page>*,.tray>*,.mname{transition:opacity calc(240ms*var(--speed))}
 html.off .page:is([data-page=overview],[data-page=eq],[data-page=hearing],[data-page=gestures],[data-page=earbud])>*:not(.budsw):not(.ph):not(.lbl),html.off .tray>*:not(.thead):not(.budsw):not(.tfoot):not(.toast){opacity:.35;pointer-events:none}
-html.off .mname span{opacity:0}
 html.off .btn .dot{background:var(--text2)}
 .bassoff .range,.bassoff .v{opacity:.35;transition:opacity calc(240ms*var(--speed))}
 

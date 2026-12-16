@@ -342,7 +342,7 @@ function buildWindow(){
 
   <section class="page" data-page="overview">
     <div class="card budsw" style="--i:0">
-      <div class="bwh"><div style="flex:1;min-width:0"><button class="mname press" data-act="model" aria-label="${$t('model_title')}"><span data-model>OnePlus Buds 4</span>${ic('chev','dn')}</button></div></div>
+    <div class="bwh"><div style="flex:1;min-width:0"><button class="mname press" data-act="model" aria-label="${$t('model_title')}"><span data-model>${$t('model_not_detected')}</span>${ic('chev','dn')}</button></div></div>
       <div class="bwr" data-buds></div>
     </div>
     ${ancCard()}
@@ -694,7 +694,7 @@ function sync(p){
   document.querySelectorAll('#wps .wp').forEach(b=>b.setAttribute('aria-pressed',String(String(S.wall)===b.dataset.v)));
   const ar=document.getElementById('alertR');if(ar){ar.value=S.alert;ar.style.setProperty('--p',(S.alert-ar.min)/(ar.max-ar.min)*100+'%');}
   const lb=document.getElementById('langBtn');if(lb)lb.textContent=S.lang===0?$t('language_system'):LANGS[S.lang];
-  if(!(window.QBLIVE&&QBLIVE.live)){const mn=S.model==='auto'?'OnePlus Buds 4':S.model;document.querySelectorAll('[data-model]').forEach(e=>e.textContent=mn);document.querySelectorAll('[data-modelfull]').forEach(e=>e.textContent=S.model==='auto'?'Automatic (OnePlus Buds 4)':S.model);}
+  if(!(window.QBLIVE&&QBLIVE.live)){const mn=S.model==='auto'?$t('model_not_detected'):S.model;document.querySelectorAll('[data-model]').forEach(e=>e.textContent=mn);document.querySelectorAll('[data-modelfull]').forEach(e=>e.textContent=S.model==='auto'?$t('model_auto'):S.model);}
   document.getElementById('win').classList.toggle('sm',S.size==='s');document.querySelectorAll('#szSeg .pc').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.size)));
   moveNav();
   const dw=document.getElementById('dualW');if(dw)dw.classList.toggle('off',!S.dual);
@@ -702,24 +702,7 @@ function sync(p){
 
 /* ================= motion ================= */
 const reduce=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return false;}};
-// The native glass window is see-through: a view transition paints its snapshot on an opaque layer, so the end would not match.
-// There the circle sweeps the background itself: the old and the new background are two layers, each masked to its own part,
-// so no pixel shows both and the see-through stays true all the way.
-function sweep(ev,fn){
-  const app=document.querySelector('.app');if(!app){fn();return;}
-  const grab=()=>{const c=getComputedStyle(app);return `${c.backgroundImage}, ${c.backgroundColor}`.replace(/^none, /,'');};
-  const before=grab();fn();const after=grab();
-  const r0=app.getBoundingClientRect(),x=(ev?.clientX??innerWidth/2)-r0.left,y=(ev?.clientY??innerHeight/2)-r0.top,
-    R=Math.hypot(Math.max(x,r0.width-x),Math.max(y,r0.height-y))+4;
-  const mk=bg=>{const d=document.createElement('div');d.style.cssText=`position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background:${bg}`;return d;};
-  const lo=mk(before),ln=mk(after);app.classList.add('sweeping');app.prepend(ln,lo);
-  const sp=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--speed'))||1,dur=420*sp,t0=performance.now();
-  const step=now=>{const t=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-t,3),rad=R*e;
-    ln.style.webkitMaskImage=`radial-gradient(circle at ${x}px ${y}px,#000 ${rad}px,transparent ${rad+1}px)`;
-    lo.style.webkitMaskImage=`radial-gradient(circle at ${x}px ${y}px,transparent ${rad}px,#000 ${rad+1}px)`;
-    if(t<1)requestAnimationFrame(step);else{lo.remove();ln.remove();app.classList.remove('sweeping');}};
-  requestAnimationFrame(step);}
-function reveal(ev,fn){if(reduce()){fn();return;}if(document.documentElement.classList.contains('native')&&S.style==='glass'){sweep(ev,fn);return;}if(!document.startViewTransition){fn();return;}
+function reveal(ev,fn){if(reduce()||document.documentElement.classList.contains('macos')){fn();return;}if(!document.startViewTransition){fn();return;}
   const x=ev?.clientX??innerWidth/2,y=ev?.clientY??innerHeight/2,r=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
   const vt=document.startViewTransition(fn);vt.ready.then(()=>document.documentElement.animate({clipPath:[`circle(0px at ${x}px ${y}px)`,`circle(${r}px at ${x}px ${y}px)`]},{duration:420*(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--speed'))||1),easing:'cubic-bezier(.2,0,0,1)',pseudoElement:'::view-transition-new(root)'})).catch(()=>{});}
 function replay(el){if(!el)return;el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter');}
@@ -782,7 +765,7 @@ function pickDialog(title,opts,cur,onDone,cls=''){let v=String(cur);
     d.querySelector('#pkDone').addEventListener('click',()=>{onDone(v);close();});
     const sb=d.querySelector('.pkopt[aria-pressed="true"]');const ol=d.querySelector('.opts.scroll');if(ol&&sb)ol.scrollTop=sb.offsetTop-ol.clientHeight/2+sb.offsetHeight/2;setTimeout(()=>sb&&sb.focus({preventScroll:true}),0);});}
 const MODELS=['OnePlus Buds 4','OnePlus Buds 3','OnePlus Buds Pro 2','OnePlus Buds','OnePlus Buds Z','OPPO Enco Air2','OPPO Enco Buds2','OPPO Enco R','realme Buds T500 Pro','realme Buds T500','realme Buds T310','realme Buds T300','realme Buds T200','realme Buds T200 Lite','realme Buds T200x','realme Buds T110','realme Buds T100','realme Buds Wireless Pro','realme Buds Wireless 6 ANC','realme Buds Wireless 6','realme Buds Wireless 6 Neo','realme Buds Wireless 5 ANC','realme Buds Wireless 3','realme Buds Wireless 3 Neo','realme Buds Wireless 2S','realme Buds Wireless 2','realme Buds Wireless 2 Neo','realme TechLife Buds T500 Pro'];
-function modelDialog(){pickDialog('Earbuds model',[['auto','Automatic (OnePlus Buds 4)'],...MODELS.map(m=>[m,m])],S.model,v=>{S.model=v;save();apply();toast(v==='auto'?'Model: found automatically.':`Model: ${v}.`);},'scroll');}
+function modelDialog(){pickDialog($t('model_title'),[['auto',$t('model_auto')],...MODELS.map(m=>[m,m])],S.model,v=>{S.model=v;save();apply();toast(v==='auto'?'Model: found automatically.':`Model: ${v}.`);},'scroll');}
 function langPick(){pickDialog('Language',LANGS.map((l,i)=>[i,l]),S.lang,v=>{S.lang=+v;save();apply();toast(`Language: ${LANGS[S.lang]}.`);},'grid g4');}
 function knownDialog(){dialog(`<h3>Known issues</h3><div class="group"><div class="row" style="align-items:flex-start;padding-block:12px">${ic('warn')}<div class="txt"><div class="t">High-quality audio and 3D audio</div><div class="s">The earbuds run only one of them. Turning one on turns the other off.</div></div></div></div><div class="acts"><button class="btn press" data-close>Close</button></div>`);}
 
@@ -864,7 +847,7 @@ document.addEventListener('click',ev=>{
   if(a==='lang'){langDialog();return;}
   if(a==='known'){window.QBLIVE&&QBLIVE.live?QBLIVE.issuesDialog():knownDialog();return;}
   if(a==='fwinfo'){infoDialog($t('firmware_dialog_title'),$t('firmware_dialog_body'));return;}
-  if(a==='model'){if(window.QBLIVE&&QBLIVE.sc)return;window.QBLIVE&&QBLIVE.models?QBLIVE.modelDialog():modelDialog();return;}
+  if(a==='model'){if(window.QBLIVE&&QBLIVE.sc)return;if(window.QBLIVE&&QBLIVE.live){if(QBLIVE.models)QBLIVE.modelDialog();else toast($t('model_not_detected'));}else modelDialog();return;}
   if(a==='langdlg'){window.QBLIVE&&QBLIVE.langDialog?QBLIVE.langDialog():langPick();return;}
   if(a==='cornerdlg'){window.QBLIVE&&QBLIVE.cornerDialog&&QBLIVE.cornerDialog();return;}
   if(a==='ancconndlg'){window.QBLIVE&&QBLIVE.ancConnDialog&&QBLIVE.ancConnDialog();return;}
@@ -1011,6 +994,7 @@ if(window.__TAURI__){
     renderEq(true);};
   const take=s=>{
     if(!s)return;snap=s;QBLIVE.live=true;
+    const modelLabel=s.status==='on'?(s.model||s.name||$t('model_not_detected')):s.status==='connecting'?(s.name||s.t.connecting):$t('model_not_detected');
     // A Soundcore link: its pages read the driver's state; the OPPO state is gone.
     const brand=s.brand||'oppo',isSc=brand==='soundcore';QBLIVE.sc=isSc?s.sc:null;
     if(QBLIVE._brand!==brand){QBLIVE._prev=QBLIVE._brand;QBLIVE._brand=brand;document.documentElement.dataset.brand=brand;
@@ -1053,11 +1037,10 @@ if(window.__TAURI__){
     const eb=s.earbud;QBLIVE.earbud=s.status==='on'?eb:null;
     if(eb&&eb.alert!=null){S.alert=eb.alert;const ar=document.getElementById('alertR');if(ar){ar.min=1;ar.max=10;}}
     if(s.firmware)document.querySelectorAll('.mono').forEach(e=>e.textContent=s.firmware);
-    document.querySelectorAll('[data-model]').forEach(e=>e.textContent=s.model||s.name||'No earbuds');
     const tn=document.querySelector('#win .nav[data-v="test"]');if(tn)tn.hidden=isSc;
-    if(isSc)scTake(s);else{if(s.status!==undefined&&s.gestures)QBLIVE.takeMore(s);if(s.test)QBLIVE.takeTest(s);}
+    if(isSc)scTake(s);else{if(s.status!==undefined&&s.models)QBLIVE.takeMore(s);if(s.test)QBLIVE.takeTest(s);}
     apply();renderBuds();
-    document.querySelectorAll('[data-model]').forEach(e=>e.textContent=s.model||s.name||'');};
+    document.querySelectorAll('[data-model]').forEach(e=>e.textContent=modelLabel);};
   // Dev tools: the packet log of the link thread, while its page is open.
   let logNext=0;
   setInterval(()=>{const box=document.getElementById('devlog');if(!box||S.page!=='dev'||document.hidden)return;
@@ -1113,12 +1096,13 @@ if(window.__TAURI__){
   // open). A Soundcore pick counts only for buds whose state names no model.
   QBLIVE.modelDialog=function(){
     const m=this.models;let v=String(m.current||'');
+    const detected=snap&&snap.status==='on'?m.detected:$t('model_not_detected');
     const opt=(id,label)=>`<button class="row press pkopt" data-o="${esc(id)}" aria-pressed="${id===v}"><div class="txt"><div class="t">${esc(label)}</div></div>${id===v?ic('check','ch'):''}</button>`;
     const brand=(name,open,body)=>`<button class="row press pkbrand" aria-expanded="${open}"><div class="txt"><div class="t">${esc(name)}</div></div>${ic('chev','ch')}</button><div class="pkbody${open?' open':''}"><div>${body}</div></div>`;
     const secs=m.sections.map(s=>brand(s.brand,s.rows.some(r=>r.id===v),s.rows.map(r=>opt(r.id,r.name+(r.sub?` · ${r.sub}`:''))).join('')));
     const scs=m.soundcore||[];
     const sc=scs.length?brand('Soundcore',scs.some(r=>r.id===v),`<div class="row pkinfo"><div class="txt"><div class="s">${esc($t('model_soundcore_auto'))}</div></div></div>`+scs.map(r=>opt(r.id,r.name)).join('')):'';
-    dialog(`<h3>${esc($t('model_title'))}</h3><div class="group opts scroll pkbrands">${opt('',$t('model_auto'))}${secs.join('')}${sc}</div>
+    dialog(`<h3>${esc($t('model_title'))}</h3><div class="row pkinfo"><div class="txt"><div class="s">${esc(detected)}</div></div></div><div class="group opts scroll pkbrands">${opt('',$t('model_auto'))}${secs.join('')}${sc}</div>
       <div class="acts two"><button class="btn press" data-close>${$t('dialog_cancel')}</button><button class="btn pri press" id="pkDone">Done</button></div>`,
     (d,close)=>{d.classList.add('pk');
       const mark=b=>d.querySelectorAll('.pkopt').forEach(x=>{const on=x===b;x.setAttribute('aria-pressed',String(on));const c=x.querySelector('.ch');if(on&&!c)x.insertAdjacentHTML('beforeend',ic('check','ch'));if(!on&&c)c.remove();});
@@ -1628,8 +1612,10 @@ if(window.__TAURI__){
 (window.__READY||Promise.resolve()).then(()=>{
 if(document.documentElement.classList.contains('native')&&window.__TAURI__){
   const w=window.__TAURI__.window.getCurrentWindow();
-  if(/Windows/.test(navigator.userAgent))document.documentElement.classList.add('winos');
   const root=document.documentElement;
+  const isMac=/Macintosh|Mac OS X/.test(navigator.userAgent);
+  if(isMac)root.classList.add('macos');
+  if(/Windows/.test(navigator.userAgent))root.classList.add('winos');
   if(root.classList.contains('qswin')){
     // The Quick Settings card: the tray view in the card layout. Rust places the window at the flyout.
     document.getElementById('vTray').click();
@@ -1672,9 +1658,13 @@ if(document.documentElement.classList.contains('native')&&window.__TAURI__){
   }else{
     document.getElementById('vWin').click();
     const bar=document.createElement('div');bar.id='dragbar';bar.setAttribute('data-tauri-drag-region','');document.getElementById('win').appendChild(bar);
-    const caps=document.querySelectorAll('#win .caps .cap');
-    caps[1].remove();
-    caps[0].onclick=()=>w.minimize();caps[2].onclick=()=>w.close();
+    if(isMac){
+      document.querySelector('#win .caps').remove();
+    }else{
+      const caps=document.querySelectorAll('#win .caps .cap');
+      caps[1].remove();
+      caps[0].onclick=()=>w.minimize();caps[2].onclick=()=>w.close();
+    }
     window.__TAURI__.core.invoke('main_ready');
     setTimeout(warmPages,1500);
   }
