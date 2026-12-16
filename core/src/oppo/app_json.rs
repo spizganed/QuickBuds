@@ -99,6 +99,7 @@ pub fn state(d: &Driver) -> Value {
         "charging": s.battery.map(|b| b.is_some_and(|x| x.1)),
         "wearRaw": s.wear.map(|w| w.map_or(-1, i32::from)),
         "anc": s.anc,
+        "ancPending": s.anc_pending,
         "ancRefused": s.anc_refused,
         "offered": s.offered,
         "caps": s.caps.0,

@@ -398,7 +398,7 @@ class GestureActivity : Activity() {
 
     /**
      * A single-choice dialog with Done and Cancel: a tap only moves the lit row; [onDone] gets the chosen index on Done
-     * (never when it is unchanged and [always] is false), Cancel and a tap outside change nothing.
+     * (never when no row is lit, or when it is unchanged and [always] is false), Cancel and a tap outside change nothing.
      */
     private fun choose(title: String, labels: List<String>, current: Int, always: Boolean = false, onDone: (Int) -> Unit) {
         var pick = current
@@ -408,7 +408,7 @@ class GestureActivity : Activity() {
         }) }
         sheet.title(title)
             .dismissOnSelect(false)
-            .confirm(getString(R.string.gesture_done)) { sheet.close(); if (always || pick != current) onDone(pick) }
+            .confirm(getString(R.string.gesture_done)) { sheet.close(); if (pick >= 0 && (always || pick != current)) onDone(pick) }
             .cancel(getString(R.string.dialog_cancel)) { sheet.close() }
         refresh()
         sheet.show()

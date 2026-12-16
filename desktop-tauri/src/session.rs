@@ -7,7 +7,7 @@ use buds_core::driver::{Brand, BudsDriver, Effect};
 use buds_core::model::Wear;
 use buds_core::oppo::driver::{Driver, Settings};
 use serde_json::{json, Value};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender, TryRecvError};
 use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -104,7 +104,7 @@ pub fn spawn(emit: impl Fn(Snapshot, Option<Value>) + Send + 'static) -> Sender<
     tx
 }
 
-enum End { Lost, UserDisconnect, Quit }
+enum End { Lost, UserDisconnect, Quit, Silent }
 
 /// Addresses that answered as buds before (`settings.json` "buds"), for systems that do not list the vendor service.
 fn remembered() -> Vec<u64> {
@@ -124,8 +124,17 @@ fn run(rx: Receiver<Ui>, emit: Emit) {
     let mut manual = false;
     // One driver for each brand, kept across links (as `core-jni` keeps them). The OPPO one also runs with no link.
     let mut drivers: HashMap<Brand, Box<dyn BudsDriver>> = HashMap::new();
-    drivers.insert(Brand::Oppo, Box::new(Driver::new(settings(0))));
+    let mut oppo_driver = Brand::Oppo.driver();
+    if let Some(o) = oppo(oppo_driver.as_mut()) { o.set_settings(settings(0)); }
+    drivers.insert(Brand::Oppo, oppo_driver);
     let mut last_err = String::new();
+    // Buds whose link got no byte ([`Effect::Silent`]): the rescan skips them until the user taps Connect.
+    let mut silent: HashSet<u64> = HashSet::new();
+    // Buds that got "Noise control on connect" in this Bluetooth connect. A new link to them (a lost link, the
+    // earbud test) is not a new connect. They leave the set when the system reports no link to them.
+    let mut anc_done: HashSet<u64> = HashSet::new();
+    // Buds the system had a link to when the app started: their first link is no connect, so no popup.
+    let mut at_start: Option<HashSet<u64>> = None;
     loop {
         if !paused {
             // Auto-connect follows audio: only buds the system has a link to. Buds are found by the brand's
@@ -135,11 +144,16 @@ fn run(rx: Receiver<Ui>, emit: Emit) {
             let rank = |d: &bt::Device| if d.brand.is_some() || known.contains(&d.addr) { 0 } else if is_known_name(&d.name) { 1 } else { 2 };
             // A user Connect first asks the system to bring up the audio of known buds that have no link.
             if manual {
+                silent.clear();
                 for d in bt::paired().iter().filter(|d| !d.connected && rank(d) < 2) { bt::bring_up(d.addr); }
             }
-            let mut devices: Vec<_> = bt::paired().into_iter().filter(|d| d.connected && (manual || rank(d) < 2)).collect();
+            let paired = bt::paired();
+            anc_done.retain(|a| paired.iter().any(|d| d.addr == *a && d.connected));
+            let at_start = at_start.get_or_insert_with(|| paired.iter().filter(|d| d.connected).map(|d| d.addr).collect());
+            at_start.retain(|a| paired.iter().any(|d| d.addr == *a && d.connected));
+            let mut devices: Vec<_> = paired.into_iter().filter(|d| d.connected && (manual || rank(d) < 2)).collect();
             devices.sort_by_key(rank);
-            for d in devices {
+            for d in devices.into_iter().filter(|d| !silent.contains(&d.addr)) {
                 // No brand claims them: OPPO, which has no name rule and some buds of which list no service.
                 let brand = d.brand.unwrap_or(Brand::Oppo);
                 // The pages keep their brand while the link comes up.
@@ -158,11 +172,27 @@ fn run(rx: Receiver<Ui>, emit: Emit) {
                 log("NOTE", Vec::new(), Some(format!("Connected to {} ({})", d.name, brand.id())));
                 let driver = drivers.entry(brand).or_insert_with(|| brand.driver()).as_mut();
                 // The link closes at the end of this block.
-                let end = Conn { link, addr: d.addr, driver: &mut *driver, emit: &emit }.serve(&rx, d.name);
+                let new_connect = anc_done.insert(d.addr);
+                let popup_due = new_connect && !at_start.remove(&d.addr);
+                let anc = if new_connect { AncOnConnect::Waiting } else { AncOnConnect::Done(String::new()) };
+                let (end, lid_closed) = {
+                    let mut c = Conn { link, addr: d.addr, driver: &mut *driver, emit: &emit, ready: false, silent: false, anc, popup_due, lid_closed: false };
+                    (c.serve(&rx, d.name), c.lid_closed)
+                };
                 let outs = driver.disconnected(now_ms());
                 effects(&emit, driver, d.addr, outs.into_iter().filter(|e| !matches!(e, Effect::Send(_))).collect());
                 match end {
-                    End::Lost => log("NOTE", Vec::new(), Some("Connection lost".into())),
+                    // `bt.rs` offers no other service of these buds: the next try is the user's Connect.
+                    End::Silent => {
+                        log("NOTE", Vec::new(), Some("No answer on the link: not trying again until Connect".into()));
+                        silent.insert(d.addr);
+                    }
+                    End::Lost => {
+                        log("NOTE", Vec::new(), Some("Connection lost".into()));
+                        // The buds went into the case and the lid closed: that ends the Bluetooth connection, also when
+                        // the system still lists it as connected at the next scan (Windows clears it seconds later).
+                        if lid_closed { anc_done.remove(&d.addr); }
+                    }
                     End::UserDisconnect => { log("NOTE", Vec::new(), Some("Disconnected".into())); paused = true }
                     End::Quit => return,
                 }
@@ -203,9 +233,12 @@ fn effects(emit: &Emit, driver: &mut dyn BudsDriver, addr: u64, outs: Vec<Effect
             Effect::Save("case_level", value) => save_case_level(addr, value),
             Effect::Save(key, value) => crate::save_setting(key, value),
             // Buds that named their model are remembered, renamed or not.
-            Effect::Ready => if driver.common().model_id.is_some() { remember(addr) },
+            Effect::Ready => {
+                if driver.common().model_id.is_some() { remember(addr) }
+                crate::modeltest::link_ready();
+            }
             // The desktop has no ringer: the driver's NOTE line is the record.
-            Effect::FindPhone(_) | Effect::LidClose | Effect::CaseUnknown | Effect::Fallen | Effect::Gesture { .. } => {}
+            Effect::FindPhone(_) | Effect::LidClose | Effect::CaseUnknown | Effect::Fallen | Effect::Gesture { .. } | Effect::Silent => {}
         }
     }
     if changed { let (snap, own) = state_of(driver); emit(snap, own); }
@@ -217,6 +250,34 @@ struct Conn<'a> {
     addr: u64,
     driver: &'a mut dyn BudsDriver,
     emit: &'a Emit,
+    /// The driver gave [`Effect::Ready`] on this link.
+    ready: bool,
+    /// The driver gave [`Effect::Silent`] on this link.
+    silent: bool,
+    anc: AncOnConnect,
+    /// The connect popup is due on this link: it is the first link of a Bluetooth connect (the same edge as
+    /// "Noise control on connect"), and the popup has not shown yet.
+    popup_due: bool,
+    /// The driver gave [`Effect::LidClose`]: the buds are in the closed case.
+    lid_closed: bool,
+}
+
+/// Settings › Noise control on connect, once for each Bluetooth connect, and the last mode the buds reported.
+enum AncOnConnect {
+    /// Due on this link: the link is not ready, or the buds have not reported a mode yet.
+    Waiting,
+    /// Decided. Holds the last mode the buds reported; a change is saved as `anc_last_mode`.
+    Done(String),
+}
+
+/// The mode to send on connect: the setting, or the last mode for "last". None when it is "keep", unknown or not
+/// offered. A brand with one noise cancelling mode ("ANC") takes any saved ANC level as it.
+fn anc_target(settings: &Value, offered: &[String]) -> Option<String> {
+    let pref = settings["anc_on_connect"].as_str().unwrap_or("");
+    let raw = if pref == "last" { settings["anc_last_mode"].as_str().unwrap_or("") } else { pref };
+    if raw.is_empty() { return None; }
+    let has = |m: &str| offered.iter().any(|x| x == m);
+    if has(raw) { Some(raw.into()) } else if raw.starts_with("ANC") && has("ANC") { Some("ANC".into()) } else { None }
 }
 
 impl Conn<'_> {
@@ -229,8 +290,45 @@ impl Conn<'_> {
                 e => rest.push(e),
             }
         }
+        self.ready |= rest.iter().any(|e| matches!(e, Effect::Ready));
+        self.silent |= rest.iter().any(|e| matches!(e, Effect::Silent));
+        self.lid_closed |= rest.iter().any(|e| matches!(e, Effect::LidClose));
         effects(self.emit, self.driver, self.addr, rest);
-        Ok(())
+        // The popup shows the battery: it waits for the first level the buds report.
+        if self.popup_due && self.ready && self.driver.common().battery.iter().any(Option::is_some) {
+            self.popup_due = false;
+            crate::popup::request();
+        }
+        self.anc_mode()
+    }
+
+    /// Runs "Noise control on connect" once the link is ready and the buds reported their mode, and saves each later
+    /// mode the buds report as the last mode. The state changes only from the buds' reports, never from the write.
+    fn anc_mode(&mut self) -> Result<(), String> {
+        if !self.ready { return Ok(()); }
+        let c = self.driver.common();
+        let Some(cur) = c.noise else { return Ok(()) };
+        match &self.anc {
+            AncOnConnect::Done(last) if *last == cur => Ok(()),
+            AncOnConnect::Done(_) => {
+                self.anc = AncOnConnect::Done(cur.clone());
+                if crate::load_settings()["anc_last_mode"].as_str() != Some(cur.as_str()) { crate::save_setting("anc_last_mode", cur.into()); }
+                Ok(())
+            }
+            AncOnConnect::Waiting => {
+                let target = anc_target(&crate::load_settings(), &c.noise_modes).filter(|t| *t != cur);
+                let Some(target) = target else {
+                    // No change on connect: the buds' mode is the last mode. A different saved mode triggers the save.
+                    self.anc = AncOnConnect::Done(String::new());
+                    return self.anc_mode();
+                };
+                // The buds' mode at connect is not the user's pick: it is not saved.
+                self.anc = AncOnConnect::Done(cur.clone());
+                log("NOTE", Vec::new(), Some(format!("ANC on connect: {cur} -> {target}")));
+                let outs = self.driver.command(now_ms(), &json!({ "c": "anc", "mode": target })).unwrap_or_default();
+                self.run_effects(outs)
+            }
+        }
     }
 
     fn serve(&mut self, rx: &Receiver<Ui>, name: String) -> End {
@@ -272,6 +370,7 @@ impl Conn<'_> {
             }
             let outs = self.driver.tick(now_ms());
             self.run_effects(outs)?;
+            if self.silent { return Ok(End::Silent); }
             let n = self.link.read(&mut buf)?;
             if n > 0 {
                 let outs = self.driver.on_bytes(now_ms(), unix_s(), &buf[..n]);
@@ -292,6 +391,7 @@ pub(crate) fn common_snapshot(d: &dyn BudsDriver) -> Snapshot {
         battery: c.battery.map(|b| b.map(|l| ((l.value as u32 * 100 / l.max.max(1) as u32) as u8, l.charging))),
         wear: [wear(c.wear[0]), wear(c.wear[1]), None],
         anc: c.noise,
+        anc_pending: c.noise_pending,
         low_latency: c.low_latency,
         firmware: d.app_state()["firmware"].as_str().map(Into::into),
         ..Default::default()

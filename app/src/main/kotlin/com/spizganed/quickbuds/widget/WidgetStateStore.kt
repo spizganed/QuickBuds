@@ -10,6 +10,7 @@ object WidgetStateStore {
 
     private const val PREFS = "BudsWidgetState"
     private const val KEY_ANC = "ancMode"
+    private const val KEY_ANC_PENDING = "ancPending"
     private const val KEY_GAME = "gameMode"
     private const val KEY_LEFT = "leftBattery"
     private const val KEY_CASE = "caseBattery"
@@ -22,13 +23,15 @@ object WidgetStateStore {
     private const val KEY_LEFT_DOCKED = "leftDocked"
     private const val KEY_RIGHT_DOCKED = "rightDocked"
     private const val KEY_CONNECTED = "connected"
-    private const val KEY_CASE_BATTERY_AT = "caseBatteryAt"
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val listeners = CopyOnWriteArrayList<(State) -> Unit>()
 
     data class State(
+        /** The mode the buds last reported. Only this one feeds the last-mode save and "ANC mode on connect". */
         var ancMode: String = "Off",
+        /** The mode the user picked while its write is not settled (the core's `ancPending`); null otherwise. */
+        var ancPending: String? = null,
         var gameMode: Boolean = false,
         var leftBattery: Int = -1,
         var caseBattery: Int = -1,
@@ -50,12 +53,11 @@ object WidgetStateStore {
         var rightDocked: Boolean = false,
 
         // true while the RFCOMM link to the buds is up
-        var connected: Boolean = false,
-
-        // timestamp of the last valid case battery report — a closed lid stops
-        // these, so freshness == lid open
-        var caseBatteryAt: Long = 0L
-    )
+        var connected: Boolean = false
+    ) {
+        /** What every control shows and acts on: the pick while it is pending, else the buds' mode. */
+        val shownAnc: String get() = ancPending ?: ancMode
+    }
 
     fun addListener(l: (State) -> Unit) { listeners.add(l) }
     fun removeListener(l: (State) -> Unit) { listeners.remove(l) }
@@ -75,6 +77,7 @@ object WidgetStateStore {
         val p = prefs(context)
         val s = State()
         s.ancMode = p.getString(KEY_ANC, "Off") ?: "Off"
+        s.ancPending = p.getString(KEY_ANC_PENDING, null)
         s.gameMode = p.getBoolean(KEY_GAME, false)
         s.leftBattery = p.getInt(KEY_LEFT, -1)
         s.caseBattery = p.getInt(KEY_CASE, -1)
@@ -87,7 +90,6 @@ object WidgetStateStore {
         s.leftDocked = p.getBoolean(KEY_LEFT_DOCKED, false)
         s.rightDocked = p.getBoolean(KEY_RIGHT_DOCKED, false)
         s.connected = p.getBoolean(KEY_CONNECTED, false)
-        s.caseBatteryAt = p.getLong(KEY_CASE_BATTERY_AT, 0L)
         return s
     }
 
@@ -106,6 +108,7 @@ object WidgetStateStore {
     fun write(context: Context, state: State) {
         prefs(context).edit()
             .putString(KEY_ANC, state.ancMode)
+            .putString(KEY_ANC_PENDING, state.ancPending)
             .putBoolean(KEY_GAME, state.gameMode)
             .putInt(KEY_LEFT, state.leftBattery)
             .putInt(KEY_CASE, state.caseBattery)
@@ -118,7 +121,6 @@ object WidgetStateStore {
             .putBoolean(KEY_LEFT_DOCKED, state.leftDocked)
             .putBoolean(KEY_RIGHT_DOCKED, state.rightDocked)
             .putBoolean(KEY_CONNECTED, state.connected)
-            .putLong(KEY_CASE_BATTERY_AT, state.caseBatteryAt)
             .apply()
         notifyListeners(state)
     }

@@ -96,6 +96,8 @@ object ProblemReport {
     }
 
     internal fun dropDeviceBytes(line: String): String {
+        val sc = maxOf(line.indexOf(": 08 EE 00 00 00 "), line.indexOf(": 09 FF 00 00 01 "))
+        if (sc >= 0) return dropSoundcoreDeviceBytes(line, sc)
         val at = line.indexOf(": AA ")
         if (at < 0) return line
         val b = line.substring(at + 2).split(' ').mapNotNull { it.toIntOrNull(16) }
@@ -108,7 +110,18 @@ object ProblemReport {
         return line.substring(0, at + 2) + b.take(head).joinToString(" ") { "%02X".format(it) } + " [device data removed]"
     }
 
-    private val DEVICE_CMDS = setOf(0x8112, 0x0429, 0x8132)
+    /** `0x040B` is realme Link's device action: `01 <MAC> <action>`. */
+    private val DEVICE_CMDS = setOf(0x8112, 0x0429, 0x8132, 0x040B)
+
+    /**
+     * A Soundcore frame (SOUNDCORE-PROTOCOL.md section 2: direction 5 bytes, command 2, length 2) with device data keeps
+     * its 9-byte header: the device list `0b 01` and connect, disconnect, forget `0b 82`, `0b 81`, `0b 83` (an address).
+     */
+    private fun dropSoundcoreDeviceBytes(line: String, at: Int): String {
+        val b = line.substring(at + 2).split(' ').mapNotNull { it.toIntOrNull(16) }
+        if (b.size <= 9 || b[5] != 0x0B || b[6] !in setOf(0x01, 0x81, 0x82, 0x83)) return line
+        return line.substring(0, at + 2) + b.take(9).joinToString(" ") { "%02X".format(it) } + " [device data removed]"
+    }
 
     private val MAC = Regex("(?i)\\b([0-9a-f]{2}[:-]){5}[0-9a-f]{2}\\b")
 

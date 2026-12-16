@@ -16,6 +16,7 @@ mod app;
 mod crash;
 mod hearing;
 mod modeltest;
+mod popup;
 mod link;
 mod pages;
 mod report;
@@ -23,6 +24,8 @@ mod support;
 mod update;
 #[cfg(target_os = "linux")]
 mod tray;
+#[cfg(windows)]
+mod qs_card;
 
 pub use buds_core::{cmd, msg, profile, protocol, types, wire};
 
@@ -62,7 +65,7 @@ fn wear_sensor_seen(s: &session::Snapshot) -> bool {
     let Some(id) = s.model.and_then(|m| m["id"].as_str()) else { return true };
     let mut seen = load_settings()["wear_seen"].clone();
     if seen[id] == true { return true; }
-    if !s.wear.iter().any(|w| matches!(w, Some(3 | 7))) { return false; }
+    if !s.wear.iter().any(|w| matches!(w, Some(2 | 3 | 7))) { return false; }
     seen[id] = true.into();
     save_setting("wear_seen", seen);
     true
@@ -86,12 +89,21 @@ fn load_settings() -> serde_json::Value {
         .and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_else(|| serde_json::json!({}))
 }
 
+/// One save at a time: the session, the ping, the hearing test and the UI save from their own threads.
+static SETTINGS_SAVE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// Read, change one key, write. The write goes to a temp file and a rename replaces the file, so a reader never
+/// sees a half-written file (which reads as `{}`, and the next save would then drop every other key).
 fn save_setting(key: &str, value: serde_json::Value) {
     let Some(path) = settings_path() else { return };
+    let _one = SETTINGS_SAVE.lock().unwrap_or_else(|e| e.into_inner());
     let mut all = load_settings();
     all[key] = value;
     if let Some(dir) = path.parent() { let _ = std::fs::create_dir_all(dir); }
-    let _ = std::fs::write(path, serde_json::to_string_pretty(&all).unwrap_or_default());
+    let tmp = path.with_extension("json.tmp");
+    if std::fs::write(&tmp, serde_json::to_string_pretty(&all).unwrap_or_default()).is_ok() {
+        let _ = std::fs::rename(&tmp, &path);
+    }
 }
 
 // ---- strings ----
@@ -158,38 +170,46 @@ fn style(w: &WebviewWindow, label: &str) {
         });
         let gw = w.gtk_window().expect("gtk window");
         // The compositor pins the panel to a corner (KDE, wlroots). Others place it themselves ([place_panel]).
-        if label == "panel" && gtk_layer_shell::is_supported() {
+        if matches!(label, "panel" | "popup") && gtk_layer_shell::is_supported() {
             use gtk::prelude::WidgetExt;
-            use gtk_layer_shell::{KeyboardMode, Layer, LayerShell};
+            use gtk_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
             // The layer role needs a window that is not realized, and the compositor needs a size to map it.
             gw.unrealize();
-            gw.set_size_request(350, 360);
+            gw.set_size_request(if label == "popup" { 340 } else { 350 }, if label == "popup" { 160 } else { 360 });
             gw.init_layer_shell();
             gw.set_layer(Layer::Overlay);
-            gw.set_namespace("quickbuds-panel");
-            gw.set_keyboard_mode(KeyboardMode::OnDemand);
-            anchor_panel(&gw, panel_corner(w));
+            gw.set_namespace(if label == "popup" { "quickbuds-popup" } else { "quickbuds-panel" });
+            // The popup never takes the keyboard focus.
+            gw.set_keyboard_mode(if label == "popup" { KeyboardMode::None } else { KeyboardMode::OnDemand });
+            if label == "popup" {
+                gw.set_anchor(Edge::Bottom, true);
+                gw.set_layer_shell_margin(Edge::Bottom, 0);
+            } else {
+                anchor_panel(&gw, panel_corner(w), 12);
+            }
         }
-        blur::enable(&gw, radius(label));
+        // The popup is a card with a margin in a transparent window: a blur would show as a box around it.
+        if label != "popup" { blur::enable(&gw, radius(label)); }
     }
     #[cfg(windows)]
     {
         use tauri::{utils::config::WindowEffectsConfig, window::Effect};
         // The panel gets no Acrylic: it fills the whole rectangular window, a grey box around the round card. The page tints itself (app.css).
-        if label != "panel" {
+        // The Quick Settings card draws its own Acrylic (qs_card.rs).
+        if !matches!(label, "panel" | "popup" | "qs") {
             let _ = w.set_effects(WindowEffectsConfig { effects: vec![Effect::Acrylic], state: None, radius: None, color: None, interactive: false });
         }
     }
     #[cfg(target_os = "macos")]
     {
         use tauri::{utils::config::WindowEffectsConfig, window::{Effect, EffectState}};
-        let _ = w.set_effects(WindowEffectsConfig {
+        if label != "popup" { let _ = w.set_effects(WindowEffectsConfig {
             effects: vec![Effect::Popover],
             state: Some(EffectState::Active),
             radius: Some(f64::from(radius(label))),
             color: None,
             interactive: false,
-        });
+        }); }
     }
     #[cfg(not(any(target_os = "linux", windows, target_os = "macos")))]
     let _ = (w, label);
@@ -277,14 +297,15 @@ fn corner_at(p: &WebviewWindow, x: f64, y: f64) -> Option<(bool, bool)> {
     Some((x - (mp.x as f64) < ms.width as f64 / 2.0, y - (mp.y as f64) < ms.height as f64 / 2.0))
 }
 
-/// Pins the layer-shell panel to a corner. The compositor keeps it clear of the taskbar, so the edge margin is 0.
+/// Pins a layer-shell window to a corner. The compositor keeps it clear of the taskbar, so the edge margin is 0.
+/// `side`: the margin to the left or right edge, in px.
 #[cfg(target_os = "linux")]
-fn anchor_panel(gw: &gtk::ApplicationWindow, (left, top): (bool, bool)) {
+fn anchor_panel(gw: &gtk::ApplicationWindow, (left, top): (bool, bool), side: i32) {
     use gtk_layer_shell::{Edge, LayerShell};
     gw.set_anchor(Edge::Top, top); gw.set_anchor(Edge::Bottom, !top);
     gw.set_anchor(Edge::Left, left); gw.set_anchor(Edge::Right, !left);
     gw.set_layer_shell_margin(if top { Edge::Top } else { Edge::Bottom }, 0);
-    gw.set_layer_shell_margin(if left { Edge::Left } else { Edge::Right }, 12);
+    gw.set_layer_shell_margin(if left { Edge::Left } else { Edge::Right }, side);
 }
 
 /// Puts the panel in a corner of the work area ([panel_corner]), clear of the taskbar, and shows it.
@@ -295,7 +316,7 @@ fn place_panel(p: &WebviewWindow) {
         use gtk_layer_shell::LayerShell;
         let win = p.clone();
         let _ = p.run_on_main_thread(move || {
-            if let Ok(g) = win.gtk_window() { if g.is_layer_window() { anchor_panel(&g, (left, top)); } }
+            if let Ok(g) = win.gtk_window() { if g.is_layer_window() { anchor_panel(&g, (left, top), 12); } }
         });
     }
     if let (Ok(Some(m)), Ok(size)) = (p.current_monitor(), p.outer_size()) {
@@ -319,8 +340,13 @@ fn hide_later(app: &AppHandle, label: &'static str, slot: &'static Slot) {
     let app = app.clone();
     std::thread::spawn(move || {
         std::thread::sleep(std::time::Duration::from_secs(45));
-        // `destroy`, not `close`: `close` emits CloseRequested, and the main window's handler turns that back into a hide.
-        if slot.gen.load(SeqCst) == gen { if let Some(w) = app.get_webview_window(label) { let _ = w.destroy(); } }
+        if slot.gen.load(SeqCst) != gen { return; }
+        let h = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            // Re-check on the main thread so a concurrent show() cannot have its newly opened window destroyed.
+            // `destroy`, not `close`: `close` emits CloseRequested, and the main window's handler turns that back into a hide.
+            if slot.gen.load(SeqCst) == gen { if let Some(w) = h.get_webview_window(label) { let _ = w.destroy(); } }
+        });
     });
 }
 
@@ -439,13 +465,15 @@ fn main() {
     #[cfg(target_os = "linux")]
     gtk::glib::set_prgname(Some("quickbuds"));
     let app = tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![fit_panel, main_size, main_ready, open_main, quit, link::get_snapshot, link::get_log, link::send, link::get_strings, app::get_settings, app::set_setting, app::set_panel_corner, app::set_language, app::reset_install_id, app::open_url, app::set_autostart, app::update_check, app::update_install, app::report_preview, app::report_send, app::test_preview, app::js_log, app::crash_pending, app::crash_send, support::support_due, support::support_off])
+        .invoke_handler(tauri::generate_handler![fit_panel, main_size, main_ready, open_main, quit, link::get_snapshot, link::get_log, link::copy_log, link::send, link::get_strings, app::get_settings, app::set_setting, app::reply_seen, app::set_panel_corner, app::set_language, app::reset_install_id, app::open_url, app::set_autostart, app::set_qs_card, app::fit_qs, popup::fit_popup, popup::close_popup, popup::popup_open, app::update_check, app::update_install, app::report_preview, app::report_send, app::test_preview, app::js_log, app::crash_pending, app::crash_send, support::support_due, support::support_off])
         .setup(move |app| {
             if let Some(l) = instance { serve_instance(app.handle().clone(), l); }
             hearing::init(app.handle());
             modeltest::init(app.handle());
+            popup::init(app.handle());
             link::start(app.handle());
-            std::thread::spawn(app::ping);
+            // The ping counts once a day; a tray app runs for days, so it tries every hour. The answer can carry a reply.
+            std::thread::spawn(|| loop { app::ping(); std::thread::sleep(std::time::Duration::from_secs(3600)); });
             let update_app = app.handle().clone();
             std::thread::spawn(move || {
                 std::thread::sleep(std::time::Duration::from_secs(5));
@@ -496,6 +524,9 @@ fn main() {
             }
             #[cfg(target_os = "linux")]
             tray::start(app.handle());
+            // Windows 11: the card next to the Quick Settings flyout.
+            #[cfg(windows)]
+            qs_card::start(app.handle());
 
             // `--panel` opens the quick panel at start, for tests on a desktop without tray clicks.
             if std::env::args().any(|a| a == "--panel") { show_panel(app.handle()); } else if !std::env::args().any(|a| a == "--tray") || crash::has_pending() { show_main(app.handle()); }

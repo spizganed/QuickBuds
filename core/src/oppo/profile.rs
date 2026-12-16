@@ -78,9 +78,21 @@ impl<'a> Profile<'a> {
     /// The hold noise cycles to read (`0x010C 02 <type>`): one per bud when the hold is per bud and not shared,
     /// else the shared one (`GestureModel.holdTypes`).
     pub fn hold_types(&self) -> Vec<u8> {
+        if let Some(t) = self.hold_type() { return vec![t]; }
         if self.hold_mask() != 0 && !self.shared_hold() { vec![crate::oppo::types::HOLD_TYPE_LEFT, crate::oppo::types::HOLD_TYPE_RIGHT] }
         else { vec![crate::oppo::types::HOLD_TYPE_SHARED] }
     }
+    /// `holdType`: the noise type of this model's hold cycle when it is not 1, 3 or 4 (the realme Buds Air Pro: 2).
+    pub fn hold_type(&self) -> Option<u8> { Some(self.int("holdType")).filter(|&t| t > 0).map(|t| t as u8) }
+    /// `gestureQuery`: the payload of the `0x0108` read, hex bytes with spaces. A model that answers the empty read with
+    /// an empty table needs it (realme Buds Air Pro). None: the empty payload.
+    pub fn gesture_query(&self) -> Vec<u8> {
+        let s = self.0.and_then(|m| m["gestureQuery"].as_str()).unwrap_or("");
+        s.split_whitespace().filter_map(|h| u8::from_str_radix(h, 16).ok()).collect()
+    }
+    /// `sparseGestures`: the table lists only the gestures that do something. A write is one entry, and it can add
+    /// an entry the table lacks (realme Buds Air Pro).
+    pub fn sparse_gestures(&self) -> bool { self.flag("sparseGestures") }
     pub fn one_button(&self) -> bool { self.flag("oneButton") }
     pub fn both_hold(&self) -> bool { self.flag("bothHold") }
     /// OnePlus Buds, Buds Z: previous and next track are `fn` 4 and 5.

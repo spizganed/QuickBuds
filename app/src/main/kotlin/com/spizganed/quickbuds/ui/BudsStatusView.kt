@@ -158,7 +158,7 @@ class BudsStatusView(context: Context) : View(context) {
 
     /** Glass glyphs are white: bright in the ear and for the case, softer out of the ear, softest in the case. */
     private fun glassTint(isCase: Boolean, status: Int): Int = Palette.withAlpha(p.ink, when {
-        isCase || status < 0 || status == 3 || status == 7 -> 0.95f
+        isCase || status < 0 || ModelTestAuto.inEar(status) -> 0.95f
         status == 4 || status == 0 -> 0.45f
         else -> 0.7f
     })
@@ -167,7 +167,7 @@ class BudsStatusView(context: Context) : View(context) {
     private var noWearLabel = false
 
     private fun wearLabel(status: Int) = if (noWearLabel && status == 3) null else when (status) {
-        3, 7 -> context.getString(R.string.status_in_ear)
+        2, 3, 7 -> context.getString(R.string.status_in_ear)
         4, 0 -> context.getString(R.string.status_in_case)
         -1 -> null
         else -> context.getString(R.string.status_out)
@@ -229,7 +229,7 @@ class BudsStatusView(context: Context) : View(context) {
             if (nothing) return@forEachIndexed
             val wear = if (neckband || i == 1 || !connected) null else wearLabel(s.status)
             val label = wear ?: if (neckband) batteryName else names[i]
-            val inEar = wear != null && (s.status == 3 || s.status == 7)
+            val inEar = wear != null && ModelTestAuto.inEar(s.status)
             labelPaint.color = if (inEar) p.text else p.textSecondary
             labelPaint.typeface = if (inEar) semibold else ThemeRes.regular(context)
             // "Out of ear" can be wider than a narrow column: shrink to fit, never clip.
@@ -248,7 +248,7 @@ class BudsStatusView(context: Context) : View(context) {
          */
         fun wearTint(p: Palette, isCase: Boolean, status: Int, material: Boolean = false): Int = when {
             // The accent for a bud in the ear and for the case; the bud out of the ear and in the case take it darker, in two steps.
-            isCase || status < 0 || status == 3 || status == 7 -> p.accent
+            isCase || status < 0 || ModelTestAuto.inEar(status) -> p.accent
             status == 4 || status == 0 -> androidx.core.graphics.ColorUtils.blendARGB(p.card, p.accent, 0.28f)
             else -> androidx.core.graphics.ColorUtils.blendARGB(p.card, p.accent, 0.55f)
         }

@@ -140,6 +140,9 @@ class EqActivity : Activity(), BudsConnectionManager.Listener {
                 34 -> R.string.eq_vibrant
                 40 -> R.string.eq_dyn_vocal
                 41 -> R.string.eq_clear_crisp
+                42 -> R.string.eq_dyn_original
+                43 -> R.string.eq_dyn_hires
+                46 -> R.string.eq_crisp_highs
                 // realme Link's four presets; HeyMelody has none, so the types are ours (OPPO-PROTOCOL.md §17).
                 101 -> R.string.eq_nature_balance
                 102 -> R.string.eq_bass_boost
@@ -506,12 +509,11 @@ class EqActivity : Activity(), BudsConnectionManager.Listener {
                     deleting += key(p)
                     motion.onUserAction()
                     // Both at once: the fold takes 220 ms, the buds' re-read longer.
-                    // The buds refuse to delete the preset in use: switch to a recommended one first.
+                    // The buds refuse to delete the preset in use: switch to a recommended one first. The core
+                    // queues the commands in order, so the delete needs no timer (a timer died with the screen).
                     val other = builtInPresets().firstOrNull()?.first
-                    if (manager?.eqCurrent == p.id && other != null) {
-                        manager?.selectBuiltInEq(other)
-                        customCard.postDelayed({ manager?.deleteCustomEq(p) }, 300)
-                    } else manager?.deleteCustomEq(p)
+                    if (manager?.eqCurrent == p.id && other != null) manager?.selectBuiltInEq(other)
+                    manager?.deleteCustomEq(p)
                     customChoices.remove(p.id)?.let { fold(it) }
                 }
             }.apply {

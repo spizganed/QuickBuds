@@ -170,7 +170,7 @@ class SettingsActivity : Activity() {
     private fun ancOnConnectLabel(value: String): String = when (value) {
         "" -> getString(R.string.anc_connect_keep)
         "last" -> getString(R.string.anc_connect_last)
-        else -> WidgetSettings.MODES.firstOrNull { it.store == value }?.let { getString(it.name) }
+        else -> WidgetSettings.modes(this).firstOrNull { it.store == value }?.let { getString(it.name) }
             ?: getString(R.string.anc_connect_keep)
     }
 
@@ -187,7 +187,7 @@ class SettingsActivity : Activity() {
         val current = prefs.getString(KEY_ANC_ON_CONNECT, "") ?: ""
         val anc = AncModes.of(this)
         val modes = WidgetSettings.CYCLE_ORDER.mapNotNull { key ->
-            WidgetSettings.MODES.firstOrNull { it.key == key }?.takeIf { anc.supports(it.store) }
+            WidgetSettings.modes(this).firstOrNull { it.key == key }?.takeIf { anc.supports(it.store) }
         }
         val options = buildList {
             add("" to getString(R.string.anc_connect_keep))

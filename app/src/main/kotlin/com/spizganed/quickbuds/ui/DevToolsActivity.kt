@@ -126,6 +126,8 @@ class DevToolsActivity : Activity() {
 
         logText = TextView(this).apply {
             setTextIsSelectable(true)
+            // Android 11 crashes in SmartSelectSprite when it draws the selection of a classified text (D1 #267).
+            setTextClassifier(android.view.textclassifier.TextClassifier.NO_OP)
             textSize = 12f
             typeface = Typeface.MONOSPACE
             setLineSpacing(dp(2f).toFloat(), 1f)
@@ -316,6 +318,12 @@ class DevToolsActivity : Activity() {
             return false
         }
         return true
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        // Android 8-9: the export the tap asked for runs once the user allows storage.
+        if (requestCode == 1002 && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) exportLog()
     }
 
     private fun exportLog() {

@@ -168,8 +168,8 @@ pub fn every_command() -> &'static [u16] {
 /// True when the default list adds the wind id: only a model with the `windMode` flag.
 pub fn asks_wind(model: Option<&Value>) -> bool { Profile(model).wind_mode() }
 
-/// The ids asked in `0x010D`, in order: the model's `statusQuery` plus the ids its flags name and both game ids,
-/// sorted. A model with no list gets [`DEFAULT_IDS`] (plus wind), or, with `findPhone`, the default list plus its extras.
+/// The ids asked in `0x010D`, in order: the model's `statusQuery` plus the ids its flags name and both game ids
+/// (only the model's `gameId` when it has one), sorted. A model with no list gets [`DEFAULT_IDS`] (plus wind), or, with `findPhone`, the default list plus its extras.
 pub fn ask_ids(model: Option<&Value>) -> Vec<u8> {
     let p = Profile(model);
     let base: Vec<u8> = match p.status_query() {
@@ -178,7 +178,8 @@ pub fn ask_ids(model: Option<&Value>) -> Vec<u8> {
         None => return default_ids(model),
     };
     let mut ids: BTreeSet<u8> = base.into_iter().collect();
-    ids.extend(GAME_IDS);
+    // A model whose capture proves its game id asks that one only: the other id gets a stale answer from some buds.
+    match p.game_id() { Some(g) => { ids.insert(g); } None => ids.extend(GAME_IDS) }
     for (f, id) in [("windMode", FEATURE_WIND_NOISE), ("voiceBoost", 0x09), ("gameSoundFx", 0x27), ("autoVolume", 0x1C),
         ("holdVolume", 0x35), ("fastPair", 0x37), ("personalAnc", FEATURE_PERSONAL_NOISE), ("findPhone", 0x26), ("virtualBass", 0x36)] {
         if p.asks(f) { ids.insert(id); }

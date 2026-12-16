@@ -279,11 +279,13 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
      * do not "simplify" this into updating state at the call site of a command.
      */
     private val storeListener: (WidgetStateStore.State) -> Unit = { state ->
-        activeAncMode = state.ancMode
+        // The pick while it is pending, else the buds' mode.
+        activeAncMode = state.shownAnc
         gameModeOn = state.gameMode
         lastRendered = state
         renderBattery(state)
-        renderAnc(state.ancMode)
+        renderAnc(state.shownAnc)
+        keepAncLevel(state)
         renderWear(state)
         gameSwitch?.let { sw ->
             if (state.connected && sw.isChecked != state.gameMode) {
@@ -373,10 +375,11 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         }
 
         val initial = WidgetStateStore.read(this)
-        activeAncMode = initial.ancMode
+        activeAncMode = initial.shownAnc
         gameModeOn = initial.gameMode
         renderBattery(initial)
-        renderAnc(initial.ancMode)
+        renderAnc(initial.shownAnc)
+        keepAncLevel(initial)
         renderWear(initial)
         WidgetStateStore.addListener(storeListener)
 
@@ -545,6 +548,8 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         val body = TextView(this).apply {
             text = report
             setTextIsSelectable(true)
+            // Android 11 crashes in SmartSelectSprite when it draws the selection of a classified text (D1 #267).
+            setTextClassifier(android.view.textclassifier.TextClassifier.NO_OP)
             setTextColor(ThemeRes.color(this@MainActivity, R.attr.appColorTextPrimary))
             textSize = 11f
             typeface = android.graphics.Typeface.MONOSPACE
@@ -739,7 +744,11 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         levelView.selected = level
         // The chooser is up while ANC is lit, and gone for Off, Transparency and Adaptive.
         if ((level >= 0 || waiting) && ancModes.levels.size > 1) openLevels(animate = ancView.width > 0) else closeLevels(animate = ancView.width > 0)
-        if (level >= 0) lastAncLevel = mode
+    }
+
+    /** Keeps the ANC strength the buds took, never a pick they can still refuse. */
+    private fun keepAncLevel(state: WidgetStateStore.State) {
+        if (state.ancMode in ancModes.levels) lastAncLevel = state.ancMode
     }
 
     override fun onSmartLevel() = renderAnc(activeAncMode)
@@ -849,7 +858,8 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
     }
 
     /**
-     * Applies an ANC mode: sends the command, updates state, repaints everything.
+     * Sends an ANC mode. The buttons show the pick at once as the core's pending mode, and the buds' mode once they
+     * settle it ([storeListener]). No redraw here: it would draw the old mode and fold the strength row.
      *
      * Smart is an ANC level (its pill after High: near-full HeyMelody parity).
      * Adaptive is a different mode, not another name for it: the buds set them with
@@ -859,9 +869,6 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         if (!::manager.isInitialized) return
         ancAwaitingPick = false
         manager.sendAnc(mode)
-        activeAncMode = mode
-        syncWidgetState()
-        renderAnc(mode)
     }
 
     private fun toggleGameMode(next: Boolean) {
@@ -966,11 +973,6 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
             manager.refreshCodec()
             hires.postDelayed(apply, 400)
         } else apply()
-    }
-
-    /** Pushes our optimistic state to the widgets ([WidgetStateStore.update] saves and repaints). */
-    private fun syncWidgetState() {
-        WidgetStateStore.update(this) { it.ancMode = activeAncMode; it.gameMode = gameModeOn }
     }
 
     // ==================== Settings rows ====================
@@ -1342,7 +1344,9 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             if (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) needed.add(Manifest.permission.BLUETOOTH_CONNECT)
             if (checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) != PackageManager.PERMISSION_GRANTED) needed.add(Manifest.permission.BLUETOOTH_SCAN)
-            if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) needed.add(Manifest.permission.POST_NOTIFICATIONS)
+            // Android 13+ only: before that the permission does not exist and always reads as denied.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) needed.add(Manifest.permission.POST_NOTIFICATIONS)
         } else {
             if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) needed.add(Manifest.permission.ACCESS_FINE_LOCATION)
         }

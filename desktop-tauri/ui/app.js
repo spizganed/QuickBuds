@@ -118,7 +118,7 @@ const LANGS=['System default','English','简体中文','繁體中文','日本語
 
 /* ================= state ================= */
 const DEF={fblog:true,view:'window',page:'overview',style:'glass',theme:'oled',auto:true,autoDark:'oled',sysLight:false,colorMode:'wallpaper',accent:null,presets:[],active:null,editTok:2,
-  glassBg:'none',wall:0,uploadSeed:null,anc:1,level:1,lvLast:-1,ancPick:false,ll:false,hq:true,sp:false,hp:true,dual:false,wear:false,smart:false,svc:true,hide:false,devtools:false,tray:true,count:true,upd:true,beta:false,
+  glassBg:'none',wall:0,uploadSeed:null,anc:1,level:1,lvLast:-1,ancPick:false,ll:false,hq:true,sp:false,hp:true,dual:false,wear:false,smart:false,svc:true,qs:true,popup:false,hide:false,devtools:false,tray:true,count:true,upd:true,beta:false,
   eqPreset:'GoodEQ',custom:['GoodEQ',null,null],cg:{GoodEQ:[-1,-1,1,3,2,6]},budState:'case',gains:[-1,-1,1,3,2,6],bass:true,bassLv:2,alert:85,showL:true,showR:true,lang:0,recent:[],model:'auto',size:'l',
   gest:{L:['none','play','none','vol','off','none','none'],R:['none','play','none','vol','off','none','none']}};
 let S=JSON.parse(JSON.stringify(DEF)), uploadUrl=null;
@@ -303,7 +303,7 @@ function ring(g,pct,label,sub){const none=pct==null;if(none)pct=0;const len=213.
 function segm(key,items,extra=''){return `<div class="seg ${extra}" data-seg="${key}" role="radiogroup" style="--n:${items.length}"><span class="ind"></span>${items.map(([i,l],n)=>`<button class="cell press" role="radio" data-act="pick" data-k="${key}" data-v="${n}">${i?ic(i):''}${l}</button>`).join('')}</div>`;}
 const ancCard=()=>`<div class="card">${segm('anc',[['off',$t('anc_seg_off')],['anc',$t('anc_seg_anc')],['adaptive',$t('anc_seg_adapt')],['transp',$t('anc_seg_trans')]],'big')}${segm('level',[['low',$t('anc_mode_low')],['anc',$t('anc_mode_medium')],['high',$t('anc_mode_high')],['smart',$t('anc_mode_smart')]],'lvls big')}</div>`;
 const LBL={};
-const lbl=k=>({ll:$t('row_game_title'),hq:$t('row_hires_title'),sp:$t('row_spatial_title'),hp:$t('row_golden_title'),auto:$t('theme_auto'),dual:$t('dual_title'),wear:$t('wear_firmware_title'),svc:$t('desktop_autostart_title','Start with your computer'),hide:$t('settings_clear_battery_title'),devtools:$t('settings_devtools_title'),count:$t('settings_ping_title'),upd:$t('update_auto_title'),beta:$t('update_beta_title'),bass:$t('eq_basswave'),wind:$t('row_wind_noise_title'),fblog:$t('problem_log_title')})[k]||k;
+const lbl=k=>({ll:$t('row_game_title'),hq:$t('row_hires_title'),sp:$t('row_spatial_title'),hp:$t('row_golden_title'),auto:$t('theme_auto'),dual:$t('dual_title'),wear:$t('wear_firmware_title'),svc:$t('desktop_autostart_title','Start with your computer'),hide:$t('settings_clear_battery_title'),qs:$t('qs_card_title'),popup:$t('settings_connect_popup_title'),qsWin:$t('qs_native_title'),devtools:$t('settings_devtools_title'),count:$t('settings_ping_title'),upd:$t('update_auto_title'),beta:$t('update_beta_title'),bass:$t('eq_basswave'),wind:$t('row_wind_noise_title'),fblog:$t('problem_log_title')})[k]||k;
 const sw=k=>`<button class="sw" role="switch" data-act="toggle" data-k="${k}" aria-label="${lbl(k)}"></button>`;
 const swRow=(i,t,s,k)=>`<div class="row">${i?ic(i):''}<div class="txt"><div class="t">${t}</div>${s?`<div class="s">${s}</div>`:''}</div>${sw(k)}</div>`;
 const navRow=(i,t,s,act)=>`<button class="row press" ${act}>${ic(i)}<div class="txt"><div class="t">${t}</div>${s?`<div class="s">${s}</div>`:''}</div>${ic('chev','ch')}</button>`;
@@ -354,7 +354,7 @@ function buildWindow(){
   </section>
 
   <section class="page" data-page="eq" hidden>
-    <div class="ph"><h2>${$t('eq_title')}</h2><button class="btn icon press" aria-label="${$t('eq_rename')}">${ic('pencil')}</button><button class="btn icon press" data-act="eqdel" aria-label="${$t('eq_delete')}">${ic('del')}</button><button class="btn pri press" data-act="eqsave">${$t('eq_save')}</button></div>
+    <div class="ph"><h2>${$t('eq_title')}</h2><button class="btn icon press" data-act="eqrename" aria-label="${$t('eq_rename')}">${ic('pencil')}</button><button class="btn icon press" data-act="eqdel" aria-label="${$t('eq_delete')}">${ic('del')}</button><button class="btn pri press" data-act="eqsave">${$t('eq_save')}</button></div>
     <div class="card pad">
       <div class="t" data-eqname style="font-size:14px"></div>
       <div class="eqed" id="eqed"><div class="axis"><span>+6 dB</span><span>0 dB</span><span>−6 dB</span></div><div class="zero"></div>
@@ -469,6 +469,9 @@ function buildWindow(){
     <div class="group">
       <div class="row">${ic('language')}<div class="txt"><div class="t">${$t('settings_language_title')}</div></div><button class="sel press pick" data-act="langdlg" id="langBtn" style="width:200px">${$t('language_system')}</button></div>
       ${swRow('power',$t('desktop_autostart_title','Start with your computer'),$t('desktop_autostart_sub','Opens in the tray when you sign in'),'svc')}
+      <div class="row" id="qsRow" hidden>${ic('tray')}<div class="txt"><div class="t">${$t('qs_card_title')} ${$t('experimental_tag')}</div><div class="s">${$t('qs_card_sub')}</div></div>${sw('qs')}</div>
+      <div class="row" id="qsStyleRow" hidden>${ic('tray')}<div class="txt"><div class="t">${$t('qs_native_title')}</div><div class="s">${$t('qs_native_sub')}</div></div>${sw('qsWin')}</div>
+      ${swRow('tray',$t('settings_connect_popup_title')+' '+$t('experimental_tag'),$t('settings_connect_popup_sub'),'popup')}
       <div class="row">${ic('tray')}<div class="txt"><div class="t">${$t('panel_corner_title')}</div><div class="s">${$t('panel_corner_sub')}</div></div><button class="sel press pick" data-act="cornerdlg" id="cornerBtn" style="width:200px">${$t('panel_corner_auto')}</button></div>
       <div class="row">${ic('connectMode')}<div class="txt"><div class="t">${$t('settings_anc_connect_title','Noise control on connect')}</div><div class="s">${$t('settings_anc_connect_sub','Choose what mode to apply when earbuds connect')}</div></div><button class="sel press pick" data-act="ancconndlg" id="ancConnBtn" style="width:200px">${$t('anc_connect_keep',"Keep earbuds' mode")}</button></div>
       ${swRow('anc',$t('settings_anc_pick_title'),$t('settings_anc_pick_sub'),'ancPick')}
@@ -505,13 +508,14 @@ function buildWindow(){
     <div class="card hero"><div class="logoBig">${ic('budL')}${ic('budR')}</div>
       <div class="herot"><div class="t" style="font-size:17px;font-weight:400">${$t('app_name')} <span class="s" id="aboutVer" style="display:inline;font-size:12px;font-weight:400"></span></div><div class="s" style="font-size:12px">${$t('about_tagline')}</div></div></div>
     <div class="btnrow"><button class="btn press" data-act="url" data-v="https://github.com/spizganed/QuickBuds">${ic('github')}GitHub</button><button class="btn press" data-act="url" data-v="https://ko-fi.com/spizganed">${ic('kofi')}Ko-fi</button><button class="btn press" data-act="url" data-v="https://discord.gg/pvsnEf9TrZ">${ic('discord')}Discord</button></div>
-    <div id="replyBox" hidden><div class="lbl">${$t('reply_title')}</div><div class="card pad prose"></div></div>
     <div class="col"><div class="lbl">${$t('about_license_title')}</div><div class="card pad prose">${$t('about_license_body')}</div></div>
   </section>
   </main>
   <div class="toast" role="status" aria-live="polite"></div>`;
 }
 function buildTray(){
+  if(document.documentElement.classList.contains('qswin')){buildQs();return;}
+  if(document.documentElement.classList.contains('popwin')){buildPopup();return;}
   document.getElementById('tray').innerHTML=`
     <div class="thead"><div class="nm"><button class="mname press" data-act="model" aria-label="${$t('model_title')}"><span data-model>OnePlus Buds 4</span>${ic('chev','dn')}</button></div>
       <button class="btn icon press" data-act="openapp" title="${$t('tray_open')}" aria-label="${$t('tray_open')}">${ic('expand')}</button><button class="btn icon press" data-act="quitapp" title="${$t('tray_quit')}" aria-label="${$t('tray_quit')}">${ic('power')}</button></div>
@@ -522,9 +526,30 @@ function buildTray(){
 document.getElementById('tbIcon').innerHTML=ic('earbud');
 }
 
+/* The connect popup (src/popup.rs), as the phone's (ConnectPopup.kt): the left bud, the case and the right bud, each a
+   glyph, its level and its name, then the model name centred below them. */
+function buildPopup(){
+  document.getElementById('tray').innerHTML=`<div class="ppbat" data-ppbat></div><div class="pph"><div class="t" data-cn>QuickBuds</div></div>`;
+}
+function renderPopBat(d){const one=(g,pct,name)=>`<div class="ppb${pct==null?' none':''}"><div class="ppi">${ic(g)}</div><span class="t">${pct==null?'—':pct+'%'}</span><span class="s">${esc(name)}</span></div>`;
+  document.querySelectorAll('[data-ppbat]').forEach(w=>{w.innerHTML=d.neck?one('neck',d.L[0],$t('problem_cat_battery')):one('budL',d.L[0],$t('status_left'))+one('case',d.C[0],$t('status_case'))+one('budR',d.R[0],$t('status_right'));});}
+
+/* The Windows 11 Quick Settings card (src/qs_card.rs): name, state and codec, battery, noise control and its level. */
+function buildQs(){
+  document.getElementById('tray').innerHTML=`
+    <div class="thead qhead">${ic('earbud')}<div class="txt"><div class="t" data-cn>QuickBuds</div><div class="s"><span data-cs></span><span class="qchip" data-codec hidden></span></div></div>
+      <button class="btn icon press" data-act="openapp" title="${$t('tray_open')}" aria-label="${$t('tray_open')}">${ic('expand')}</button></div>
+    <div class="qbat" data-qbat></div>
+    <div class="qanc card"><div class="qlbl">${$t('anc_section')}</div>${segm('anc',[['off',$t('anc_seg_off')],['anc',$t('anc_seg_anc')],['adaptive',$t('anc_seg_adapt')],['transp',$t('anc_seg_trans')]],'txt qtile')}
+      <div class="qlv"><div class="qlbl">${$t('qs_anc_level')}</div>${segm('level',[[0,$t('anc_mode_low')],[0,$t('anc_mode_medium')],[0,$t('anc_mode_high')],[0,$t('anc_mode_smart')]],'txt')}</div></div>
+    <div class="toast" role="status" aria-live="polite"></div>`;
+}
+function renderQsBat(d){const one=(g,[pct],name)=>`<div class="qb">${ic(g)}<span class="s">${name}</span><span class="t">${pct==null?'–':pct+'%'}</span></div>`;
+  document.querySelectorAll('[data-qbat]').forEach(w=>{w.innerHTML=d.neck?one('neck',[d.L[0]],$t('problem_cat_battery')):one('budL',d.L,$t('status_left'))+one('budR',d.R,$t('status_right'))+one('case',d.C,$t('status_case'));});}
+
 /* ================= page content that follows the state ================= */
 const BUDS={case:{L:[100,'In case'],R:[100,'In case'],C:[60,'Charging case']},ears:{L:[82,'In ear'],R:[79,'In ear'],C:[60,'Charging case']},mixed:{L:[82,'In ear'],R:[100,'In case'],C:[60,'Charging case']}};
-function renderBuds(){const d=window.QBLIVE?QBLIVE.buds():(BUDS[S.budState]||BUDS.case);
+function renderBuds(){const d=window.QBLIVE?QBLIVE.buds():(BUDS[S.budState]||BUDS.case);renderQsBat(d);renderPopBat(d);
   // A bud's label is its wear state (In ear, Out of ear, In case); the case has no state to read, so it keeps its name.
   const lab=(g,st,name)=>g!=='case'&&st?st:name;
   const one=(g,[pct,st],name)=>`<div class="bud">${ring(g,pct,name,'')}<div class="bst"><span class="t">${esc(lab(g,st,name))}</span></div></div>`;
@@ -652,7 +677,7 @@ function setSeg(key,idx){document.querySelectorAll(`.seg[data-seg="${key}"]`).fo
 function sync(p){
   segShow('anc',S.ancHas);segShow('level',S.lvHas);
   document.querySelectorAll('.seg[data-seg=anc]').forEach(s=>{const c=s.closest('.card');if(c)c.hidden=!!S.ancHas&&!S.ancHas.some(Boolean);});
-  setSeg('anc',S.anc);setSeg('level',S.level);document.querySelectorAll('.seg.lvls').forEach(x=>slide(x,S.anc===1&&lvMany()));
+  setSeg('anc',S.anc);setSeg('level',S.level);document.querySelectorAll('.seg.lvls,.qlv').forEach(x=>slide(x,S.anc===1&&lvMany()));
   setSeg('style',STYLES.indexOf(S.style));setSeg('colorMode',MODES.indexOf(S.colorMode));setSeg('theme',S.colorMode==='palette'?-1:THEMES.indexOf(activeId()));setSeg('fbtab',S.page==='test'?1:0);
   document.querySelectorAll('.sw[data-k],.qt[data-k]').forEach(b=>b.setAttribute('aria-checked',String(!!S[b.dataset.k])));
   const bt=document.getElementById('bassT');if(bt){bt.value=S.bassLv;bt.style.setProperty('--p',S.bassLv/3*100+'%');document.getElementById('bassTV').textContent='+'+S.bassLv;}
@@ -745,10 +770,11 @@ function fitDialog(){dialog(`<h3>Earbud fit test</h3><div class="fitbuds"><div c
 function langDialog(){dialog(`<h3>Language</h3><div class="langs">${LANGS.map((l,i)=>`<button class="lang press" data-lang="${i}" aria-pressed="${S.lang===i}">${l}</button>`).join('')}</div><div class="acts"><button class="btn press" data-close>Done</button></div>`,
   (d,close)=>d.addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if(!b)return;S.lang=+b.dataset.lang;d.querySelectorAll('.lang').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));apply();pixelize(d);}));}
 /* one list dialog, like the app's: tap a choice, the highlight glides to it, Done applies */
+// The title and the labels are plain text: a label can be a Bluetooth name from another device.
 function pickDialog(title,opts,cur,onDone,cls=''){let v=String(cur);
   // The options are the same rows as the Equalizer presets, so they follow the style, the theme and the colours.
   const mark=b=>{b.parentNode.querySelectorAll('.pkopt').forEach(x=>{const on=x===b;x.setAttribute('aria-pressed',String(on));const c=x.querySelector('.ch');if(on&&!c)x.insertAdjacentHTML('beforeend',ic('check','ch'));if(!on&&c)c.remove();});};
-  dialog(`<h3>${title}</h3><div class="group opts ${cls}${opts.length>5&&!cls.includes('scroll')?' many':''}">${opts.map(([k,l])=>`<button class="row press pkopt" data-o="${esc(String(k))}" aria-pressed="${String(k)===v}"><div class="txt"><div class="t">${l}</div></div>${String(k)===v?ic('check','ch'):''}</button>`).join('')}</div>
+  dialog(`<h3>${esc(title)}</h3><div class="group opts ${cls}${opts.length>5&&!cls.includes('scroll')?' many':''}">${opts.map(([k,l])=>`<button class="row press pkopt" data-o="${esc(String(k))}" aria-pressed="${String(k)===v}"><div class="txt"><div class="t">${esc(l)}</div></div>${String(k)===v?ic('check','ch'):''}</button>`).join('')}</div>
     <div class="acts two"><button class="btn press" data-close>${$t('dialog_cancel')}</button><button class="btn pri press" id="pkDone">Done</button></div>`,
   (d,close)=>{d.classList.add('pk');
     d.addEventListener('click',e=>{const b=e.target.closest('.pkopt');if(!b)return;v=b.dataset.o;mark(b);});
@@ -764,11 +790,16 @@ function knownDialog(){dialog(`<h3>Known issues</h3><div class="group"><div clas
 document.addEventListener('click',ev=>{
   const b=ev.target.closest('[data-act]');if(!b||b.tagName==='SELECT')return;const a=b.dataset.act,v=b.dataset.v,k=b.dataset.k;
   if(a==='pick'){const i=+v;
-    if(k==='anc'){const enter=i===1&&S.anc!==1;S.anc=i;
-      // ANC applies the last level. With "pick first" and more than one level, nothing goes out until a level is picked.
-      if(enter&&!(window.QBLIVE&&QBLIVE.sc))S.level=S.ancPick&&lvMany()?-1:lvLast();if(!enter||S.level>=0)window.QBLIVE&&QBLIVE.sendAnc();apply();requestAnimationFrame(()=>pixelize(document));return;}
-    if(k==='level'){S.level=S.lvLast=i;if(S.anc===1)window.QBLIVE&&QBLIVE.sendAnc();apply();return;}
+    if(k==='anc'){const enter=i===1&&S.anc!==1,sc=window.QBLIVE&&QBLIVE.sc;
+      // ANC applies the last level. With "pick first" and more than one level, ANC lights up and nothing goes out until a level is picked.
+      // A sent mode shows only when the buds report it (the snapshot). With no link (the preview) the pick shows at once.
+      const lv=enter&&!sc?(S.ancPick&&lvMany()?-1:lvLast()):S.level;
+      // Pick first: ANC stays lit locally (QBLIVE.ancAwait, not saved) while snapshots still carry the old mode.
+      if(!window.QBLIVE||i===1&&!sc&&lv<0){S.anc=i;S.level=lv;if(window.QBLIVE)QBLIVE.ancAwait={from:QBLIVE.ancNow||''};}else{QBLIVE.ancAwait=null;QBLIVE.sendAnc(i,lv);}
+      apply();requestAnimationFrame(()=>pixelize(document));return;}
+    if(k==='level'){if(!window.QBLIVE)S.level=S.lvLast=i;else if(S.anc===1){QBLIVE.ancAwait=null;QBLIVE.sendAnc(1,i);}apply();return;}
     if(k==='fbtab'){go(i?'test':'feedback');return;}
+    if(k==='scHalf'){QBLIVE.scHalf=i?'alone':'both';QBLIVE.scGo.half();return;}
     if(k==='style'){reveal(ev,()=>{S.style=STYLES[i];apply();});return;}
     if(k==='colorMode'){reveal(ev,()=>{S.colorMode=MODES[i];if(S.colorMode==='palette'&&!S.active&&S.presets[0])S.active=S.presets[0].id;apply();renderColorPanel();});return;}
     if(k==='theme'){reveal(ev,()=>{const id=THEMES[i];if(S.auto&&id!=='white')S.autoDark=id;else{S.auto=false;S.theme=id;}apply();if(S.colorMode==='accent')renderColorPanel();});return;}}
@@ -797,6 +828,7 @@ document.addEventListener('click',ev=>{
   if(window.QBLIVE&&QBLIVE.eq&&a==='eqp'){QBLIVE.eqPick(v);return;}
   if(window.QBLIVE&&QBLIVE.eq&&a==='eqnew'){QBLIVE.eqNew();return;}
   if(window.QBLIVE&&QBLIVE.eq&&a==='eqdel'){QBLIVE.eqDel();return;}
+  if(window.QBLIVE&&QBLIVE.eq&&a==='eqrename'){QBLIVE.eqRename();return;}
   if(window.QBLIVE&&QBLIVE.eq&&a==='eqsave'){QBLIVE.eqSave();return;}
   if(a==='eqp'){S.eqPreset=v;S.gains=(PRESETS[v]||S.cg[v]||[0,0,0,0,0,0]).slice();renderEq(true);save();return;}
   if(a==='eqnew'){const n=`Custom ${+v+1}`;S.custom[+v]=n;S.cg[n]=S.gains.slice();S.eqPreset=n;renderEq();save();toast(`${n} saved in slot ${+v+1}.`);return;}
@@ -839,7 +871,7 @@ document.addEventListener('click',ev=>{
   if(a==='gpick'){const i=+v,side=b.dataset.side,g=GROWS[i];pickDialog(`${g[1]} · ${side==='L'?'left':'right'} earbud`,g[2].map(x=>[x,ACTS[x]]),S.gest[side][i],x=>{S.gest[side][i]=x;save();renderGestures();pixelize(document.getElementById('gt'));toast(`${g[1]} on the ${side==='L'?'left':'right'} earbud: ${ACTS[x]}.`);});return;}
   if(a==='devreconnect'&&window.QBLIVE){QBLIVE.send({t:'disconnect'});QBLIVE.send({t:'connect'});return;}
   if(a==='devdisc'&&window.QBLIVE){QBLIVE.send({t:'disconnect'});return;}
-  if(a==='devcopy'){const t=document.getElementById('devlog').innerText;navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>toast('Log copied.'));return;}
+  if(a==='devcopy'){if(window.__TAURI__)__TAURI__.core.invoke('copy_log').then(t=>navigator.clipboard&&navigator.clipboard.writeText(t)).then(()=>toast('Log copied.'));return;}
   if(window.QBLIVE&&QBLIVE.live){
     if(a==='updgo'){QBLIVE.updGo();return;}
     if(a==='fbprev'){QBLIVE.fbPreview();return;}
@@ -848,6 +880,8 @@ document.addEventListener('click',ev=>{
     if(a==='tmark'){QBLIVE.send({t:'test_mark',i:+b.dataset.i,mark:+b.dataset.m});return;}
     if(a==='tprev'){QBLIVE.testPreview();return;}
     if(a==='tsend'){QBLIVE.send({t:'test_send'});return;}
+    if(a==='tskip'){QBLIVE.send({t:'test_skip'});return;}
+    if(a==='tstop'){QBLIVE.send({t:'test_stop'});return;}
     if(a==='url'){window.__TAURI__.core.invoke('open_url',{url:v});return;}
     if(a==='resetid'){window.__TAURI__.core.invoke('reset_install_id');toast($t('about_privacy_reset_done'));return;}
   }
@@ -869,7 +903,11 @@ const paintRange=t=>t.style.setProperty('--p',((+t.value-t.min)/(t.max-t.min)*10
 function glide(t){const to=stepped(t),from=+t.value,t0=performance.now(),dur=140;
   const f=now=>{const k=Math.min(1,(now-t0)/dur);t.value=from+(to-from)*(1-Math.pow(1-k,3));paintRange(t);
     if(k<1)requestAnimationFrame(f);else{t.value=to;paintRange(t);t.step=t._step||1;t._drag=false;}};requestAnimationFrame(f);}
-document.addEventListener('pointerdown',e=>{const t=e.target;if(t.classList&&t.classList.contains('range')&&t.tagName==='INPUT'){t._step=t.step||1;t.step='any';t._drag=true;}},true);
+let rangeDown=null;
+document.addEventListener('pointerdown',e=>{const t=e.target;if(t.classList&&t.classList.contains('range')&&t.tagName==='INPUT'){t._step=t.step||1;t.step='any';t._drag=true;rangeDown=t;}},true);
+// A press that moves nothing sends no change event: the release ends the drag too, or the buds' reports stop painting the slider.
+const rangeUp=()=>{const t=rangeDown;rangeDown=null;if(t)setTimeout(()=>{if(t._drag)glide(t);},0);};
+document.addEventListener('pointerup',rangeUp,true);document.addEventListener('pointercancel',rangeUp,true);
 document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='bassT'){S.bassLv=+t.value;apply();renderEq();}
   if(/^bassB[123]$/.test(t.id)){paintRange(t);const v=stepped(t);t.nextElementSibling.textContent=(v>0?'+':'')+v;}
@@ -881,12 +919,13 @@ document.addEventListener('pointerdown',e=>{const k=e.target.closest('.knob');if
   const mv=ev=>{const r=ed.getBoundingClientRect(),y=Math.min(Math.max(ev.clientY-r.top,0),r.height),raw=Math.max(-6,Math.min(6,(r.height/2-y)/(r.height/2)*6.6)),v=Math.round(raw);
     // The knob and the curve follow the pointer; the value, the label and the buds get whole dB.
     S.gains[i]=raw;if(S.cg[S.eqPreset])S.cg[S.eqPreset][i]=raw;renderEq();};
-  const up=()=>{k.removeEventListener('pointermove',mv);k.removeEventListener('pointerup',up);
+  const up=()=>{k.removeEventListener('pointermove',mv);k.removeEventListener('pointerup',up);k.removeEventListener('pointercancel',up);
     const to=Math.round(S.gains[i]),from=S.gains[i],t0=performance.now();
     const f=now=>{const q=Math.min(1,(now-t0)/140),v=from+(to-from)*(1-Math.pow(1-q,3));S.gains[i]=v;if(S.cg[S.eqPreset])S.cg[S.eqPreset][i]=v;renderEq();
       if(q<1)requestAnimationFrame(f);else{S.gains[i]=to;if(S.cg[S.eqPreset])S.cg[S.eqPreset][i]=to;renderEq();save();window.QBLIVE&&QBLIVE.eq&&QBLIVE.eqSave();}};
     requestAnimationFrame(f);};
-  k.addEventListener('pointermove',mv);k.addEventListener('pointerup',up);});
+  // A cancelled drag (focus loss, touch taken by the system) ends like a release.
+  k.addEventListener('pointermove',mv);k.addEventListener('pointerup',up);k.addEventListener('pointercancel',up);});
 document.addEventListener('keydown',e=>{const k=e.target.closest&&e.target.closest('.knob');if(!k||k.closest('.locked')||k.closest('#sceqed'))return;const i=+k.dataset.band;
   if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();S.gains[i]=Math.max(-6,Math.min(6,S.gains[i]+(e.key==='ArrowUp'?1:-1)));renderEq();save();window.QBLIVE&&QBLIVE.eq&&QBLIVE.eqSave();}});
 function setView(v){S.view=v;const tray=document.getElementById('tray'),win=document.getElementById('win'),desk=document.getElementById('desk');
@@ -922,14 +961,14 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{document.
 if(window.__TAURI__){
   const T=window.__TAURI__,LV=['ANC-Light','ANC-Medium','ANC-Deep','ANC-Smart'];
   let snap=null;
-  const wearText=(w,chg)=>w===3||w===7?$t('status_in_ear'):w===4?$t('status_in_case'):w===1||w===5?$t('status_out'):'';
+  const wearText=(w,chg)=>w===2||w===3||w===7?$t('status_in_ear'):w===4?$t('status_in_case'):w===1||w===5?$t('status_out'):'';
   const hzLabel=f=>f>=1000?(f/1000)+'k':String(f);
   const curEq=()=>{const e=QBLIVE.eq;return e&&e.custom.find(p=>p.id===e.current);};
   window.QBLIVE={
     live:false,eq:null,earbud:null,
     send:c=>T.core.invoke('send',{cmd:c}),
     toggleConn(){this.send({t:snap&&snap.status==='on'?'disconnect':'connect'});},
-    sendAnc(){const m=S.anc===0?'Off':S.anc===1?(this.sc?'ANC':LV[S.level]):S.anc===2?'Adaptive':'Transparency';this.send({t:'anc',mode:m});saveLastAnc(m);},
+    sendAnc(a,lv){const m=a===0?'Off':a===1?(this.sc?'ANC':LV[lv]):a===2?'Adaptive':'Transparency';if(m)this.send({t:'anc',mode:m});},
     buds(){const b=snap&&snap.status==='on'&&snap.battery||[null,null,null],w=snap?snap.wear:[0,0,0];
       const one=(i)=>[b[i]?b[i].level:null,i===2?'':wearText(w[i],b[i]&&b[i].charging)];
       // A neckband (oneButton): one battery, no wear state (report 223).
@@ -945,6 +984,11 @@ if(window.__TAURI__){
     eqDel(){const p=curEq();if(!p)return;const e=this.eq;this.send({t:'eq_delete',id:p.id});
       this.eqLocal(Object.assign({},e,{current:e.builtins.length?e.builtins[0].id:e.current,custom:e.custom.filter(x=>x.id!==p.id)}),2500);},
     eqSave(){const p=curEq();if(p)this.send({t:'eq_gains',id:p.id,gains:S.gains});},
+    // As the phone's rename sheet: 20 characters, sent only when the name changed.
+    eqRename(){const p=curEq();if(!p)return;
+      dialog(`<h3>${esc($t('eq_rename'))}</h3><input class="field" id="rnName" value="${esc(p.name)}" maxlength="20"><div class="acts two"><button class="btn press" data-close>${esc($t('dialog_cancel'))}</button><button class="btn pri press" id="rnOk">${esc($t('eq_save'))}</button></div>`,
+      (d,close)=>{const f=d.querySelector('#rnName');const ok=()=>{const n=f.value.trim();close();if(n&&n!==p.name)this.send({t:'eq_rename',id:p.id,name:n});};
+        d.querySelector('#rnOk').addEventListener('click',ok);f.addEventListener('keydown',e=>{if(e.key==='Enter')ok();});setTimeout(()=>f.select(),0);});},
   };
   // The EQ page follows the buds: their bands, presets and custom slots.
   const takeEq=eq=>{
@@ -979,9 +1023,6 @@ if(window.__TAURI__){
     if(s.status==='on'&&QBLIVE._was!=='on'&&s.has&&s.has.dual&&!isSc)setTimeout(()=>QBLIVE.send({t:'dual_open'}),1500);
     // A support card: 3 s after the buds connect, in the main window only, when no other dialog is open.
     if(s.status==='on'&&QBLIVE._was!=='on'&&S.view!=='tray')setTimeout(()=>{if(snap&&snap.status==='on'&&!document.querySelector('.scrim'))QBLIVE.supportCard();},3000);
-    const prevStatus=QBLIVE._was;
-    if(s.status!=='on'){QBLIVE._ancPending=false;QBLIVE._ancLast=null;QBLIVE._ancExpect=null;}
-    else if(prevStatus!=='on'&&(prevStatus!==undefined||!s.anc)){QBLIVE._ancPending=true;}
     QBLIVE._was=s.status;
     const sp=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--speed'))||1,
       fade=(sel,label)=>document.querySelectorAll(sel).forEach(el=>{
@@ -991,13 +1032,16 @@ if(window.__TAURI__){
     fade('[data-ca]',s.status==='on'?s.t.disconnect:s.status==='connecting'?s.t.connecting:s.t.connect);
     fade('[data-cs]',s.status==='on'?s.t.on:s.status==='connecting'?s.t.connecting:s.t.off);
     document.querySelectorAll('[data-cn]').forEach(e=>e.textContent=s.model||s.name||'QuickBuds');
+    {const cd=s.status==='on'&&s.earbudx&&s.earbudx.hq&&s.earbudx.hq.codec;document.querySelectorAll('[data-codec]').forEach(e=>{e.hidden=!cd;if(cd)e.textContent=cd;});}
     document.documentElement.classList.toggle('cing',s.status==='connecting');
-    if(s.status==='on'&&s.anc){
-      if(s.anc==='Off')S.anc=0;else if(s.anc.startsWith('ANC')){S.anc=1;const i=LV.indexOf(s.anc);if(i>=0)S.level=S.lvLast=i;}
-      else if(s.anc==='Adaptive')S.anc=2;else if(s.anc==='Transparency')S.anc=3;
-      if(QBLIVE._ancPending&&!document.documentElement.classList.contains('traywin')){QBLIVE._ancPending=false;applyAncOnConnect(s.anc,isSc);}
-      else if(QBLIVE._ancExpect){if(s.anc===QBLIVE._ancExpect.mode||Date.now()>=QBLIVE._ancExpect.until){QBLIVE._ancExpect=null;QBLIVE._ancLast=s.anc;saveLastAnc(s.anc);}}
-      else if(s.anc!==QBLIVE._ancLast){QBLIVE._ancLast=s.anc;if(!document.documentElement.classList.contains('traywin'))saveLastAnc(s.anc);}}
+    // The user's pick shows until the buds settle it (ancPending), else the buds' mode. A pick-first ANC with no
+    // level yet holds while snapshots still carry the mode of the pick.
+    QBLIVE.ancNow=s.anc||'';
+    if(QBLIVE.ancAwait&&(s.status!=='on'||s.ancPending||(s.anc||'')!==QBLIVE.ancAwait.from))QBLIVE.ancAwait=null;
+    {const m=s.ancPending||s.anc;
+    if(s.status==='on'&&m&&!QBLIVE.ancAwait){
+      if(m==='Off')S.anc=0;else if(m.startsWith('ANC')){S.anc=1;const i=LV.indexOf(m);if(i>=0){S.level=i;if(!s.ancPending)S.lvLast=i;}}
+      else if(m==='Adaptive')S.anc=2;else if(m==='Transparency')S.anc=3;}}
     // Only the modes and levels these buds have (report 195). Not connected: all, as a preview.
     if(s.status==='on'&&s.has){S.ancHas=[s.has.off,s.has.anc,s.has.adaptive,s.has.transparency];S.lvHas=LV.map(l=>(s.levels||[]).includes(l));}
     // The tapped value holds while the buds have not answered (at least 2.5 s, longer while the engine waits).
@@ -1233,7 +1277,7 @@ if(window.__TAURI__){
   const scSet=(key,value)=>send({t:'sc',key,value});
   QBLIVE.scGo={};
   // A list dialog with plain text; a message goes under the title. Nothing is sent when the choice stays the same.
-  const scChoose=(title,opts,cur,onDone,msg)=>{pickDialog(esc(title),opts.map(([k,l])=>[k,esc(l)]),cur,v=>{if(v!==String(cur))onDone(v);});
+  const scChoose=(title,opts,cur,onDone,msg)=>{pickDialog(title,opts,cur,v=>{if(v!==String(cur))onDone(v);});
     if(msg){const h=[...document.querySelectorAll('.scrim h3')].pop();if(h)h.insertAdjacentHTML('afterend',`<div class="s" style="text-align:center;margin:0 0 6px">${esc(msg)}</div>`);}};
   const scMode=(s,k)=>arr(s.modes).find(m=>m.key===k);
   const VAL={transport:'sc_anc_transport',outdoor:'sc_anc_outdoor',indoor:'sc_anc_indoor',custom:'sc_anc_custom',manual:'sc_anc_manual',adaptive:'sc_anc_adaptive',multiScene:'sc_anc_multi_scene',full:'sc_transparency_full',vocal:'sc_transparency_vocal',talk:'sc_transparency_talk',plane:'sc_transport_plane',train:'sc_transport_train',bus:'sc_transport_bus',car:'sc_transport_car',weak:'sc_level_weak',moderate:'sc_level_moderate',strong:'sc_level_strong',lowNoise:'sc_noise_low',mediumNoise:'sc_noise_medium',highNoise:'sc_noise_high',manualUpdate:'sc_airplane_manual',automaticUpdate:'sc_airplane_auto'};
@@ -1377,15 +1421,19 @@ if(window.__TAURI__){
     ankaAssistant:'sc_action_anka',translation:'sc_action_translation',napMode:'sc_action_nap'};
   const actLabel=(b,id)=>{if(id==null)return $t('gesture_action_none');const a=arr(b.actions).find(x=>x.id===id);return $t(ACT[a&&a.name]||'sc_unknown');};
   const gestLabel=(g,side,n)=>g==='mfb'?'sc_group_mfb':g==='callButtons'?(side===0?'sc_group_call_left':'sc_group_call_right'):n===1?'sc_group_buttons':side===0?'gesture_bud_left':'gesture_bud_right';
-  function buttonDialog(b){const opts=arr(b.actions).map(a=>[a.id,actLabel(b,a.id)]);if(b.canOff)opts.push(['off',$t('gesture_action_none')]);
-    scChoose($t(pressOf(b.press)[0]),opts,b.action==null?'off':b.action,v=>scSet('button',{group:b.group,press:b.press,side:b.side,action:v==='off'?null:+v}));}
-  function scGest(s){const el=byId('scGt');if(!el)return;const all=arr(s.buttons),sig=JSON.stringify([all,s.buttonsPaired]);if(el._k===sig)return;el._k=sig;
+  // A press with two halves (both earbuds connected, one earbud alone) shows the half picked at the top.
+  const halfAct=(b,half)=>half&&b[half]!==undefined?b[half]:b.action;
+  function buttonDialog(b,half){const opts=arr(b.actions).map(a=>[a.id,actLabel(b,a.id)]),cur=halfAct(b,half);if(b.canOff)opts.push(['off',$t('gesture_action_none')]);
+    scChoose($t(pressOf(b.press)[0]),opts,cur==null?'off':cur,v=>scSet('button',{group:b.group,press:b.press,side:b.side,action:v==='off'?null:+v,...(half?{half}:{})}));}
+  QBLIVE.scGo.half=()=>scGest(QBLIVE.sc||{});
+  function scGest(s){const el=byId('scGt');if(!el)return;const all=arr(s.buttons),half=s.buttonsHalf&&(QBLIVE.scHalf||s.buttonsHalf),sig=JSON.stringify([all,s.buttonsPaired,half]);if(el._k===sig)return;el._k=sig;
     const kk=b=>`${b.group}:${b.press}:${b.side}`;
-    el.innerHTML=[...new Set(all.map(b=>b.group))].map(g=>{const items=all.filter(b=>b.group===g),sides=[...new Set(items.map(b=>b.side))],presses=[...new Set(items.map(b=>b.press))];
+    el.innerHTML=(half?`<div class="card">${segm('scHalf',[[0,$t('sc_half_both')],[0,$t('sc_half_alone')]],'txt')}</div>`:'')+[...new Set(all.map(b=>b.group))].map(g=>{const items=all.filter(b=>b.group===g),sides=[...new Set(items.map(b=>b.side))],presses=[...new Set(items.map(b=>b.press))];
       const th=side=>{const k=gestLabel(g,side,sides.length);return `<th>${k.startsWith('gesture_bud')?`<span class="budh">${ic(side===0?'budL':'budR')}${esc($t(k))}</span>`:esc($t(k))}</th>`;};
-      const sel=b=>{QBLIVE.scGo['b.'+kk(b)]=()=>buttonDialog(b);return `<button class="sel press pick" data-act="scrow" data-rid="b.${kk(b)}" aria-label="${esc($t(pressOf(b.press)[0]))}">${esc(actLabel(b,b.action))}</button>`;};
+      const sel=b=>{QBLIVE.scGo['b.'+kk(b)]=()=>buttonDialog(b,half);return `<button class="sel press pick" data-act="scrow" data-rid="b.${kk(b)}" aria-label="${esc($t(pressOf(b.press)[0]))}">${esc(actLabel(b,halfAct(b,half)))}</button>`;};
       return `<div class="card gtc"><table class="gt"><thead><tr><th></th>${sides.map(th).join('')}</tr></thead><tbody>${presses.map(p=>`<tr class="r"><td><div class="gl">${ic(pressOf(p)[1])}${esc($t(pressOf(p)[0]))}</div></td>${sides.map(sd=>{const b=items.find(x=>x.press===p&&x.side===sd);return `<td>${b?sel(b):''}</td>`;}).join('')}</tr>`).join('')}</tbody></table></div>`;}).join('')
       +(s.buttonsPaired?`<div class="s wrapok" style="padding:0 4px">${esc($t('sc_buttons_pair_note'))}</div>`:'');
+    if(half)setSeg('scHalf',half==='alone'?1:0);
     pixelize(el);}
   // Equalizer: the presets, and a custom curve of 8 bands (tenths of a dB, -12 to +12 dB).
   const PRESET={SoundcoreSignature:'sc_eq_signature',Acoustic:'sc_eq_acoustic',BassBooster:'sc_eq_bass_booster',BassReducer:'sc_eq_bass_reducer',Classical:'sc_eq_classical',Podcast:'sc_eq_podcast',Dance:'sc_eq_dance',Deep:'sc_eq_deep',
@@ -1420,8 +1468,9 @@ if(window.__TAURI__){
   document.addEventListener('pointerdown',e=>{const k=e.target.closest('#sceqed .knob');if(!k)return;e.preventDefault();k.setPointerCapture(e.pointerId);
     const i=+k.dataset.band,ed=byId('sceqed');scDrag=true;
     const mv=ev=>{const r=ed.getBoundingClientRect(),y=Math.min(Math.max(ev.clientY-r.top,0),r.height);scBands[i]=Math.max(-EQ_MAX,Math.min(EQ_MAX,(r.height/2-y)/(r.height/2)*EQ_MAX));scDrawEq();};
-    const up=()=>{k.removeEventListener('pointermove',mv);k.removeEventListener('pointerup',up);const st=eqStep();scBands[i]=Math.round(scBands[i]/st)*st;scDrag=false;scDrawEq();scWriteEq();};
-    k.addEventListener('pointermove',mv);k.addEventListener('pointerup',up);});
+    const up=()=>{k.removeEventListener('pointermove',mv);k.removeEventListener('pointerup',up);k.removeEventListener('pointercancel',up);const st=eqStep();scBands[i]=Math.round(scBands[i]/st)*st;scDrag=false;scDrawEq();scWriteEq();};
+    // A cancelled drag ends like a release: scDrag would otherwise block every later EQ report.
+    k.addEventListener('pointermove',mv);k.addEventListener('pointerup',up);k.addEventListener('pointercancel',up);});
   document.addEventListener('keydown',e=>{const k=e.target.closest&&e.target.closest('#sceqed .knob');if(!k||(e.key!=='ArrowUp'&&e.key!=='ArrowDown'))return;e.preventDefault();
     const i=+k.dataset.band;scBands[i]=Math.max(-EQ_MAX,Math.min(EQ_MAX,(scBands[i]||0)+(e.key==='ArrowUp'?1:-1)*eqStep()));scDrawEq();scWriteEq();});
   // One pass over a Soundcore state: the Overview rows, the nav entries and the three pages.
@@ -1451,24 +1500,23 @@ if(window.__TAURI__){
   let AS=null;   // get_settings
   const CORNERS=()=>['panel_corner_auto','panel_corner_tl','panel_corner_tr','panel_corner_bl','panel_corner_br'].map((k,i)=>[i,$t(k)]);
   const ANC_CONN_OPTS=()=>[['',$t('anc_connect_keep',"Keep earbuds' mode")],['last',$t('anc_connect_last','Restore last mode')],['Off',$t('anc_seg_off')],['Transparency',$t('anc_seg_trans')],['ANC-Light',$t('widget_mode_anc_low')],['ANC-Medium',$t('widget_mode_anc_medium')],['ANC-Deep',$t('widget_mode_anc_high')],['ANC-Smart',$t('widget_mode_anc_smart')],['Adaptive',$t('anc_seg_adapt')]];
-  const saveLastAnc=m=>{if(!m)return;if(AS&&AS.anc_last_mode===m)return;if(AS)AS.anc_last_mode=m;T.core.invoke('set_setting',{key:'anc_last_mode',value:m});};
-  const applyAncOnConnect=(cur,isSc)=>settingsP.then(()=>{
-    if(!snap||snap.status!=='on'||!snap.anc)return;
-    const pref=(AS&&AS.anc_on_connect)||'',raw=pref==='last'?((AS&&AS.anc_last_mode)||''):pref;
-    const want=isSc&&raw.startsWith('ANC')?'ANC':raw;
-    if(want&&want!==cur){QBLIVE._ancExpect={mode:want,until:Date.now()+3000};QBLIVE._ancLast=want;QBLIVE.send({t:'anc',mode:want});saveLastAnc(want);}
-    else{QBLIVE._ancLast=cur;saveLastAnc(cur);}});
+  // A reply of the developer, until the user closes it. The daily ping can store one while the app runs: focus looks again.
+  let replyOpen=false;
+  const showReply=st=>{if(!st.reply||replyOpen)return;replyOpen=true;
+    dialog(`<h3>${esc($t('reply_title'))}</h3><div class="s" style="text-align:center;margin:0;white-space:pre-line">${esc(st.reply)}</div><div class="acts"><button class="btn press" data-close>${esc($t('dialog_close'))}</button></div>`,null,()=>{replyOpen=false;T.core.invoke('reply_seen');});};
+  window.addEventListener('focus',()=>T.core.invoke('get_settings').then(showReply).catch(()=>{}));
   const loadSettings=()=>T.core.invoke('get_settings').then(st=>{AS=st;
-    S.ancPick=st.anc_pick_first;S.count=st.usage_ping;S.hide=st.clear_battery;S.devtools=st.dev_tools_button;S.upd=st.update_auto;S.beta=st.update_beta;S.svc=st.autostart;S.lang=st.language;
+    S.ancPick=st.anc_pick_first;S.count=st.usage_ping;S.hide=st.clear_battery;S.devtools=st.dev_tools_button;S.upd=st.update_auto;S.beta=st.update_beta;S.svc=st.autostart;S.qs=st.qs_card;S.qsWin=st.qs_native;S.popup=st.connect_popup;S.lang=st.language;
+    ['qsRow','qsStyleRow'].forEach(id=>{const r=byId(id);if(r)r.hidden=!st.qs_supported;});
     const iv=byId('updInst');if(iv)iv.textContent=st.version;
     const cb=byId('cornerBtn');if(cb)cb.textContent=CORNERS()[st.panel_corner||0][1];
     const acb=byId('ancConnBtn');if(acb){const o=ANC_CONN_OPTS().find(x=>x[0]===(st.anc_on_connect||''));acb.textContent=o?o[1]:st.anc_on_connect;}
     const ab=byId('aboutVer');if(ab)ab.textContent=$t('about_version').replace('%1$s',st.version);
-    const rp=byId('replyBox');if(rp){rp.hidden=!st.reply;if(st.reply)rp.querySelector('.prose').textContent=st.reply;}
+    showReply(st);
     apply();});
-  const settingsP=loadSettings();
+  loadSettings();
   // The last run's crash, once: the saved file, the text, and Send.
-  if(!document.documentElement.classList.contains('traywin'))T.core.invoke('crash_pending').then(c=>{if(!c)return;
+  if(!document.documentElement.matches('.traywin,.qswin,.popwin'))T.core.invoke('crash_pending').then(c=>{if(!c)return;
     dialog(`<h3>${esc($t('crash_title'))}</h3><div class="s" style="text-align:center;margin:0;word-break:break-all">${esc(c.path)}</div><pre class="devlog card pad" style="max-height:240px;overflow:auto;white-space:pre-wrap;margin:0">${esc(c.text)}</pre><div class="acts two"><button class="btn press" data-close>${esc($t('dialog_close'))}</button><button class="btn pri press" id="crSend">${esc($t('problem_send'))}</button></div>`,
       (d,close)=>{const b=d.querySelector('#crSend');b.addEventListener('click',async()=>{b.disabled=true;b.textContent=$t('problem_sending');
         const r=await T.core.invoke('crash_send',{text:c.text});
@@ -1478,8 +1526,8 @@ if(window.__TAURI__){
     dialog(`<h3>${esc(c.title)}</h3><div class="s" style="text-align:center;margin:0;white-space:pre-line">${esc(c.body)}</div><div class="acts two"><button class="btn press" data-close>${esc(c.later)}</button><button class="btn pri press" id="spOk">${esc(c.action)}</button></div><div class="acts"><button class="btn press" id="spNever">${esc(c.never)}</button></div>`,
       (d,close)=>{d.querySelector('#spOk').addEventListener('click',()=>{T.core.invoke('support_off',{card:c.card});T.core.invoke('open_url',{url:c.url});close();});
         d.querySelector('#spNever').addEventListener('click',()=>{T.core.invoke('support_off',{card:c.card});close();});});});
-  const SETKEY={ancPick:'anc_pick_first',count:'usage_ping',hide:'clear_battery',devtools:'dev_tools_button',upd:'update_auto',beta:'update_beta'};
-  QBLIVE.setting=(k,on)=>{if(SETKEY[k])T.core.invoke('set_setting',{key:SETKEY[k],value:on}).then(()=>{if(k==='beta'&&!upd.dl&&(S.upd||S.page==='update'))updCheck();});if(k==='svc')T.core.invoke('set_autostart',{on});};
+  const SETKEY={ancPick:'anc_pick_first',count:'usage_ping',hide:'clear_battery',devtools:'dev_tools_button',upd:'update_auto',beta:'update_beta',popup:'connect_popup',qsWin:'qs_native'};
+  QBLIVE.setting=(k,on)=>{if(SETKEY[k])T.core.invoke('set_setting',{key:SETKEY[k],value:on}).then(()=>{if(k==='beta'&&!upd.dl&&(S.upd||S.page==='update'))updCheck();});if(k==='svc')T.core.invoke('set_autostart',{on});if(k==='qs')T.core.invoke('set_qs_card',{on});};
   QBLIVE.cornerDialog=()=>pickDialog($t('panel_corner_title'),CORNERS(),AS?AS.panel_corner:0,v=>T.core.invoke('set_panel_corner',{index:+v}).then(loadSettings));
   QBLIVE.ancConnDialog=()=>pickDialog($t('settings_anc_connect_title','Noise control on connect'),ANC_CONN_OPTS(),AS?AS.anc_on_connect||'':'',v=>T.core.invoke('set_setting',{key:'anc_on_connect',value:v}).then(loadSettings),'scroll');
   QBLIVE.langDialog=()=>pickDialog($t('settings_language_title'),LANGS.map((l,i)=>[i,i===0?$t('language_system'):l]),AS?AS.language:0,v=>T.core.invoke('set_language',{index:+v}),'scroll');
@@ -1507,7 +1555,7 @@ if(window.__TAURI__){
   T.event.listen('update_progress',e=>{if(!upd.dl)return;const{done,total}=e.payload;upd.pct=total?Math.min(100,done/total*100):upd.pct;upd.status=dlText();updPaint();});
   T.event.listen('update-available',e=>{const r=e.payload;if(!r||!r.newer||!r.latest)return;
     upd.latest=r.latest;upd.found=true;upd.notes=r.notes||'';upd.status=$t('update_available').replace('%1$s',r.latest);updPaint();
-    if(document.documentElement.classList.contains('traywin')||S.view==='tray'||S.page==='update')return;
+    if(document.documentElement.matches('.traywin,.qswin,.popwin')||S.view==='tray'||S.page==='update')return;
     let seen=null;try{seen=localStorage.getItem('qb-upd-prompted');}catch(_){}
     if(seen===r.latest)return;
     try{localStorage.setItem('qb-upd-prompted',r.latest);}catch(_){}
@@ -1532,14 +1580,19 @@ if(window.__TAURI__){
   // Test my earbuds
   let testSig='';
   function renderTest(){const t=QBLIVE.test,box=byId('testBox');if(!box)return;
-    const foot=byId('testFoot');
-    const sig=JSON.stringify([t.started,t.busy,t.status,t.body&&t.body.rows.map(r=>[r.title,r.mark]),t.body&&t.body.checks,t.body&&t.body.diagnosis]);
+    const foot=byId('testFoot'),run=t.run;
+    const sig=JSON.stringify([t.started,t.busy,t.status,t.body&&t.body.rows.map(r=>[r.title,r.mark]),t.body&&t.body.checks,t.body&&t.body.diagnosis,t.body&&t.body.auto,t.body&&t.body.restore,run&&[run.title,run.physical,run.prompt]]);
     if(sig!==testSig){testSig=sig;
       if(!t.started)box.innerHTML=`<div class="card pad prose">${esc($t('test_intro'))}</div>`;
       else{const b=t.body;
-        box.innerHTML=`<div class="cols st"><div class="col"><div class="lbl">${esc($t('test_section_check'))}</div><div class="group">${b.checks.map(c=>`<div class="row"><div class="txt"><div class="t">${esc(c.title)}</div></div><span class="v">${esc(c.sub)}</span></div>`).join('')}${b.diagnosis.length?`<div class="row"><div class="txt"><div class="t">${esc($t('test_section_diff'))}</div><div class="s">${esc(b.diagnosis.join('; '))}</div></div></div>`:''}</div></div>
+        // The live step of the automatic test: its number and name, its timers, the physical instruction, Skip and Stop.
+        const live=run?`<div class="lbl">${esc($t('test_auto_section'))}</div><div class="card pad fcol" id="testRun"><div class="t">${esc(run.title)}</div><div class="s" id="testRunTime">${esc(run.time)}</div>${run.prompt?`<div class="t">${esc(run.prompt)}</div>`:''}<div class="acts">${run.physical?`<button class="btn press" data-act="tskip">${esc($t('test_skip'))}</button>`:''}${run.title!==$t('test_restoring')?`<button class="btn press" data-act="tstop">${esc($t('test_stop'))}</button>`:''}</div></div>`:'';
+        const auto=b.auto.length?`<div class="lbl">${esc($t('test_auto_section'))}</div><div class="group">${b.auto.map(r=>`<div class="row"><div class="txt"><div class="t">${esc(r.title)}</div><div class="s">${esc(r.sub)}</div></div></div>`).join('')}${b.restore?`<div class="row"><div class="txt"><div class="s">${esc(b.restore)}</div></div></div>`:''}</div>`:'';
+        box.innerHTML=`${live}<div class="cols st"><div class="col"><div class="lbl">${esc($t('test_section_check'))}</div><div class="group">${b.checks.map(c=>`<div class="row"><div class="txt"><div class="t">${esc(c.title)}</div></div><span class="v">${esc(c.sub)}</span></div>`).join('')}${b.diagnosis.length?`<div class="row"><div class="txt"><div class="t">${esc($t('test_section_diff'))}</div><div class="s">${esc(b.diagnosis.join('; '))}</div></div></div>`:''}</div>${auto}</div>
           <div class="col"><div class="lbl">${esc($t('test_section_features'))}</div><div class="group">${b.rows.map((r,i)=>`<div class="row tight" style="flex-wrap:wrap"><div class="txt"><div class="t">${esc(r.title)}</div><div class="s">${esc(r.sub)}</div></div>${[[1,'test_works'],[2,'test_broken'],[3,'test_skip']].map(([m,k])=>`<button class="btn press mk" data-act="tmark" data-i="${i}" data-m="${m}" aria-pressed="${r.mark===m}">${esc($t(k))}</button>`).join('')}${r.mark===2?`<input class="field" data-note="${i}" style="flex-basis:100%" placeholder="${esc($t('test_broken_hint'))}" value="${esc(r.note)}">`:''}</div>`).join('')}</div></div></div>`;
         pixelize(box);}}
+    // The timers change each half second: only their text changes, not the page.
+    if(run){const rt=byId('testRunTime');if(rt)setText(rt,run.time);}
     setText(byId('testNote'),t.status||t.note||'');
     const st=byId('testStart');st.textContent=$t(t.started?'test_restart':'test_start');st.disabled=t.busy;
     byId('testPrev').hidden=!t.started;byId('testSend').hidden=!t.started;byId('testSend').textContent=$t('problem_send');byId('testSend').disabled=t.busy||!!t.note;
@@ -1549,6 +1602,7 @@ if(window.__TAURI__){
   document.addEventListener('change',e=>{const n=e.target.dataset&&e.target.dataset.note;if(n!=null)QBLIVE.send({t:'test_note',i:+n,text:e.target.value});});
   const takeTest=s=>{QBLIVE.test=s.test;renderTest();};
   QBLIVE.takeTest=takeTest;
+  QBLIVE.take=take;
 
   T.event.listen('snapshot',e=>take(e.payload));
   T.core.invoke('get_snapshot').then(take);
@@ -1576,7 +1630,39 @@ if(document.documentElement.classList.contains('native')&&window.__TAURI__){
   const w=window.__TAURI__.window.getCurrentWindow();
   if(/Windows/.test(navigator.userAgent))document.documentElement.classList.add('winos');
   const root=document.documentElement;
-  if(root.classList.contains('traywin')){
+  if(root.classList.contains('qswin')){
+    // The Quick Settings card: the tray view in the card layout. Rust places the window at the flyout.
+    document.getElementById('vTray').click();
+    const tray=document.getElementById('tray');
+    let lastH=0;const fitQs=()=>{const h=Math.ceil(tray.scrollHeight);if(h===lastH)return;lastH=h;window.__TAURI__.core.invoke('fit_qs',{height:h});};
+    fitQs();new ResizeObserver(fitQs).observe(tray);
+    // The look (App settings › Windows 11 style) and, for the Windows 11 look, the shell's theme and accent from Rust.
+    const look=p=>{window.__TAURI__.core.invoke('get_settings').then(st=>{root.dataset.qs=st.qs_native===false?'app':'win';});
+      if(p){root.dataset.wlight=p.light?'1':'0';if(p.accent)root.style.setProperty('--wacc',p.accent);}};
+    look(null);
+    // The flyout opened. The card slides in with it from Rust (qs_card.rs `slide`).
+    window.__TAURI__.event.listen('qs-shown',e=>look(e.payload));
+  }else if(root.classList.contains('popwin')){
+    // The connect popup: Rust shows the window once the page has asked for its size (`fit_popup`). Auto-close after
+    // 4 s; the pointer on the card holds the timer. A click opens the app.
+    document.getElementById('vTray').click();
+    const tray=document.getElementById('tray'),desk=document.getElementById('desk'),inv=window.__TAURI__.core.invoke;
+    let timer=0,hideTimer=null,left=0,t0=0,closing=false;
+    const arm=ms=>{clearTimeout(timer);left=ms;t0=Date.now();timer=setTimeout(close,ms);};
+    const close=()=>{if(closing)return;closing=true;clearTimeout(timer);clearTimeout(hideTimer);tray.classList.remove('in');tray.classList.add('out');hideTimer=setTimeout(()=>{hideTimer=null;inv('close_popup');},reduce()?0:190);};
+    tray.addEventListener('mouseenter',()=>{if(closing)return;clearTimeout(timer);left-=Date.now()-t0;});
+    tray.addEventListener('mouseleave',()=>{if(!closing)arm(Math.max(left,1500));});
+    tray.addEventListener('click',()=>{if(closing)return;closing=true;clearTimeout(timer);clearTimeout(hideTimer);hideTimer=null;inv('popup_open');});
+    const open=async()=>{
+      closing=false;clearTimeout(timer);clearTimeout(hideTimer);hideTimer=null;tray.classList.remove('in','out');
+      const snap=await inv('get_snapshot');if(window.QBLIVE&&QBLIVE.take)QBLIVE.take(snap);renderBuds();
+      await new Promise(r=>requestAnimationFrame(r));
+      const top=await inv('fit_popup',{height:Math.ceil(desk.offsetHeight)});
+      tray.style.setProperty('--ppy',(top?-14:14)+'px');void tray.offsetWidth;tray.classList.add('in');arm(4000);};
+    // The rings and the name draw a frame after the first size: the window follows the card, as the quick panel does.
+    let lastH=0;new ResizeObserver(()=>{const h=Math.ceil(desk.offsetHeight);if(h!==lastH&&tray.classList.contains('in')){lastH=h;inv('fit_popup',{height:h});}}).observe(tray);
+    open();window.__TAURI__.event.listen('popup-shown',open);
+  }else if(root.classList.contains('traywin')){
     // The quick panel window: show the tray view only and size the window to it.
     document.getElementById('vTray').click();
     const tray=document.getElementById('tray');

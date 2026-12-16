@@ -85,11 +85,21 @@ fn host() -> Option<String> {
 /// Device list and device manager packets (OPPO-PROTOCOL.md section 19) hold addresses and names: only the header stays.
 /// The `0x0204` push carries them in sub `06` (device list) and sub `F2` (connected-devices info).
 fn device_bytes(l: &Line) -> bool {
-    if l.bytes.len() < 10 || l.bytes[0] != 0xAA { return false; }
+    if l.bytes.len() < 10 || l.bytes[0] != 0xAA { return soundcore_device_bytes(&l.bytes); }
     let pl = payload_of(&l.bytes);
-    matches!(cmd_of(&l.bytes), 0x8112 | 0x0429 | 0x8132)
+    // `0x040B` is realme Link's device action: `01 <MAC> <action>`.
+    matches!(cmd_of(&l.bytes), 0x8112 | 0x0429 | 0x8132 | 0x040B)
         || (cmd_of(&l.bytes) == EVT_PUSH && matches!(pl.first(), Some(&0x06) | Some(&0xF2)))
 }
+
+/// A Soundcore frame (SOUNDCORE-PROTOCOL.md section 2: direction 5 bytes, command 2, length 2) with device data: the
+/// device list `0b 01`, and connect, disconnect, forget `0b 82`, `0b 81`, `0b 83` (an address).
+fn soundcore_device_bytes(b: &[u8]) -> bool {
+    b.len() > SC_HEAD && (b[..5] == [0x08, 0xEE, 0, 0, 0] || b[..5] == [0x09, 0xFF, 0, 0, 1])
+        && b[5] == 0x0B && matches!(b[6], 0x01 | 0x81 | 0x82 | 0x83)
+}
+
+const SC_HEAD: usize = 9;
 
 /// The log as sent: header, every line, without addresses, device data or this computer's name.
 pub fn log_text(s: &Snapshot) -> String {
@@ -101,7 +111,8 @@ fn lines(log: &[Line]) -> String { log.iter().map(|l| line_text(l) + "\n").colle
 /// One log line as sent: a device list packet keeps only its header.
 pub fn line_text(l: &Line) -> String {
     if device_bytes(l) {
-        format!("{} {} {} [device data removed]", l.at, l.dir, hex(&l.bytes[..l.bytes.len() - payload_of(&l.bytes).len()]))
+        let head = if l.bytes[0] == 0xAA { l.bytes.len() - payload_of(&l.bytes).len() } else { SC_HEAD };
+        format!("{} {} {} [device data removed]", l.at, l.dir, hex(&l.bytes[..head]))
     } else {
         crate::devlog::raw(l)
     }
@@ -196,8 +207,36 @@ pub fn send(d: Draft) -> (bool, Option<String>) {
 
 /// A model name from the list, any case.
 pub fn known(model: &str) -> bool {
-    models().iter().any(|m| m["name"].as_str().is_some_and(|n| n.eq_ignore_ascii_case(model)))
+    // As the Worker's list (`report-worker/src/known.js`): the OPPO family and Soundcore.
+    models().iter().chain(soundcore_models()).any(|m| m["name"].as_str().is_some_and(|n| n.eq_ignore_ascii_case(model)))
 }
 
 /// Posts [body] to the Worker route `report` or `ping`.
 pub fn post_to(route: &str, body: &str) -> (u16, String) { post(&WORKER.replace("/report", &format!("/{route}")), body) }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn line(dir: &'static str, bytes: Vec<u8>) -> Line { Line { at: "12:00:00.000".into(), dir, bytes, human: None } }
+
+    #[test]
+    fn known_takes_soundcore_models() {
+        assert!(known("Soundcore Q20i") && known("OnePlus Buds 4") && !known("Some Buds"));
+    }
+
+    #[test]
+    fn device_frames_keep_only_their_header() {
+        let mac = [0x11, 0x22, 0x33, 0x44, 0x55, 0x66];
+        // realme Link device action `0x040B 01 <MAC> 02`.
+        let t = line_text(&line("TX", build_packet(0x040B, 5, &[&[1u8][..], &mac, &[2]].concat())));
+        assert!(t.ends_with("[device data removed]") && !t.contains("11 22 33"), "{t}");
+        // Soundcore forget `0b 83 <MAC>`, then the checksum.
+        let sc = [&[0x08, 0xEE, 0, 0, 0, 0x0B, 0x83, 16, 0][..], &mac, &[0x77]].concat();
+        let t = line_text(&line("TX", sc));
+        assert!(t.ends_with("08 EE 00 00 00 0B 83 10 00 [device data removed]"), "{t}");
+        // Other Soundcore frames stay whole.
+        let state = vec![0x09, 0xFF, 0, 0, 1, 0x01, 0x01, 11, 0, 5, 0x1A];
+        assert!(!line_text(&line("RX", state)).contains("removed"));
+    }
+}

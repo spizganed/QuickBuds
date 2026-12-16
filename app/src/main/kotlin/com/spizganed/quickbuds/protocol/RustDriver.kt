@@ -29,6 +29,8 @@ class RustDriver(private val shell: Shell) {
         fun hearing(event: JSONObject)
         /** The lid closes: the link drops next, and no reconnect follows. */
         fun lidClose()
+        /** The buds sent no byte on the new link: the service has no protocol behind it. End the link, try another. */
+        fun silent()
         /** The link gave no case level: read one from the BLE advertisement ([caseStandIn]). */
         fun caseUnknown()
         /** Fall detection: an earbud may have fallen out. */
@@ -39,7 +41,8 @@ class RustDriver(private val shell: Shell) {
 
     private val thread = HandlerThread("rust-driver").apply { start() }
     private val handler = Handler(thread.looper)
-    private val handle: Long = if (loaded) nativeNew() else 0L
+    /** 0 after [close]: every native call runs on [thread], and the free is the last one. */
+    @Volatile private var handle: Long = if (loaded) nativeNew() else 0L
     private val tickRun: Runnable = Runnable { drive { nativeTick(handle, now()) } }
 
     /** The native library loaded: driver mode can run. */
@@ -75,6 +78,7 @@ class RustDriver(private val shell: Shell) {
                 e.has("findPhone") -> shell.findPhone(e.getBoolean("findPhone"))
                 e.has("hearing") -> shell.hearing(e.getJSONObject("hearing"))
                 e.has("lidClose") -> shell.lidClose()
+                e.has("silent") -> shell.silent()
                 e.has("caseUnknown") -> shell.caseUnknown()
                 e.has("fallen") -> shell.fallen()
                 e.has("gesture") -> e.getJSONObject("gesture").let { g -> shell.gesture(g.getInt("side"), g.getInt("act"), g.getInt("func")) }
@@ -116,6 +120,12 @@ class RustDriver(private val shell: Shell) {
 
     fun caseStandIn(level: Int, charging: Boolean) = drive { nativeCaseStandIn(handle, now(), level, charging) }
 
+    /** Ends the driver thread after the calls already queued (the disconnect of a closing service), then frees the driver. */
+    fun close() {
+        handler.post { val h = handle; handle = 0L; nativeFree(h) }
+        thread.quitSafely()
+    }
+
     companion object {
         private val loaded: Boolean = try { System.loadLibrary("buds_core_jni"); true } catch (_: Throwable) { false }
 
@@ -138,6 +148,7 @@ class RustDriver(private val shell: Shell) {
         private fun spaced(hex: String) = hex.chunked(2).joinToString(" ")
 
         @JvmStatic private external fun nativeNew(): Long
+        @JvmStatic private external fun nativeFree(h: Long)
         @JvmStatic private external fun nativeBrand(h: Long, brand: String)
         @JvmStatic private external fun nativeDetect(offered: String, name: String): String?
         @JvmStatic private external fun nativeServices(brand: String, offered: String): String?

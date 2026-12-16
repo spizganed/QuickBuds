@@ -44,8 +44,10 @@ pub fn start(app: &AppHandle) {
     }
     let h = app.clone();
     // `QB_FAKE=soundcore` shows a made-up connected Soundcore Space A40 that takes the commands (`fake_soundcore`).
-    if std::env::var("QB_FAKE").as_deref() == Ok("soundcore") {
-        app.manage(Link { tx: Mutex::new(fake_soundcore(h)), last: Mutex::new((Snapshot::default(), Value::Null)) });
+    // `QB_FAKE=soundcore:a3949` shows another model of `soundcore::demo::FAKERS`.
+    if let Some(model) = std::env::var("QB_FAKE").ok().and_then(|v| v.strip_prefix("soundcore").map(|m| m.trim_start_matches(':').to_string())) {
+        let model = if model.is_empty() { "a3936".to_string() } else { model };
+        app.manage(Link { tx: Mutex::new(fake_soundcore(h, model)), last: Mutex::new((Snapshot::default(), Value::Null)) });
         return;
     }
     // `QB_FAKE=1` shows a made-up connected Buds 4 and never connects: for tests on an invisible screen.
@@ -100,6 +102,7 @@ fn soundcore_json(s: &Snapshot, state: Value) -> Value {
         "wear": s.wear,
         // "Off", "Transparency" or "ANC": noise cancelling has no OPPO level.
         "anc": if on { s.anc.as_deref() } else { None },
+        "ancPending": if on { s.anc_pending.as_deref() } else { None },
         "levels": [],
         "lowLatency": s.low_latency,
         "sw": { "hq": state["ldac"] == true, "dual": state["dual"] == true },
@@ -135,13 +138,13 @@ fn soundcore_commands(cmd: &Value) -> Vec<Ui> {
     vec![Ui::Json(c)]
 }
 
-/// A made-up Soundcore Space A40 (`QB_FAKE=soundcore`): the Soundcore driver on the recorded state packet. The
-/// commands change the driver's copy; the writes go nowhere.
-fn fake_soundcore(h: AppHandle) -> Sender<Ui> {
+/// A made-up Soundcore model (`QB_FAKE=soundcore[:id]`, Space A40 by default): the Soundcore driver on the recorded
+/// state packet. The commands change the driver's copy; the writes go nowhere.
+fn fake_soundcore(h: AppHandle, model: String) -> Sender<Ui> {
     let (tx, rx) = std::sync::mpsc::channel::<Ui>();
     std::thread::spawn(move || {
         std::thread::sleep(std::time::Duration::from_secs(3));
-        let (_, name, hex) = buds_core::soundcore::demo::FAKERS.iter().find(|f| f.0 == "a3936").expect("A40 faker");
+        let (_, name, hex) = buds_core::soundcore::demo::FAKERS.iter().find(|f| f.0 == model).expect("no Soundcore faker with this id");
         let body: Vec<u8> = (0..hex.len() / 2).map(|i| u8::from_str_radix(&hex[i * 2..i * 2 + 2], 16).unwrap_or(0)).collect();
         let mut d = buds_core::driver::Brand::Soundcore.driver();
         d.connected(0, name.to_string());
@@ -192,6 +195,8 @@ fn snapshot_json(s: &Snapshot) -> Value {
         "battery": s.battery.map(|b| b.map(|(level, charging)| json!({ "level": level, "charging": charging }))),
         "wear": s.wear,
         "anc": s.anc,
+        // The mode the user picked and the buds have not settled: the UI shows it in place of `anc`.
+        "ancPending": s.anc_pending,
         "levels": levels,
         "lowLatency": s.low_latency,
         // The engine is applying a tap (the switch holds the tapped value), and its last failure in words.
@@ -258,6 +263,10 @@ pub fn get_log(from: usize) -> Value {
         .map(|l| json!({ "at": l.at, "dir": l.dir, "hex": hex(&l.bytes), "human": l.human })).collect();
     json!({ "next": from + lines.len(), "lines": lines })
 }
+
+/// The log for Copy log, as a report sends it: no addresses, device data or computer name.
+#[tauri::command]
+pub fn copy_log(link: tauri::State<Link>) -> String { crate::report::log_text(&link.snapshot()) }
 
 /// Every phone string in the chosen language.
 #[tauri::command]

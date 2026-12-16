@@ -459,6 +459,8 @@ class EarbudSettingsActivity : Activity(), BudsConnectionManager.Listener {
     }
 
     override fun onStop() {
+        fitSheet?.close()
+        fitSheet = null
         super.onStop()
         manager?.removeListener(this)
         personalNoise.stop()

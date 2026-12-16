@@ -56,4 +56,50 @@ test("no key, a wrong key, or an empty key with no CONTRIB_KEY set: 404", async 
   assert.equal((await worker.fetch(get("/reports", "wrong"), envWith(KEYS))).status, 404);
   const noHelper = new Request("https://quickbuds-report.test/reports", { headers: { Authorization: "Bearer " } });
   assert.equal((await worker.fetch(noHelper, envWith({ READ_KEY: "admin-key" }))).status, 404);
+  assert.equal((await worker.fetch(get("/__digest"), envWith({ READ_KEY: "" }))).status, 404);
+  assert.equal((await worker.fetch(get("/__digest"), envWith({}))).status, 404);
+});
+
+test("negative limit is clamped to 1", async () => {
+  const binds = [];
+  const DB = {
+    prepare() {
+      const st = { bind(...b) { binds.push(b); return st; }, all: async () => ({ results: [] }) };
+      return st;
+    },
+  };
+  const res = await worker.fetch(get("/reports?format=json&limit=-5", "admin-key"), { DB, ...KEYS });
+  assert.equal(res.status, 200);
+  assert.deepEqual(binds[0], [0, 1]);
+});
+
+test("stats merges usage, active, and new installs without correlated subqueries", async () => {
+  const queries = [];
+  const DB = {
+    prepare(sql) {
+      queries.push(sql);
+      const st = {
+        bind() { return st; },
+        all: async () => {
+          if (sql.includes("FROM daily_use")) return { results: [{ day: "2026-12-15", platform: "Android", pings: 10 }, { day: "2026-12-15", platform: "Linux", pings: 2 }] };
+          if (sql.includes("FROM activity")) return { results: [{ day: "2026-12-15", platform: "Android", n: 8 }] };
+          if (sql.includes("first_day AS day")) return { results: [{ day: "2026-12-15", platform: "Android", n: 3 }] };
+          return { results: [] };
+        },
+        first: async () => ({ installs: 50, seen_7d: 20, seen_30d: 40 }),
+      };
+      return st;
+    },
+  };
+  const res = await worker.fetch(get("/reports?stats=1&format=json", "admin-key"), { DB, ...KEYS });
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.deepEqual(data, {
+    totals: { installs: 50, seen_7d: 20, seen_30d: 40 },
+    daily: [
+      { day: "2026-12-15", platform: "Android", pings: 10, active: 8, new_installs: 3 },
+      { day: "2026-12-15", platform: "Linux", pings: 2, active: 0, new_installs: 0 },
+    ],
+  });
+  assert.ok(queries.every((q) => !q.includes("(SELECT")));
 });

@@ -35,6 +35,9 @@ class SoundcoreFindSheet(private val activity: Activity) {
         sheet.show()
     }
 
+    /** The screen is gone for good: stop the beeps now. A screen lock keeps them playing. */
+    fun close() { stop(); sheet.close() }
+
     private fun render() {
         sheet.items(listOf(R.string.gesture_bud_left, R.string.gesture_bud_right, R.string.sc_find_both).mapIndexed { i, label ->
             BottomSheetDialog.Item(activity.getString(label), side == i) { play(i) }

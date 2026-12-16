@@ -33,6 +33,11 @@ core's state JSON to its fields and listeners (`applyRust`). All core calls run 
 battery every 5 min and on the lid-close push. Its effects ask the shell to ring the phone (find phone), to skip the
 reconnect after a lid close (`lidClose`), to read the case level from the BLE advertisement (`caseUnknown`), and to
 show the fall notification (`fallen`, `FallAlert`). The desktop app ignores `fallen`: it has no notifications.
+A link is ready when the buds send their first byte. `BudsService` and the UI see "connected" then, not when the socket
+opens. A link with no byte in 8 s gives `silent` (`Watched` in `core/src/driver.rs`, one watch for every brand). Android
+closes the socket, adds the service to the skipped ones and connects again with the other services. The desktop
+ends the link and skips those buds in the rescan until the user taps Connect. Why: plain SPP `1101` opens on OnePlus
+buds that never answer it.
 Without the native library the app does not connect, so a phone build without the NDK cannot talk to buds.
 Why one engine: a protocol fix goes into the core once and reaches Android and the desktop. A panic in the core is
 caught in the bridge.
@@ -51,7 +56,7 @@ The desktop app calls the core directly (`desktop-tauri/src/main.rs` re-exports 
 On a Soundcore link the `snapshot` event has `brand` `soundcore` and the driver's `state_json` as `sc` (`soundcore_json` in `desktop-tauri/src/link.rs`).
 The UI (`desktop-tauri/ui/app.js`) then shows the Equalizer, Gestures and Earbud pages as the Soundcore sections `sceq`, `scgest` and `scearbud`. They have the same rows and dialogs as the phone screens, and the Earbud page holds the dual connection.
 A page changes its rows only when the row list changes. A new value changes the switch, the value text or the subtitle in place.
-A write goes out as the command `sc` (`key`, `value`), `sc_reset` or `sc_device`. The driver changes its copy at once and a new snapshot follows. The Overview, the Hearing and the Test pages of the OPPO protocol are hidden or reduced on a Soundcore link.
+A write goes out as the command `sc` (`key`, `value`), `sc_reset` or `sc_device`. The driver changes its copy at once and a new snapshot follows. A sound mode write is the exception: the driver reads the state after it, and only the buds' `06 01` push or the state packet changes the mode. The Overview, the Hearing and the Test pages of the OPPO protocol are hidden or reduced on a Soundcore link.
 
 Both apps decode a frame in one place: `buds_core::msg::decode` (`core/src/msg.rs`), with `core/src/oppo/protocol.rs` mapping each message to `Event` for `core/src/oppo/driver.rs`. The Dev tools log shows the core's text for each frame (`protocol/LogDecoder.kt`); a frame without that text is one the core does not decode.
 
@@ -98,16 +103,47 @@ same file to accept a report only for a known model.
 
 1. The user taps a control. The UI calls `setFeature(id, on)` on the connection manager (Android) or sends a
    `Cmd` to the link thread (desktop). The screens, the widgets and the tiles take this one path. The manager picks
-   the confirmation, the restart and the coupled switch (3D audio and high-quality audio).
-2. The engine in `FeatureSync` takes the operation. It shows "Applying" and sends the first write.
-   The control does not move.
-3. The buds ack each write with a status. The next write goes out after status 0.
-4. The engine confirms the setting by one of three ways: a status read, a push from the buds, or the ack alone.
-   The model entry in `models.json` can change the way.
-5. The buds' report decides. The engine emits `changed`, and the UI shows the new value.
-   A refusal or a missing answer shows a toast that names the setting.
+   the command, the restart and the coupled switch (3D audio and high-quality audio).
+2. Game mode (`Cmd::LowLatency`) and Hi-Res (`Cmd::Hires`) go through the engine in `FeatureSync`
+   (`core/src/feature_sync.rs`). It shows "Applying" and sends the first write. The control does not move.
+   The buds ack each write with a status. The next write goes out after status 0. The engine confirms the setting
+   by a status read, a push from the buds, or the ack alone. The model entry in `models.json` can change the way
+   (`gameConfirm`). The engine emits `changed`, and the UI shows the new value. A refusal or a missing answer
+   shows a toast that names the setting.
+3. The other switches write directly in the driver (`core/src/oppo/driver.rs`): `Cmd::Features` (3D audio,
+   hearing, auto play/pause, wind noise and the rest), `Cmd::BassWave` and `Cmd::Dual`. Each sends the feature write,
+   then a status read (`Cmd::Dual` also sends the phone state). The ack with status 0 applies the value, and the
+   status read has the last word.
+4. On desktop, a tap moves the switch at once. The game mode switch keeps the tapped value for 2.5 s or while its
+   engine operation runs (`S._llHold` in `desktop-tauri/ui/app.js`), so an older snapshot does not flip it back.
+   After that the buds' report sets it.
 
 The buds are the only source of truth. The app is a remote control.
+
+An OPPO write never changes the driver's state when it is sent. For the switches, the EQ, the bass level, the game
+sound type, the 3D audio type, the head gesture type and the tap level, the buds' ack with status 0 applies the value
+(a second write before the ack replaces it). The read after the write, sent when the buds list it, or a push then
+has the last word. A non-zero status keeps the old value. A refused `0x0403` write gives the same notice as
+a refused engine operation. The noise control mode follows the same rule. The buds' push `03` or the read `0x010C`
+after the write's reply sets the mode. A level is kept only when the reply has status 0 or a noise cancelling push
+comes, so a refused level does not name the next plain "noise cancelling" report. The Android widget store
+(`WidgetStateStore`) gets the mode only from that report (`BudsService.onAncModeState`). The main screen, the
+notification, the widgets and the tiles read the store, and the desktop windows read the snapshot. Each keeps the
+old mode until the buds report the new one. While a mode write is not settled, the core also gives the pick as
+`ancPending` (`noise_pending` in `Common`). Every control shows `ancPending ?: anc`. It clears on the read-back after the
+last reply, on a refusal, on no answer in `ACK_MS`, and on a link change. The last-mode save and "on connect" use only
+`anc`. The alert volume follows the write's ack and the read after it.
+"Noise control on connect" runs once for each Bluetooth connect of the buds, not for each RFCOMM link. The app
+closes its own link when the phone locks and when a socket fails, and the buds stay connected. On Android,
+`KeepAliveReceiver` marks the connect on `ACL_CONNECTED` (classic transport). `BudsService` applies the mode on the
+next mode report. On the desktop, `session.rs` keeps the buds that got it in this connect. They leave that set
+when the system reports no link to them. The last mode is saved only from a mode the buds reported.
+
+Test my earbuds saves the settings it changes before its first write. The restore that sets them back belongs to the
+app, not to the test screen: `ModelTestRestore`, started by `BudsService` when a link is ready, and by the screen
+when a test ends. On the desktop, `modeltest.rs` runs it on the link's `Effect::Ready`, after the status reply. A lost link ends the
+restore, and the next link starts it again. An EQ preset that neither the built-in list nor the buds' custom list
+has is never sent.
 
 ## Main flows
 
@@ -130,7 +166,7 @@ The buds are the only source of truth. The app is a remote control.
    plays the sound on the media stream, so the earbuds play it.
    A connect clears the stored wear state. The wear query or the next wear event sets it, because some buds
    (T300) have no wear query and report wear only on a change.
-6. A link that drops without our request reconnects with growing delays. The service parks when the link is idle.
+6. A link that drops without our request reconnects with growing delays (8 tries; a new connect or a link that lived 30 s resets the count). The service parks when the link is idle.
    A locked screen puts the service to sleep: it closes the link and keeps the last levels. The unlock reconnects.
    Why: a held link costs battery. Smart pause keeps the link up. Sleep, wake and park go to the report log.
 
@@ -164,12 +200,61 @@ bar is at the top by default. KDE, GNOME and Waybar send the point. Why the sett
 (issue #46, report #232).
 Each click goes to the log as `TRAY CLICK` with the point or "no position".
 
+### The desktop connect popup
+
+App settings › Connection popup (`connect_popup`, experimental, off by default) shows a card at the bottom centre of the work area when earbuds connect, as the phone's popup does.
+The "popup" window (`desktop-tauri/src/popup.rs`) has no focus, no taskbar entry and a transparent margin around the card.
+The link thread (`session.rs`) asks for it once per Bluetooth connect: on the same edge as "Noise control on connect"
+(a lost link or the earbud test is no new connect), when the link is ready and the buds have reported a battery level.
+A link lost after the buds report the lid closing ends the connect: Windows lists the buds as connected for some seconds
+after, so the rescan alone missed it. Buds that were connected when the app started get no popup on their first link.
+It does not show over a main window that is visible and has the focus. The page shows the left bud, the case and the right bud
+(glyph, level, name) with the model name centred below, as `ConnectPopup.kt` does. On the desktop it closes after 4 s, on the phone after 6 s (the pointer on the card holds the timer) and opens the main window on a click.
+
+### The Windows 11 Quick Settings card
+
+The "qs" window (`desktop-tauri/src/qs_card.rs`) shows a small card next to the Quick Settings flyout (Win+A).
+The card shows the device name, the link state, the codec, the battery, the noise modes and the noise cancelling levels.
+The page is `index.html?view=qs` (`buildQs` in `desktop-tauri/ui/app.js`). It reads the same snapshot as the panel and the main window.
+App settings › Show above Quick Settings turns it on (off by default). Only Windows 11 (build 22000 or later) shows the row.
+App settings › Windows 11 style (on by default) draws it as a card of the flyout: the flyout's tiles, the shell theme and the
+shell accent (`AccentPalette`). Off, it has the app's own look.
+
+The flow:
+1. At start, a thread sets out-of-context WinEvent hooks for show, hide, location change, cloak and uncloak.
+2. Each event of a window goes through a check of the window class, the process image and, on builds before 24H2, the thread description. The flyout title is localized, so the check does not use it.
+3. When the flyout is open, the card takes the panel's x and width and the scale of the flyout's monitor. On 26H2 the flyout
+   window (`ControlCenterWindow`) is as tall as the work area; its window region is the panel plus a margin (12 px at the
+   sides and bottom, 8 px at the top). The region changes with no window event when the media card comes in, so the card
+   checks the region every 100 ms while it shows. Older flyouts have no region: their `DWMWA_EXTENDED_FRAME_BOUNDS` is the panel.
+   The card window has an invisible 7 px frame on three sides (its shadow); the card grows by it.
+4. The card goes 12 px above the flyout. With no room above (a taskbar at the top), it goes below.
+5. The card slides with the flyout as one of its cards: the same offset at the same time, from points filmed on 26H2
+   (`IN_CURVE`, `OUT_CURVE`). It sits right under the taskbar in the z-order, so the taskbar and the flyout cover it where
+   it passes behind them. From its creation and between opens it waits behind the taskbar, still shown: WebView2 draws nothing for about 200 ms
+   after its window shows. Windows sends the flyout's hide only at the end of its slide out, so while the card shows, a
+   loop reads the state of Esc, the Windows keys and the mouse buttons (GetAsyncKeyState, every 8 ms, no input hook):
+   a press of one of them, a button outside the flyout and the card, starts the slide out. If the flyout is still open after that (Esc on one of its pages goes back), the card comes back in. With
+   Animation effects off, nothing slides.
+
+The card window has `WS_EX_NOACTIVATE` and shows with `SWP_NOACTIVATE`, so a click on the card does not take the focus from the flyout.
+If the flyout closes all the same, the card stays until the mouse button is up, so the click completes.
+DWM gives the window the 8 px round corners of the Windows 11 flyouts. The Acrylic is the accent policy of
+`SetWindowCompositionAttribute`: the system backdrop draws a flat colour while its window is inactive, and the card never
+activates.
+
 ### A crash report
 
 Android: an uncaught-exception handler (`QuickBudsApp.kt`) writes the stack trace and the log. The next start shows it once
 with Send. Desktop (`desktop-tauri/src/crash.rs`): each log line also goes to `log.txt` in the settings folder. A panic writes
-its message to `crash.txt`. On Linux a fatal signal writes its name there too, with `write` only. At the next start a
-non-empty `crash.txt` and the old `log.txt` become `crash-<time>.txt`. The main window opens, also after a `--tray` start,
+its message to `crash.txt`. On Linux and macOS a fatal signal writes its name there too, with `write` only. At the next start a
+non-empty `crash.txt` and the old `log.txt` become `crash-<time>.txt`. On macOS the record also gets the exception and the
+crashed thread's frames from the system's `.ips` crash report (image names, no paths). ReportCrash can write the `.ips`
+after the app is open again: Send looks again with the time of `crash.txt` and updates the saved file. Our binary is stripped,
+so its frames show `+0x<imageOffset>`, and the record names the image's arch, UUID and base. To decode them, take
+`QuickBuds<version>-macos-dSYM.zip` of the release with that UUID (`dwarfdump --uuid QuickBuds.dSYM` shows it) and run
+`atos -arch <arch> -o QuickBuds.dSYM/Contents/Resources/DWARF/quickbuds -l 0x100000000 <0x100000000 + imageOffset>...`
+(the offset counts from the image base; the binary's `__TEXT` starts at 0x100000000). The main window opens, also after a `--tray` start,
 and offers Send. The report goes to the Worker with `crash` set, so the model check does not apply.
 Why: the desktop log lives in memory, and a crash lost it. A log file and a marker survive every crash. A clean exit, a
 logout or a kill leaves `crash.txt` empty, so they show no dialog.

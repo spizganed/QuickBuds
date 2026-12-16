@@ -196,6 +196,8 @@ class BottomSheetDialog(private val activity: Activity) {
         inputInitial?.let { initial ->
             val field = EditText(activity).apply {
                 setText(initial)
+                // Android 11 crashes in SmartSelectSprite when it draws a smart selection (D1 #267).
+                setTextClassifier(android.view.textclassifier.TextClassifier.NO_OP)
                 setSelection(initial.length)
                 filters = arrayOf(InputFilter.LengthFilter(inputMaxLength))
                 isSingleLine = true
@@ -386,9 +388,14 @@ class BottomSheetDialog(private val activity: Activity) {
             if (glass && android.os.Build.VERSION.SDK_INT >= 31) {
                 val decor = activity.window.decorView
                 decor.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(dp(10f).toFloat(), dp(10f).toFloat(), Shader.TileMode.CLAMP))
+                blurs[decor] = (blurs[decor] ?: 0) + 1
                 d.window?.decorView?.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
                     override fun onViewAttachedToWindow(v: View) {}
-                    override fun onViewDetachedFromWindow(v: View) { decor.setRenderEffect(null) }
+                    // A dialog over another one: the screen stays blurred until the last one closes.
+                    override fun onViewDetachedFromWindow(v: View) {
+                        val n = (blurs[decor] ?: 1) - 1
+                        if (n > 0) blurs[decor] = n else { blurs.remove(decor); decor.setRenderEffect(null) }
+                    }
                 })
             }
             // Quick, with a spring: the card grows from 92% and settles. Nothing runs when the system removes animations.
@@ -399,6 +406,9 @@ class BottomSheetDialog(private val activity: Activity) {
                     .setInterpolator(android.view.animation.OvershootInterpolator(1.6f)).start() }
             }
         }
+
+        /** Glass dialogs open over each screen (its decor view), so only the last one to close clears the blur. */
+        private val blurs = java.util.WeakHashMap<View, Int>()
 
         /** Sheets showing now, in every screen. A launch prompt waits while one is open (MainActivity). */
         var open = 0

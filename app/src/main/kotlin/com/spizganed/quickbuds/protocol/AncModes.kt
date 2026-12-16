@@ -7,17 +7,14 @@ import org.json.JSONArray
  * The noise-control modes one model has and the `0x0404` bit of each (OPPO-PROTOCOL.md §14).
  *
  * Per-model `ancModes` list in `assets/models.json`: a tree of `{mode, slot, variants}`.
- * A SET sends a mode's own `slot` as a bit; a report's bit is looked up in the same tree,
- * parents first, then children. That is why Off is SET as bit 0 but reported as bit 3
- * on Buds 4: bit 3 is Off's child, not a second table.
+ * A SET sends a mode's own `slot` as a bit. The core reads the report's bit from the same tree
+ * (Off is SET as bit 0 but reported as bit 3 on Buds 4: bit 3 is Off's child).
  *
  * Names are the ones the rest of the app stores: [OFF], [TRANSPARENCY], [ADAPTIVE] and the levels.
  */
 class AncModes private constructor(
     /** App mode name -> SET bit. Only modes the app can offer. */
-    private val set: Map<String, Int>,
-    /** Report bit -> app mode name; [NC] where the report names no level. */
-    private val report: Map<Int, String>
+    private val set: Map<String, Int>
 ) {
     fun supports(mode: String) = mode in set
     fun bit(mode: String): Int? = set[mode]
@@ -52,28 +49,24 @@ class AncModes private constructor(
 
         fun parse(modes: JSONArray): AncModes {
             val set = LinkedHashMap<String, Int>()
-            val report = HashMap<Int, String>()
             for (i in 0 until modes.length()) {
                 val top = modes.getJSONObject(i)
                 val name = nameOf(top.getInt("mode")) ?: continue
-                val shown = if (name == "Voice") TRANSPARENCY else name
                 // Skip modes flagged `decideByEarDevice` (requires a per-bud support read we do not make; only "Voice" uses it).
                 if (!top.optBoolean("decideByEarDevice")) set.putIfAbsent(name, top.getInt("slot"))
-                report[top.getInt("slot")] = shown
                 val children = top.optJSONArray("variants") ?: JSONArray()
                 for (j in 0 until children.length()) {
                     val child = children.getJSONObject(j)
                     val childName = nameOf(child.getInt("mode")) ?: continue
                     // A child that repeats its parent (Off's bit 3) is a report value only.
                     if (childName != name) set.putIfAbsent(childName, child.getInt("slot"))
-                    report[child.getInt("slot")] = if (childName == "Voice") shown else childName
                 }
             }
             // Plain noise cancelling with no levels is offered as the one level the UI has for it.
-            // ponytail: shows as "Medium" in the widget; a level-less ANC name if that confuses.
+            // Widgets, tile and notification name it plain noise cancelling ([com.spizganed.quickbuds.widget.WidgetSettings.modes]).
             set.remove(NC)?.let { if (LEVELS.none { l -> l in set }) set["ANC-Medium"] = it }
             set.remove("Voice")
-            return AncModes(set, report)
+            return AncModes(set)
         }
 
         /** OnePlus Buds 4 (`065414`): the table used before the product id is read. */
@@ -82,7 +75,7 @@ class AncModes private constructor(
             {"mode":8,"slot":5},{"mode":3,"slot":6},{"mode":7,"slot":7}]},
             {"mode":10,"slot":11},{"mode":2,"slot":2,"variants":[{"mode":2,"slot":8}]},
             {"mode":1,"slot":0,"variants":[{"mode":1,"slot":3}]}]"""))
-        private val NONE = AncModes(emptyMap(), emptyMap())
+        private val NONE = AncModes(emptyMap())
 
         @Volatile private var cached: Pair<String, AncModes>? = null
 

@@ -60,6 +60,8 @@ class ColorPickerView(
         }
         bottom.addView(EditText(context).apply {
             setText(hex(initial))
+            // Android 11 crashes in SmartSelectSprite when it draws a smart selection (D1 #267).
+            setTextClassifier(android.view.textclassifier.TextClassifier.NO_OP)
             setTextColor(p.text)
             textSize = 15f
             fontFeatureSettings = "tnum"

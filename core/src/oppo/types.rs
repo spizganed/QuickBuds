@@ -185,8 +185,9 @@ pub fn codecs_of(mask: u16) -> Vec<u8> {
 }
 
 pub fn codec_name(codec: u8) -> String {
-    ["SBC", "AAC", "LDAC", "aptX", "aptX HD", "aptX Adaptive", "LHDC", "LHDC"].get(codec as usize - 1)
-        .map_or(format!("#{codec}"), |n| n.to_string())
+    codec.checked_sub(1)
+        .and_then(|i| ["SBC", "AAC", "LDAC", "aptX", "aptX HD", "aptX Adaptive", "LHDC", "LHDC"].get(i as usize))
+        .map_or_else(|| format!("#{codec}"), |n| (*n).to_string())
 }
 
 /// `0x010D`: count, then the feature ids ([`crate::row_rules::ask_ids`], the phone's `RowRules.askQuery`).
@@ -330,6 +331,11 @@ impl AncModes {
     /// The level (not Smart) whose SET bit this is.
     pub fn level_for_bit(&self, bit: u8) -> Option<&'static str> { LEVELS[..3].iter().copied().find(|l| self.bit(l) == Some(bit)) }
 
+    /// True when the value reports plain noise cancelling, which names no level.
+    pub fn is_nc(&self, raw: u32) -> bool {
+        raw != 0 && self.report.iter().any(|(b, m)| *b == raw.trailing_zeros() as u8 && m == NC)
+    }
+
     /// The mode a `0x810C` / `0x0204` value reports. A plain "noise cancelling" bit names no level:
     /// `current_level` if these buds have it, else their first.
     pub fn mode_for_raw(&self, raw: u32, current_level: Option<&str>) -> Option<String> {
@@ -398,8 +404,8 @@ pub fn eq_model_freqs(model: Option<&Value>) -> Vec<u16> {
 }
 
 /// The model's built-in presets as (`0x0406` id, `strings.xml` key), in HeyMelody's order (`EqActivity.builtInPresets`).
+/// An unknown model has none, as on Android: another model's ids would be a guessed write.
 pub fn eq_builtins(model: Option<&Value>, firmware: Option<&str>) -> Vec<(u8, &'static str)> {
-    let buds4 = serde_json::json!([{"mode":11,"slot":0},{"mode":14,"slot":1},{"mode":12,"slot":2}]);
     let modes: Vec<Value> = match model {
         Some(m) => {
             // The lower non-zero of the two buds' versions; unknown = 0.
@@ -412,7 +418,7 @@ pub fn eq_builtins(model: Option<&Value>, firmware: Option<&str>) -> Vec<(u8, &'
             v.sort_by_key(|e| e["order"].as_i64().unwrap_or(0));
             v
         }
-        None => buds4.as_array().unwrap().clone(),
+        None => return vec![],
     };
     let p = crate::profile::Profile(model);
     let alt = p.eq_alt_names() || p.eq_kind() == 2;
@@ -451,11 +457,17 @@ pub fn eq_builtins(model: Option<&Value>, firmware: Option<&str>) -> Vec<(u8, &'
             34 => "eq_vibrant",
             40 => "eq_dyn_vocal",
             41 => "eq_clear_crisp",
+            42 => "eq_dyn_original",
+            43 => "eq_dyn_hires",
+            46 => "eq_crisp_highs",
             // realme Link's four presets; HeyMelody has none, so the types are ours (OPPO-PROTOCOL.md section 17).
             101 => "eq_nature_balance",
             102 => "eq_bass_boost",
             103 => "eq_clear_vocals",
             104 => "eq_clear_bass",
+            // realme Buds T01 (report 25): 0x0406 ids 0, 1, 2 are Bass Boost+, Balanced, Bright.
+            105 => "eq_bass_boost_plus",
+            106 => "eq_bright",
             _ => return None, // unnamed in HeyMelody too
         };
         Some((m["slot"].as_u64()? as u8, key))
@@ -690,7 +702,7 @@ pub fn describe(e: &Event) -> String {
         Event::Battery(v) => format!("Battery {}", v.iter().map(|(i, l, c)| format!("{}={l}%{}", side(*i), if *c { "+" } else { "" })).collect::<Vec<_>>().join(" ")),
         // OPPO-PROTOCOL.md section 13: 0 is in the case with the lid closed.
         Event::Wear(v, fallen) => format!("Wear {}{}", v.iter().map(|(i, st)| format!("{}={}", side(*i), match st {
-            3 | 7 => "EAR", 4 => "CASE", 1 | 5 => "OUT", 0 => "CASE (lid closed)", _ => "?" })).collect::<Vec<_>>().join(" "),
+            2 | 3 | 7 => "EAR", 4 => "CASE", 1 | 5 => "OUT", 0 => "CASE (lid closed)", _ => "?" })).collect::<Vec<_>>().join(" "),
             if *fallen { " FALLEN" } else { "" }),
         Event::AncRaw(raw) => format!("ANC mode bit {} (0x{raw:X})", raw.trailing_zeros()),
         Event::SmartLevel(m) => format!("Smart level mask 0x{m:X}"),
@@ -913,7 +925,14 @@ pub fn cmd_of(p: &[u8]) -> u16 {
     u16::from_le_bytes([p[h + 2], p[h + 3]])
 }
 
-pub fn payload_of(p: &[u8]) -> &[u8] { &p[header_len(p)..] }
+pub fn payload_of(p: &[u8]) -> &[u8] {
+    if p.len() < 2 { return &[]; }
+    let h = header_len(p);
+    if p.len() < h { return &[]; }
+    let n = u16::from_le_bytes([p[h - 2], p[h - 1]]) as usize;
+    let rest = &p[h..];
+    &rest[..n.min(rest.len())]
+}
 
 /// A `0x812F` frame as the normal replies it carries (`00 <count>`, then `<cmd LE> <len LE> <reply
 /// payload>`, `cmd` being the query's), each a frame with the batch's seq; stops at one that runs past the end.
@@ -933,3 +952,29 @@ pub fn unbatch(p: &[u8]) -> Vec<Vec<u8>> {
 }
 
 pub fn seq_of(p: &[u8]) -> u8 { p[header_len(p) - 3] }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn codec_name_handles_zero_and_unknown() {
+        assert_eq!(codec_name(0), "#0");
+        assert_eq!(codec_name(1), "SBC");
+        assert_eq!(codec_name(8), "LHDC");
+        assert_eq!(codec_name(9), "#9");
+    }
+
+    #[test]
+    fn payload_of_clamps_to_paylen_and_handles_short_frames() {
+        // Slice 0x08 frame with PayLen = 2 and a 2-byte trailer (0xDE, 0xAD).
+        let frame = [0xAA, 0x0B, 0x08, 0x00, 0x04, 0x02, 0x42, 0x02, 0x00, 0x11, 0x22, 0xDE, 0xAD];
+        assert_eq!(payload_of(&frame), &[0x11, 0x22]);
+        // PayLen larger than remaining bytes clamps to available bytes.
+        let truncated = [0xAA, 0x08, 0x00, 0x00, 0x04, 0x02, 0x42, 0x05, 0x00, 0x11];
+        assert_eq!(payload_of(&truncated), &[0x11]);
+        // Short/empty slices do not panic.
+        assert_eq!(payload_of(&[]), &[] as &[u8]);
+        assert_eq!(payload_of(&[0xAA, 0x07, 0x00]), &[] as &[u8]);
+    }
+}

@@ -6,7 +6,7 @@
 
 OnePlus · OPPO · realme · DIZO · Soundcore
 
-Android · Windows · Linux · macOS (beta)
+Android · Windows · Linux · macOS
 
 [![Stable](https://img.shields.io/github/v/release/spizganed/QuickBuds?label=stable&color=3DDC84)](https://github.com/spizganed/QuickBuds/releases/latest)
 [![Beta](https://img.shields.io/github/v/release/spizganed/QuickBuds?include_prereleases&label=beta&color=7c8cff)](https://github.com/spizganed/QuickBuds/releases)
@@ -40,7 +40,7 @@ Pair your earbuds in the system's Bluetooth settings first. QuickBuds connects t
 
   The Arch package, BlueZ per distribution, other ways and how to remove it: [INSTALL-LINUX.md](./docs/INSTALL-LINUX.md).
 
-- **macOS 12 or later (beta):** download `QuickBuds<version>-macos.dmg` from the [releases](https://github.com/spizganed/QuickBuds/releases) (a beta for now) and drag QuickBuds into Applications. The app is not notarized: the first start needs right-click › Open.
+- **macOS 12 or later:** download `QuickBuds<version>-macos.dmg` from the [releases](https://github.com/spizganed/QuickBuds/releases) and drag QuickBuds into Applications. The app is not notarized: the first start needs right-click › Open.
 
 The apps update themselves from the GitHub releases. The GitHub releases are the only official downloads.
 An APK from another site is genuine only with this signing certificate (SHA-256, see `apksigner verify --print-certs`):
@@ -48,10 +48,10 @@ An APK from another site is genuine only with this signing certificate (SHA-256,
 
 ## Supported earbuds
 
-QuickBuds knows all 140 models of the HeyMelody and realme Link lists. Owners confirmed 52 of them.
+QuickBuds knows all 140 models of the HeyMelody and realme Link lists, and most of them work. A feature that does not work on your model is a bug: send a report from the app and it gets fixed.
 It works on any Android phone, not only on OnePlus, OPPO and realme phones.
-The full list: [MODELS.md](./docs/MODELS.md).
-QuickBuds also controls 40 Soundcore earbuds and headphones on Android ([SOUNDCORE-PROTOCOL.md](./docs/SOUNDCORE-PROTOCOL.md)).
+The full list, with the features owners tested: [MODELS.md](./docs/MODELS.md).
+QuickBuds also controls 40 Soundcore earbuds and headphones, on Android and on the PC ([SOUNDCORE-PROTOCOL.md](./docs/SOUNDCORE-PROTOCOL.md)).
 The next brands and their open source projects: [BRANDS-PLANS.md](./docs/BRANDS-PLANS.md).
 
 ## Features
@@ -89,7 +89,7 @@ The first protocol hints came from [OppoPodsManager](https://github.com/Zhaoyi-y
 or the vendor apps, studied for interoperability only. The PC app uses [Tauri](https://tauri.app) and
 [tray-icon](https://github.com/tauri-apps/tray-icon). Fonts: [Doto](https://github.com/oliverlalan/Doto) and
 [Google Sans Flex](https://github.com/googlefonts/googlesans-flex) (SIL Open Font License 1.1).
-The Soundcore support is a port of [OpenSCQ30](https://github.com/Oppzippy/OpenSCQ30) by Kyle Scheuing (GPL-3.0). [lyyako](https://github.com/lyyako) tested it on the Space A40.
+The Soundcore support is a port of [OpenSCQ30](https://github.com/Oppzippy/OpenSCQ30) by Kyle Scheuing (GPL-3.0).
 
 ## License
 

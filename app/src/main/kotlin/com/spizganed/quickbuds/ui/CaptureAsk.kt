@@ -15,6 +15,8 @@ object CaptureAsk {
 
     /** Shows the sheet; [done] runs when it closes, whichever way. */
     fun show(activity: Activity, done: () -> Unit) {
+        // The callers show it after an upload: the screen may be gone by then, and a dialog on it crashes.
+        if (activity.isFinishing || activity.isDestroyed) { done(); return }
         val sheet = BottomSheetDialog(activity)
         sheet.title(activity.getString(R.string.capture_ask_title))
             .message(activity.getString(R.string.capture_ask_body))

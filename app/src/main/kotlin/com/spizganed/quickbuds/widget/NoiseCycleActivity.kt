@@ -42,7 +42,7 @@ class NoiseCycleActivity : Activity() {
         val picked = WidgetSettings.cycleModes(this, id).toMutableSet()
         val card = SettingRowFactory.card(this)
         for (key in keys) {
-            val mode = WidgetSettings.MODES.first { it.key == key }
+            val mode = WidgetSettings.modes(this).first { it.key == key }
             val sw = SettingRowFactory.buildSwitch(this, key in picked)
             switches[key] = sw
             sw.setOnCheckedChangeListener { v, on ->

@@ -6,15 +6,14 @@ The parked and unverified work. Finished work leaves this file. Protocol finding
 
 ## Planned
 
-- **Confirm more models.** The goal is about 100 models, or 80% of the list, confirmed. Today 52 are. Fix what the
+- **Confirm more models.** The goal is about 100 models, or 80% of the list, confirmed. Fix what the
   model tests and the issues report. A missing feature needs a snoop log and a screen recording
   ([PACKET-CAPTURE.md](./PACKET-CAPTURE.md#send-a-snoop-log-for-a-missing-feature)).
 - **Protocol: keep `core/` and the facts ledger aligned.** Build a facts ledger that lists every command, push and
   feature against every model, with the gaps marked. Add each verified fact to `core/` and to
   [OPPO-PROTOCOL.md](./OPPO-PROTOCOL.md).
-- **Soundcore extras:** Soundcore (`core/src/soundcore/`) already runs in both apps (Android, Windows, Linux, and macOS beta).
+- **Soundcore extras:** Soundcore (`core/src/soundcore/`) already runs in both apps (Android, Windows, Linux and macOS).
   Next: port the fit test and find how to turn HearID off (both need a capture of the Soundcore app).
-- **Desktop (Tauri):** macOS is in beta. It needs a test by an owner.
 - **Captures wanted:**
   - Buds push `0x050E` and answer `0x012C` (realme Air6, Air7 Pro and Air8): the layouts are unknown, so QuickBuds does
     not use them.

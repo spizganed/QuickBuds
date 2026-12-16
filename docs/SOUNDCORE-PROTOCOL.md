@@ -115,7 +115,8 @@ The A3953 has a gap whose length is the byte before its buttons minus 18 `[OPENS
 
 The group (`06 01`, `06 81`) differs per model. `models.rs` lists its fields: the byte, the part of the byte (whole,
 high or low nibble, bit 0 or 1), the values and the parent mode. A write changes one field and sends the whole
-group with `06 81`. Common fields:
+group with `06 81`. The driver then sends the state request `01 01`. Its copy of the group changes only from the buds' `06 01` push
+or the state packet; a second write before that starts from the group last sent. Common fields:
 
 | Key | Meaning |
 |---|---|
@@ -171,8 +172,9 @@ triple 5, long 1, slide up 6, slide down 7. Each press kind has a list of action
 
 A button has an action byte and, on some models, an "on" byte before it. Each byte is either one value or two
 nibbles: low = the value while both buds are connected to each other, high = the value while one bud is alone.
-The driver writes the nibble that applies now (TWS status) and keeps the other. Without an "on" byte, or on models
-whose "on" byte is ignored, action 0xF is off.
+The `button` command takes `half`: `"both"` (low nibble) or `"alone"` (high nibble); without it the driver writes
+the nibble that applies now (TWS status). A write keeps the other nibble and goes out with the same `04 81`, `04 83`
+or `04 84` command. Without an "on" byte, or on models whose "on" byte is ignored, action 0xF is off.
 
 A button turns off in one of three ways per model: not at all; one side off turns the other off too, and one side
 on turns the other on with its last action; or each side alone `[OPENSCQ30]`.
@@ -234,7 +236,7 @@ absent channel with a 0 `[OPENSCQ30]`.
 | `switches`, `choices` | the one-byte settings: `key` and `on`, or `key`, `value` and `values` |
 | `gaming`, `ldac`, `dual`, `devices` | the home rows |
 | `eqPreset`, `eqBands`, `eqPresets`, `eqHz`, `eqRange`, `eqStep`, `eqCustom` | the equalizer |
-| `buttons` | per button: `group`, `press`, `side`, `action`, `actions` (id and name), `canOff`; also `buttonsPaired`, `buttonsReset` |
+| `buttons` | per button: `group`, `press`, `side`, `action` (the half that applies now), `both` and `alone` (each half, on a press with two), `actions` (id and name), `canOff`; also `buttonsPaired`, `buttonsReset`, and `buttonsHalf` (`"both"` or `"alone"`, the half that applies now; only on a model with two halves) |
 | `cycle`, `autoOff`, `volumeLimit`, `firmware`, `serial` | as their names say |
 
 Android: the home rows (noise control, low latency = gaming mode, high-quality audio = LDAC, equalizer, dual

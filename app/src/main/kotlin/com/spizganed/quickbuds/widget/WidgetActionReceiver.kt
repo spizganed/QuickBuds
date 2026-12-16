@@ -30,7 +30,9 @@ class WidgetActionReceiver : BroadcastReceiver() {
 
         val state = WidgetStateStore.read(context)
         var shortAction: String? = null
+        // The targets go to the service; the store keeps what the buds last reported until they report the change.
         var sendAncMode: String = state.ancMode
+        var sendGameMode: Boolean = state.gameMode
         val feature = intent.getIntExtra(WidgetActions.EXTRA_FEATURE, -1)
         // The tap flips what the buds last reported; their 0x810D answer repaints the button.
         val featureOn = !WidgetSettings.featureOn(context, feature)
@@ -43,7 +45,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
             WidgetActions.ACTION_QUICK -> {
                 val target = intent.getStringExtra(WidgetActions.EXTRA_ANC_TARGET) ?: return
                 if (target == "anc") return openList(context, widgetId)
-                val current = WidgetSettings.modeOf(state.ancMode)
+                val current = WidgetSettings.modeOf(context, state.shownAnc)
                 // The lit mode's button turns noise control off; the send is a list pick's.
                 val pick = if (target == "cycle") WidgetSettings.cycleNext(context, current, widgetId)
                     else if (current.key == target) "off" else target
@@ -56,9 +58,8 @@ class WidgetActionReceiver : BroadcastReceiver() {
             WidgetActions.ACTION_ANC_SELECT -> {
                 val target = intent.getStringExtra(WidgetActions.EXTRA_ANC_TARGET) ?: return
                 // A widget key ("low") names one mode ([WidgetSettings.MODES]); the service gets the mode name.
-                state.ancMode = WidgetSettings.MODES.firstOrNull { it.key == target }?.store ?: return
+                sendAncMode = WidgetSettings.MODES.firstOrNull { it.key == target }?.store ?: return
                 shortAction = "ANC"
-                sendAncMode = state.ancMode
                 // After a strength pick the widget goes back to its first screen, in every style.
                 // The cycle button stays on the controls page.
                 if (target in setOf("low", "med", "high", "smart") && !intent.getBooleanExtra(WidgetActions.EXTRA_CYCLE, false) &&
@@ -67,7 +68,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
                 }
             }
             WidgetActions.ACTION_GAME_TOGGLE -> {
-                state.gameMode = !state.gameMode
+                sendGameMode = !state.gameMode
                 shortAction = "GAME_TOGGLE"
             }
             WidgetActions.ACTION_FEATURE_TOGGLE -> {
@@ -80,14 +81,15 @@ class WidgetActionReceiver : BroadcastReceiver() {
             }
         }
 
-        WidgetStateStore.update(context) { it.ancMode = state.ancMode; it.gameMode = state.gameMode }
+        // The page and list changes above show at once.
+        AncWidgetProvider.refreshAll(context)
 
         val finalShort = shortAction ?: return
 
         val localIntent = Intent(BudsService.ACTION_WIDGET_COMMAND).setPackage(context.packageName).apply {
             putExtra(BudsService.EXTRA_WIDGET_ACTION, finalShort)
             putExtra(BudsService.EXTRA_WIDGET_ANC_MODE, sendAncMode)
-            putExtra(BudsService.EXTRA_WIDGET_GAME_MODE, state.gameMode)
+            putExtra(BudsService.EXTRA_WIDGET_GAME_MODE, sendGameMode)
             putExtra(BudsService.EXTRA_WIDGET_FEATURE, feature)
             putExtra(BudsService.EXTRA_WIDGET_FEATURE_ON, featureOn)
         }
@@ -100,7 +102,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
                 this.action = BudsService.ACTION_WIDGET_COMMAND
                 putExtra(BudsService.EXTRA_WIDGET_ACTION, finalShort)
                 putExtra(BudsService.EXTRA_WIDGET_ANC_MODE, sendAncMode)
-                putExtra(BudsService.EXTRA_WIDGET_GAME_MODE, state.gameMode)
+                putExtra(BudsService.EXTRA_WIDGET_GAME_MODE, sendGameMode)
                 putExtra(BudsService.EXTRA_WIDGET_FEATURE, feature)
                 putExtra(BudsService.EXTRA_WIDGET_FEATURE_ON, featureOn)
             }
@@ -119,26 +121,35 @@ class WidgetActionReceiver : BroadcastReceiver() {
     /**
      * A second tap within [WidgetSettings.DOUBLE_TAP_MS] switches
      * to [page]; otherwise the tap runs as a plain one when the wait ends. Main thread only, like
-     * [openList]; a process death during the wait drops the tap.
+     * [openList]; [goAsync] keeps the process alive during the wait.
      */
     private fun doubleTap(context: Context, intent: Intent, id: Int, page: String) {
-        pending.remove(id)?.let {
-            handler.removeCallbacks(it)
+        pending.remove(id)?.let { (run, result) ->
+            handler.removeCallbacks(run)
+            result?.finish()
             WidgetSettings.setPage(context, id, QuickBudsWidget.Kind.valueOf(page))
             AncWidgetProvider.refreshAll(context)
             return
         }
         val app = context.applicationContext
         val single = Intent(intent).apply { removeExtra(WidgetActions.EXTRA_PAGE) }
-        val run = Runnable { pending.remove(id); handle(app, single) }
-        pending[id] = run
+        val result = goAsync()
+        val run = Runnable {
+            pending.remove(id)
+            try {
+                handle(app, single)
+            } finally {
+                result?.finish()
+            }
+        }
+        pending[id] = run to result
         handler.postDelayed(run, WidgetSettings.DOUBLE_TAP_MS)
     }
 
     private companion object {
         val handler = Handler(Looper.getMainLooper())
         /** The tap waiting for a second one, per widget id. */
-        val pending = HashMap<Int, Runnable>()
+        val pending = HashMap<Int, Pair<Runnable, PendingResult?>>()
     }
 
     /**

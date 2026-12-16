@@ -80,10 +80,11 @@ impl Reassembler {
         out
     }
 
-    /// One frame's bytes after `Len`: `Slice 00 [Fsn] data`.
+    /// One frame's bytes after `Len`: `Slice 00 [Fsn] data`. A whole message may carry `Slice` bit 3 (the T310
+    /// and Bullets Wireless Z3 pushes): `PayLen` ends the message, so a trailer is ignored.
     fn body(&mut self, b: &[u8]) -> Option<Message> {
         match b[0] {
-            0 => parse(&b[2..]),
+            0 | 8 => parse(&b[2..]),
             1 if b.len() >= 3 => { self.slices = Some(b[3..].to_vec()); None }
             2 | 3 if b.len() >= 3 => {
                 // A middle or last slice with no first slice before it is dropped.
@@ -128,6 +129,13 @@ mod tests {
         assert_eq!(encode(&Message { cmd: 0x0404, seq: 6, payload: vec![1, 1, 1] }, BUDGET),
             [vec![0xAA, 0x0A, 0, 0, 4, 4, 6, 3, 0, 1, 1, 1]]);
         assert_eq!(&encode(&msg(0x0418, 3, 124), BUDGET)[0][..3], [0xAA, 0x83, 0x01]);
+    }
+
+    #[test]
+    fn flagged_whole_message() {
+        // realme Buds T310 fit test result push, realme Link capture 2026-12-12: Slice 08, no trailer.
+        let fit = [0xAA, 0x0C, 0x08, 0x00, 0x04, 0x02, 0x42, 0x05, 0x00, 0x04, 0x01, 0x01, 0x02, 0x01];
+        assert_eq!(Reassembler::default().push(&fit), [Message { cmd: 0x0204, seq: 0x42, payload: vec![4, 1, 1, 2, 1] }]);
     }
 
     #[test]

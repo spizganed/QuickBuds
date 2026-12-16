@@ -13,11 +13,9 @@ pub const LANGUAGES: &[&str] = &[
 ];
 
 /// The settings the page may write, with the type each one holds.
-const KEYS: &[&str] = &["anc_pick_first", "usage_ping", "clear_battery", "dev_tools_button", "update_auto", "update_beta"];
-const STR_KEYS: &[&str] = &["anc_on_connect", "anc_last_mode"];
+const KEYS: &[&str] = &["anc_pick_first", "usage_ping", "clear_battery", "dev_tools_button", "update_auto", "update_beta", "connect_popup", "qs_native"];
+const STR_KEYS: &[&str] = &["anc_on_connect"];
 
-/// A reply of the developer to a report of this install, from the daily count.
-static REPLY: Mutex<Option<String>> = Mutex::new(None);
 /// The release the last update check found.
 static FOUND: Mutex<Option<Release>> = Mutex::new(None);
 
@@ -31,12 +29,25 @@ pub fn ping() {
         "platform": if cfg!(windows) { "Windows" } else if cfg!(target_os = "macos") { "macOS" } else { "Linux" },
         "version": env!("CARGO_PKG_VERSION"),
         "id": crate::report::app_id(),
+        // The id of the last reply stored: the Worker marks it seen only now (0 = none), as on Android.
+        "ack": st["reply_id"].as_u64().unwrap_or(0),
     });
     let (code, text) = crate::report::post_to("ping", &body.to_string());
     if code != 200 { return; }
     crate::save_setting("usage_ping_day", today.into());
-    let reply = serde_json::from_str::<Value>(&text).ok().and_then(|v| v["reply"]["text"].as_str().map(String::from));
-    if let Some(r) = reply.filter(|r| !r.trim().is_empty()) { *REPLY.lock().unwrap() = Some(r); }
+    // A reply of the developer to a report of this install: keep one until the user sees it.
+    let Ok(v) = serde_json::from_str::<Value>(&text) else { return };
+    let (rt, rid) = (v["reply"]["text"].as_str().unwrap_or(""), v["reply"]["id"].as_u64().unwrap_or(0));
+    if !rt.trim().is_empty() && rid > 0 && st["reply_id"].as_u64() != Some(rid) && st["reply_text"].as_str().is_none() {
+        crate::save_setting("reply_id", rid.into());
+        crate::save_setting("reply_text", rt.into());
+    }
+}
+
+/// The reply was shown: forget its text. The id stays, and the next count sends it as `ack`.
+#[tauri::command]
+pub fn reply_seen() {
+    crate::save_setting("reply_text", Value::Null);
 }
 
 #[tauri::command]
@@ -50,14 +61,18 @@ pub fn get_settings() -> Value {
         "usage_ping": flag("usage_ping", true),
         "clear_battery": flag("clear_battery", false),
         "anc_pick_first": flag("anc_pick_first", false),
+        "connect_popup": flag("connect_popup", false),
         "dev_tools_button": flag("dev_tools_button", false),
         "update_auto": flag("update_auto", true),
         "update_beta": flag("update_beta", update::is_beta(env!("CARGO_PKG_VERSION"))),
         "anc_on_connect": st["anc_on_connect"].as_str().unwrap_or(""),
-        "anc_last_mode": st["anc_last_mode"].as_str().unwrap_or(""),
         "panel_corner": st["panel_corner"].as_u64().filter(|&c| c <= 4).unwrap_or(0),
         "autostart": autostart_on(),
-        "reply": REPLY.lock().unwrap().clone(),
+        "qs_supported": qs_supported(),
+        "qs_card": qs_supported() && flag("qs_card", false),
+        // The card's look: Windows 11 (the flyout's cards and tiles) or the app's own.
+        "qs_native": flag("qs_native", true),
+        "reply": st["reply_text"].as_str(),
         "canInstall": update::can_install(),
     })
 }
@@ -77,6 +92,33 @@ pub fn set_panel_corner(index: u64) {
     if index <= 4 { crate::save_setting("panel_corner", index.into()); }
 }
 
+/// Windows 11 has the Quick Settings flyout for the card (`qs_card.rs`).
+fn qs_supported() -> bool {
+    #[cfg(windows)]
+    { crate::qs_card::supported() }
+    #[cfg(not(windows))]
+    { false }
+}
+
+/// App settings › Show above Quick Settings (Windows 11 only).
+/// `async`: it can build a window, and on Windows that deadlocks WebView2 inside a synchronous command.
+#[tauri::command(async)]
+pub fn set_qs_card(app: AppHandle, on: bool) {
+    #[cfg(windows)]
+    crate::qs_card::set(&app, on);
+    #[cfg(not(windows))]
+    let _ = (app, on);
+}
+
+/// The Quick Settings card page has drawn or changed its height, in CSS px.
+#[tauri::command]
+pub fn fit_qs(height: f64) {
+    #[cfg(windows)]
+    crate::qs_card::fit(height);
+    #[cfg(not(windows))]
+    let _ = height;
+}
+
 /// Saves the language and tells every window to load its strings again.
 #[tauri::command]
 pub fn set_language(app: AppHandle, index: usize) {
@@ -91,6 +133,8 @@ pub fn set_language(app: AppHandle, index: usize) {
 pub fn reset_install_id() {
     crate::save_setting("app_id", Value::Null);
     crate::save_setting("usage_ping_day", Value::Null);
+    crate::save_setting("reply_id", Value::Null);
+    crate::save_setting("reply_text", Value::Null);
 }
 
 #[tauri::command]
@@ -226,7 +270,6 @@ fn draft(snap: &crate::session::Snapshot, form: &Value) -> Result<crate::report:
     }
     if description.is_empty() { return Err(tr("problem_description_hint")); }
     let with_log = form["log"].as_bool().unwrap_or(true);
-    if with_log && !crate::session::LOG.lock().unwrap().iter().any(|l| l.dir == "RX") { return Err(tr("problem_log_empty")); }
     let log = with_log.then(|| crate::report::log_text(snap));
     Ok(crate::report::Draft { model, categories, description, log, crash: false })
 }
@@ -254,8 +297,10 @@ pub fn crash_pending() -> Value {
 /// Sends the crash record [text]. Answer: { ok } or { note }.
 #[tauri::command]
 pub async fn crash_send(text: String) -> Result<Value, ()> {
-    let d = crate::report::Draft { model: String::new(), categories: vec!["Other"], description: "App crash".into(), log: Some(text), crash: true };
-    let (ok, message) = tauri::async_runtime::spawn_blocking(move || crate::report::send(d)).await.unwrap_or((false, None));
+    let (ok, message) = tauri::async_runtime::spawn_blocking(move || {
+        let log = Some(crate::crash::with_system_report(text));
+        crate::report::send(crate::report::Draft { model: String::new(), categories: vec!["Other"], description: "App crash".into(), log, crash: true })
+    }).await.unwrap_or((false, None));
     Ok(if ok { json!({ "ok": true }) } else { json!({ "note": message.unwrap_or_else(|| tr("problem_failed")) }) })
 }
 

@@ -15,8 +15,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Test my earbuds ([ModelTestActivity]): the owner marks each feature the app shows, and one report with the log goes
- * to the Worker as category "Test". A model's `confirmed` list in `models.json` names the features an owner
+ * Test my earbuds ([ModelTestActivity]): the automatic test ([ModelTestAuto]) sets and reads back each feature it can,
+ * the owner marks the rest, and one report with the log goes to the Worker as category "Test". A model's `confirmed` list in `models.json` names the features an owner
  * confirmed; a model whose list covers every feature shown gets no prompt. The desktop app does the same
  * (desktop-tauri/src/modeltest.rs), with the same keys and the same report text.
  */
@@ -85,13 +85,18 @@ object ModelTest {
         shown = features.map { it.key },
         expected = MainActivity.rowsOf(c),
         marks = features.mapNotNull { f -> s.marks[f.key]?.let { f.key to it } }.toMap(),
-        unknownRx = unknownRx(log)
+        unknownRx = unknownRx(log),
+        auto = s.autoJson()
     )
 
-    /** [jsonLine] from plain values, so a unit test can call it. `caps` and `status` are sorted; `marks` keeps its order. */
+    /**
+     * [jsonLine] from plain values, so a unit test can call it. `caps` and `status` are sorted; `marks` keeps its order.
+     * [auto] is the automatic test ([ModelTestAuto.json]); a test without it writes no `auto` field.
+     */
     fun jsonLine(
         id: String, name: String, firmware: String, caps: Set<Int>, status: Map<Int, Int>,
-        shown: List<String>, expected: Set<String>, marks: Map<String, String>, unknownRx: Set<Int>
+        shown: List<String>, expected: Set<String>, marks: Map<String, String>, unknownRx: Set<Int>,
+        auto: JSONObject? = null
     ): String = JSON_PREFIX + JSONObject()
         .put("id", id)
         .put("name", name)
@@ -102,6 +107,7 @@ object ModelTest {
         .put("expected", JSONArray(expected.sorted()))
         .put("marks", JSONObject(marks))
         .put("unknownRx", JSONArray(unknownRx.sorted().map { "0x%04X".format(it) }))
+        .apply { if (auto != null) put("auto", auto) }
 
     /** The commands of the RX lines in [log] that the core did not decode ([LogDecoder.unknownCommand]). */
     fun unknownRx(log: String): Set<Int> = log.lineSequence()
@@ -264,6 +270,27 @@ object ModelTest {
     private const val KEY_STEP = "modelTestStep"
     /** Model ids the launch prompt has asked about, comma-separated. It asks once per model. */
     private const val KEY_ASKED = "modelTestAsked"
+    /**
+     * The settings the automatic test changes, as they were before it: `{"model", "values"}`. Kept until the restore
+     * confirms, so a test cut off by a lost link or a closed screen sets them back on the next open.
+     */
+    private const val KEY_RESTORE = "modelTestRestore"
+
+    fun saveRestore(c: Context, values: Map<String, Any>) {
+        val model = ModelCatalog.current(c)?.id ?: return
+        prefs(c).edit().putString(KEY_RESTORE, JSONObject().put("model", model).put("values", JSONObject(values)).toString()).apply()
+    }
+
+    /** The values to set back for the current model, or null when no test left any. */
+    fun pendingRestore(c: Context): Map<String, Any>? {
+        val model = ModelCatalog.current(c)?.id ?: return null
+        val j = runCatching { JSONObject(prefs(c).getString(KEY_RESTORE, null) ?: return null) }.getOrNull() ?: return null
+        if (j.optString("model") != model) return null
+        val v = j.optJSONObject("values") ?: return null
+        return v.keys().asSequence().associateWith { v.get(it) }
+    }
+
+    fun clearRestore(c: Context) = prefs(c).edit().remove(KEY_RESTORE).apply()
 
     fun shown(c: Context): List<Feature> = FEATURES.filter { it.shown(c) }
 
@@ -287,23 +314,60 @@ object ModelTest {
 
     private fun asked(c: Context) = prefs(c).getString(KEY_ASKED, null)?.split(',').orEmpty().toSet()
 
+    /** One automatic step's result: its key, its name in the report, its label on the screen, and its time. */
+    class AutoEntry(val key: String, val english: String, val label: String, val result: String, val why: String, val ms: Long)
+
     /** The test in progress for the current model; null before Start, or when the model changed. */
     class State(val model: String, val checks: Map<String, Boolean>, val marks: MutableMap<String, String>,
-                val notes: MutableMap<String, String>)
+                val notes: MutableMap<String, String>,
+                val auto: MutableList<AutoEntry> = mutableListOf(),
+                var restore: ModelTestAuto.Result? = null, var restored: List<String> = emptyList()) {
+
+        fun autoResults(): Map<String, ModelTestAuto.Result> = auto.associate { it.key to ModelTestAuto.Result(it.result, it.why) }
+
+        /** The `auto` object of the JSON line, or null before the automatic test ends. */
+        fun autoJson(): JSONObject? = restore?.let { ModelTestAuto.json(autoResults(), it, restored) }
+
+        /** Each feature with an automatic result and no mark of the person gets the result's mark. */
+        fun markFromAuto(features: List<Feature>) {
+            val results = autoResults()
+            for (f in features) {
+                if (marks[f.key] != null) continue
+                val (mark, why) = ModelTestAuto.mark(f.key, results) ?: continue
+                marks[f.key] = mark
+                if (mark == BROKEN) notes[f.key] = why
+            }
+        }
+    }
 
     fun load(c: Context): State? {
         val model = ModelCatalog.current(c) ?: return null
         val j = runCatching { JSONObject(prefs(c).getString(KEY_STATE, null) ?: return null) }.getOrNull() ?: return null
         if (j.optString("model") != model.id) return null
         fun map(name: String) = j.optJSONObject(name)?.let { o -> o.keys().asSequence().associateWith { o.get(it) } }.orEmpty()
+        val auto = j.optJSONArray("auto")?.let { a ->
+            (0 until a.length()).map { a.getJSONObject(it) }.map { e ->
+                AutoEntry(e.optString("key"), e.optString("english"), e.optString("label"), e.optString("result"),
+                    e.optString("why"), e.optLong("ms"))
+            }
+        }.orEmpty()
+        val restore = j.optJSONObject("restore")?.let { ModelTestAuto.Result(it.optString("result"), it.optString("why")) }
+        val restored = j.optJSONArray("restored")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty()
         return State(model.id, map("checks").mapValues { it.value == true },
             map("marks").mapValues { it.value.toString() }.toMutableMap(),
-            map("notes").mapValues { it.value.toString() }.toMutableMap())
+            map("notes").mapValues { it.value.toString() }.toMutableMap(),
+            auto.toMutableList(), restore, restored)
     }
 
     fun save(c: Context, s: State) {
         val j = JSONObject().put("model", s.model).put("checks", JSONObject(s.checks))
             .put("marks", JSONObject(s.marks.toMap())).put("notes", JSONObject(s.notes.toMap()))
+            .put("auto", JSONArray(s.auto.map { e ->
+                JSONObject().put("key", e.key).put("english", e.english).put("label", e.label)
+                    .put("result", e.result).put("why", e.why).put("ms", e.ms)
+            }))
+            .put("restored", JSONArray(s.restored))
+        s.restore?.let { j.put("restore", JSONObject().put("result", it.result).put("why", it.why)) }
         prefs(c).edit().putString(KEY_STATE, j.toString()).apply()
     }
 
@@ -328,7 +392,10 @@ object ModelTest {
             }
         }
         val diagnosis = listOfNotNull(diff.takeIf { !it.empty }?.let { "Diagnosis: " + it.text() })
-        return (listOf("Model test ($platform)", "Automatic check: $check") + diagnosis + lines).joinToString("\n")
+        val auto = listOfNotNull(s.restore?.let { r ->
+            ModelTestAuto.line(s.auto.map { ModelTestAuto.Spec(it.key, ModelTestAuto.Kind.WRITE, it.english) }, s.autoResults(), r)
+        })
+        return (listOf("Model test ($platform)", "Automatic check: $check") + auto + diagnosis + lines).joinToString("\n")
     }
 
     private fun prefs(c: Context) = c.getSharedPreferences(ThemeRes.PREFS_NAME, Context.MODE_PRIVATE)

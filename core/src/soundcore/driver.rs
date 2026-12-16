@@ -11,6 +11,7 @@
 use super::models::{self, Act, Bat, Buttons, Cycle, En, EqW, Group, Hid, Kind, Model, Off, PartKind, Scale, Sk, Src};
 use super::msg::{self, ambient, Msg};
 use super::packet::{encode, encode_in, Frame, Packet, Reader};
+use crate::feature_sync::ACK_MS;
 use crate::model::{Common, Level};
 use serde_json::{json, Value};
 
@@ -63,8 +64,11 @@ pub struct Driver {
     model: Option<&'static Model>,
     /// The fields of the state packet: key, offset, length.
     at: Vec<(&'static str, usize, usize)>,
-    /// The state packet body, kept current by pushes and writes.
+    /// The state packet body, kept current by pushes and writes. Sound modes change only from the buds.
     state: Vec<u8>,
+    /// The sound mode group last written and not yet confirmed: the next write starts from it, so a quick second
+    /// write keeps the first.
+    modes_sent: Option<Vec<u8>>,
     /// The 8 bands of a model whose state holds only the preset id (A3909): the last ones written.
     eq_bands: [i16; 8],
     pub firmware: Vec<String>,
@@ -76,6 +80,8 @@ pub struct Driver {
     /// A button reset waits for its answer, then the driver reads the state again.
     reset_pending: bool,
     retry_at: Option<u64>,
+    /// When `Common::noise_pending` gives up: the buds did not report the picked mode in `ACK_MS`.
+    noise_deadline: Option<u64>,
     /// The D1301 sleep timer (`15 03`): on, minutes (i16 LE), a byte the write keeps, seconds left (i32 LE).
     timer: Option<[u8; 8]>,
     /// The LDAC byte of a model that reads it with `01 7F` ([`models::READ_LDAC`]): its state has none.
@@ -170,7 +176,7 @@ impl Driver {
     pub fn common(&self) -> Common { self.common.clone() }
     pub fn model(&self) -> Option<&'static Model> { self.model }
 
-    pub fn next_wake(&self) -> Option<u64> { self.retry_at }
+    pub fn next_wake(&self) -> Option<u64> { [self.retry_at, self.noise_deadline].into_iter().flatten().min() }
 
     pub fn connected(&mut self, now: u64, name: String) -> Vec<Effect> {
         // The user's model pick stays for the next link.
@@ -193,12 +199,20 @@ impl Driver {
             self.retry_at = None;
             self.send(msg::REQUEST_STATE, &[]);
         }
+        if self.noise_deadline.is_some_and(|t| now >= t) {
+            self.noise_deadline = None;
+            self.common.noise_pending = None;
+            self.out.push(Effect::State);
+        }
         std::mem::take(&mut self.out)
     }
 
-    pub fn command(&mut self, _now: u64, c: Cmd) -> Vec<Effect> {
+    pub fn command(&mut self, now: u64, c: Cmd) -> Vec<Effect> {
         match c {
-            Cmd::Anc(key) => self.set_noise(&key),
+            Cmd::Anc(key) => if self.set_noise(&key) {
+                self.common.noise_pending = Some(key);
+                self.noise_deadline = Some(now + ACK_MS);
+            },
             Cmd::Set(key, v) => self.set(&key, &v),
             Cmd::ResetButtons => {
                 // The buds answer with an empty `04 82` and no state: the answer asks for it again
@@ -270,6 +284,7 @@ impl Driver {
                     return false;
                 }
                 self.state[at..at + n].copy_from_slice(&p.body);
+                self.modes_sent = None;
                 self.refresh();
                 return true;
             }
@@ -345,6 +360,7 @@ impl Driver {
         self.model = Some(m);
         self.at = at;
         self.state = b.to_vec();
+        self.modes_sent = None;
         if let Some((s, len)) = self.field("serial") {
             self.serial = std::str::from_utf8(&b[s..s + len]).ok().map(str::to_string);
         }
@@ -412,6 +428,11 @@ impl Driver {
     /// The shared state from the raw bytes.
     fn refresh(&mut self) {
         if let Some(n) = self.mode_value("noise") { self.common.noise = Some(noise_key(n).into()); }
+        // The buds report the picked mode: the pick is settled. Another mode (a push between quick taps) keeps it.
+        if self.common.noise_pending.is_some() && self.common.noise_pending == self.common.noise {
+            self.common.noise_pending = None;
+            self.noise_deadline = None;
+        }
         if self.model.is_some_and(|m| m.sets.iter().any(|s| s.key == "gaming")) {
             self.common.low_latency = self.key_byte("gaming").map(|g| g != 0);
         }
@@ -445,16 +466,20 @@ impl Driver {
     }
 
     /// Writes one sound mode field; the other fields keep their values.
-    fn set_mode(&mut self, key: &str, value: u8) {
+    /// True when a write went out.
+    fn set_mode(&mut self, key: &str, value: u8) -> bool {
         let (Some(m), Some(f), Some((at, len))) = (self.model, self.mode_field(key), self.field("modes")) else {
-            return self.note(format!("{key}: no such sound mode"));
+            self.note(format!("{key}: no such sound mode"));
+            return false;
         };
         let modes = m.modes.expect("mode field");
-        if !f.values.contains(&value) { return self.note(format!("{key} {value} not offered")); }
-        if modes.enforce && !self.mode_shown(f) { return self.note(format!("{key}: its noise control mode is not on")); }
-        let i = at + f.at;
-        let b = self.byte(i);
-        self.state[i] = match f.kind {
+        if !f.values.contains(&value) { self.note(format!("{key} {value} not offered")); return false; }
+        if modes.enforce && !self.mode_shown(f) { self.note(format!("{key}: its noise control mode is not on")); return false; }
+        // The group starts from the last unconfirmed write, else from the buds' state.
+        let mut group = self.modes_sent.clone().unwrap_or_else(|| self.state[at..at + len].to_vec());
+        let i = f.at;
+        let b = group[i];
+        group[i] = match f.kind {
             Sk::Byte => value,
             Sk::Hi => (value << 4) | (b & 0x0F),
             Sk::Lo => (b & 0xF0) | value,
@@ -463,23 +488,25 @@ impl Driver {
             Sk::SliderAnc => 6 - value,
             Sk::SliderTransparency => 6 + value,
         };
-        if let Some(mi) = modes.mirror { self.state[at + mi] = self.byte(at); }
-        for &(fi, fv) in modes.fixed { self.state[at + fi] = fv; }
-        let body = self.state[at..at + len].to_vec();
-        self.send(msg::SET_SOUND_MODES, &body);
-        // The buds push `06 01` when the mode changed; shown at once, as the phone app does.
-        self.refresh();
+        if let Some(mi) = modes.mirror { group[mi] = group[0]; }
+        for &(fi, fv) in modes.fixed { group[fi] = fv; }
+        self.send(msg::SET_SOUND_MODES, &group);
+        self.modes_sent = Some(group);
+        // The state shows the old mode until the buds push `06 01` or answer the state read.
+        self.send(msg::REQUEST_STATE, &[]);
+        true
     }
 
-    fn set_noise(&mut self, key: &str) {
+    /// True when the write went out.
+    fn set_noise(&mut self, key: &str) -> bool {
         let value = match key {
             NOISE_OFF => ambient::NORMAL,
             NOISE_TRANSPARENCY => ambient::TRANSPARENCY,
             NOISE_ANC => ambient::NOISE_CANCELING,
-            _ => return self.note(format!("noise mode {key} unknown")),
+            _ => { self.note(format!("noise mode {key} unknown")); return false; }
         };
-        if self.model.is_none() { return self.note("noise mode before the state".into()) }
-        self.set_mode("noise", value);
+        if self.model.is_none() { self.note("noise mode before the state".into()); return false; }
+        self.set_mode("noise", value)
     }
 
     // ---- Buttons ----
@@ -497,25 +524,26 @@ impl Driver {
         Some((on, abs(rel)?))
     }
 
-    /// The part of a byte that applies now: low nibble while both buds are connected, high nibble otherwise.
-    fn nibble(&self, b: u8) -> u8 { if self.tws { b & 0x0F } else { b >> 4 } }
-    fn with_nibble(&self, b: u8, v: u8) -> u8 { if self.tws { (b & 0xF0) | (v & 0x0F) } else { (b & 0x0F) | (v << 4) } }
+    /// One half of a byte: the low nibble applies while both buds are connected (`both`), the high nibble
+    /// while one bud is alone.
+    fn nibble(b: u8, both: bool) -> u8 { if both { b & 0x0F } else { b >> 4 } }
+    fn with_nibble(b: u8, v: u8, both: bool) -> u8 { if both { (b & 0xF0) | (v & 0x0F) } else { (b & 0x0F) | (v << 4) } }
 
-    /// A button's action id, or None when it is off.
-    fn action(&self, g: &Buttons, i: usize) -> Option<u8> {
+    /// A button's action id in one half (`both`: both buds connected), or None when it is off.
+    fn action(&self, g: &Buttons, i: usize, both: bool) -> Option<u8> {
         let p = &g.presses[g.order[i].0];
         let (on_at, at) = self.button_at(g, i)?;
-        let action = match p.act { Act::Tws => self.nibble(self.byte(at)), Act::One => self.byte(at) };
+        let action = match p.act { Act::Tws => Self::nibble(self.byte(at), both), Act::One => self.byte(at) };
         let on = match (on_at, p.en) {
             (Some(o), En::One) if !g.ignore_enabled => self.byte(o) != 0,
-            (Some(o), En::Tws) if !g.ignore_enabled => self.nibble(self.byte(o)) == 1,
+            (Some(o), En::Tws) if !g.ignore_enabled => Self::nibble(self.byte(o), both) == 1,
             _ => action != NO_ACTION,
         };
         on.then_some(action)
     }
 
     /// Changes one button in the state copy (OpenSCQ30 `ButtonStatus::with_current_action_id`). No write.
-    fn put_button(&mut self, g: &Buttons, i: usize, action: Option<u8>) {
+    fn put_button(&mut self, g: &Buttons, i: usize, action: Option<u8>, both: bool) {
         let p = &g.presses[g.order[i].0];
         let Some((on_at, at)) = self.button_at(g, i) else { return };
         // With the "on" byte ignored, off is action 0xF and the button stays on.
@@ -524,10 +552,10 @@ impl Driver {
             a => (a, a.is_some()),
         };
         if let Some(a) = action {
-            self.state[at] = match p.act { Act::Tws => self.with_nibble(self.byte(at), a), Act::One => a };
+            self.state[at] = match p.act { Act::Tws => Self::with_nibble(self.byte(at), a, both), Act::One => a };
         }
         if let Some(o) = on_at {
-            self.state[o] = match p.en { En::Tws => self.with_nibble(self.byte(o), on as u8), _ => on as u8 };
+            self.state[o] = match p.en { En::Tws => Self::with_nibble(self.byte(o), on as u8, both), _ => on as u8 };
         }
     }
 
@@ -540,6 +568,13 @@ impl Driver {
         let (Some(side), Some(pi)) = (side, pi) else { return self.note(format!("button {v} unknown")) };
         let Some(i) = g.order.iter().position(|&o| o == (pi, side)) else { return self.note(format!("button {v} absent")) };
         let p = g.presses[pi];
+        // The half to edit: "both" (both buds connected) or "alone" (one bud). Default: the half that applies now.
+        let both = match v["half"].as_str() {
+            None => self.tws,
+            Some("both") => true,
+            Some("alone") => false,
+            Some(h) => return self.note(format!("button half {h} unknown")),
+        };
         let action = v["action"].as_u64().map(|a| a as u8);
         match action {
             Some(a) if !p.actions.iter().any(|x| x.0 == a) => return self.note(format!("button action {a} not offered")),
@@ -548,17 +583,17 @@ impl Driver {
         }
         let before: Vec<Option<(Option<u8>, u8)>> = (0..g.order.len())
             .map(|j| self.button_at(g, j).map(|(o, a)| (o.map(|o| self.byte(o)), self.byte(a)))).collect();
-        self.put_button(g, i, action);
+        self.put_button(g, i, action, both);
         // One side off turns the other off; one side on turns the other on with its last action.
         if p.off == Off::Pair {
             if let Some(j) = g.order.iter().position(|&o| o == (pi, 1 - side)) {
-                match (action, self.action(g, j)) {
-                    (None, Some(_)) => self.put_button(g, j, None),
+                match (action, self.action(g, j, both)) {
+                    (None, Some(_)) => self.put_button(g, j, None, both),
                     (Some(a), None) => {
                         let at = self.button_at(g, j).map(|x| x.1).unwrap_or(0);
-                        let last = match p.act { Act::Tws => self.nibble(self.byte(at)), Act::One => self.byte(at) };
+                        let last = match p.act { Act::Tws => Self::nibble(self.byte(at), both), Act::One => self.byte(at) };
                         let keep = if p.actions.iter().any(|x| x.0 == last) { last } else { a };
-                        self.put_button(g, j, Some(keep));
+                        self.put_button(g, j, Some(keep), both);
                     }
                     _ => {}
                 }
@@ -766,7 +801,7 @@ impl Driver {
         let Some(m) = self.model else { return self.note(format!("{key} before the state")) };
         if self.mode_field(key).is_some() {
             let value = v.as_bool().map(u8::from).or_else(|| v.as_u64().map(|x| x as u8));
-            return match value { Some(x) => self.set_mode(key, x), None => self.note(format!("{key} = {v} not a value")) };
+            return match value { Some(x) => { self.set_mode(key, x); } None => self.note(format!("{key} = {v} not a value")) };
         }
         if let Some(s) = m.sets.iter().find(|s| s.key == key) {
             let at = self.field(key).map(|(at, _)| at);
@@ -817,12 +852,12 @@ impl Driver {
             }
             "cycle" if m.cycle != Cycle::No => {
                 let Some((at, _)) = self.field("cycle") else { return self.note("cycle: absent from this state".into()) };
-                let now = match m.cycle { Cycle::Tws => self.nibble(self.byte(at)), _ => self.byte(at) };
+                let now = match m.cycle { Cycle::Tws => Self::nibble(self.byte(at), self.tws), _ => self.byte(at) };
                 let bit = |k: &str, b: u8| if v[k].as_bool().unwrap_or(now & b != 0) { b } else { 0 };
                 let c = bit("anc", 1) | bit("transparency", 2) | bit("normal", 4);
                 // The buds need two modes to cycle between.
                 if c.count_ones() < 2 { return self.note("cycle needs two modes".into()); }
-                let byte = match m.cycle { Cycle::Tws => self.with_nibble(self.byte(at), c), _ => c };
+                let byte = match m.cycle { Cycle::Tws => Self::with_nibble(self.byte(at), c, self.tws), _ => c };
                 self.state[at] = byte;
                 self.send([0x06, 0x82], &[byte]);
             }
@@ -941,19 +976,28 @@ impl Driver {
             for g in m.buttons {
                 for (i, &(pi, side)) in g.order.iter().enumerate() {
                     let p = &g.presses[pi];
-                    list.push(json!({
-                        "group": g.key, "press": p.key, "side": side, "action": self.action(g, i),
+                    let mut b = json!({
+                        "group": g.key, "press": p.key, "side": side, "action": self.action(g, i, self.tws),
                         "actions": p.actions.iter().map(|(id, name)| json!({"id": id, "name": name})).collect::<Vec<_>>(),
                         "canOff": p.off != Off::No,
-                    }));
+                    });
+                    if p.halves() {
+                        b["both"] = json!(self.action(g, i, true));
+                        b["alone"] = json!(self.action(g, i, false));
+                    }
+                    list.push(b);
                 }
             }
             o.insert("buttons".into(), json!(list));
+            // The half that applies now, on a model whose buttons have two halves.
+            if m.buttons.iter().any(|g| g.presses.iter().any(|p| p.halves())) {
+                o.insert("buttonsHalf".into(), json!(if self.tws { "both" } else { "alone" }));
+            }
             o.insert("buttonsPaired".into(), json!(m.buttons.iter().any(|g| g.presses.iter().any(|p| p.off == Off::Pair))));
             o.insert("buttonsReset".into(), json!(m.buttons.iter().any(|g| g.key == "buttons" && g.cmd == [0x04, 0x81] && g.presses.len() > 1)));
         }
         if let (Cycle::Bits | Cycle::Tws, Some(c)) = (m.cycle, self.key_byte("cycle")) {
-            let c = if m.cycle == Cycle::Tws { self.nibble(c) } else { c };
+            let c = if m.cycle == Cycle::Tws { Self::nibble(c, self.tws) } else { c };
             o.insert("cycle".into(), json!({ "anc": c & 1 != 0, "transparency": c & 2 != 0, "normal": c & 4 != 0 }));
         }
         let mut switches = Vec::new();
@@ -1167,40 +1211,67 @@ mod tests {
         assert_eq!(a40.common().model_id.as_deref(), Some("A3936"));
     }
 
+    /// The sound mode write in `frames`, then the state read; the buds' `06 01` push of the written group follows.
+    fn confirm(d: &mut Driver, frames: &[Vec<u8>]) {
+        assert_eq!(frames.len(), 2, "{frames:x?}");
+        assert_eq!(frames[1], encode(msg::REQUEST_STATE, &[], true));
+        let f = &frames[0];
+        d.on_bytes(9, &inbound(msg::SOUND_MODES, &f[9..f.len() - 1]));
+    }
+
     #[test]
     fn a_noise_write_keeps_the_other_fields() {
         let mut d = driver(a3936());
-        let e = d.command(6, Cmd::Anc(NOISE_ANC.into()));
-        // A3936 sound modes 02 30 00 01 00 00: only the first byte changes.
-        assert_eq!(sent(&e), [encode(msg::SET_SOUND_MODES, &[0x00, 0x30, 0x00, 0x01, 0x00, 0x00], true)]);
+        let e = sent(&d.command(6, Cmd::Anc(NOISE_ANC.into())));
+        // A3936 sound modes 02 30 00 01 00 00: only the first byte changes. The state read follows.
+        assert_eq!(e, [encode(msg::SET_SOUND_MODES, &[0x00, 0x30, 0x00, 0x01, 0x00, 0x00], true), encode(msg::REQUEST_STATE, &[], true)]);
+        // The old mode shows until the buds confirm.
+        assert_eq!(d.common().noise.as_deref(), Some(NOISE_OFF));
+        confirm(&mut d, &e);
         assert_eq!(d.common().noise.as_deref(), Some(NOISE_ANC));
+    }
+
+    #[test]
+    fn a_second_write_before_the_push_keeps_the_first() {
+        let mut d = driver(LIBERTY_5);
+        set(&mut d, "ancLevel", json!(3));
+        let e = set(&mut d, "windNoise", json!(true));
+        assert_eq!(e[0], encode(msg::SET_SOUND_MODES, &[0, 0x30, 0, 0, 1, 0, 0], true));
     }
 
     #[test]
     fn sound_mode_fields_write_their_byte() {
         let mut d = driver(LIBERTY_5);
         // A3957 sound modes 00 50 00 00 00 00 00.
-        assert_eq!(set(&mut d, "ancLevel", json!(3)), [encode(msg::SET_SOUND_MODES, &[0, 0x30, 0, 0, 0, 0, 0], true)]);
-        assert_eq!(set(&mut d, "ancMode", json!(2)), [encode(msg::SET_SOUND_MODES, &[0, 0x30, 0, 2, 0, 0, 0], true)]);
-        assert_eq!(set(&mut d, "transport", json!(3)), [encode(msg::SET_SOUND_MODES, &[0, 0x30, 0, 2, 0, 0, 3], true)]);
-        assert_eq!(set(&mut d, "windNoise", json!(true)), [encode(msg::SET_SOUND_MODES, &[0, 0x30, 0, 2, 1, 0, 3], true)]);
+        let w = |d: &mut Driver, k: &str, v: Value| { let e = set(d, k, v); confirm(d, &e); e[0].clone() };
+        assert_eq!(w(&mut d, "ancLevel", json!(3)), encode(msg::SET_SOUND_MODES, &[0, 0x30, 0, 0, 0, 0, 0], true));
+        assert_eq!(w(&mut d, "ancMode", json!(2)), encode(msg::SET_SOUND_MODES, &[0, 0x30, 0, 2, 0, 0, 0], true));
+        assert_eq!(w(&mut d, "transport", json!(3)), encode(msg::SET_SOUND_MODES, &[0, 0x30, 0, 2, 0, 0, 3], true));
+        assert_eq!(w(&mut d, "windNoise", json!(true)), encode(msg::SET_SOUND_MODES, &[0, 0x30, 0, 2, 1, 0, 3], true));
         // Adaptive is not offered on the A3957; level 6 is out of range.
         assert!(set(&mut d, "ancMode", json!(1)).is_empty());
         assert!(set(&mut d, "ancLevel", json!(6)).is_empty());
-        d.command(7, Cmd::Anc(NOISE_TRANSPARENCY.into()));
-        assert_eq!(set(&mut d, "transparencyMode", json!(1)), [encode(msg::SET_SOUND_MODES, &[1, 0x30, 1, 2, 1, 0, 3], true)]);
+        let e = sent(&d.command(7, Cmd::Anc(NOISE_TRANSPARENCY.into())));
+        confirm(&mut d, &e);
+        assert_eq!(w(&mut d, "transparencyMode", json!(1)), encode(msg::SET_SOUND_MODES, &[1, 0x30, 1, 2, 1, 0, 3], true));
     }
 
     #[test]
     fn a3957_fields_need_their_mode() {
         let mut d = driver(LIBERTY_5);
+        let noise = |d: &mut Driver, k: &str| { let e = sent(&d.command(7, Cmd::Anc(k.into()))); confirm(d, &e); };
         // Noise cancelling is on: transparency mode waits, the noise cancelling fields write.
         assert!(set(&mut d, "transparencyMode", json!(1)).is_empty());
-        assert_eq!(set(&mut d, "ancLevel", json!(2)).len(), 1);
-        d.command(7, Cmd::Anc(NOISE_TRANSPARENCY.into()));
-        assert_eq!(set(&mut d, "transparencyMode", json!(1)).len(), 1);
+        let e = set(&mut d, "ancLevel", json!(2));
+        confirm(&mut d, &e);
+        // Transparency is written, not yet confirmed: its fields still wait.
+        let e = sent(&d.command(7, Cmd::Anc(NOISE_TRANSPARENCY.into())));
+        assert!(set(&mut d, "transparencyMode", json!(1)).is_empty());
+        confirm(&mut d, &e);
+        let e = set(&mut d, "transparencyMode", json!(1));
+        confirm(&mut d, &e);
         assert!(set(&mut d, "ancLevel", json!(3)).is_empty());
-        d.command(8, Cmd::Anc(NOISE_OFF.into()));
+        noise(&mut d, NOISE_OFF);
         assert!(set(&mut d, "windNoise", json!(true)).is_empty());
     }
 
@@ -1208,10 +1279,12 @@ mod tests {
     fn the_a3954_slider_holds_one_side() {
         let f = super::super::demo::FAKERS.iter().find(|f| f.0 == "a3954").unwrap();
         let mut d = driver(f.2);
-        d.command(6, Cmd::Anc(NOISE_ANC.into()));
+        let e = sent(&d.command(6, Cmd::Anc(NOISE_ANC.into())));
+        confirm(&mut d, &e);
         let s = set(&mut d, "ancLevel", json!(5));
         // Level 5 is slider 1, the far noise cancelling end.
         assert_eq!(s[0][9 + 1], 1);
+        confirm(&mut d, &s);
         assert_eq!(mode(&d.state_json(), "ancLevel"), 5);
         assert_eq!(mode(&d.state_json(), "transparencyLevel"), Value::Null);
     }
@@ -1261,6 +1334,23 @@ mod tests {
         // Off on the A3957 is action 0xF.
         assert_eq!(set(&mut d, "button", json!({"press": "double", "side": 0, "action": null})), [encode([0x04, 0x81], &[0, 0, 0x3F], true)]);
         assert_eq!(button(&d.state_json(), "double", 0), Value::Null);
+    }
+
+    #[test]
+    fn a3949_shows_and_sets_both_halves() {
+        // A P20i state with both buds connected. Left double press: action byte 0x32 (2 with both, 3 alone).
+        let mut d = driver_named("00010505000031342E343331342E34333339343938314134454233394331413414006464\
+            646E828C8CA07800000000000000000000000E011101000132013301560165FFFFFF610001", "soundcore P20i");
+        let s = d.state_json();
+        assert_eq!(s["buttonsHalf"], "both");
+        let b = s["buttons"].as_array().unwrap().iter().find(|x| x["press"] == "double" && x["side"] == 0).unwrap();
+        assert_eq!((b["action"].clone(), b["both"].clone(), b["alone"].clone()), (json!(2), json!(2), json!(3)));
+        // The one-bud half while both are connected: the high nibble changes, the low nibble stays.
+        assert_eq!(set(&mut d, "button", json!({"press": "double", "side": 0, "action": 6, "half": "alone"})),
+            [encode([0x04, 0x81], &[0, 0, 0x62], true)]);
+        let b = d.state_json()["buttons"].as_array().unwrap().iter().find(|x| x["press"] == "double" && x["side"] == 0).unwrap().clone();
+        assert_eq!((b["both"].clone(), b["alone"].clone()), (json!(2), json!(6)));
+        assert!(set(&mut d, "button", json!({"press": "double", "side": 0, "action": 6, "half": "x"})).is_empty());
     }
 
     #[test]
