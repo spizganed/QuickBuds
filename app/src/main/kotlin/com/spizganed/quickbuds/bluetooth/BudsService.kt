@@ -231,6 +231,7 @@ class BudsService : Service(), BudsConnectionManager.Listener {
                 // KeepAliveReceiver: Android just reported the buds' link, so the link check is not needed.
                 val fromLink = intent.getBooleanExtra(EXTRA_FROM_LINK, false)
                 val delayMs = intent.getLongExtra(EXTRA_DELAY_MS, 0L)
+                if (fromLink) maybeShowConnectPopup()
                 // A delayed connect is the ACL fallback (KeepAliveReceiver): the audio-profile
                 // broadcast normally connects first, and then this finds us connected and does nothing.
                 if (delayMs > 0) {
@@ -536,8 +537,8 @@ class BudsService : Service(), BudsConnectionManager.Listener {
     }
 
     /**
-     * Two channels: the small one (minimum importance, folded, no status bar icon) and the full one
-     * (low importance, open, with the battery rings). [PREF_FULL_NOTIFICATION] picks one.
+     * The service, battery, and temporary connection-live channels. [PREF_FULL_NOTIFICATION] picks
+     * whether the persistent battery view uses the small or full service channel.
      */
     private fun createChannels() {
         fun channel(id: String, name: String, importance: Int) = NotificationChannel(id, name, importance).apply {
@@ -547,9 +548,20 @@ class BudsService : Service(), BudsConnectionManager.Listener {
             setSound(null, null)
             description = "Keeps the connection to your earbuds alive"
         }
+        val liveChannel = NotificationChannel(
+            CHANNEL_LIVE_ID,
+            "Buds connection",
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            setShowBadge(false)
+            enableLights(false)
+            enableVibration(false)
+            description = "Brief battery heads-up when your earbuds connect"
+        }
         getSystemService(NotificationManager::class.java).createNotificationChannels(listOf(
             channel(CHANNEL_ID, "Buds Connection", NotificationManager.IMPORTANCE_MIN),
-            channel(CHANNEL_FULL_ID, "Battery", NotificationManager.IMPORTANCE_LOW)))
+            channel(CHANNEL_FULL_ID, "Battery", NotificationManager.IMPORTANCE_LOW),
+            liveChannel))
     }
 
     /** The status bar chip (Android 16+ live update): the setting is on and the system lets the app post promoted notifications. */
@@ -618,6 +630,7 @@ class BudsService : Service(), BudsConnectionManager.Listener {
         statusLog("[SVC] onDestroy")
         handler.removeCallbacksAndMessages(null)
         dismissConnectPopup()
+        dismissLiveConnectionUpdate()
         gameEq.stop()
         // Close the RFCOMM link with the service: with the background service switched off,
         // leaving the app stops the service, and a live socket must not outlive it.
@@ -633,21 +646,35 @@ class BudsService : Service(), BudsConnectionManager.Listener {
 
     private var connectPopup: ConnectPopup? = null
     private var connectPopupShown = false
+    private var liveUpdateShown = false
+    private var liveUpdateKey: String? = null
+    private val dismissLiveUpdate = Runnable {
+        getSystemService(NotificationManager::class.java).cancel(LIVE_UPDATE_NOTIFICATION_ID)
+        liveUpdateShown = false
+        liveUpdateKey = null
+    }
 
     private fun maybeShowConnectPopup() {
         if (connectPopupShown) return
         if (shouldSleep()) return
-        if (!linkUp()) return
         connectPopupShown = true
         val prefs = getSharedPreferences(ThemeRes.PREFS_NAME, MODE_PRIVATE)
         if (!prefs.getBoolean(SettingsActivity.KEY_CONNECT_POPUP, false)) return
-        if (!Settings.canDrawOverlays(this)) return
         if (QuickBudsApp.mainForeground) return
         val st = WidgetStateStore.read(this)
+        if (listOf(st.leftBattery, st.caseBattery, st.rightBattery).none { it in 0..100 }) {
+            connectPopupShown = false
+            return
+        }
         val name = ModelCatalog.current(this)?.name
             ?: Soundcore.name(this)
             ?: prefs.getString(ModelCatalog.KEY_DEVICE_NAME, null)
             ?: getString(R.string.app_name)
+        if (liveConnectionUpdateAvailable()) {
+            showLiveConnectionUpdate(name, st)
+            return
+        }
+        if (!Settings.canDrawOverlays(this)) return
         val popup = connectPopup ?: ConnectPopup(this).also { connectPopup = it }
         popup.show(
             name,
@@ -660,6 +687,73 @@ class BudsService : Service(), BudsConnectionManager.Listener {
     private fun dismissConnectPopup() {
         connectPopup?.dismiss()
         connectPopup = null
+    }
+
+    private fun dismissLiveConnectionUpdate() {
+        handler.removeCallbacks(dismissLiveUpdate)
+        getSystemService(NotificationManager::class.java).cancel(LIVE_UPDATE_NOTIFICATION_ID)
+        liveUpdateShown = false
+        liveUpdateKey = null
+    }
+
+    private fun liveConnectionUpdateAvailable(): Boolean =
+        android.os.Build.VERSION.SDK_INT >= 36 &&
+            getSystemService(NotificationManager::class.java).canPostPromotedNotifications()
+
+    private fun showLiveConnectionUpdate(name: String, st: WidgetStateStore.State) {
+        val key = "${st.leftBattery}/${st.caseBattery}/${st.rightBattery}"
+        if (liveUpdateShown && liveUpdateKey == key) return
+        liveUpdateKey = key
+
+        val levels = intArrayOf(st.leftBattery, st.caseBattery, st.rightBattery)
+        val known = levels.filter { it >= 0 }
+        val neck = ModelCatalog.profile(this).oneButton
+        val names = intArrayOf(
+            if (neck) R.string.problem_cat_battery else R.string.status_left,
+            R.string.status_case,
+            R.string.status_right
+        )
+        val text = (if (neck) listOf(0) else listOf(0, 1, 2))
+            .filter { levels[it] >= 0 }
+            .joinToString("  ") { "${getString(names[it])} ${levels[it]}%" }
+            .ifEmpty { getString(R.string.status_in_ear) }
+
+        val open = android.app.PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, com.spizganed.quickbuds.ui.MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+        )
+        val chip = chipText(st) ?: known.firstOrNull()?.toString() ?: "– –"
+        val notification = Notification.Builder(this, CHANNEL_LIVE_ID)
+            .setContentTitle(name)
+            .setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text))
+            .setSmallIcon(R.drawable.ic_stat_buds)
+            .setContentIntent(open)
+            .setCategory(Notification.CATEGORY_STATUS)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setShowWhen(false)
+            .setTimeoutAfter(LIVE_UPDATE_MS)
+            .setShortCriticalText(chip)
+            .apply {
+                extras.putBoolean("android.requestPromotedOngoing", true)
+            }
+            .build()
+
+        try {
+            getSystemService(NotificationManager::class.java).notify(LIVE_UPDATE_NOTIFICATION_ID, notification)
+        } catch (e: Exception) {
+            statusLog("[SVC] live connection update failed: ${e.javaClass.simpleName}")
+            return
+        }
+
+        if (!liveUpdateShown) {
+            liveUpdateShown = true
+            handler.postDelayed(dismissLiveUpdate, LIVE_UPDATE_MS)
+        }
     }
 
     /** A Test my earbuds run cut off earlier left settings changed: this link sets them back. */
@@ -694,6 +788,7 @@ class BudsService : Service(), BudsConnectionManager.Listener {
             st.rightStatus = -1; st.rightInBox = false
         } else {
             connectPopupShown = false
+            dismissLiveConnectionUpdate()
             dismissConnectPopup()
             statusLog("[SVC] Disconnected")
             st.ancPending = null
@@ -748,6 +843,13 @@ class BudsService : Service(), BudsConnectionManager.Listener {
                 st.caseBattery.takeIf { it >= 0 },
                 st.rightBattery.takeIf { it >= 0 }
             )
+        } else if (liveUpdateShown) {
+            val prefs = getSharedPreferences(ThemeRes.PREFS_NAME, MODE_PRIVATE)
+            val name = ModelCatalog.current(this)?.name
+                ?: Soundcore.name(this)
+                ?: prefs.getString(ModelCatalog.KEY_DEVICE_NAME, null)
+                ?: getString(R.string.app_name)
+            showLiveConnectionUpdate(name, WidgetStateStore.read(this))
         }
         updateNotification()
         checkLowBattery(left, right, chargingLeft, chargingRight)
@@ -891,6 +993,10 @@ class BudsService : Service(), BudsConnectionManager.Listener {
         private const val CHANNEL_ID = "QuickBuds_Service"
         /** The full notification's channel: open in the shade, with the battery rings. */
         private const val CHANNEL_FULL_ID = "QuickBuds_Battery"
+        /** Temporary promoted live update shown for a few seconds after a connection. */
+        private const val CHANNEL_LIVE_ID = "QuickBuds_BatteryConnectionHeadsUp"
+        private const val LIVE_UPDATE_NOTIFICATION_ID = 2
+        private const val LIVE_UPDATE_MS = 7_000L
         /** Settings › Full notification. On by default. */
         const val PREF_FULL_NOTIFICATION = "fullNotification"
         const val PREF_LIVE_CHIP = "liveChip"
