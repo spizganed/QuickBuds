@@ -287,7 +287,7 @@ html[data-style="pixel"] .curve path.ln{stroke-width:4}
 .gt tr.r+tr.r td{border-top:1px solid color-mix(in srgb,var(--outline) 60%,transparent)}
 html[data-style="pixel"] .gt tr.r+tr.r td{border-top-color:transparent}
 .budh{display:inline-flex;align-items:center;gap:6px}
-.budh .ic{width:10px;height:16px}
+.budh .ic{width:14px;height:14px}
 
 /* action tiles */
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
@@ -343,7 +343,7 @@ html[data-style="pixel"] .gt tr.r+tr.r td{border-top-color:transparent}
 html[data-style="glass"] .dlg{-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px)}
 .fitbuds{display:flex;justify-content:center;gap:44px}
 .fb{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px;color:var(--text2)}
-.fb .ic{width:44px;height:68px;color:color-mix(in srgb,var(--text) 78%,transparent)}
+.fb .ic{width:56px;height:56px;color:color-mix(in srgb,var(--text) 78%,transparent)}
 .fb b{font-size:16px;color:var(--text);font-weight:400}
 .wave .ic{animation:wav calc(900ms*var(--speed)) ease-in-out infinite alternate}
 @keyframes wav{to{transform:translateY(-4px)}}
@@ -735,8 +735,8 @@ html[data-style="material"] .win.sm .seg.big .cell .ic>svg{width:14px;height:14p
 .win.sm .hcard .hearw{padding:0}
 .gt th:not(:first-child){text-align:center}
 .gt th .budh{padding:6px 16px;border-radius:15px;font-size:12.5px;font-weight:400;color:var(--text);gap:8px}
-.gt th .budh .ic{width:13px;height:20px}
-.win.sm .gt th .budh{padding:4px 12px;font-size:11.5px}.win.sm .gt th .budh .ic{width:10px;height:16px}
+.gt th .budh .ic{width:16px;height:16px}
+.win.sm .gt th .budh{padding:4px 12px;font-size:11.5px}.win.sm .gt th .budh .ic{width:12px;height:12px}
 .dualw{display:flex;flex-direction:column;padding-bottom:8px}
 .devs{margin:0 10px;border-radius:12px;background:color-mix(in srgb,var(--text) 5%,transparent);display:flex;flex-direction:column;overflow:hidden;transition:opacity calc(.25s*var(--speed))}
 .dev{display:flex;align-items:center;gap:10px;min-height:38px;padding:4px 12px;border:0;background:transparent;color:inherit;width:100%;text-align:left;font:inherit;box-sizing:border-box}
@@ -853,8 +853,7 @@ html.popwin[data-style="glass"] .tray{border-radius:28px}
 .ppbat:has(>:only-child){grid-template-columns:minmax(0,1fr)}
 .ppb{display:flex;flex-direction:column;align-items:center;min-width:0}
 .ppi{width:50px;height:48px;display:flex;align-items:center;justify-content:center;color:var(--accent)}
-.ppi .ic{width:36px;height:48px}
-.ppi .ic[data-ic="case"]{width:50px;height:36px}
+.ppi .ic{width:48px;height:48px}
 html[data-style="glass"] .ppi{color:color-mix(in srgb,var(--ink) 95%,transparent)}
 .ppb.none .ppi,.ppb.none .t{color:var(--text2)}
 .ppb .t{margin-top:8px;font-size:21px;font-weight:500}

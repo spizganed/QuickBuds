@@ -134,16 +134,16 @@ class WidgetSetupActivity : Activity() {
 
         /** Button key -> (icon, title). */
         val ROWS = mapOf(
-            "anc" to (R.drawable.ic_mode_anc_medium to R.string.anc_section),
+            "anc" to (R.drawable.ic_anc to R.string.anc_section),
             "trans" to (R.drawable.ic_mode_transparency to R.string.anc_seg_trans),
             "adapt" to (R.drawable.ic_mode_adaptive to R.string.anc_seg_adapt),
             "off" to (R.drawable.ic_mode_off to R.string.anc_seg_off),
             "cycle" to (R.drawable.ic_mode_transparency to R.string.widget_cycle),
             "ll" to (R.drawable.ic_low_latency to R.string.row_game_title),
             "spatial" to (R.drawable.ic_spatial to R.string.row_spatial_title),
-            "wind" to (R.drawable.ic_anc to R.string.row_wind_noise_title),
+            "wind" to (R.drawable.ic_wind_noise to R.string.row_wind_noise_title),
             "dual" to (R.drawable.ic_devices to R.string.row_dual_title),
-            "app" to (R.drawable.ic_earbud to R.string.widget_open_app)
+            "app" to (R.drawable.ic_open_in_new to R.string.widget_open_app)
         )
     }
 }

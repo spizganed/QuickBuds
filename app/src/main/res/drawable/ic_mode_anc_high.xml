@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ANC High: three rings. White, tinted at runtime. -->
+<!-- Material Symbols Rounded, 24px outline: noise_control_on (fonts.google.com/icons). White, tinted at runtime. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp"
-    android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="#FFFFFF" android:pathData="M9.8,12a2.2,2.2 0 1,0 4.4,0a2.2,2.2 0 1,0 -4.4,0z" />
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="1.9" android:strokeLineCap="butt" android:strokeLineJoin="round" android:pathData="M6.8,12a5.2,5.2 0 1,0 10.4,0a5.2,5.2 0 1,0 -10.4,0z" />
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="1.9" android:strokeLineCap="butt" android:strokeLineJoin="round" android:pathData="M3.8,12a8.2,8.2 0 1,0 16.4,0a8.2,8.2 0 1,0 -16.4,0z" />
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="1.9" android:strokeLineCap="butt" android:strokeLineJoin="round" android:pathData="M1,12a11,11 0 1,0 22,0a11,11 0 1,0 -22,0z" />
+    android:viewportWidth="960" android:viewportHeight="960">
+    <group android:translateY="960">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm39-80q-39 0-70-24t-45-62q-3-8-6.5-15.5T388-355l-50-51q-26-26-42-60t-16-72q0-75 52.5-128.5T460-720q52 0 95.5 27.5T622-618q10 20-1.5 39T586-560q-12 0-21.5-6.5T550-584q-13-26-37-41t-53-15q-42 0-71 29t-29 71q0 21 7.5 40t22.5 34l55 54q14 14 22.5 30.5T482-347q5 12 15 19.5t23 7.5q11 0 20.5-5.5T555-341q5-9 14-14t20-5q23 0 35 19t1 39q-16 29-44.5 45.5T519-240Zm63.5-177.5Q600-435 600-460t-17.5-42.5Q565-520 540-520t-42.5 17.5Q480-485 480-460t17.5 42.5Q515-400 540-400t42.5-17.5Z" />
+    </group>
 </vector>

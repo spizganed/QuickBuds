@@ -9,13 +9,13 @@ use crate::types::*;
 /// flag (`Capabilities.offered`).
 pub(crate) const ROWS: &[(u8, Option<&str>, &str, &str, &str, Option<&str>, bool)] = &[
     // Wear detection: the buds' own auto play/pause. The phone's smart auto-pause needs its media session.
-    (0x04, None, icons::EARBUD, "wear_firmware_title", "wear_firmware_sub", None, false),
+    (0x04, None, icons::HEARING, "wear_firmware_title", "wear_firmware_sub", None, false),
     (0x09, Some("voiceBoost"), icons::EQUALIZER, "row_vocal_title", "row_vocal_sub", None, false),
     (0x27, Some("gameSoundFx"), icons::LOW_LATENCY, "row_game_sound_title", "row_game_sound_sub", None, false),
     (0x1C, Some("autoVolume"), icons::VOLUME, "row_smart_volume_title", "row_smart_volume_sub", None, false),
     (0x30, None, icons::VOLUME, "row_adaptive_volume_title", "row_adaptive_volume_sub", None, false),
-    (0x31, None, icons::EARBUD, "row_adaptive_ear_title", "row_adaptive_ear_sub", None, false),
-    (0x3A, None, icons::EARBUD, "row_sleep_title", "row_sleep_sub", None, false),
+    (0x31, None, icons::ADAPTIVE_EAR, "row_adaptive_ear_title", "row_adaptive_ear_sub", None, false),
+    (0x3A, None, icons::SLEEP_PAUSE, "row_sleep_title", "row_sleep_sub", None, false),
     (0x16, None, icons::FIND_BUDS, "row_lost_title", "row_lost_sub", None, false),
     (0x32, None, icons::TRANSPARENCY, "row_speech_title", "row_speech_sub", None, false),
     // Adaptive sound costs battery: asks only to turn on. Power saving restarts the buds: asks both ways.

@@ -17,9 +17,9 @@ object TileList {
     class Entry(val name: Int, val icon: Int, val service: Class<out TileService>)
 
     val ALL = listOf(
-        Entry(R.string.anc_section, R.drawable.ic_mode_anc_medium, NoiseTileService::class.java),
+        Entry(R.string.anc_section, R.drawable.ic_anc, NoiseTileService::class.java),
         Entry(R.string.row_game_title, R.drawable.ic_bolt, LowLatencyTileService::class.java),
-        Entry(R.string.row_wind_noise_title, R.drawable.ic_anc, WindTileService::class.java),
+        Entry(R.string.row_wind_noise_title, R.drawable.ic_wind_noise, WindTileService::class.java),
         Entry(R.string.row_dual_title, R.drawable.ic_devices, DualTileService::class.java),
         Entry(R.string.widget_open_app, R.drawable.ic_stat_buds, OpenAppTileService::class.java),
     )

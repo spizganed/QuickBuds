@@ -247,14 +247,13 @@ class ConnectPopup(private val context: Context) {
             gravity = Gravity.CENTER_HORIZONTAL
         }
         // Match BudsStatusView glyph proportions inside a shared 48dp box so all percentages align.
-        val isCase = iconRes == R.drawable.ic_case
         val iconBox = FrameLayout(context).apply {
             layoutParams = LinearLayout.LayoutParams(dp(50f), dp(48f))
         }
         val icon = ImageView(context).apply {
-            val w = dp(if (isCase) 50f else 36f)
-            val h = dp(if (isCase) 36f else 48f)
-            layoutParams = FrameLayout.LayoutParams(w, h, Gravity.CENTER)
+            // Material Symbols are square 24x24 vectors with built-in padding: square bounds keep them unstretched.
+            val side = dp(48f)
+            layoutParams = FrameLayout.LayoutParams(side, side, Gravity.CENTER)
             scaleType = ImageView.ScaleType.FIT_CENTER
             if (iconRes == R.drawable.ic_bud_left) scaleX = -1f
             contentDescription = null

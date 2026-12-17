@@ -31,7 +31,7 @@ import kotlin.math.min
  */
 class BudsStatusView(context: Context) : View(context) {
 
-    private class Slot(val icon: Drawable, val iconRatio: Float, val boxW: Float, val boxH: Float, val glassW: Float, val glassH: Float, budZone: Float = 0f) {
+    private class Slot(val icon: Drawable, val box: Float, val glass: Float, budZone: Float = 0f) {
         var level = -1
         var shown = 0f          // animated ring fraction 0..1
         var status = -1
@@ -70,16 +70,16 @@ class BudsStatusView(context: Context) : View(context) {
     private var connAnim: ValueAnimator? = null
     private var drawn = false
 
-    // Glyphs keep their SVG's true ratio (buds 176x272, case 496x400), fitted inside the
-    // boxes (bud 42x56, case 58x42). The right bud is its own mirrored drawable.
+    // Material Symbols are square 960x960 vectors with padding built in: square bounds keep the
+    // glyphs unstretched (bud 60, case 62; glass 45 and 62 in a 90 ring).
     private val budSlots = listOf(
-        Slot(context.getDrawable(R.drawable.ic_bud_left)!!.mutate(), 176f / 272f, 42f, 56f, 31f, 42f),
-        Slot(context.getDrawable(R.drawable.ic_case)!!.mutate(), 496f / 400f, 58f, 42f, 52f, 42f),
-        Slot(context.getDrawable(R.drawable.ic_bud_right)!!.mutate(), 176f / 272f, 42f, 56f, 31f, 42f)
+        Slot(context.getDrawable(R.drawable.ic_bud_left)!!.mutate(), 60f, 45f),
+        Slot(context.getDrawable(R.drawable.ic_case)!!.mutate(), 62f, 62f),
+        Slot(context.getDrawable(R.drawable.ic_bud_right)!!.mutate(), 60f, 45f)
     )
-    /** A neckband: its own glyph (320 x 349) in the first slot. Only the first slot draws. */
+    /** A neckband: its own glyph (headphones) in the first slot. Only the first slot draws. */
     private val neckSlots = listOf(
-        Slot(context.getDrawable(R.drawable.ic_neckband)!!.mutate(), 320f / 349f, 62f, 58f, 52f, 48f, QuickBudsWidget.NECK_BUD_ZONE), budSlots[1], budSlots[2]
+        Slot(context.getDrawable(R.drawable.ic_neckband)!!.mutate(), 68f, 56f, QuickBudsWidget.NECK_BUD_ZONE), budSlots[1], budSlots[2]
     )
     private val slots get() = if (neckband) neckSlots else budSlots
     private val names = listOf(
@@ -208,17 +208,15 @@ class BudsStatusView(context: Context) : View(context) {
                     if (s.shown > 0f) canvas.drawArc(arcBox, -90f, 360f * s.shown, false, arcPaint)
                 }
 
-                // Glyph: fit the glyph box, keeping the SVG's own ratio. Glass: the design's smaller glyph (bud 31x42 in a 90 ring).
+                // Glyph: square bounds centred in the ring. Glass: the design's smaller glyph in a 90 ring.
                 val gscale = if (glass) ring / dp(90f) else scale
-                val bw = dp(if (glass) s.glassW else s.boxW) * gscale
-                val bh = dp(if (glass) s.glassH else s.boxH) * gscale
-                val (iw, ih) = if (s.iconRatio < bw / bh) bh * s.iconRatio to bh else bw to bw / s.iconRatio
+                val side = dp(if (glass) s.glass else s.box) * gscale
                 val tint = androidx.core.graphics.ColorUtils.blendARGB(p.disabled, if (glass) glassTint(isCase, s.status) else wearTint(p, isCase, s.status, ThemeRes.material(context)), conn)
                 if (glass) {
-                    s.glyph.draw(canvas, cx, cy, iw, ih, tint, ring / 90f, p.glassLight)
+                    s.glyph.draw(canvas, cx, cy, side, side, tint, ring / 90f, p.glassLight)
                 } else {
                     s.icon.setTint(tint)
-                    s.icon.setBounds((cx - iw / 2).toInt(), (cy - ih / 2).toInt(), (cx + iw / 2).toInt(), (cy + ih / 2).toInt())
+                    s.icon.setBounds((cx - side / 2).toInt(), (cy - side / 2).toInt(), (cx + side / 2).toInt(), (cy + side / 2).toInt())
                     s.icon.draw(canvas)
                 }
             }

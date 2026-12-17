@@ -257,6 +257,7 @@ object WidgetSettings {
     fun featureIcon(key: String): Int = when (key) {
         "dual" -> R.drawable.ic_devices
         "spatial" -> R.drawable.ic_spatial
+        "wind" -> R.drawable.ic_wind_noise
         else -> R.drawable.ic_anc
     }
 

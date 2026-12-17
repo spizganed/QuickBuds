@@ -68,7 +68,7 @@ class NoiseTileService : LiveTileService() {
         val current = WidgetSettings.modeOf(this, WidgetStateStore.read(this).shownAnc)
         val usable = connected() && WidgetSettings.available(this, "cycle")
         tile.label = getString(R.string.anc_section)
-        tile.icon = Icon.createWithResource(this, if (usable) current.icon else R.drawable.ic_mode_anc_medium)
+        tile.icon = Icon.createWithResource(this, if (usable) current.icon else R.drawable.ic_anc)
         tile.state = when {
             !usable -> Tile.STATE_UNAVAILABLE
             current.key != "off" -> Tile.STATE_ACTIVE
@@ -120,7 +120,7 @@ class LowLatencyTileService : SwitchTileService(R.string.row_game_title, R.drawa
 }
 
 /** Wind noise reduction (`0x1A`), as the widget's "wind" button. */
-class WindTileService : SwitchTileService(R.string.row_wind_noise_title, R.drawable.ic_anc) {
+class WindTileService : SwitchTileService(R.string.row_wind_noise_title, R.drawable.ic_wind_noise) {
     override fun available() = WidgetSettings.available(this, "wind")
     override fun isOn() = WidgetSettings.featureOn(this, Feature.WIND_NOISE)
     override fun tap() = Intent(WidgetActions.ACTION_FEATURE_TOGGLE).putExtra(WidgetActions.EXTRA_FEATURE, Feature.WIND_NOISE)

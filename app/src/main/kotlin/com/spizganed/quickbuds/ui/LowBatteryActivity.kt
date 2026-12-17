@@ -43,7 +43,7 @@ class LowBatteryActivity : Activity() {
         val card = SettingRowFactory.card(this)
         val rows = listOf(
             main,
-            levelRow(R.drawable.ic_earbud, R.string.lowbat_buds, R.string.lowbat_buds_sub, LowBatteryAlert.PREF_BUDS_AT),
+            levelRow(R.drawable.ic_battery_alert, R.string.lowbat_buds, R.string.lowbat_buds_sub, LowBatteryAlert.PREF_BUDS_AT),
             notify, sound, tone
         )
         rows.forEach { SettingRowFactory.addRow(card, it) }

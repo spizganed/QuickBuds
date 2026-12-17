@@ -384,7 +384,7 @@ class SetupActivity : Activity() {
         }
         body.addView(SettingRowFactory.card(this).apply {
             (layoutParams as LinearLayout.LayoutParams).topMargin = dp(12f)
-            addView(SettingRowFactory.build(this@SetupActivity, R.drawable.ic_earbud, R.string.setup_earbuds_pair, R.string.setup_pair_sub,
+            addView(SettingRowFactory.build(this@SetupActivity, R.drawable.ic_bluetooth, R.string.setup_earbuds_pair, R.string.setup_pair_sub,
                 SettingRowFactory.buildChevron(this@SetupActivity)) {
                 startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
             })
@@ -471,7 +471,7 @@ class SetupActivity : Activity() {
         heading(R.string.setup_feedback_title, R.string.setup_feedback_body)
         body.addView(SettingRowFactory.card(this).apply {
             addView(SettingRowFactory.build(this@SetupActivity, R.drawable.ic_dev_tools, R.string.problem_title, R.string.problem_sub, null))
-            addView(SettingRowFactory.build(this@SetupActivity, R.drawable.ic_earbud, R.string.test_title, R.string.test_sub, null))
+            addView(SettingRowFactory.build(this@SetupActivity, R.drawable.ic_test, R.string.test_title, R.string.test_sub, null))
         })
     }
 
