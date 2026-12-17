@@ -32,7 +32,9 @@ pub use buds_core::{cmd, msg, profile, protocol, types, wire};
 pub mod icons { include!(concat!(env!("OUT_DIR"), "/icons.rs")); }
 pub mod strings { include!(concat!(env!("OUT_DIR"), "/strings.rs")); }
 
-use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, RunEvent, WebviewWindow, WebviewWindowBuilder, WindowEvent};
+#[cfg(not(target_os = "macos"))]
+use tauri::PhysicalPosition;
+use tauri::{AppHandle, Emitter, Manager, RunEvent, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 
 // ---- helpers `session` expects at the crate root ----
 
@@ -221,7 +223,7 @@ fn style(w: &WebviewWindow, label: &str) {
     #[cfg(target_os = "macos")]
     {
         use tauri::{utils::config::WindowEffectsConfig, window::{Effect, EffectState}};
-        if label != "popup" { let _ = w.set_effects(WindowEffectsConfig {
+        if label == "main" { let _ = w.set_effects(WindowEffectsConfig {
             effects: vec![Effect::Popover],
             state: Some(EffectState::Active),
             // macOS rounds the decorated main window itself.
@@ -252,7 +254,35 @@ impl Slot {
 static MAIN: Slot = Slot::new();
 static PANEL: Slot = Slot::new();
 
-/// Opens or toggles the quick panel. A panel that is still alive shows at once; a new one shows when its page is ready.
+#[cfg(target_os = "macos")]
+static MAC_APP: std::sync::OnceLock<AppHandle> = std::sync::OnceLock::new();
+#[cfg(target_os = "macos")]
+static PANEL_HEIGHT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(430);
+
+#[cfg(target_os = "macos")]
+extern "C" {
+    fn qb_macos_tray_init(icon_bytes: *const u8, icon_len: usize, on_click: extern "C" fn(), on_close: extern "C" fn());
+    fn qb_macos_popover_is_shown() -> bool;
+    fn qb_macos_popover_show(ns_win: *mut std::ffi::c_void, width: f64, height: f64);
+    fn qb_macos_popover_resize(width: f64, height: f64);
+    fn qb_macos_popover_close();
+}
+
+#[cfg(target_os = "macos")]
+extern "C" fn on_mac_tray_click() {
+    if let Some(app) = MAC_APP.get() {
+        show_panel(app);
+    }
+}
+
+#[cfg(target_os = "macos")]
+extern "C" fn on_mac_popover_close() {
+    if let Some(app) = MAC_APP.get() {
+        dismiss_panel(app);
+    }
+}
+
+/// Opens the quick panel. A panel that is still alive shows at once; a new one shows when its page is ready.
 fn show_panel(app: &AppHandle) {
     use std::sync::atomic::Ordering::SeqCst;
     if PANEL_CLOSED.lock().unwrap().is_some_and(|t| t.elapsed() < std::time::Duration::from_millis(300)) { return; }
@@ -336,32 +366,56 @@ fn anchor_panel(gw: &gtk::ApplicationWindow, (left, top): (bool, bool), side: i3
 }
 
 /// Puts the panel in a corner of the work area ([panel_corner]), clear of the taskbar, and shows it.
+/// On macOS, shows it inside a native NSPopover anchored to the menubar icon.
 fn place_panel(p: &WebviewWindow) {
-    let (left, top) = panel_corner(p);
-    #[cfg(target_os = "linux")]
+    #[cfg(target_os = "macos")]
     {
-        use gtk_layer_shell::LayerShell;
+        let h = PANEL_HEIGHT.load(std::sync::atomic::Ordering::SeqCst) as f64;
         let win = p.clone();
         let _ = p.run_on_main_thread(move || {
-            if let Ok(g) = win.gtk_window() { if g.is_layer_window() { anchor_panel(&g, (left, top), 12); } }
+            if let Ok(ns) = win.ns_window() {
+                unsafe { qb_macos_popover_show(ns, 350.0, h); }
+            }
         });
+        return;
     }
-    if let (Ok(Some(m)), Ok(size)) = (p.current_monitor(), p.outer_size()) {
-        let wa = m.work_area();
-        let margin = (12.0 * m.scale_factor()) as i32;
-        let x = if left { wa.position.x + margin } else { wa.position.x + wa.size.width as i32 - size.width as i32 - margin };
-        let y = if top { wa.position.y + margin } else { wa.position.y + wa.size.height as i32 - size.height as i32 - margin };
-        let _ = p.set_position(PhysicalPosition::new(x, y));
+    #[cfg(not(target_os = "macos"))]
+    {
+        let (left, top) = panel_corner(p);
+        #[cfg(target_os = "linux")]
+        {
+            use gtk_layer_shell::LayerShell;
+            let win = p.clone();
+            let _ = p.run_on_main_thread(move || {
+                if let Ok(g) = win.gtk_window() { if g.is_layer_window() { anchor_panel(&g, (left, top), 12); } }
+            });
+        }
+        if let (Ok(Some(m)), Ok(size)) = (p.current_monitor(), p.outer_size()) {
+            let wa = m.work_area();
+            let margin = (12.0 * m.scale_factor()) as i32;
+            let x = if left { wa.position.x + margin } else { wa.position.x + wa.size.width as i32 - size.width as i32 - margin };
+            let y = if top { wa.position.y + margin } else { wa.position.y + wa.size.height as i32 - size.height as i32 - margin };
+            let _ = p.set_position(PhysicalPosition::new(x, y));
+        }
+        *PANEL_OPENED.lock().unwrap() = Some(std::time::Instant::now());
+        let _ = p.show();
+        let _ = p.set_focus();
     }
-    *PANEL_OPENED.lock().unwrap() = Some(std::time::Instant::now());
-    let _ = p.show();
-    let _ = p.set_focus();
 }
 
 /// Hides a window. It stays alive for 45 s, so the next open is fast; then its web engine goes.
 fn hide_later(app: &AppHandle, label: &'static str, slot: &'static Slot) {
     use std::sync::atomic::Ordering::SeqCst;
     let Some(w) = app.get_webview_window(label) else { return };
+    #[cfg(target_os = "macos")]
+    if label == "panel" {
+        let _ = w.run_on_main_thread(move || unsafe {
+            if qb_macos_popover_is_shown() { qb_macos_popover_close(); }
+        });
+    } else {
+        let _ = w.hide();
+    }
+    #[cfg(not(target_os = "macos"))]
     let _ = w.hide();
     let gen = slot.gen.fetch_add(1, SeqCst) + 1;
     let app = app.clone();
@@ -372,7 +426,16 @@ fn hide_later(app: &AppHandle, label: &'static str, slot: &'static Slot) {
         let _ = app.run_on_main_thread(move || {
             // Re-check on the main thread so a concurrent show() cannot have its newly opened window destroyed.
             // `destroy`, not `close`: `close` emits CloseRequested, and the main window's handler turns that back into a hide.
-            if slot.gen.load(SeqCst) == gen { if let Some(w) = h.get_webview_window(label) { let _ = w.destroy(); } }
+            if slot.gen.load(SeqCst) == gen {
+                if let Some(w) = h.get_webview_window(label) {
+                    #[cfg(target_os = "macos")]
+                    if label == "panel" {
+                        if !unsafe { qb_macos_popover_is_shown() } { let _ = w.destroy(); }
+                        return;
+                    }
+                    let _ = w.destroy();
+                }
+            }
         });
     });
 }
@@ -444,18 +507,33 @@ fn main_size(app: AppHandle, width: f64, height: f64) {
 /// Sizes the panel to its content. The panel has no frame, so the user cannot resize it by hand.
 #[tauri::command]
 fn fit_panel(app: AppHandle, height: f64) {
-    let Some(p) = app.get_webview_window("panel") else { return };
-    // Whole physical pixels, rounded up: a logical size that rounds down at 125 % or 150 % scale leaves the content 1 px too tall for the window.
-    let scale = p.scale_factor().unwrap_or(1.0);
-    let _ = p.set_size(tauri::PhysicalSize::new((350.0 * scale).round() as u32, (height * scale).ceil() as u32));
-    // A layer-shell surface takes its size from the size request.
-    #[cfg(target_os = "linux")]
+    #[cfg(target_os = "macos")]
     {
-        use gtk::prelude::WidgetExt;
-        let win = p.clone();
-        let _ = p.run_on_main_thread(move || { if let Ok(g) = win.gtk_window() { g.set_size_request(350, height.ceil() as i32); } });
+        let h = height.max(100.0);
+        PANEL_HEIGHT.store(h as u64, std::sync::atomic::Ordering::SeqCst);
+        let Some(p) = app.get_webview_window("panel") else { return };
+        if PANEL.pending.swap(false, std::sync::atomic::Ordering::SeqCst) {
+            place_panel(&p);
+        } else {
+            let _ = p.run_on_main_thread(move || unsafe { qb_macos_popover_resize(350.0, h); });
+        }
+        return;
     }
-    if PANEL.pending.swap(false, std::sync::atomic::Ordering::SeqCst) || p.is_visible().unwrap_or(false) { place_panel(&p); }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let Some(p) = app.get_webview_window("panel") else { return };
+        // Whole physical pixels, rounded up: a logical size that rounds down at 125 % or 150 % scale leaves the content 1 px too tall for the window.
+        let scale = p.scale_factor().unwrap_or(1.0);
+        let _ = p.set_size(tauri::PhysicalSize::new((350.0 * scale).round() as u32, (height * scale).ceil() as u32));
+        // A layer-shell surface takes its size from the size request.
+        #[cfg(target_os = "linux")]
+        {
+            use gtk::prelude::WidgetExt;
+            let win = p.clone();
+            let _ = p.run_on_main_thread(move || { if let Ok(g) = win.gtk_window() { g.set_size_request(350, height as i32); } });
+        }
+        if PANEL.pending.swap(false, std::sync::atomic::Ordering::SeqCst) || p.is_visible().unwrap_or(false) { place_panel(&p); }
+    }
 }
 
 /// Windows: the page needs the WebView2 runtime (Windows 11 has it; an older Windows 10 may not).
@@ -518,8 +596,8 @@ fn main() {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
 
-            // Windows and macOS: a left click opens the panel, a double click opens the app, a right click shows the menu. Linux has `tray.rs`.
-            #[cfg(any(windows, target_os = "macos"))]
+            // Windows: a left click opens the panel, a double click opens the app, a right click shows the menu. Linux has `tray.rs`. macOS uses native NSStatusItem + NSPopover.
+            #[cfg(windows)]
             {
                 use tauri::menu::{Menu, MenuItem};
                 use tauri::tray::{MouseButton, MouseButtonState, TrayIconEvent};
@@ -549,6 +627,12 @@ fn main() {
                     })
                     .build(app)?;
             }
+            #[cfg(target_os = "macos")]
+            {
+                let _ = MAC_APP.set(app.handle().clone());
+                let icon = include_bytes!("../icons/tray.png");
+                unsafe { qb_macos_tray_init(icon.as_ptr(), icon.len(), on_mac_tray_click, on_mac_popover_close); }
+            }
             #[cfg(target_os = "linux")]
             tray::start(app.handle());
             // Windows 11: the card next to the Quick Settings flyout.
@@ -560,7 +644,9 @@ fn main() {
             Ok(())
         })
         // The panel closes when the user clicks elsewhere: a closed window runs no web engine.
+        // On macOS, NSPopoverBehaviorTransient handles click-outside dismissal natively.
         .on_window_event(|w, e| match (w.label(), e) {
+            #[cfg(not(target_os = "macos"))]
             ("panel", WindowEvent::Focused(false)) => {
                 if PANEL_OPENED.lock().unwrap().is_some_and(|t| t.elapsed() < std::time::Duration::from_millis(250)) { return; }
                 dismiss_panel(w.app_handle());

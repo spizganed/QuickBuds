@@ -1627,6 +1627,8 @@ if(window.__TAURI__){
 (window.__READY||Promise.resolve()).then(()=>{
 if(document.documentElement.classList.contains('native')&&window.__TAURI__){
   const w=window.__TAURI__.window.getCurrentWindow();
+  if(/Macintosh|Mac OS X/.test(navigator.userAgent))document.documentElement.classList.add('macos');
+  if(/Windows/.test(navigator.userAgent))document.documentElement.classList.add('winos');
   const root=document.documentElement;
   const isMac=/Macintosh|Mac OS X/.test(navigator.userAgent);
   if(isMac)root.classList.add('macos');
