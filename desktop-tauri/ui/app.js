@@ -1628,8 +1628,10 @@ if(window.__TAURI__){
 (window.__READY||Promise.resolve()).then(()=>{
 if(document.documentElement.classList.contains('native')&&window.__TAURI__){
   const w=window.__TAURI__.window.getCurrentWindow();
-  if(/Windows/.test(navigator.userAgent))document.documentElement.classList.add('winos');
   const root=document.documentElement;
+  const isMac=/Macintosh|Mac OS X/.test(navigator.userAgent);
+  if(isMac)root.classList.add('macos');
+  if(/Windows/.test(navigator.userAgent))root.classList.add('winos');
   if(root.classList.contains('qswin')){
     // The Quick Settings card: the tray view in the card layout. Rust places the window at the flyout.
     document.getElementById('vTray').click();
@@ -1672,9 +1674,13 @@ if(document.documentElement.classList.contains('native')&&window.__TAURI__){
   }else{
     document.getElementById('vWin').click();
     const bar=document.createElement('div');bar.id='dragbar';bar.setAttribute('data-tauri-drag-region','');document.getElementById('win').appendChild(bar);
-    const caps=document.querySelectorAll('#win .caps .cap');
-    caps[1].remove();
-    caps[0].onclick=()=>w.minimize();caps[2].onclick=()=>w.close();
+    if(isMac){
+      document.querySelector('#win .caps').remove();
+    }else{
+      const caps=document.querySelectorAll('#win .caps .cap');
+      caps[1].remove();
+      caps[0].onclick=()=>w.minimize();caps[2].onclick=()=>w.close();
+    }
     window.__TAURI__.core.invoke('main_ready');
     setTimeout(warmPages,1500);
   }

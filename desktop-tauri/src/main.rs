@@ -154,7 +154,14 @@ fn radius(label: &str) -> i32 { if label == "panel" { 24 } else { 22 } }
 fn window(app: &AppHandle, label: &str) -> Option<WebviewWindow> {
     if let Some(w) = app.get_webview_window(label) { return Some(w); }
     let cfg = app.config().app.windows.iter().find(|w| w.label == label)?.clone();
-    let w = WebviewWindowBuilder::from_config(app, &cfg).ok()?.build().ok()?;
+    let mut b = WebviewWindowBuilder::from_config(app, &cfg).ok()?;
+    #[cfg(target_os = "macos")]
+    if label == "main" {
+        b = b.decorations(true)
+            .title_bar_style(tauri::TitleBarStyle::Overlay)
+            .hidden_title(true);
+    }
+    let w = b.build().ok()?;
     style(&w, label);
     Some(w)
 }
