@@ -124,6 +124,9 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
         )
 
         private val CONN = Btn(R.id.w_conn, R.id.w_conn_bg, R.id.w_conn_stroke, R.id.w_conn_dot, R.id.w_conn_text)
+        /** The Connect chip for a widget narrower than the 2x2's minimum (the 1x1): dot over text, as the tiles stack icon over label. */
+        private val CONNV = Btn(R.id.w_connv, R.id.w_connv_bg, R.id.w_connv_stroke, R.id.w_connv_dot, R.id.w_connv_text)
+        private const val COMPACT_DP = 110
 
         /** The Glass chip's view ids: its capsule bitmap, its dot and its label. It has its own size (44dp), so it needs its own views. */
         private class GlassBtn(val root: Int, val bg: Int, val dot: Int, val label: Int)
@@ -140,6 +143,11 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
         private fun connTextSp(c: Context, id: Int): Float {
             val w = AppWidgetManager.getInstance(c).getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
             return if (w >= 175) 18f else 14f
+        }
+
+        private fun isCompact(c: Context, id: Int): Boolean {
+            val w = AppWidgetManager.getInstance(c).getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+            return w in 1 until COMPACT_DP
         }
 
         private fun connStyle(c: Context, p: Palette) = when {
@@ -284,38 +292,48 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             val chip = ghost
             val style = connStyle(context, p)
             // Glass has its own chip (a 44dp capsule); the other styles share the 56dp frame.
-            val showGlass = chip && style == ConnStyle.GLASS
-            val showPanel = chip && style != ConnStyle.GLASS
+            val compact = isCompact(context, id)
+            val showGlass = chip && style == ConnStyle.GLASS && !compact
+            val showPanel = chip && !showGlass && !compact
+            val showCompact = chip && compact
             v.setViewVisibility(CONN.root, if (showPanel) View.VISIBLE else View.GONE)
+            v.setViewVisibility(CONNV.root, if (showCompact) View.VISIBLE else View.GONE)
             v.setViewVisibility(GCON.root, if (showGlass) View.VISIBLE else View.GONE)
             if (chip) {
                 // Four looks, one per style: each style has its own Connect button.
                 val label = context.getString(if (connecting) R.string.conn_connecting else R.string.conn_action_connect)
                 // Loading: the dot pulses until the link is up (or 15 s pass).
                 val dot = if (connecting && connectTick % 2 == 0) R.drawable.ic_status_dot_filled else R.drawable.ic_status_dot_empty
-                val root = if (showGlass) GCON.root else CONN.root
+                val root = if (showGlass) GCON.root else if (compact) CONNV.root else CONN.root
+                val btn = if (compact) CONNV else CONN
+                val sp = if (compact) 11f else connTextSp(context, id)
                 when (style) {
-                    ConnStyle.GLASS -> glassChip(context, v, p, label, dot, connTextSp(context, id))
+                    ConnStyle.GLASS -> if (compact) {
+                        // The capsule bitmap is wider than a 1x1: the glass pill fill of a selected button instead.
+                        paint(context, v, btn, p, true)
+                        content(context, v, btn, p, true, dot, label, 12f, 12f / 5, sp)
+                    } else glassChip(context, v, p, label, dot, connTextSp(context, id))
                     ConnStyle.MATERIAL -> {
                         // Material: the chip is the widget's only control, so it keeps its tonal fill (with or without the box).
-                        paint(context, v, CONN, p, true)
-                        content(context, v, CONN, p, true, dot, label, 12f, 12f / 5, connTextSp(context, id))
+                        paint(context, v, btn, p, true)
+                        content(context, v, btn, p, true, dot, label, 12f, 12f / 5, sp)
                     }
                     ConnStyle.QUICKBUDS -> {
                         // QuickBuds: the stroked panel, the same as the other buttons.
-                        paint(context, v, CONN, p, false)
-                        content(context, v, CONN, p, false, dot, label, 12f, 12f / 5, connTextSp(context, id))
+                        paint(context, v, btn, p, false)
+                        content(context, v, btn, p, false, dot, label, 12f, 12f / 5, sp)
                     }
                     ConnStyle.PIXEL -> {
                         // Pixel art: the dashed outline, as the other buttons have it.
-                        paint(context, v, CONN, p, false)
-                        content(context, v, CONN, p, false, dot, label, 12f, 12f / 5, connTextSp(context, id))
+                        paint(context, v, btn, p, false)
+                        content(context, v, btn, p, false, dot, label, 12f, 12f / 5, sp)
                     }
                 }
                 v.setContentDescription(root, if (connecting) label else context.getString(R.string.conn_off) + ". " + label)
                 v.setOnClickPendingIntent(root, if (connecting) null else connectPI(context))
             } else {
                 v.setOnClickPendingIntent(CONN.root, null)
+                v.setOnClickPendingIntent(CONNV.root, null)
                 v.setOnClickPendingIntent(GCON.root, null)
             }
 

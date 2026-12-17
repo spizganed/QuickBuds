@@ -758,7 +758,10 @@ object ThemeRes {
         )
     }
 
-    /** Screen padding (16dp on every side) plus the system bar insets. */
+    /**
+     * Screen padding (16dp on every side) plus the system bar insets. The keyboard counts as a bottom inset: from Android 15
+     * the window no longer resizes for it (edge-to-edge), so a text field in a ScrollView would sit under the keyboard.
+     */
     fun screenPadding(view: View, sideDp: Float = 16f, vertDp: Float = 16f) {
         val side = dp(view.context, sideDp)
         val vert = dp(view.context, vertDp)
@@ -767,7 +770,8 @@ object ThemeRes {
         view.setPadding(side, vert, side, vert)
         ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(side + bars.left, vert + bars.top, side + bars.right, vert + bars.bottom)
+            val bottom = maxOf(bars.bottom, insets.getInsets(WindowInsetsCompat.Type.ime()).bottom)
+            v.setPadding(side + bars.left, vert + bars.top, side + bars.right, vert + bottom)
             insets
         }
     }

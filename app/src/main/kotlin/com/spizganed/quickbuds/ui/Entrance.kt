@@ -48,11 +48,14 @@ object Entrance : Application.ActivityLifecycleCallbacks {
         val kids = (0 until column.childCount).map { column.getChildAt(it) }.filter { it.visibility == View.VISIBLE }.take(10)
         kids.forEachIndexed { i, v ->
             // Fade in to the card's own alpha: a dimmed card (home screen with no buds) stays dimmed.
+            // A card taller than the screen would fade through an offscreen layer, which small GPUs cannot make
+            // ("Unable to create layer for LinearLayout", D1 #344-346): it rises and scales only.
             val rest = v.alpha
-            v.alpha = 0f
+            val fade = v.height <= a.resources.displayMetrics.heightPixels
+            if (fade) v.alpha = 0f
             v.translationY = rise
             v.scaleX = 0.96f; v.scaleY = 0.96f
-            v.animate().alpha(rest).translationY(0f).scaleX(1f).scaleY(1f).setStartDelay(i * 28L).setDuration(300)
+            v.animate().apply { if (fade) alpha(rest) }.translationY(0f).scaleX(1f).scaleY(1f).setStartDelay(i * 28L).setDuration(300)
                 .setInterpolator(OvershootInterpolator(1.4f)).start()
         }
     }
