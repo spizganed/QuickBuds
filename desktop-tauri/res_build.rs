@@ -11,7 +11,7 @@ const ICONS: &[&str] = &[
     "ic_mode_off", "ic_mode_anc_medium", "ic_mode_adaptive", "ic_mode_transparency",
     "ic_mode_anc_low", "ic_mode_anc_high", "ic_mode_anc_smart",
     "ic_layout", "ic_equalizer", "ic_gesture", "ic_hearing", "ic_devices", "ic_settings_cog", "ic_dev_tools",
-    "ic_chevron_right", "ic_anc", "ic_plus", "ic_volume", "ic_power", "ic_transparency", "ic_info", "ic_find_buds", "ic_volume_off",
+    "ic_chevron_right", "ic_anc", "ic_plus", "ic_volume", "ic_power", "ic_transparency", "ic_info", "ic_adaptive_ear", "ic_sleep_pause", "ic_find_buds", "ic_volume_off",
     "ic_tap_single", "ic_tap_double", "ic_tap_triple", "ic_hold", "ic_update", "ic_hires", "ic_spatial", "ic_language", "ic_palette",
     "ic_pencil", "ic_copy", "ic_delete", "ic_warning", "ic_chevron_down", "ic_battery", "ic_eye", "ic_eye_off", "ic_check",
     "ic_github", "ic_kofi", "ic_chat",
@@ -187,8 +187,10 @@ fn vector_to_svg(xml: &str) -> String {
         let fill = attr(tag, "fillColor").unwrap_or("none");
         write!(svg, r#"<path d="{}" fill="{fill}""#, attr(tag, "pathData").unwrap()).unwrap();
         if attr(tag, "fillType") == Some("evenOdd") { svg += r#" fill-rule="evenodd""#; }
+        if let Some(v) = attr(tag, "fillAlpha") { write!(svg, r#" fill-opacity="{v}""#).unwrap(); }
         if let Some(c) = attr(tag, "strokeColor") {
             write!(svg, r#" stroke="{c}" stroke-width="{}""#, attr(tag, "strokeWidth").unwrap_or("1")).unwrap();
+            if let Some(v) = attr(tag, "strokeAlpha") { write!(svg, r#" stroke-opacity="{v}""#).unwrap(); }
             if let Some(v) = attr(tag, "strokeLineCap") { write!(svg, r#" stroke-linecap="{v}""#).unwrap(); }
             if let Some(v) = attr(tag, "strokeLineJoin") { write!(svg, r#" stroke-linejoin="{v}""#).unwrap(); }
         }

@@ -1,12 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Adaptive: a four-point star on the exact centre. White strokes (2 on a 24 grid), centred in the viewport, tinted at runtime. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp" android:height="24dp"
-    android:viewportWidth="24" android:viewportHeight="24">
-    <path
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="2"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:pathData="M12 3.5 L13.9 10.1 L20.5 12 L13.9 13.9 L12 20.5 L10.1 13.9 L3.5 12 L10.1 10.1 Z" />
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <group android:translateY="960">
+        <path
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="80"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M188.6 -655.1A340 340 0 0 1 809.9 -562.3M771.4 -304.9A340 340 0 0 1 150.1 -397.7M877.7 -670.8L809.9 -562.3L687.5 -599.7M82.3 -289.2L150.1 -397.7L272.5 -360.3" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M519-240q-39 0-70-24t-45-62q-3-8-6.5-15.5T388-355l-50-51q-26-26-42-60t-16-72q0-75 52.5-128.5T460-720q52 0 95.5 27.5T622-618q10 20-1.5 39T586-560q-12 0-21.5-6.5T550-584q-13-26-37-41t-53-15q-42 0-71 29t-29 71q0 21 7.5 40t22.5 34l55 54q14 14 22.5 30.5T482-347q5 12 15 19.5t23 7.5q11 0 20.5-5.5T555-341q5-9 14-14t20-5q23 0 35 19t1 39q-16 29-44.5 45.5T519-240Zm21-160q25 0 42.5-17.5T600-460q0-25-17.5-42.5T540-520q-25 0-42.5 17.5T480-460q0 25 17.5 42.5T540-400Z" />
+    </group>
 </vector>

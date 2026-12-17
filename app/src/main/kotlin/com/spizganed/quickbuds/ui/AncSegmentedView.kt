@@ -441,14 +441,14 @@ class AncSegmentedView(
      */
     private val dotPitch = Math.round(dp(1.15f)).coerceAtLeast(2).toFloat()
     private val dots: MutableList<Bitmap?> =
-        if (ThemeRes.nothing(context)) iconRes.map { QuickBudsWidget.modeIcon(WIDGET_ICON[it] ?: it, dotPitch) }.toMutableList() else mutableListOf()
+        if (ThemeRes.nothing(context)) iconRes.map { QuickBudsWidget.modeIcon(context, WIDGET_ICON[it] ?: it, dotPitch) }.toMutableList() else mutableListOf()
 
     /** Changes segment [i]'s label and icon (the home ANC segment shows the current level, as the widget's button). */
     fun setSegment(i: Int, label: String, iconRes: Int) {
         if (i !in labels.indices) return
         labels[i] = label
         if (i in icons.indices) icons[i] = ThemeRes.depth(context, context.getDrawable(iconRes)!!.mutate())
-        if (i in dots.indices) dots[i] = QuickBudsWidget.modeIcon(WIDGET_ICON[iconRes] ?: iconRes, dotPitch)
+        if (i in dots.indices) dots[i] = QuickBudsWidget.modeIcon(context, WIDGET_ICON[iconRes] ?: iconRes, dotPitch)
         notifySegmentChanged(i)
         invalidate()
     }
@@ -777,6 +777,7 @@ class AncSegmentedView(
         /** The home screen's noise icons as the widget's mode icons, the ones drawn as dots. */
         private val WIDGET_ICON = mapOf(
             com.spizganed.quickbuds.R.drawable.ic_noise_off to com.spizganed.quickbuds.R.drawable.ic_mode_off,
+            com.spizganed.quickbuds.R.drawable.ic_anc to com.spizganed.quickbuds.R.drawable.ic_mode_anc_medium,
             com.spizganed.quickbuds.R.drawable.ic_adaptive to com.spizganed.quickbuds.R.drawable.ic_mode_adaptive,
             com.spizganed.quickbuds.R.drawable.ic_transparency to com.spizganed.quickbuds.R.drawable.ic_mode_transparency
         )

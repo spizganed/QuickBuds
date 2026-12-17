@@ -1,30 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  Connection dot, EMPTY — the "disconnected" state.
-
-  A ring: same outside radius as ic_status_dot_filled.xml, with the centre cut out by
-  fillType="evenOdd". Ring thickness is 1.6 of the 5-unit radius, i.e. about 1.6dp at
-  the declared size — thick enough to read at 10dp, thin enough that the middle is
-  clearly hollow next to the filled version.
-
-  The outer circle is the SAME radius as the filled dot on purpose: the pill must not
-  change size or nudge the text when the connection state flips.
--->
+<!-- Material Symbols Rounded, 24px outline: radio_button_unchecked (fonts.google.com/icons). White, tinted at runtime. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="10dp" android:height="10dp"
-    android:viewportWidth="10" android:viewportHeight="10">
-
-    <path
-        android:fillColor="#FFFFFF"
-        android:fillType="evenOdd"
-        android:pathData="
-            M 5 0
-            A 5 5 0 0 1 5 10
-            A 5 5 0 0 1 5 0
-            Z
-
-            M 5 1.6
-            A 3.4 3.4 0 0 1 5 8.4
-            A 3.4 3.4 0 0 1 5 1.6
-            Z" />
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="960" android:viewportHeight="960">
+    <group android:translateY="960">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Z" />
+    </group>
 </vector>

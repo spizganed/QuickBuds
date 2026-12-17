@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  Find my earbuds. A location pin with a sound arc inside it: the pin says
-  "locate", the arc says "it makes a noise".
--->
+<!-- Material Symbols Rounded, 24px outline: location_on (fonts.google.com/icons). White, tinted at runtime. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp"
-    android:viewportWidth="24" android:viewportHeight="24">
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M 12 1.8 C 7.4 1.8 3.7 5.5 3.7 10.1 C 3.7 16.3 12 22.4 12 22.4 C 12 22.4 20.3 16.3 20.3 10.1 C 20.3 5.5 16.6 1.8 12 1.8 Z M 12 12.4 C 10.7 12.4 9.7 11.4 9.7 10.1 C 9.7 8.8 10.7 7.8 12 7.8 C 13.3 7.8 14.3 8.8 14.3 10.1 C 14.3 11.4 13.3 12.4 12 12.4 Z" />
+    android:viewportWidth="960" android:viewportHeight="960">
+    <group android:translateY="960">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M480-186q122-112 181-203.5T720-552q0-109-69.5-178.5T480-800q-101 0-170.5 69.5T240-552q0 71 59 162.5T480-186Zm-28 74q-14-5-25-15-65-60-115-117t-83.5-110.5q-33.5-53.5-51-103T160-552q0-150 96.5-239T480-880q127 0 223.5 89T800-552q0 45-17.5 94.5t-51 103Q698-301 648-244T533-127q-11 10-25 15t-28 5q-14 0-28-5Zm28-448Zm56.5 56.5Q560-527 560-560t-23.5-56.5Q513-640 480-640t-56.5 23.5Q400-593 400-560t23.5 56.5Q447-480 480-480t56.5-23.5Z" />
+    </group>
 </vector>

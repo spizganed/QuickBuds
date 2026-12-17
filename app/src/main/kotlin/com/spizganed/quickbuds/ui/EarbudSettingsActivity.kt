@@ -106,7 +106,7 @@ class EarbudSettingsActivity : Activity(), BudsConnectionManager.Listener {
             if (card.childCount > 0) card.addView(SettingRowFactory.buildDivider(this))
             card.addView(SettingRowFactory.build(this, icon, title, sub, SettingRowFactory.buildChevron(this)) { open() })
         }
-        sheetRow(R.drawable.ic_earbud, R.string.row_wear_title, R.string.row_wear_sub, RowRules.WEAR in rows) {
+        sheetRow(R.drawable.ic_hearing, R.string.row_wear_title, R.string.row_wear_sub, RowRules.WEAR in rows) {
             wearSheet = WearSheet(this, { requestFeature(Feature.AUTO_PLAY_PAUSE, it) },
                 manager?.featureStates?.get(Feature.AUTO_PLAY_PAUSE)).also { it.show() }
         }
@@ -116,7 +116,7 @@ class EarbudSettingsActivity : Activity(), BudsConnectionManager.Listener {
             com.spizganed.quickbuds.bluetooth.FallAlert.cancel(this)
             if (RowRules.FIND in rows) openFind()
         }
-        sheetRow(R.drawable.ic_earbud, R.string.fit_title, R.string.fit_sub, RowRules.FIT in rows) {
+        sheetRow(R.drawable.ic_fit_test, R.string.fit_title, R.string.fit_sub, RowRules.FIT in rows) {
             fitSheet = FitTestSheet(this) { on -> manager?.fitTest(on) }.also { it.show() }
         }
         if (card.childCount > 0) root.addView(card)
@@ -262,9 +262,9 @@ class EarbudSettingsActivity : Activity(), BudsConnectionManager.Listener {
         }
         syncSwitch(RowRules.ADAPTIVE_VOLUME, Feature.ADAPTIVE_VOLUME, R.drawable.ic_volume,
             R.string.row_adaptive_volume_title, R.string.row_adaptive_volume_sub)
-        syncSwitch(RowRules.ADAPTIVE_EAR, Feature.ADAPTIVE_EAR, R.drawable.ic_earbud,
+        syncSwitch(RowRules.ADAPTIVE_EAR, Feature.ADAPTIVE_EAR, R.drawable.ic_adaptive_ear,
             R.string.row_adaptive_ear_title, R.string.row_adaptive_ear_sub)
-        syncSwitch(RowRules.SLEEP_PAUSE, Feature.SLEEP_PAUSE, R.drawable.ic_earbud,
+        syncSwitch(RowRules.SLEEP_PAUSE, Feature.SLEEP_PAUSE, R.drawable.ic_sleep_pause,
             R.string.row_sleep_title, R.string.row_sleep_sub)
         // HeyMelody lists the lost reminder only on some models. Other buds that report switch 16 get "experimental".
         syncSwitch(RowRules.LOST_REMINDER, Feature.LOST_REMIND, R.drawable.ic_find_buds,

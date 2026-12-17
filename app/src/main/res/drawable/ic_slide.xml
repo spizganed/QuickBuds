@@ -1,17 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  Slide: a fingertip and a vertical double arrow (volume along the stem).
--->
+<!-- Material Symbols Rounded, 24px outline: swipe (fonts.google.com/icons). White, tinted at runtime. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp"
-    android:viewportWidth="24" android:viewportHeight="24">
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M5.5 23.5 V14 A2.5 2.5 0 0 1 10.5 14 V23.5 Z" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M2.11 10.25 A6.5 6.5 0 0 1 13.89 10.25 L12.44 10.93 A4.9 4.9 0 0 0 3.56 10.93 Z" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M19.4 3.5 L22.4 8 H16.4 Z M19.4 20.5 L22.4 16 H16.4 Z M18.6 7.5 H20.2 V16.5 H18.6 Z" />
+    android:viewportWidth="960" android:viewportHeight="960">
+    <group android:translateY="960">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M311-829q-81 31-147 89h86q13 0 21.5 8.5T280-710q0 13-8.5 21.5T250-680H120q-17 0-28.5-11.5T80-720v-130q0-13 8.5-21.5T110-880q13 0 21.5 8.5T140-850v51q72-59 159-90t181-31q94 0 181 31t159 90v-51q0-13 8.5-21.5T850-880q13 0 21.5 8.5T880-850v130q0 17-11.5 28.5T840-680H710q-13 0-21.5-8.5T680-710q0-13 8.5-21.5T710-740h86q-66-58-147-89t-169-31q-88 0-169 31ZM473-80q-24 0-46-9t-39-26L212-292q-11-11-11.5-27.5T211-348l3-3q16-16 37.5-21.5t42.5.5l66 19v-327q0-17 11.5-28.5T400-720q17 0 28.5 11.5T440-680v380q0 20-16 32t-35 7l-46-13 102 102q5 5 12.5 8.5T473-160h167q33 0 56.5-23.5T720-240v-160q0-17 11.5-28.5T760-440q17 0 28.5 11.5T800-400v160q0 66-47 113T640-80H473Zm75.5-468.5Q560-537 560-520v120q0 17-11.5 28.5T520-360q-17 0-28.5-11.5T480-400v-120q0-17 11.5-28.5T520-560q17 0 28.5 11.5Zm120 40Q680-497 680-480v80q0 17-11.5 28.5T640-360q-17 0-28.5-11.5T600-400v-80q0-17 11.5-28.5T640-520q17 0 28.5 11.5ZM571-280Z" />
+    </group>
 </vector>

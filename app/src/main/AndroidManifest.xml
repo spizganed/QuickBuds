@@ -272,7 +272,7 @@
         <service
             android:name=".widget.NoiseTileService"
             android:exported="true"
-            android:icon="@drawable/ic_mode_anc_medium"
+            android:icon="@drawable/ic_anc"
             android:label="@string/anc_section"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
@@ -318,7 +318,7 @@
         <service
             android:name=".widget.WindTileService"
             android:exported="true"
-            android:icon="@drawable/ic_anc"
+            android:icon="@drawable/ic_wind_noise"
             android:label="@string/row_wind_noise_title"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>

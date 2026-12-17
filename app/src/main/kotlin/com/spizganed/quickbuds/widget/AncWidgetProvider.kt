@@ -655,22 +655,19 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
                 // The case icon takes all the height the rings leave ([caseRowDp]); TALL's case row is 32dp. Nothing: at the
                 // rings' dot pitch, so the big icon keeps the app's case details (lid cut, LED).
                 val caseDp = if (paged) caseRowDp(context, id) else 32f - 2 * geo(context).row
+                val px = ThemeRes.dp(context, caseDp).coerceAtLeast(1)
                 if (ghost && GHOST_BLUR) {
                     // Disconnected: the case glyph is blurred like the rings, in every style.
-                    val hpx = ThemeRes.dp(context, caseDp).coerceAtLeast(1)
-                    val wpx = Math.round(hpx * 496f / 400f)
-                    val gb = Bitmap.createBitmap(wpx, hpx, Bitmap.Config.ARGB_8888)
+                    val gb = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
                     context.getDrawable(R.drawable.ic_case)!!.mutate().apply {
-                        setTint(glyphTint(context, p, 1, -1, k)); setBounds(0, 0, wpx, hpx); draw(Canvas(gb))
+                        setTint(glyphTint(context, p, 1, -1, k)); setBounds(0, 0, px, px); draw(Canvas(gb))
                     }
                     v.setImageViewBitmap(R.id.w_case_icon, soften(context, gb))
                     v.setInt(R.id.w_case_icon, "setColorFilter", 0)
                 } else if (p.glass) {
-                    val hpx = ThemeRes.dp(context, caseDp).coerceAtLeast(1)
-                    val wpx = Math.round(hpx * 496f / 400f)
-                    val gb = Bitmap.createBitmap(wpx + 12, hpx + 12, Bitmap.Config.ARGB_8888)
+                    val gb = Bitmap.createBitmap(px + 12, px + 12, Bitmap.Config.ARGB_8888)
                     GlassArt.Glyph(context.getDrawable(R.drawable.ic_case)!!.mutate())
-                        .draw(Canvas(gb), gb.width / 2f, gb.height / 2f - 2f, wpx.toFloat(), hpx.toFloat(), glyphTint(context, p, 1, -1, k), hpx / 42f, p.glassLight)
+                        .draw(Canvas(gb), gb.width / 2f, gb.height / 2f - 2f, px.toFloat(), px.toFloat(), glyphTint(context, p, 1, -1, k), px / 42f, p.glassLight)
                     v.setImageViewBitmap(R.id.w_case_icon, gb)
                     v.setInt(R.id.w_case_icon, "setColorFilter", 0)
                 } else {
@@ -788,7 +785,7 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             class Q(val lit: Boolean, val icon: Int, val label: String, val desc: String, val pi: PendingIntent, val full: String = desc)
             fun quick(target: String) = receiverPI(context, WidgetActions.ACTION_QUICK, id, target, swap)
             fun q(key: String): Q = when (key) {
-                "anc" -> Q(inAnc, if (inAnc) current.icon else R.drawable.ic_mode_anc_medium,
+                "anc" -> Q(inAnc, if (inAnc) current.icon else R.drawable.ic_anc,
                     if (inAnc && levels.size > 1) "ANC " + context.getString(current.short).take(1).uppercase() else "ANC",
                     context.getString(if (inAnc) current.name else R.string.anc_section), quick("anc"),
                     if (inAnc) context.getString(current.name) else "ANC")
@@ -803,7 +800,7 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
                     context.getString(R.string.widget_cycle) + ": " + context.getString(current.name), quick("cycle"),
                     context.getString(current.name))
                 // An activity intent, not the receiver: Android blocks an app start from a receiver after the double tap wait (issue 26).
-                "app" -> Q(false, R.drawable.ic_earbud, "QB", context.getString(R.string.widget_open_app), openAppPI(context))
+                "app" -> Q(false, R.drawable.ic_open_in_new, "QB", context.getString(R.string.widget_open_app), openAppPI(context))
                 else -> {
                     val f = WidgetSettings.FEATURE_BUTTONS.getValue(key)
                     val name = WidgetSettings.featureName(context, key)
@@ -1102,87 +1099,50 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
         fun dotRing(context: Context, p: Palette, level: Int, slot: Int, tint: Int, px: Int): Bitmap {
             val n = RING_CELLS
             val stroke = { size: Float -> size * 2.6f / n }
-            val fill = if (slot == 1) 1.22f else 1.18f
-            if (slot == SLOT_NECK) {
-                // The neckband's cables are a third of a cell wide: its glyph has its own pass, where the whole cell
-                // counts and 30% cover lights a dot. The ring keeps the normal pass, so it matches the other rings.
-                val out = matrix(n, n, px / n.toFloat(), despeckle = true) { c, size -> drawRing(context, c, size, p, level, slot, tint, stroke(size), dim(p), fill, withGlyph = false) }
-                val glyph = matrix(n, n, px / n.toFloat(), min = 76, centre = false, despeckle = true) { c, size -> drawRing(context, c, size, p, level, slot, tint, stroke(size), dim(p), fill, ring = false) }
-                Canvas(out).drawBitmap(glyph, 0f, 0f, null)
-                return out
-            }
-            return matrix(n, n, px / n.toFloat(), despeckle = slot != 1) { c, size ->
-                val g = drawRing(context, c, size, p, level, slot, tint, stroke(size), dim(p), fill)
-                if (slot == 1) clearLed(c, g, size / n)
+            return matrix(n, n, px / n.toFloat(), despeckle = true) { c, size ->
+                drawRing(context, c, size, p, level, slot, tint, stroke(size), dim(p))
             }
         }
 
-        /** Outline track, accent arc from 12 o'clock, and the glyph in [tint] at its true ratio, in a [size] square. */
-        /** [fill] scales the glyph's box: Nothing's thin ring sits closer around a bigger glyph. */
-        /** [ring] and [withGlyph] (Classic, Material and Nothing only): draw just the ring or just the glyph, for the dot grid's separate passes. */
-        private fun drawRing(context: Context, c: Canvas, size: Float, p: Palette, level: Int, slot: Int, tint: Int, stroke: Float = size * 0.085f, track: Int = p.outline, fill: Float = 1f, ring: Boolean = true, withGlyph: Boolean = true): android.graphics.Rect {
+        /** Outline track, accent arc from 12 o'clock, and the square Material glyph in [tint], in a [size] square. */
+        private fun drawRing(context: Context, c: Canvas, size: Float, p: Palette, level: Int, slot: Int, tint: Int, stroke: Float = size * 0.085f, track: Int = p.outline): android.graphics.Rect {
             if (p.glass) {
                 // Glass: the same ring and glyph as the app's home tile.
                 GlassArt.ring(c, size / 2, size / 2, size, if (level in 1..100) level / 100f else 0f, p.accent, p.ink, p.glassLight)
-                val bud = slot == 0 || slot == 2
                 val d = context.getDrawable(glyphRes(slot))!!.mutate()
-                val gw = size * (if (bud) 31f else 52f) / 90f * fill
-                val gh = size * (if (slot == SLOT_NECK) 56.7f else 42f) / 90f * fill
-                GlassArt.Glyph(d, if (slot == SLOT_NECK) NECK_BUD_ZONE else 0f).draw(c, size / 2, size / 2, gw, gh, tint, size / 90f, p.glassLight)
-                return android.graphics.Rect(((size - gw) / 2).toInt(), ((size - gh) / 2).toInt(), ((size + gw) / 2).toInt(), ((size + gh) / 2).toInt())
+                val side = size * (if (slot == SLOT_NECK) 0.64f else 0.6f)
+                GlassArt.Glyph(d, if (slot == SLOT_NECK) NECK_BUD_ZONE else 0f).draw(c, size / 2, size / 2, side, side, tint, size / 90f, p.glassLight)
+                return android.graphics.Rect(((size - side) / 2).toInt(), ((size - side) / 2).toInt(), ((size + side) / 2).toInt(), ((size + side) / 2).toInt())
             }
             val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = stroke; strokeCap = Paint.Cap.ROUND }
             val box = RectF(stroke / 2, stroke / 2, size - stroke / 2, size - stroke / 2)
-            if (ring) {
-                paint.color = track
-                c.drawOval(box, paint)
-                if (level in 1..100) {
-                    paint.color = p.accent
-                    c.drawArc(box, -90f, 360f * level / 100f, false, paint)
-                }
+            paint.color = track
+            c.drawOval(box, paint)
+            if (level in 1..100) {
+                paint.color = p.accent
+                c.drawArc(box, -90f, 360f * level / 100f, false, paint)
             }
-            val isCase = slot == 1
-            val neck = slot == SLOT_NECK
             val glyph = context.getDrawable(glyphRes(slot))!!.mutate()
-            val ratio = if (isCase) 496f / 400f else if (neck) 320f / 349f else 176f / 272f
-            // Largest boxes whose corners still clear the ring's inner edge.
-            val boxH = size * (if (isCase) 0.46f else if (neck) 0.56f else 0.6f) * fill
-            val boxW = size * (if (isCase || neck) 0.62f else 0.42f) * fill
-            val (w, h) = if (ratio < boxW / boxH) boxH * ratio to boxH else boxW to boxW / ratio
-            val gl = android.graphics.Rect(((size - w) / 2).toInt(), ((size - h) / 2).toInt(), ((size + w) / 2).toInt(), ((size + h) / 2).toInt())
+            // Material Symbols use a square viewport with padding built in: square bounds keep the glyph unstretched
+            // and still clear the ring's inner edge.
+            val side = size * 0.64f
+            val gl = android.graphics.Rect(((size - side) / 2).toInt(), ((size - side) / 2).toInt(), ((size + side) / 2).toInt(), ((size + side) / 2).toInt())
             glyph.setTint(tint)
             glyph.setBounds(gl)
-            if (withGlyph) glyph.draw(c)
+            glyph.draw(c)
             return glyph.bounds
-        }
-
-        /**
-         * Nothing: clears the dot-matrix cells ([cell] px) of the case glyph drawn in [g] that hold its details, so they
-         * always show: the LED (a 9-unit hole at 247.6, 316.5 of 496 x 400) empties one dot, the lid cut (y 137 to
-         * 152.6) one row. Both are under a cell tall and fell between cell centres at some sizes.
-         */
-        private fun clearLed(c: Canvas, g: android.graphics.Rect, cell: Float) {
-            val clear = Paint().apply { xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR) }
-            fun cellOf(v: Float) = Math.floor(v / cell.toDouble()).toFloat() * cell
-            val x = cellOf(g.left + 247.6f / 496 * g.width())
-            val y = cellOf(g.top + 316.5f / 400 * g.height())
-            c.drawRect(x, y, x + cell, y + cell, clear)
-            val lid = cellOf(g.top + 144.8f / 400 * g.height())
-            c.drawRect(g.left.toFloat(), lid, g.right.toFloat(), lid + cell, clear)
         }
 
         /**
          * The mode icons and the bolt as dot art. White. Null: not one of them.
          *
-         * Mode icons are drawn like the battery rings: strokes 1.5 cells, gaps 1.5+
-         * (2 cells merged High's rings), on a [MODE_GRID] grid, one dot per covered cell ([matrix]). Thin one-dot rings read as lines,
-         * not dots, and grid-snapped thin circles came out square. Each icon fills its box: the outer ring
-         * touches the edge. Sizes in cells from the centre.
+         * Mode icons are sampled from the app's own vectors on a [MODE_GRID] grid, one dot per covered cell ([matrix]):
+         * Pixel-style ring strips around the ear, all solid.
          *
          * The bolt: pixel art on its own grid (the rows asked for), lines two dots thick.
          */
-        private fun gridIcon(res: Int, rowsIn: Int): Bitmap? {
-            if (res != R.drawable.ic_low_latency) return modeIcon(res)
+        private fun gridIcon(context: Context, res: Int, rowsIn: Int): Bitmap? {
+            if (res != R.drawable.ic_low_latency) return modeIcon(context, res)
             val n = rowsIn or 1                          // odd
             val k = n / 24f                              // cells per vector unit
             val cells = HashSet<Int>()
@@ -1208,57 +1168,24 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
         }
 
         /**
-         * A mode icon (see [gridIcon]), or null. Also the app's noise-control segments (AncSegmentedView). Sizes in cells of the [MODE_GRID] grid, from the centre (15.5).
-         * Rings are 2 cells wide on radii of k + 0.5, so each covers exactly the dots k and k + 1 out along an
-         * axis: edges on cell boundaries left stray dots between rings. Gaps are 2+ cells.
+         * A mode icon (see [gridIcon]), or null. Also the app's noise-control segments (AncSegmentedView).
+         * The app's own ANC vectors are sampled on the [MODE_GRID] grid: the ear with solid ring strips for the
+         * levels and the dotted ring for transparency.
          */
-        fun modeIcon(res: Int, pitch: Float = 8f): Bitmap? {
-            val n = MODE_GRID
-            val m = n / 2f
-            val out = m - 1f                             // the outer ring: dots 14 and 15, the last ones in the box
-            val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; style = Paint.Style.STROKE; strokeWidth = 2f; strokeCap = Paint.Cap.ROUND }
-            val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
-            val draw: (Canvas) -> Unit = when (res) {
-                R.drawable.ic_mode_anc_low -> { c -> c.drawCircle(m, m, 5.4f, fill); c.drawCircle(m, m, out, stroke) }
-                R.drawable.ic_mode_anc_medium -> { c -> c.drawCircle(m, m, 3.9f, fill); c.drawCircle(m, m, out - 5f, stroke); c.drawCircle(m, m, out, stroke) }
-                R.drawable.ic_mode_anc_high -> { c -> c.drawCircle(m, m, 3.4f, fill); for (r in 0..2) c.drawCircle(m, m, out - 4f * r, stroke) }
-                // The outer arc leaves the top-right open for the sparkle, as in the vector.
-                R.drawable.ic_mode_anc_smart -> { c ->
-                    c.drawCircle(m, m, 3.9f, fill); c.drawCircle(m, m, out - 5f, stroke)
-                    c.drawArc(RectF(m - out, m - out, m + out, m + out), -20f, 280f, false, stroke)
-                    sparkle(c, n - 5.5f, 5.5f, 3.7f, stroke)
-                }
-                // Identical 3x3-dot blocks spaced evenly (8 inner, 12 outer), half a step off the axes so the pattern is
-                // symmetric: grid-sampled dashes each came out a different shape.
-                R.drawable.ic_mode_transparency -> { c ->
-                    c.drawCircle(m, m, 3.9f, fill)
-                    for ((r, count) in listOf(9.2f to 8, 13.9f to 12)) for (i in 0 until count) {
-                        val a = 2 * Math.PI * (i + 0.5) / count
-                        // Snapped to whole cells, so every block covers the same 3x3 dots.
-                        val x = Math.round(m + r * Math.cos(a).toFloat() - 1.5f).toFloat()
-                        val y = Math.round(m + r * Math.sin(a).toFloat() - 1.5f).toFloat()
-                        c.drawRect(x, y, x + 3f, y + 3f, fill)
-                    }
-                }
-                R.drawable.ic_mode_adaptive -> { c ->
-                    val x = m - 2f; val y = m + 2f; val r = out - 2f
-                    c.drawCircle(x, y, 3.9f, fill); c.drawCircle(x, y, r, stroke)
-                    sparkle(c, n - 5.5f, 5.5f, 3.7f, stroke)
-                }
-                R.drawable.ic_mode_off -> { c ->
-                    c.drawCircle(m, m, out, stroke)
-                    val d = out * 0.7071f
-                    c.drawLine(m - d, m - d, m + d, m + d, stroke)
-                }
-                else -> return null
-            }
-            return matrix(n, n, pitch) { c, size -> c.save(); c.scale(size / n, size / n); draw(c); c.restore() }
-        }
+        private val MODE_ICONS = setOf(
+            R.drawable.ic_mode_anc_low, R.drawable.ic_mode_anc_medium, R.drawable.ic_mode_anc_high,
+            R.drawable.ic_mode_anc_smart, R.drawable.ic_mode_transparency, R.drawable.ic_mode_adaptive, R.drawable.ic_mode_off
+        )
 
-        /** A plus-shaped sparkle centred on ([x], [y]), arms [arm] cells long. */
-        private fun sparkle(c: Canvas, x: Float, y: Float, arm: Float, stroke: Paint) {
-            c.drawLine(x - arm, y, x + arm, y, stroke)
-            c.drawLine(x, y - arm, x, y + arm, stroke)
+        fun modeIcon(context: Context, res: Int, pitch: Float = 8f): Bitmap? {
+            if (res !in MODE_ICONS) return null
+            val n = MODE_GRID
+            val d = context.getDrawable(res)!!.mutate()
+            return matrix(n, n, pitch, min = 36, color = null, centre = false, despeckle = false) { c, _ ->
+                d.setTint(Color.WHITE)
+                d.setBounds(0, 0, c.width, c.height)
+                d.draw(c)
+            }
         }
 
         /**
@@ -1303,22 +1230,11 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
         private fun icon(context: Context, v: RemoteViews, id: Int, res: Int, dp: Float, pitch: Float = DOT_DP) {
             if (!WidgetSettings.nothingStyle(context)) return v.setImageViewResource(id, res)
             val rows = Math.round(dp / pitch).coerceAtLeast(5)
-            gridIcon(res, rows)?.let { return v.setImageViewBitmap(id, it) }
+            gridIcon(context, res, rows)?.let { return v.setImageViewBitmap(id, it) }
             val d = context.getDrawable(res)!!.mutate()
-            // Transparency's dashed rings: only cells whose centre sits well inside a dash, so each
-            // dash becomes a clean dot instead of noise from dashes straddling cells.
             val cols = Math.round(rows * d.intrinsicWidth.toFloat() / d.intrinsicHeight).coerceAtLeast(1)
-            v.setImageViewBitmap(id, when (res) {
-                // Cuts to keep (the lid, the LED): sample cell centres.
-                // The LED always empties one dot ([clearLed]).
-                R.drawable.ic_case -> matrix(cols, rows, 8f, 128, Color.WHITE, true) { c, w ->
-                    d.setTint(Color.WHITE); d.setBounds(0, 0, c.width, c.height); d.draw(c)
-                    clearLed(c, d.bounds, w / cols)
-                }
-                R.drawable.ic_mode_transparency -> dots(d, cols, rows, 8, min = 220, centre = true)
-                // Plain shapes: whole-cell coverage keeps thin diagonals (the bolt's tips).
-                else -> dots(d, cols, rows, 8, min = 90)
-            })
+            // Whole-cell coverage keeps thin diagonals (the bolt's tips) and the square icons' corners.
+            v.setImageViewBitmap(id, dots(d, cols, rows, 8, min = 90))
         }
 
         /** [d] as a dot matrix ([matrix]), every dot in [color]. */
@@ -1505,7 +1421,7 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             val w = AppWidgetManager.getInstance(context).getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
             if (w <= 0) return 60f
             val g = geo(context)
-            return (w - 2 * g.side - 2 * g.row - caseDp * 496f / 400f - 6f - 2f).coerceAtLeast(20f)
+            return (w - 2 * g.side - 2 * g.row - caseDp - 6f - 2f).coerceAtLeast(20f)
         }
 
         /**

@@ -1004,7 +1004,7 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         (wind as RequestSwitch).onRequest = { wantOn -> requestWind(wantOn) }
         addRow("wind",
             SettingRowFactory.build(
-                this, R.drawable.ic_anc, R.string.row_wind_noise_title, R.string.row_wind_noise_sub, wind
+                this, R.drawable.ic_wind_noise, R.string.row_wind_noise_title, R.string.row_wind_noise_sub, wind
             ) { wind.performClick() }.also { windSubtitle = it.findViewWithTag(SettingRowFactory.SUBTITLE_TAG) }
         )
 
@@ -1458,7 +1458,7 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         /** Noise-control segments, left to right: the tap name onAncCircleTapped() takes, label, icon. */
         val ANC_SEGMENTS = listOf(
             Triple("Off", R.string.anc_seg_off, R.drawable.ic_noise_off),
-            Triple("ANC", R.string.anc_seg_anc, R.drawable.ic_mode_anc_medium),
+            Triple("ANC", R.string.anc_seg_anc, R.drawable.ic_anc),
             Triple("Adaptive", R.string.anc_seg_adapt, R.drawable.ic_adaptive),
             Triple("Transparency", R.string.anc_seg_trans, R.drawable.ic_transparency)
         )

@@ -17,6 +17,7 @@ fn icon_key(i: &str) -> &'static str {
         (icons::FIND_BUDS, "find"), (icons::TRANSPARENCY, "transp"), (icons::HEARING, "hearing"), (icons::GESTURE, "gesture"),
         (icons::DEVICES, "devices"), (icons::POWER, "power"), (icons::ANC, "anc"), (icons::TAP_SINGLE, "tap1"),
         (icons::TAP_DOUBLE, "tap2"), (icons::TAP_TRIPLE, "tap3"), (icons::HOLD, "hold"), (icons::CHEVRON_RIGHT, "slide"),
+        (icons::ADAPTIVE_EAR, "adaptiveEar"), (icons::SLEEP_PAUSE, "sleepPause"),
     ].iter().find(|x| x.0 == i).map_or("earbud", |x| x.1)
 }
 
