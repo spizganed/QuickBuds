@@ -33,7 +33,6 @@ import com.spizganed.quickbuds.protocol.EqState
 import com.spizganed.quickbuds.protocol.ModelCatalog
 import com.spizganed.quickbuds.protocol.RowRules
 import com.spizganed.quickbuds.protocol.Feature
-import org.json.JSONArray
 import org.json.JSONObject
 
 /**
@@ -93,24 +92,19 @@ class EqActivity : Activity(), BudsConnectionManager.Listener {
      * The model's built-in presets as (`0x0406` id, name), in display order, from `eqPresets` in
      * `assets/models.json`. Each entry's mode identifies the preset and its protocol slot is the id,
      * so the same id can mean a different preset on another model (Nord Buds 2R: 1 = Bold).
-     * Nothing detected yet defaults to Buds 4; a model without the list gets none.
+     * An unknown or not yet detected model gets none, as the core's `eq_builtins`: another model's ids would be a guessed write.
      */
     private fun builtInPresets(): List<Pair<Int, Int>> {
-        val model = ModelCatalog.current(this)
-        val modes = when {
-            model != null -> modelModes(model.json, Capabilities.firmware(this))
-            Capabilities.productId(this) != null -> return emptyList()
-            else -> JSONArray("""[{"mode":11,"slot":0},{"mode":14,"slot":1},{"mode":12,"slot":2}]""")
-                .let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
-        }
+        val model = ModelCatalog.current(this) ?: return emptyList()
+        val modes = modelModes(model.json, Capabilities.firmware(this))
         // Types 1-4 use alternate preset names on models flagged with alternate naming or eqKind 2.
-        val alt = model != null && (model.profile.eqAltNames || model.profile.eqKind == 2)
+        val alt = model.profile.eqAltNames || model.profile.eqKind == 2
         return modes.mapNotNull { mode ->
             val name = when (mode.getInt("mode")) {
                 1 -> if (alt) R.string.eq_nature_balance else R.string.eq_classic
                 2 -> if (alt) R.string.eq_bass_boost else R.string.eq_dynamic_bass
                 3, 14, 32 -> R.string.eq_clear_vocals
-                4 -> if (model?.profile?.eqGentle4 == true) R.string.eq_gentle else R.string.eq_clear
+                4 -> if (model.profile.eqGentle4) R.string.eq_gentle else R.string.eq_clear
                 5, 35 -> R.string.eq_default
                 6, 36 -> R.string.eq_dyn_simple
                 7, 37 -> R.string.eq_dyn_warm

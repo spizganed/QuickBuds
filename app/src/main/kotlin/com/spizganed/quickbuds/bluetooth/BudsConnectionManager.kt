@@ -224,6 +224,11 @@ class BudsConnectionManager(private val context: Context) {
 
     /** Bumped on every connect and on every disconnect: a late connect thread must not install a socket. */
     @Volatile private var connectGeneration = 0
+    /**
+     * Makes a connect thread's generation check and what it does on the link (install, teardown, latch clear)
+     * one step against [disconnect] and a new [connect]. Never held across a blocking socket connect().
+     */
+    private val linkLock = Any()
     /** Set by the all-zero wear push the buds send just before a lid close drops the link (OPPO-PROTOCOL.md §13). */
     @Volatile private var caseClosing = false
     /**
@@ -335,10 +340,9 @@ class BudsConnectionManager(private val context: Context) {
             lossRetries = 0
             silentUuids.clear()
         }
-        isConnecting = true
         lastDevice = device
         stopFastPair()
-        val generation = ++connectGeneration
+        val generation = synchronized(linkLock) { isConnecting = true; ++connectGeneration }
         // Starts the attempt, or clears the latch if the setup before it throws.
         val started = try {
             // Only a connect the user asked for (the pill) brings phone audio up. An automatic one —
@@ -440,43 +444,43 @@ class BudsConnectionManager(private val context: Context) {
                     }
                 }
 
-                if (socket != null && generation != connectGeneration) {
-                    log("Connect attempt cancelled: the link was dropped meanwhile.")
-                    try { socket.close() } catch (_: Exception) {}
-                    return@Thread
-                }
-                if (socket != null) {
-                    bluetoothSocket = socket
-                    linkUuid = socketUuid
-                    announced = false
-                    connectedThread = ConnectedThread(socket.inputStream, socket.outputStream) { socket.close() }
-                    connectedThread?.start()
-                    onLinkUp(device)
-                } else if (generation != connectGeneration) {
-                    // The link state belongs to the disconnect or to the newer connect: a teardown here would close it.
-                    log("Connect attempt cancelled: the link was dropped meanwhile.")
-                    return@Thread
-                } else {
+                // The check and the install (or the teardown) are one step: a disconnect cannot land between them.
+                synchronized(linkLock) {
+                    if (generation != connectGeneration) {
+                        // The link state belongs to the disconnect or to the newer connect: a teardown here would close it.
+                        log("Connect attempt cancelled: the link was dropped meanwhile.")
+                        try { socket?.close() } catch (_: Exception) {}
+                        return@Thread
+                    }
+                    val open = socket
+                    if (open != null) {
+                        bluetoothSocket = open
+                        linkUuid = socketUuid
+                        announced = false
+                        connectedThread = ConnectedThread(open.inputStream, open.outputStream) { open.close() }
+                        connectedThread?.start()
+                        onLinkUp(device)
+                        return@Thread
+                    }
                     log("All connection methods failed: $lastError")
                     startUuidRefresh(device, attempts = reconnectAttempts)
                     teardownLink()
-                    // One round of socket tries, then stop: no automatic second round. A user
-                    // Disconnect or a new connect raised the generation, so that attempt ends quietly.
-                    if (generation == connectGeneration) {
-                        log("Giving up after $totalTries connect tries. Tap CONNECT to retry manually.")
-                        val held = ConnectDiagnostics.heldByOther(failures)
-                        if (held) log("Every try failed fast with read ret -1: another device or app probably holds the earbuds.")
-                        if (held) startFastPair(device)
-                        if (ConnectPolicy.showTryToast(user))
-                            toast(if (held) context.getString(R.string.connect_held_by_other) else context.getString(R.string.connect_gave_up, totalTries))
-                    }
-                    reconnectAttempts = 0
-                    return@Thread
                 }
+                // One round of socket tries, then stop: no automatic second round. A user
+                // Disconnect or a new connect raised the generation, so that attempt ends quietly.
+                if (generation == connectGeneration) {
+                    log("Giving up after $totalTries connect tries. Tap CONNECT to retry manually.")
+                    val held = ConnectDiagnostics.heldByOther(failures)
+                    if (held) log("Every try failed fast with read ret -1: another device or app probably holds the earbuds.")
+                    if (held) startFastPair(device)
+                    if (ConnectPolicy.showTryToast(user))
+                        toast(if (held) context.getString(R.string.connect_held_by_other) else context.getString(R.string.connect_gave_up, totalTries))
+                }
+                reconnectAttempts = 0
             } finally {
                 // Every exit clears the latch. An exception outside the socket tries used to keep it set.
                 // A stale attempt leaves it: a newer connect may hold it.
-                if (generation == connectGeneration) isConnecting = false
+                synchronized(linkLock) { if (generation == connectGeneration) isConnecting = false }
             }
         }.start()
     }
@@ -616,9 +620,11 @@ class BudsConnectionManager(private val context: Context) {
 
     fun disconnect() {
         // A deliberate disconnect must not be undone by a queued reconnect.
-        connectGeneration++
+        synchronized(linkLock) {
+            connectGeneration++
+            teardownLink()
+        }
         stopFastPair()
-        teardownLink()
     }
 
     /**
