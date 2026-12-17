@@ -247,7 +247,7 @@ html[data-style="pixel"] .curve path.ln{stroke-width:4}
 .eqed{position:relative;height:210px;margin:8px 4px 26px 40px}
 .eqed .axis{position:absolute;left:-40px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:space-between;font-size:11px;color:var(--text2)}
 .eqed svg.curve{position:absolute;inset:0;width:100%;height:100%}
-.bands{position:absolute;inset:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.bands{position:absolute;inset:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 .band{position:relative}
 .band .rail{position:absolute;left:calc(50% - 2px);top:0;bottom:0;width:4px;border-radius:2px;background:var(--track)}
 .band .bar{position:absolute;left:calc(50% - 2px);width:4px;border-radius:2px;background:var(--accent)}
