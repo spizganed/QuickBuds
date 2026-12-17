@@ -382,10 +382,11 @@ static QBChannelHolder *open_channel(IOBluetoothDevice *dev, BluetoothRFCOMMChan
     bt_sync(^{
         sync_err = [dev openRFCOMMChannelAsync:&chan withChannelID:ch_id delegate:holder];
         if (sync_err == kIOReturnSuccess && chan) {
-            // The SDK header: the channel is already retained on success; the caller releases it.
-            // The holder owns it (released in dealloc), and the channel owns a holder reference until its last callback.
+            // The out channel is not ours: IOBluetooth frees it after the buds close the link (D1 #350-352,
+            // a message to the freed channel). Chromium retains it too. The holder owns this retain
+            // (released in dealloc), and the channel owns a holder reference until its last callback.
             [holder->cond lock];
-            holder->channel = chan;
+            holder->channel = [chan retain];
             holder->channelRef = YES;
             [holder retain];
             if ([chan isOpen]) {

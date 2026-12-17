@@ -807,6 +807,7 @@ document.addEventListener('click',ev=>{
     if(k==='auto'){reveal(ev,()=>{if(!S.auto&&S.theme!=='white')S.autoDark=S.theme;if(S.auto)S.theme=activeId();S.auto=!S.auto;apply();});return;}
     if(window.QBLIVE&&QBLIVE.live&&QBLIVE.ex&&(k==='hq'||k==='sp'||k==='wind')){
       const ex=QBLIVE.ex,want=!S[k];
+      if(k==='hq'&&ex.hq.locked){infoDialog($t('row_hires_title'),ex.hq.lockedText);return;}
       if(k==='wind'){QBLIVE.send({t:'wind',on:want});return;}
       const msg=k==='hq'?ex.hq.confirm:(want?ex.spatial.confirm:null),go=()=>QBLIVE.send({t:'sw',k,on:want});
       if(msg)confirmDialog($t(k==='hq'?'row_hires_title':'row_spatial_title'),msg,$t('codec_dialog_accept'),go);else go();return;}
@@ -1165,9 +1166,8 @@ if(window.__TAURI__){
     document.querySelectorAll('#win [data-page=overview] .col').forEach(c=>c.hidden=![...c.querySelectorAll('.group>.row')].some(r=>!r.hidden));
     rowPick('hq',ex.hq.picker?(ex.hq.codec||'—'):null,'codec');
     rowPick('sp',ex.spatial.head?ex.spatial.label:null,'spatialtype');
-    const hq=document.querySelector('#win .sw[data-k="hq"]');if(hq)hq.style.opacity=ex.hq.locked?.4:'',hq&&(hq.style.pointerEvents=ex.hq.locked?'none':'');
-    // A locked switch says why under its title.
-    const hr=rowOf('hq');if(hr){const tx=hr.querySelector('.txt');let sub=tx.querySelector('.s');if(ex.hq.lockedText){if(!sub){sub=document.createElement('div');sub.className='s';tx.appendChild(sub);}sub.textContent=ex.hq.lockedText;}else if(sub)sub.remove();}}
+    // A locked switch is dimmed; a click on it says why (toggle handler).
+    const hq=document.querySelector('#win .sw[data-k="hq"]');if(hq)hq.style.opacity=ex.hq.locked?.4:'';}
   function dualRender(){
     const d=QBLIVE.dual,box=byId('devs');if(!d||!box)return;
     // realme Link's three-device models: the Dual connection rows say "Triple connection".
@@ -1455,7 +1455,7 @@ if(window.__TAURI__){
   const scWriteEq=()=>scSet('eq',{preset:EQ_CUSTOM,bands:scBands.map(Math.round)});
   function scEq(s){const ed=byId('sceqed');if(!ed||!s.eqPresets)return;
     const hz=arr(s.eqHz),k=JSON.stringify(hz);byId('scEqCustom').hidden=s.eqCustom===false;
-    if(ed._k!==k){ed._k=k;const bd=ed.querySelector('.bands');bd.style.gridTemplateColumns=`repeat(${hz.length},minmax(0,1fr))`;
+    if(ed._k!==k){ed._k=k;const bd=ed.querySelector('.bands');
       bd.innerHTML=hz.map((f,i)=>`<div class="band"><div class="rail"></div><div class="bar"></div><button class="knob" data-band="${i}" aria-label="${hzText(f)}" role="slider" aria-valuemin="-12" aria-valuemax="12"></button><div class="val"></div><div class="hz">${hzText(f)}</div></div>`).join('');}
     // A band that is held is not moved by the state.
     if(!scDrag){scBands=eqBandsOf(s).slice();scDrawEq();}
@@ -1480,7 +1480,7 @@ if(window.__TAURI__){
     [['ll',has.game],['hq',has.hq],['sp',0],['hp',0],['dual',has.dual],['wear',0],['bass',0],['wind',0]].forEach(([k,v])=>{const r=rowOf(k);if(r)r.hidden=!v;});
     document.querySelectorAll('#win .nav').forEach(n=>{const v=n.dataset.v;if(v==='eq')n.hidden=!has.eq;if(v==='gestures')n.hidden=!has.controls;if(v==='hearing')n.hidden=true;});
     rowPick('hq',null);rowPick('sp',null);
-    const hq=document.querySelector('#win .sw[data-k="hq"]');if(hq){hq.style.opacity='';hq.style.pointerEvents='';}
+    const hq=document.querySelector('#win .sw[data-k="hq"]');if(hq)hq.style.opacity='';
     scEq(sc);scGest(sc);scDual(sc);
     const[main,about]=earBlocks(sc);scPaint(byId('scRows1'),main);scPaint(byId('scRows2'),about);}
 
