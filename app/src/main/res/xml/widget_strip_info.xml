@@ -11,5 +11,6 @@
     android:minResizeHeight="40dp"
     android:updatePeriodMillis="0"
     android:initialLayout="@layout/widget_strip"
+    android:previewImage="@drawable/widget_preview_strip"
     android:widgetFeatures="reconfigurable|configuration_optional"
     android:widgetCategory="home_screen" />

@@ -12,6 +12,7 @@
     android:maxResizeHeight="109dp"
     android:updatePeriodMillis="0"
     android:initialLayout="@layout/widget_strip"
+    android:previewImage="@drawable/widget_preview_cycle"
     android:configure="com.spizganed.quickbuds.widget.NoiseCycleActivity"
     android:widgetFeatures="reconfigurable|configuration_optional"
     android:widgetCategory="home_screen" />
