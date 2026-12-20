@@ -448,7 +448,7 @@ class BudsService : Service(), BudsConnectionManager.Listener {
                 // Notification.Builder.setRequestPromotedOngoing is missing on Android 16.0; the extra is the same flag.
                 b.extras.putBoolean("android.requestPromotedOngoing", true)
             }
-        } else if (full && st.connected && levels.any { it >= 0 }) {
+        } else if (full && st.connected && linkUp() && levels.any { it >= 0 }) {
             val v = android.widget.RemoteViews(packageName, R.layout.notification_battery)
             val rings = intArrayOf(R.id.n_ring_l, R.id.n_ring_c, R.id.n_ring_r)
             val pcts = intArrayOf(R.id.n_pct_l, R.id.n_pct_c, R.id.n_pct_r)

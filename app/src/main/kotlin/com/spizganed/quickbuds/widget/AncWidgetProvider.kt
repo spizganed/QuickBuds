@@ -346,6 +346,7 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             if (live) grid(context, v, p, state, fit, id)
             battery(context, v, p, shown, fit, id, k, ghost)
             if (live && !list) controls(context, v, p, state, fit, id, swap)
+            else QUICK.forEach { v.setViewVisibility(it.root, View.GONE) }
             return v to child
         }
 

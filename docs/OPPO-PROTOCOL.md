@@ -924,6 +924,7 @@ leaves out an id that the buds do not have.
 - Buds Pro 3: `28` follows the same rule. An accepted `28` goes into the record of the phone that wrote it. If the buds
   find no record for that phone, they store nothing and still answer `00`. If the record is in a second mode, the value
   goes into the record, while a read of `28` returns another byte. So `28 01` can ack and still read `0` (reports #150, #179).
+  On LHDC (`codec=8`), `28 01` flips `27` (game sound effects) from `0` to `1` while `28` stays `0` (report #362).
   The read does not confirm game mode on these buds.
 - Buds 4: power saving `17` refuses `02 14 18 19` while it is on. Turning it on saves and clears those
   switches; turning it off puts them back.
