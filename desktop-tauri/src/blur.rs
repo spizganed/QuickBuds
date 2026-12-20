@@ -39,8 +39,22 @@ impl Dispatch<OrgKdeKwinBlur, ()> for State {
     fn event(_: &mut Self, _: &OrgKdeKwinBlur, _: <OrgKdeKwinBlur as Proxy>::Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {}
 }
 
-struct Live { conn: Connection, queue: EventQueue<State>, comp: WlCompositor, effect: ExtBackgroundEffectSurfaceV1, surface: WlSurface }
+enum Effect {
+    Ext { mgr: ExtBackgroundEffectManagerV1, effect: ExtBackgroundEffectSurfaceV1 },
+    Kde { _mgr: OrgKdeKwinBlurManager, blur: OrgKdeKwinBlur },
+}
+
+struct Live { conn: Connection, queue: EventQueue<State>, comp: WlCompositor, surface: WlSurface, effect: Effect }
 type Shared = Rc<RefCell<Option<Live>>>;
+
+/// Destroy the active blur object and flush before dropping the Wayland handles.
+fn teardown(l: Live) {
+    match l.effect {
+        Effect::Ext { mgr, effect } => { effect.destroy(); mgr.destroy(); }
+        Effect::Kde { blur, .. } => { blur.release(); }
+    }
+    let _ = l.conn.flush();
+}
 
 /// Ask KWin to blur everything behind `win`, in a rounded shape of `radius` logical px (the CSS uses the same value).
 /// GTK destroys the Wayland surface when the window hides, so the effect lives from map to unmap.
@@ -50,6 +64,7 @@ pub fn enable(win: &gtk::ApplicationWindow, radius: i32) {
     let on_map = {
         let live = live.clone();
         move |w: &gtk::ApplicationWindow| {
+            if let Some(old) = live.borrow_mut().take() { teardown(old); }
             match try_enable(w) { Ok(l) => *live.borrow_mut() = l, Err(e) => { eprintln!("blur: {e}"); return; } }
             reshape(&live, w, radius);
         }
@@ -58,7 +73,7 @@ pub fn enable(win: &gtk::ApplicationWindow, radius: i32) {
     win.connect_size_allocate(move |w, _| reshape(&l, w, radius));
     win.connect_unmap(move |_| {
         // The effect must go before its surface does, or the compositor ends the connection.
-        if let Some(l) = live.borrow_mut().take() { l.effect.destroy(); let _ = l.conn.flush(); }
+        if let Some(l) = live.borrow_mut().take() { teardown(l); }
     });
     // Every map, the first one included when it already happened: a hidden window loses its surface and the effect.
     if win.is_mapped() { on_map(win) }
@@ -67,7 +82,9 @@ pub fn enable(win: &gtk::ApplicationWindow, radius: i32) {
 
 /// Set the blur region to a rounded rectangle of the current window size.
 fn reshape(live: &Shared, win: &gtk::ApplicationWindow, radius: i32) {
+    if !win.is_mapped() { return; }
     let (w, h) = (win.allocated_width(), win.allocated_height());
+    if w <= 0 || h <= 0 { return; }
     let r = radius.min(w / 2).min(h / 2);
     let Some(live) = &*live.borrow() else { return };
     let qh = live.queue.handle();
@@ -81,13 +98,16 @@ fn reshape(live: &Shared, win: &gtk::ApplicationWindow, radius: i32) {
         }
         region.add(0, r, w, h - 2 * r);
     }
-    live.effect.set_blur_region(Some(&region));
+    match &live.effect {
+        Effect::Ext { effect, .. } => effect.set_blur_region(Some(&region)),
+        Effect::Kde { blur, .. } => { blur.set_region(Some(&region)); blur.commit(); }
+    }
     region.destroy();
     live.surface.commit();
     let _ = live.conn.flush();
 }
 
-/// The live handles of the standard protocol, or `None` when another path (X11, the KDE protocol) set the blur once for good.
+/// The live handles of the Wayland blur protocol (`ext_background_effect` or `org_kde_kwin_blur`), or `None` on X11.
 fn try_enable(win: &gtk::ApplicationWindow) -> Result<Option<Live>, String> {
     use gdk::glib::translate::ToGlibPtr;
     let gw = win.window().ok_or("no gdk window")?;
@@ -104,27 +124,22 @@ fn try_enable(win: &gtk::ApplicationWindow) -> Result<Option<Live>, String> {
         let surface = WlSurface::from_id(&conn, ObjectId::from_ptr(WlSurface::interface(), wl_surface as *mut _).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
         let (globals, mut queue) = registry_queue_init::<State>(&conn).map_err(|e| e.to_string())?;
         let qh = queue.handle();
+        let comp: WlCompositor = globals.bind(&qh, 1..=6, ()).map_err(|e| e.to_string())?;
         if let Ok(mgr) = globals.bind::<ExtBackgroundEffectManagerV1, _, _>(&qh, 1..=1, ()) {
-            // Standard protocol (KWin 6.8 and later). The region covers the whole surface.
-            let comp: WlCompositor = globals.bind(&qh, 1..=6, ()).map_err(|e| e.to_string())?;
+            // Standard protocol (KWin 6.8 and later).
             let effect = mgr.get_background_effect(&surface, &qh, ());
-            std::mem::forget(mgr);
             let _ = queue.roundtrip(&mut State);
-            return Ok(Some(Live { conn: conn.clone(), queue, comp, effect, surface: surface.clone() }));
+            Ok(Some(Live { conn, queue, comp, surface, effect: Effect::Ext { mgr, effect } }))
         } else {
             let mgr: OrgKdeKwinBlurManager = globals.bind(&qh, 1..=1, ()).map_err(|e| format!("no blur protocol: {e}"))?;
             let blur = mgr.create(&surface, &qh, ());
             blur.commit();
             surface.commit();
-            std::mem::forget(blur);
-            std::mem::forget(mgr);
+            let _ = queue.roundtrip(&mut State);
+            conn.flush().map_err(|e| e.to_string())?;
+            Ok(Some(Live { conn, queue, comp, surface, effect: Effect::Kde { _mgr: mgr, blur } }))
         }
-        let _ = queue.roundtrip(&mut State);
-        conn.flush().map_err(|e| e.to_string())?;
-        std::mem::forget(queue);
-        std::mem::forget(conn);
     }
-    Ok(None)
 }
 
 /// X11: an empty `_KDE_NET_WM_BLUR_BEHIND_REGION` asks the compositor (KWin, picom with a KDE blur patch) to blur the whole window.

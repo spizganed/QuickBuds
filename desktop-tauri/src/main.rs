@@ -170,11 +170,15 @@ fn style(w: &WebviewWindow, label: &str) {
         });
         let gw = w.gtk_window().expect("gtk window");
         // The compositor pins the panel to a corner (KDE, wlroots). Others place it themselves ([place_panel]).
-        if matches!(label, "panel" | "popup") && gtk_layer_shell::is_supported() {
+        use gtk_layer_shell::LayerShell;
+        if matches!(label, "panel" | "popup") && gtk_layer_shell::is_supported() && !gw.is_layer_window() {
             use gtk::prelude::WidgetExt;
-            use gtk_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
+            use gtk_layer_shell::{Edge, KeyboardMode, Layer};
             // The layer role needs a window that is not realized, and the compositor needs a size to map it.
-            gw.unrealize();
+            if gw.is_realized() {
+                gw.hide();
+                gw.unrealize();
+            }
             gw.set_size_request(if label == "popup" { 340 } else { 350 }, if label == "popup" { 160 } else { 360 });
             gw.init_layer_shell();
             gw.set_layer(Layer::Overlay);
@@ -187,6 +191,17 @@ fn style(w: &WebviewWindow, label: &str) {
             } else {
                 anchor_panel(&gw, panel_corner(w), 12);
             }
+        }
+        if label == "panel" {
+            use gtk::prelude::WidgetExt;
+            let app = w.app_handle().clone();
+            gw.connect_key_press_event(move |_, ev| {
+                if ev.keyval() == gtk::gdk::keys::constants::Escape {
+                    dismiss_panel(&app);
+                    return gtk::glib::Propagation::Stop;
+                }
+                gtk::glib::Propagation::Proceed
+            });
         }
         // The popup is a card with a margin in a transparent window: a blur would show as a box around it.
         if label != "popup" { blur::enable(&gw, radius(label)); }
@@ -233,10 +248,18 @@ impl Slot {
 static MAIN: Slot = Slot::new();
 static PANEL: Slot = Slot::new();
 
-/// Opens the quick panel. A panel that is still alive shows at once; a new one shows when its page is ready.
+/// Opens or toggles the quick panel. A panel that is still alive shows at once; a new one shows when its page is ready.
 fn show_panel(app: &AppHandle) {
     use std::sync::atomic::Ordering::SeqCst;
     if PANEL_CLOSED.lock().unwrap().is_some_and(|t| t.elapsed() < std::time::Duration::from_millis(300)) { return; }
+    if PANEL.pending.load(SeqCst) { return; }
+    if PANEL_OPENED.lock().unwrap().is_some_and(|t| t.elapsed() < std::time::Duration::from_millis(250)) { return; }
+    if let Some(p) = app.get_webview_window("panel") {
+        if p.is_visible().unwrap_or(false) {
+            dismiss_panel(app);
+            return;
+        }
+    }
     *PANEL_OPENED.lock().unwrap() = Some(std::time::Instant::now());
     PANEL.gen.fetch_add(1, SeqCst);
     let fresh = app.get_webview_window("panel").is_none();
@@ -426,7 +449,7 @@ fn fit_panel(app: AppHandle, height: f64) {
     {
         use gtk::prelude::WidgetExt;
         let win = p.clone();
-        let _ = p.run_on_main_thread(move || { if let Ok(g) = win.gtk_window() { g.set_size_request(350, height as i32); } });
+        let _ = p.run_on_main_thread(move || { if let Ok(g) = win.gtk_window() { g.set_size_request(350, height.ceil() as i32); } });
     }
     if PANEL.pending.swap(false, std::sync::atomic::Ordering::SeqCst) || p.is_visible().unwrap_or(false) { place_panel(&p); }
 }
@@ -535,7 +558,7 @@ fn main() {
         // The panel closes when the user clicks elsewhere: a closed window runs no web engine.
         .on_window_event(|w, e| match (w.label(), e) {
             ("panel", WindowEvent::Focused(false)) => {
-                if PANEL_OPENED.lock().unwrap().is_some_and(|t| t.elapsed() < std::time::Duration::from_millis(800)) { return; }
+                if PANEL_OPENED.lock().unwrap().is_some_and(|t| t.elapsed() < std::time::Duration::from_millis(250)) { return; }
                 dismiss_panel(w.app_handle());
             }
             // The close button hides the window; the tray keeps the app running.

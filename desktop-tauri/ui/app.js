@@ -121,7 +121,7 @@ const DEF={fblog:true,view:'window',page:'overview',style:'glass',theme:'oled',a
   glassBg:'none',wall:0,uploadSeed:null,anc:1,level:1,lvLast:-1,ancPick:false,ll:false,hq:true,sp:false,hp:true,dual:false,wear:false,smart:false,svc:true,qs:true,popup:false,hide:false,devtools:false,tray:true,count:true,upd:true,beta:false,
   eqPreset:'GoodEQ',custom:['GoodEQ',null,null],cg:{GoodEQ:[-1,-1,1,3,2,6]},budState:'case',gains:[-1,-1,1,3,2,6],bass:true,bassLv:2,alert:85,showL:true,showR:true,lang:0,recent:[],model:'auto',size:'l',
   gest:{L:['none','play','none','vol','off','none','none'],R:['none','play','none','vol','off','none','none']}};
-let S=JSON.parse(JSON.stringify(DEF)), uploadUrl=null;
+let S=JSON.parse(JSON.stringify(DEF));
 try{const saved=JSON.parse(localStorage.getItem('qb-desktop')||'null');if(saved)S=Object.assign(S,saved,{view:'window'});}catch(e){}
 try{S.sysLight=matchMedia('(prefers-color-scheme: light)').matches;}catch(e){}
 if(S.wall==='upload')S.wall=0;
@@ -172,7 +172,7 @@ function apply(){
   if(window.__TAURI__&&root.classList.contains('native')&&apply._px!==(S.style==='pixel')){apply._px=S.style==='pixel';window.__TAURI__.core.invoke('main_size',{width:apply._px?1060:800,height:apply._px?760:600});
     // The content dips while the window moves, so the change reads as one motion.
     const app=document.querySelector('.app');if(app&&!reduce()){app.classList.add('resizing');clearTimeout(apply._rt);apply._rt=setTimeout(()=>app.classList.remove('resizing'),330);}}
-  document.getElementById('desk').style.background=S.wall==='upload'&&uploadUrl?`center/cover no-repeat url("${uploadUrl}")`:WALLS[typeof S.wall==='number'?S.wall:0].css;
+  document.getElementById('desk').style.background=WALLS[typeof S.wall==='number'?S.wall:0].css;
   sync(p);
   if(S.style==='pixel'&&lastStyle!=='pixel')requestAnimationFrame(()=>pixelize(document));
   lastStyle=S.style;save();
@@ -523,7 +523,6 @@ function buildTray(){
     ${ancCard()}
     <div class="group">${swRow('bolt','Low latency mode','','ll')}</div>
     <div class="toast" role="status" aria-live="polite"></div>`;
-document.getElementById('tbIcon').innerHTML=ic('earbud');
 }
 
 /* The connect popup (src/popup.rs), as the phone's (ConnectPopup.kt): the left bud, the case and the right bud, each a
@@ -542,6 +541,11 @@ function buildQs(){
     <div class="qbat" data-qbat></div>
     <div class="qanc card"><div class="qlbl">${$t('anc_section')}</div>${segm('anc',[['off',$t('anc_seg_off')],['anc',$t('anc_seg_anc')],['adaptive',$t('anc_seg_adapt')],['transp',$t('anc_seg_trans')]],'txt qtile')}
       <div class="qlv"><div class="qlbl">${$t('qs_anc_level')}</div>${segm('level',[[0,$t('anc_mode_low')],[0,$t('anc_mode_medium')],[0,$t('anc_mode_high')],[0,$t('anc_mode_smart')]],'txt')}</div></div>
+    <div class="qfeats" hidden>
+      <button class="qt press" role="switch" data-act="toggle" data-k="ll" data-qfeat="ll" aria-checked="false">${ic('bolt')}<span>${$t('row_game_title')}</span></button>
+      <button class="qt press" role="switch" data-act="toggle" data-k="wind" data-qfeat="wind" aria-checked="false">${ic('anc')}<span>${$t('row_wind_noise_title')}</span></button>
+      <button class="qt press" role="switch" data-act="toggle" data-k="sp" data-qfeat="sp" aria-checked="false">${ic('spatial')}<span>${$t('row_spatial_title')}</span></button>
+    </div>
     <div class="toast" role="status" aria-live="polite"></div>`;
 }
 function renderQsBat(d){const one=(g,[pct],name)=>`<div class="qb">${ic(g)}<span class="s">${name}</span><span class="t">${pct==null?'–':pct+'%'}</span></div>`;
@@ -564,7 +568,6 @@ function renderBuds(){const d=window.QBLIVE?QBLIVE.buds():(BUDS[S.budState]||BUD
         bud.querySelector('.bst .t').textContent=lab(['budL','case','budR'][i],st,[$t('status_left'),$t('status_case'),$t('status_right')][i]);});
       return;}
     w.innerHTML=one('budL',d.L,$t('status_left'))+one('case',d.C,$t('status_case'))+one('budR',d.R,$t('status_right'));w._built=true;});
-  document.querySelectorAll('#bsSeg .pc').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.budState)));
   requestAnimationFrame(()=>pixelize(document));}
 
 function bassUi(br){if(!br)return;const mn=+br.min,mx=+br.max;if(!br._drag)br.value=S.bassLv;br.style.setProperty('--p',(S.bassLv-mn)/(mx-mn)*100+'%');document.getElementById('bassV').textContent=(S.bassLv>0?'+':'')+S.bassLv;}
@@ -689,13 +692,10 @@ function sync(p){
     return `<button class="gsw press" data-act="glassbg" data-v="${g.id}" aria-pressed="${S.glassBg===g.id}"><span style="background:${b}"></span>${$t('glass_bg_'+g.id,g.name)}</button>`;}).join('');
   const dn=document.querySelector('.nav[data-v="dev"]');if(dn)dn.hidden=!S.devtools;
   const nv=NAVOF[S.page]||S.page;document.querySelectorAll('.nav').forEach(n=>n.setAttribute('aria-current',n.dataset.v===nv?'page':'false'));
-  document.getElementById('vWin').setAttribute('aria-pressed',String(S.view==='window'));document.getElementById('vTray').setAttribute('aria-pressed',String(S.view==='tray'));
-  const sm=document.getElementById('sysMode');sm.setAttribute('aria-pressed',String(!S.sysLight));sm.textContent=S.sysLight?'Light mode':'Dark mode';
-  document.querySelectorAll('#wps .wp').forEach(b=>b.setAttribute('aria-pressed',String(String(S.wall)===b.dataset.v)));
   const ar=document.getElementById('alertR');if(ar){ar.value=S.alert;ar.style.setProperty('--p',(S.alert-ar.min)/(ar.max-ar.min)*100+'%');}
   const lb=document.getElementById('langBtn');if(lb)lb.textContent=S.lang===0?$t('language_system'):LANGS[S.lang];
   if(!(window.QBLIVE&&QBLIVE.live)){const mn=S.model==='auto'?'OnePlus Buds 4':S.model;document.querySelectorAll('[data-model]').forEach(e=>e.textContent=mn);document.querySelectorAll('[data-modelfull]').forEach(e=>e.textContent=S.model==='auto'?'Automatic (OnePlus Buds 4)':S.model);}
-  document.getElementById('win').classList.toggle('sm',S.size==='s');document.querySelectorAll('#szSeg .pc').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.size)));
+  document.getElementById('win').classList.toggle('sm',S.size==='s');
   moveNav();
   const dw=document.getElementById('dualW');if(dw)dw.classList.toggle('off',!S.dual);
 }
@@ -933,16 +933,7 @@ function setView(v){S.view=v;const tray=document.getElementById('tray'),win=docu
   tray.hidden=v!=='tray';win.hidden=v!=='window';fit();desk.classList.toggle('tray-view',v==='tray');
   if(v==='tray'){tray.classList.remove('pop');void tray.offsetWidth;tray.classList.add('pop');replay(tray);}else replay(win.querySelector('.page:not([hidden]) .enter'));
   apply();requestAnimationFrame(()=>pixelize(document));}
-document.getElementById('szSeg').addEventListener('click',e=>{const b=e.target.closest('.pc');if(!b)return;S.size=b.dataset.v;save();apply();fit();requestAnimationFrame(()=>{renderEq();renderBuds();moveNav();document.querySelectorAll('[data-ic],.ring,.sw').forEach(e=>e._dz=null);pixelize(document);});});
-document.getElementById('bsSeg').addEventListener('click',e=>{const b=e.target.closest('.pc');if(!b)return;S.budState=b.dataset.v;save();renderBuds();});
-document.getElementById('vWin').addEventListener('click',()=>setView('window'));
-document.getElementById('vTray').addEventListener('click',()=>setView('tray'));
-document.getElementById('sysMode').addEventListener('click',ev=>reveal(ev,()=>{S.sysLight=!S.sysLight;apply();if(S.colorMode!=='palette')renderColorPanel();}));
 try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',e=>{S.sysLight=e.matches;apply();});}catch(e){}
-document.getElementById('wpFile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const url=URL.createObjectURL(f),img=new Image();
-  img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=48;const x=c.getContext('2d');x.drawImage(img,0,0,48,48);const d=x.getImageData(0,0,48,48).data,bins=new Array(36).fill(0),sums=bins.map(()=>[0,0,0,0]);
-    for(let i=0;i<d.length;i+=4){const[L,C,h]=rgbToOklch(intOf(d[i],d[i+1],d[i+2]));if(C<0.03||L<0.15||L>0.95)continue;const b=Math.floor(h/10)%36;bins[b]+=C;const s=sums[b];s[0]+=d[i];s[1]+=d[i+1];s[2]+=d[i+2];s[3]++;}
-    const s=sums[bins.indexOf(Math.max(...bins))];S.uploadSeed=s[3]?intOf(s[0]/s[3],s[1]/s[3],s[2]/s[3]):0x6B6B73;uploadUrl=url;S.wall='upload';reveal(null,()=>{apply();renderColorPanel();});};img.src=url;});
 document.addEventListener('pointermove',e=>{if(S.style!=='glass')return;const el=e.target.closest('.card,.group>.row');if(!el)return;const r=el.getBoundingClientRect();el.style.setProperty('--mx',(e.clientX-r.left)+'px');el.style.setProperty('--my',(e.clientY-r.top)+'px');});
 
 /* the window keeps its desktop size; a narrow screen shows it scaled down, not rearranged */
@@ -951,7 +942,6 @@ function fit(){const desk=document.getElementById('desk'),win=document.getElemen
 addEventListener('resize',fit);
 /* ================= boot ================= */
 READY.then(()=>{
-document.getElementById('wps').innerHTML=WALLS.map((w,i)=>`<button class="wp" data-act="wall" data-v="${i}" style="background:${w.css}" aria-label="${w.name} wallpaper" title="${w.name}"></button>`).join('');
 buildWindow();buildTray();
 if(!document.querySelector(`.page[data-page="${S.page}"]`)||S.page==='dual')S.page='overview';
 document.querySelectorAll('#win .page').forEach(p=>p.hidden=p.dataset.page!==S.page);
@@ -1057,6 +1047,7 @@ if(window.__TAURI__){
     document.querySelectorAll('[data-model]').forEach(e=>e.textContent=s.model||s.name||'No earbuds');
     const tn=document.querySelector('#win .nav[data-v="test"]');if(tn)tn.hidden=isSc;
     if(isSc)scTake(s);else{if(s.status!==undefined&&s.gestures)QBLIVE.takeMore(s);if(s.test)QBLIVE.takeTest(s);}
+    qsRows(s);
     apply();renderBuds();
     document.querySelectorAll('[data-model]').forEach(e=>e.textContent=s.model||s.name||'');};
   // Dev tools: the packet log of the link thread, while its page is open.
@@ -1157,6 +1148,13 @@ if(window.__TAURI__){
     if(label==null){if(b)b.remove();return;}
     if(!b){b=document.createElement('button');b.className='sel press pick rowpick';b.style.cssText='width:auto;min-width:64px;max-width:120px;padding:0 10px';row.insertBefore(b,sw);}
     b.dataset.act=act;setText(b,label);}
+  function qsRows(s){
+    const box=document.querySelector('#tray .qfeats');if(!box)return;
+    const on=s.status==='on',has=s.has||{},ex=s.earbudx,sc=!!QBLIVE.sc;
+    const show={ll:on&&!!has.game,wind:on&&!sc&&!!(ex&&ex.wind&&ex.wind.has),sp:on&&!sc&&!!has.sp};
+    let any=false;
+    box.querySelectorAll('[data-qfeat]').forEach(b=>{const v=!!show[b.dataset.qfeat];b.hidden=!v;if(v)any=true;});
+    box.hidden=!any;}
   function overviewRows(s){
     const ex=s.earbudx,has=s.has,on=s.status==='on';
     const rowOf=k=>{const e=document.querySelector(`#win .sw[data-k="${k}"]`);return e&&e.closest('.row');};
@@ -1632,7 +1630,7 @@ if(document.documentElement.classList.contains('native')&&window.__TAURI__){
   const root=document.documentElement;
   if(root.classList.contains('qswin')){
     // The Quick Settings card: the tray view in the card layout. Rust places the window at the flyout.
-    document.getElementById('vTray').click();
+    setView('tray');
     const tray=document.getElementById('tray');
     let lastH=0;const fitQs=()=>{const h=Math.ceil(tray.scrollHeight);if(h===lastH)return;lastH=h;window.__TAURI__.core.invoke('fit_qs',{height:h});};
     fitQs();new ResizeObserver(fitQs).observe(tray);
@@ -1645,7 +1643,7 @@ if(document.documentElement.classList.contains('native')&&window.__TAURI__){
   }else if(root.classList.contains('popwin')){
     // The connect popup: Rust shows the window once the page has asked for its size (`fit_popup`). Auto-close after
     // 4 s; the pointer on the card holds the timer. A click opens the app.
-    document.getElementById('vTray').click();
+    setView('tray');
     const tray=document.getElementById('tray'),desk=document.getElementById('desk'),inv=window.__TAURI__.core.invoke;
     let timer=0,hideTimer=null,left=0,t0=0,closing=false;
     const arm=ms=>{clearTimeout(timer);left=ms;t0=Date.now();timer=setTimeout(close,ms);};
@@ -1664,13 +1662,13 @@ if(document.documentElement.classList.contains('native')&&window.__TAURI__){
     open();window.__TAURI__.event.listen('popup-shown',open);
   }else if(root.classList.contains('traywin')){
     // The quick panel window: show the tray view only and size the window to it.
-    document.getElementById('vTray').click();
+    setView('tray');
     const tray=document.getElementById('tray');
     // The panel follows its content: rows show and hide when the buds answer. Was: sized once at start, so a gap stayed.
     let lastH=0;const fitPanel=()=>{const h=Math.ceil(tray.scrollHeight);if(h===lastH)return;lastH=h;window.__TAURI__.core.invoke('fit_panel',{height:h});};
     fitPanel();new ResizeObserver(fitPanel).observe(tray);
   }else{
-    document.getElementById('vWin').click();
+    setView('window');
     const bar=document.createElement('div');bar.id='dragbar';bar.setAttribute('data-tauri-drag-region','');document.getElementById('win').appendChild(bar);
     const caps=document.querySelectorAll('#win .caps .cap');
     caps[1].remove();
@@ -1682,11 +1680,3 @@ if(document.documentElement.classList.contains('native')&&window.__TAURI__){
 
 });
 })();
-/* F2 shows the real frame rate of this window. */
-document.addEventListener('keydown',e=>{if(e.key!=='F2')return;
-  let el=document.getElementById('fps');if(el){el.remove();return;}
-  el=document.createElement('div');el.id='fps';el.style.cssText='position:fixed;right:8px;top:8px;z-index:99999;padding:4px 8px;border-radius:8px;background:#000c;color:#0f0;font:12px monospace';document.body.appendChild(el);
-  let n=0,t0=performance.now(),worst=0,last=t0;
-  (function tick(t){if(!document.getElementById('fps'))return;n++;worst=Math.max(worst,t-last);last=t;
-    if(t-t0>=1000){el.textContent=`${Math.round(n*1000/(t-t0))} fps, worst frame ${Math.round(worst)} ms`;n=0;worst=0;t0=t;}
-    requestAnimationFrame(tick);})(t0);});

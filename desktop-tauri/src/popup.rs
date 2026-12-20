@@ -54,50 +54,51 @@ pub fn fit_popup(app: AppHandle, height: f64) -> bool {
     let scale = p.scale_factor().unwrap_or(1.0);
     let size = tauri::PhysicalSize::new((WIDTH * scale).round() as u32, (height * scale).ceil() as u32);
     let _ = p.set_size(size);
-    let top = place(&p, size);
     let show_now = POPUP.pending.swap(false, std::sync::atomic::Ordering::SeqCst);
-    // A layer-shell surface takes its size from the size request; show inside the same main-thread closure so it never flashes at the old size/anchor.
+    // A layer-shell surface takes its size from the size request; anchor, size, and show in one main-thread closure so it never flashes at the old size/anchor.
     #[cfg(target_os = "linux")]
     {
         use gtk::prelude::WidgetExt;
+        use gtk_layer_shell::{Edge, LayerShell};
         let win = p.clone();
         let _ = p.run_on_main_thread(move || {
-            if let Ok(g) = win.gtk_window() { g.set_size_request(WIDTH as i32, height as i32); }
+            let is_layer = win.gtk_window().is_ok_and(|g| {
+                g.set_size_request(WIDTH as i32, height.ceil() as i32);
+                if g.is_layer_window() {
+                    // Bottom only: the compositor centres the surface across.
+                    for (e, on) in [(Edge::Top, false), (Edge::Bottom, true), (Edge::Left, false), (Edge::Right, false)] { g.set_anchor(e, on); }
+                    g.set_layer_shell_margin(Edge::Bottom, 0);
+                    true
+                } else {
+                    false
+                }
+            });
+            if !is_layer { place_fallback(&win, size); }
             if show_now {
-                let _ = win.set_always_on_top(true);
+                if !is_layer { let _ = win.set_always_on_top(true); }
                 let shown = win.show();
                 crate::session::log("NOTE", Vec::new(), Some(format!("Popup: page drawn, height {height}, {}", if shown.is_ok() { "shown" } else { "show failed" })));
             }
         });
+        false
     }
     #[cfg(not(target_os = "linux"))]
-    if show_now {
-        // Over the app in front: the config's alwaysOnTop did not hold on Windows (the browser drew over the card).
-        let _ = p.set_always_on_top(true);
-        let shown = p.show();
-        crate::session::log("NOTE", Vec::new(), Some(format!("Popup: page drawn, height {height}, {}", if shown.is_ok() { "shown" } else { "show failed" })));
+    {
+        let top = place_fallback(&p, size);
+        if show_now {
+            // Over the app in front: the config's alwaysOnTop did not hold on Windows (the browser drew over the card).
+            let _ = p.set_always_on_top(true);
+            let shown = p.show();
+            crate::session::log("NOTE", Vec::new(), Some(format!("Popup: page drawn, height {height}, {}", if shown.is_ok() { "shown" } else { "show failed" })));
+        }
+        top
     }
-    top
 }
 
 /// Puts the window at the bottom centre of the work area, clear of the taskbar, as the phone's popup sits at the
 /// bottom centre of the screen. The card slides up from the bottom. [size]: the size just set; the window may not have
 /// it yet (on Windows `outer_size` still gave the old one, and the grown window went behind the taskbar).
-fn place(p: &WebviewWindow, size: tauri::PhysicalSize<u32>) -> bool {
-    #[cfg(target_os = "linux")]
-    {
-        use gtk_layer_shell::{Edge, LayerShell};
-        let win = p.clone();
-        let _ = p.run_on_main_thread(move || {
-            if let Ok(g) = win.gtk_window() {
-                if g.is_layer_window() {
-                    // Bottom only: the compositor centres the surface across.
-                    for (e, on) in [(Edge::Top, false), (Edge::Bottom, true), (Edge::Left, false), (Edge::Right, false)] { g.set_anchor(e, on); }
-                    g.set_layer_shell_margin(Edge::Bottom, 0);
-                }
-            }
-        });
-    }
+fn place_fallback(p: &WebviewWindow, size: tauri::PhysicalSize<u32>) -> bool {
     if let Some(m) = p.current_monitor().ok().flatten().or_else(|| p.primary_monitor().ok().flatten()) {
         let wa = m.work_area();
         let x = wa.position.x + (wa.size.width as i32 - size.width as i32) / 2;

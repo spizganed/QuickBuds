@@ -19,10 +19,11 @@
 //!
 //! The card window has WS_EX_NOACTIVATE (`focusable: false` in tauri.conf.json) and shows with SWP_NOACTIVATE.
 //! A click on the card does not take the focus, so the flyout stays open and the click goes through.
-//! If the flyout closes all the same, the card stays until the mouse button is up, so the click completes.
+//! If the flyout closes while the pointer is on the card, a brief grace delay lets the click complete.
 
+use std::cell::RefCell;
 use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU32, AtomicU64, Ordering::SeqCst};
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 use tauri::{AppHandle, Emitter};
 use windows_sys::Win32::Foundation::{CloseHandle, LocalFree, HWND, POINT, RECT};
 use windows_sys::Win32::Graphics::Dwm::{
@@ -35,16 +36,14 @@ use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, HKEY
 use windows_sys::Win32::System::Threading::{GetCurrentThreadId, GetThreadDescription, OpenProcess, OpenThread, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION, THREAD_QUERY_LIMITED_INFORMATION};
 use windows_sys::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
 use windows_sys::Win32::UI::HiDpi::GetDpiForWindow;
-use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_ESCAPE, VK_LBUTTON, VK_LWIN, VK_MBUTTON, VK_RBUTTON, VK_RWIN};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    DispatchMessageW, GetClassNameW, GetCursorPos, GetMessageW, GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindowVisible,
-    PostThreadMessageW, SetWindowPos, CHILDID_SELF, EVENT_OBJECT_CLOAKED, EVENT_OBJECT_HIDE, EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_SHOW,
-    EVENT_OBJECT_UNCLOAKED, HWND_TOPMOST, MSG, OBJID_WINDOW, SWP_ASYNCWINDOWPOS, SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
-    SWP_NOZORDER, SWP_SHOWWINDOW, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WM_QUIT,
-    FindWindowW, GetSystemMetrics, SendNotifyMessageW, SystemParametersInfoW, SM_CYVIRTUALSCREEN, SM_YVIRTUALSCREEN,
-    SPI_GETCLIENTAREAANIMATION, WM_NCACTIVATE,
+    DispatchMessageW, FindWindowW, GetAncestor, GetClassNameW, GetCursorPos, GetForegroundWindow, GetMessageW, GetSystemMetrics, GetWindowRect,
+    GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible, PeekMessageW, PostThreadMessageW, SendNotifyMessageW, SetWindowPos,
+    SystemParametersInfoW, CHILDID_SELF, EVENT_OBJECT_CLOAKED, EVENT_OBJECT_HIDE, EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_SHOW,
+    EVENT_OBJECT_UNCLOAKED, EVENT_SYSTEM_FOREGROUND, GA_ROOTOWNER, HWND_TOPMOST, MSG, OBJID_WINDOW, PM_NOREMOVE, SM_CYVIRTUALSCREEN,
+    SM_YVIRTUALSCREEN, SPI_GETCLIENTAREAANIMATION, SWP_ASYNCWINDOWPOS, SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
+    SWP_SHOWWINDOW, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WM_NCACTIVATE, WM_QUIT,
 };
-use std::sync::Mutex;
 
 /// The space between the card and the flyout, in logical px. The flyout keeps the same space to the taskbar.
 const GAP: f64 = 12.0;
@@ -61,6 +60,8 @@ static SHOWN: AtomicBool = AtomicBool::new(false);
 static GEN: AtomicU64 = AtomicU64::new(0);
 /// The thread of the event hooks. 0: the hooks are off.
 static HOOKS: AtomicU32 = AtomicU32::new(0);
+/// Handle to the running hook thread so `turn_off` can wait for all hooks to unhook cleanly.
+static HOOK_THREAD: Mutex<Option<std::thread::JoinHandle<()>>> = Mutex::new(None);
 /// Serializes `turn_on` and `turn_off` so hook threads cannot race or leak.
 static HOOK_LOCK: Mutex<()> = Mutex::new(());
 /// Serializes `place`, `hide`, and `hide_now` so concurrent callers cannot race on `SHOWN`, `TARGET`, or `SetWindowPos`.
@@ -148,8 +149,9 @@ fn turn_on(app: &AppHandle) {
     });
     if HOOKS.load(SeqCst) == 0 {
         let (tx, rx) = std::sync::mpsc::sync_channel(1);
-        std::thread::spawn(move || run_hooks(tx));
-        if let Ok(tid) = rx.recv() { HOOKS.store(tid, SeqCst); }
+        let handle = std::thread::spawn(move || run_hooks(tx));
+        let _ = rx.recv();
+        *HOOK_THREAD.lock().unwrap() = Some(handle);
     }
 }
 
@@ -158,7 +160,10 @@ fn turn_off(app: &AppHandle) {
     let tid = HOOKS.swap(0, SeqCst);
     // SAFETY: WM_QUIT ends the message loop of the hook thread.
     if tid != 0 { unsafe { PostThreadMessageW(tid, WM_QUIT, 0, 0) }; }
+    if let Some(handle) = HOOK_THREAD.lock().unwrap().take() { let _ = handle.join(); }
     hide_now();
+    *TARGET.lock().unwrap() = None;
+    FLYOUT.store(0, SeqCst);
     CARD.store(0, SeqCst);
     HEIGHT.store(0, SeqCst);
     BACKDROP.store(0, SeqCst);
@@ -167,35 +172,153 @@ fn turn_off(app: &AppHandle) {
     let _ = app.run_on_main_thread(move || { if let Some(w) = tauri::Manager::get_webview_window(&h, "qs") { let _ = w.destroy(); } });
 }
 
-/// The hook thread. Out-of-context hooks call back on this thread through its message loop.
+/// PID-scoped object hooks owned exclusively by the hook thread.
+struct FlyoutHooks {
+    pid: u32,
+    hooks: [HWINEVENTHOOK; 3],
+}
+
+thread_local! {
+    static PID_HOOKS: RefCell<FlyoutHooks> = const { RefCell::new(FlyoutHooks { pid: 0, hooks: [std::ptr::null_mut(); 3] }) };
+}
+
+/// Unhooks any PID-scoped object hooks on the hook thread.
+fn unhook_flyout_events() {
+    PID_HOOKS.with(|cell| {
+        let mut state = cell.borrow_mut();
+        for h in &mut state.hooks {
+            if !h.is_null() {
+                // SAFETY: handle was returned by SetWinEventHook on this thread.
+                unsafe { UnhookWinEvent(*h) };
+                *h = std::ptr::null_mut();
+            }
+        }
+        state.pid = 0;
+    });
+}
+
+/// Binds `FLYOUT` to `hwnd` and registers object hooks strictly for the flyout's PID.
+/// Must be called on the hook thread.
+fn bind_flyout(hwnd: HWND) {
+    let mut pid = 0u32;
+    // SAFETY: valid out pointer.
+    unsafe { GetWindowThreadProcessId(hwnd, &mut pid) };
+    if pid == 0 { return; }
+    let prev = FLYOUT.swap(hwnd as isize, SeqCst);
+    if prev != hwnd as isize {
+        crate::session::log("NOTE", Vec::new(), Some(format!("QS card: flyout window found ({})", window_name(hwnd))));
+    }
+    PID_HOOKS.with(|cell| {
+        let mut state = cell.borrow_mut();
+        if state.pid == pid && state.hooks.iter().any(|h| !h.is_null()) { return; }
+        for h in &mut state.hooks {
+            if !h.is_null() {
+                // SAFETY: handle was returned by SetWinEventHook on this thread.
+                unsafe { UnhookWinEvent(*h) };
+                *h = std::ptr::null_mut();
+            }
+        }
+        let flags = WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS;
+        // SAFETY: `on_flyout_event` is a valid `extern "system"` callback; hooks are unhooked on this thread.
+        state.hooks = unsafe {
+            [
+                SetWinEventHook(EVENT_OBJECT_SHOW, EVENT_OBJECT_HIDE, std::ptr::null_mut(), Some(on_flyout_event), pid, 0, flags),
+                SetWinEventHook(EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE, std::ptr::null_mut(), Some(on_flyout_event), pid, 0, flags),
+                SetWinEventHook(EVENT_OBJECT_CLOAKED, EVENT_OBJECT_UNCLOAKED, std::ptr::null_mut(), Some(on_flyout_event), pid, 0, flags),
+            ]
+        };
+        state.pid = pid;
+    });
+}
+
+/// The hook thread. Registers a single global `EVENT_SYSTEM_FOREGROUND` hook to discover the flyout and detect
+/// foreground loss; object hooks (`SHOW`/`HIDE`/`CLOAKED`/`LOCATIONCHANGE`) are scoped strictly to the flyout PID.
 fn run_hooks(ready: std::sync::mpsc::SyncSender<u32>) {
     let flags = WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS;
-    // SAFETY: the callback is a valid `extern "system"` function; the hooks end on this thread.
+    // SAFETY: callbacks are valid `extern "system"` functions; all hooks are unhooked on this thread before exit.
     unsafe {
-        let hooks: [HWINEVENTHOOK; 3] = [
-            SetWinEventHook(EVENT_OBJECT_SHOW, EVENT_OBJECT_HIDE, std::ptr::null_mut(), Some(on_event), 0, 0, flags),
-            SetWinEventHook(EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE, std::ptr::null_mut(), Some(on_event), 0, 0, flags),
-            SetWinEventHook(EVENT_OBJECT_CLOAKED, EVENT_OBJECT_UNCLOAKED, std::ptr::null_mut(), Some(on_event), 0, 0, flags),
-        ];
-        // The message queue exists now (SetWinEventHook makes it), so WM_QUIT from `turn_off` arrives.
+        let mut msg: MSG = std::mem::zeroed();
+        // Force message queue creation before sending `tid` so `WM_QUIT` from `turn_off` can never be lost.
+        PeekMessageW(&mut msg, std::ptr::null_mut(), 0, 0, PM_NOREMOVE);
+        let fg_hook = SetWinEventHook(
+            EVENT_SYSTEM_FOREGROUND,
+            EVENT_SYSTEM_FOREGROUND,
+            std::ptr::null_mut(),
+            Some(on_foreground),
+            0,
+            0,
+            flags,
+        );
         let tid = GetCurrentThreadId();
         HOOKS.store(tid, SeqCst);
         let _ = ready.send(tid);
-        let mut msg: MSG = std::mem::zeroed();
+
+        // If the flyout window already exists (e.g. hidden ControlCenterWindow on 24H2+), bind immediately.
+        let existing = FindWindowW(wide("ControlCenterWindow").as_ptr(), std::ptr::null());
+        if !existing.is_null() && is_flyout(existing) {
+            bind_flyout(existing);
+            if flyout_rect(existing).is_some() { update(existing); }
+        } else {
+            let fg = GetForegroundWindow();
+            if !fg.is_null() && is_flyout(fg) {
+                bind_flyout(fg);
+                update(fg);
+            }
+        }
+
         while GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) > 0 { DispatchMessageW(&msg); }
-        for h in hooks { if !h.is_null() { UnhookWinEvent(h); } }
+        unhook_flyout_events();
+        if !fg_hook.is_null() { UnhookWinEvent(fg_hook); }
     }
 }
 
-unsafe extern "system" fn on_event(_: HWINEVENTHOOK, _event: u32, hwnd: HWND, obj: i32, child: i32, _: u32, _: u32) {
+/// Global foreground hook: discovers/re-binds the flyout on open or shell restart, and slides the card out when
+/// foreground moves away from the flyout.
+unsafe extern "system" fn on_foreground(_: HWINEVENTHOOK, _event: u32, hwnd: HWND, _obj: i32, _child: i32, _: u32, _: u32) {
+    if hwnd.is_null() { return; }
+    let cached = FLYOUT.load(SeqCst) as HWND;
+    let valid = !cached.is_null() && IsWindow(cached) != 0;
+    if !valid && !cached.is_null() {
+        FLYOUT.store(0, SeqCst);
+        unhook_flyout_events();
+    }
+    if valid && hwnd == cached {
+        update(hwnd);
+        return;
+    }
+    // Check candidate flyout window (checks class first; never queries process/thread on unrelated apps).
+    if is_flyout(hwnd) {
+        bind_flyout(hwnd);
+        update(hwnd);
+        return;
+    }
+    // Foreground moved to another window while the card is shown: slide out unless it belongs to the flyout or card.
+    if SHOWN.load(SeqCst) && MOTION.load(SeqCst) != 2 {
+        let card = CARD.load(SeqCst) as HWND;
+        if hwnd == card || (valid && is_flyout_related(hwnd, cached)) { return; }
+        slide(2);
+    }
+}
+
+/// PID-scoped object hook for the flyout process: tracks show/hide/cloak/location changes without global hooking.
+unsafe extern "system" fn on_flyout_event(_: HWINEVENTHOOK, _event: u32, hwnd: HWND, obj: i32, child: i32, _: u32, _: u32) {
     // Only events of whole windows. The cursor and the caret send many location events of their own.
     if hwnd.is_null() || obj != OBJID_WINDOW || child != CHILDID_SELF as i32 { return; }
-    if hwnd as isize != FLYOUT.load(SeqCst) {
-        if !is_flyout(hwnd) { return; }
-        FLYOUT.store(hwnd as isize, SeqCst);
-        crate::session::log("NOTE", Vec::new(), Some(format!("QS card: flyout window found ({})", window_name(hwnd))));
-    }
+    if hwnd as isize != FLYOUT.load(SeqCst) { return; }
     update(hwnd);
+}
+
+/// True when `hwnd` is owned by `flyout` or lives on the flyout's UI thread (e.g. a Quick Settings subpage or
+/// XAML popup), so focus moving to it does not dismiss the card.
+fn is_flyout_related(hwnd: HWND, flyout: HWND) -> bool {
+    // SAFETY: valid window handles and out pointers.
+    unsafe {
+        if GetAncestor(hwnd, GA_ROOTOWNER) == flyout { return true; }
+        let (mut pid, mut fpid) = (0u32, 0u32);
+        let tid = GetWindowThreadProcessId(hwnd, &mut pid);
+        let ftid = GetWindowThreadProcessId(flyout, &mut fpid);
+        fpid != 0 && pid == fpid && tid == ftid
+    }
 }
 
 /// The Quick Settings flyout of this Windows build (the sources are at the top of this file).
@@ -361,7 +484,6 @@ fn place(flyout: HWND, r: RECT) {
         let light = shell_light();
         if let Some(app) = APP.get() { let _ = app.emit_to("qs", "qs-shown", serde_json::json!({ "light": light, "accent": accent(light) })); }
         follow(flyout);
-        watch_close();
     }
 }
 
@@ -427,7 +549,7 @@ fn follow(flyout: HWND) {
     let flyout = flyout as isize;
     std::thread::spawn(move || {
         let mut last = None;
-        while SHOWN.load(SeqCst) {
+        while SHOWN.load(SeqCst) && HOOKS.load(SeqCst) != 0 {
             let now = flyout_rect(flyout as HWND).map(|r| (r.left, r.top, r.right, r.bottom));
             if now != last { if last.is_some() { update(flyout as HWND); } last = now; }
             std::thread::sleep(std::time::Duration::from_millis(100));
@@ -453,8 +575,7 @@ fn park_y(above_flyout: bool, height: i32) -> i32 {
     }
 }
 
-/// Hides the card. While the user holds the mouse button on the card, it stays until the button is up,
-/// so the click on the card completes when the flyout closes first.
+/// Hides the card. If the pointer is on the card when the flyout closes, waits briefly so a click command can go out.
 fn hide() {
     let gen = {
         let _g = STATE.lock().unwrap();
@@ -465,14 +586,6 @@ fn hide() {
         gen
     };
     std::thread::spawn(move || {
-        let start = std::time::Instant::now();
-        // Check both buttons so swapped primary mouse buttons work too.
-        // SAFETY: GetAsyncKeyState has no pointers.
-        while unsafe { GetAsyncKeyState(i32::from(VK_LBUTTON)) < 0 || GetAsyncKeyState(i32::from(VK_RBUTTON)) < 0 }
-            && start.elapsed() < std::time::Duration::from_secs(3)
-        {
-            std::thread::sleep(std::time::Duration::from_millis(30));
-        }
         // The page sends the command on the click; a short wait lets it go out first.
         std::thread::sleep(std::time::Duration::from_millis(250));
         let _g = STATE.lock().unwrap();
@@ -562,6 +675,7 @@ fn slide(kind: u32) {
         if kind == 1 { frame_at(card, 0.0); MOTION.store(0, SeqCst); return; }
         hide_now();
         std::thread::sleep(std::time::Duration::from_millis(350));
+        if HOOKS.load(SeqCst) == 0 || SHOWN.load(SeqCst) { return; }
         let f = FLYOUT.load(SeqCst) as HWND;
         if !f.is_null() && flyout_rect(f).is_some() { update(f); }
     });
@@ -582,43 +696,6 @@ fn below_taskbar() -> HWND {
     // SAFETY: a valid class name.
     let bar = unsafe { FindWindowW(wide("Shell_TrayWnd").as_ptr(), std::ptr::null()) };
     if bar.is_null() { HWND_TOPMOST } else { bar }
-}
-
-/// Starts the card's slide out with the flyout's. Windows tells nothing until the flyout is gone (its hide comes at the
-/// end of its slide), so while the card shows, a loop reads the state of the keys and buttons that close the flyout:
-/// Esc, the Windows keys, and a mouse button pressed outside the flyout and the card. Only a press counts (up, then
-/// down), so the Windows key still held from Win+A does not close it. GetAsyncKeyState for these six keys only, every
-/// 8 ms while the card shows: no input hook.
-fn watch_close() {
-    const KEYS: [u16; 6] = [VK_ESCAPE, VK_LWIN, VK_RWIN, VK_LBUTTON, VK_RBUTTON, VK_MBUTTON];
-    // SAFETY: GetAsyncKeyState has no pointers.
-    let down = |k: u16| unsafe { GetAsyncKeyState(i32::from(k)) } < 0;
-    std::thread::spawn(move || {
-        let mut was = KEYS.map(down);
-        while SHOWN.load(SeqCst) && MOTION.load(SeqCst) != 2 {
-            for (i, k) in KEYS.into_iter().enumerate() {
-                let now = down(k);
-                if now && !was[i] && (i < 3 || !pointer_on_flyout_or_card()) {
-                    if SHOWN.load(SeqCst) && MOTION.load(SeqCst) != 2 { slide(2); }
-                    return;
-                }
-                was[i] = now;
-            }
-            std::thread::sleep(std::time::Duration::from_millis(8));
-        }
-    });
-}
-
-fn pointer_on_flyout_or_card() -> bool {
-    // SAFETY: valid out pointers.
-    unsafe {
-        let mut p: POINT = std::mem::zeroed();
-        if GetCursorPos(&mut p) == 0 { return true; }
-        let inside = |r: RECT| p.x >= r.left && p.x < r.right && p.y >= r.top && p.y < r.bottom;
-        let mut c: RECT = std::mem::zeroed();
-        let f = FLYOUT.load(SeqCst) as HWND;
-        (GetWindowRect(CARD.load(SeqCst) as HWND, &mut c) != 0 && inside(c)) || (!f.is_null() && flyout_rect(f).is_some_and(inside))
-    }
 }
 
 fn pointer_on_card() -> bool {

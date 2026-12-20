@@ -22,26 +22,9 @@ button{cursor:pointer}
 :focus-visible{outline:2px solid #7aa7ff;outline-offset:2px}
 .wrap{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
 
-/* preview controls */
-.proto{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}
-.proto h1{margin:0;font-size:15px;font-weight:400;flex:1 1 220px}
-.proto h1 span{display:block;font-size:12px;font-weight:400;color:var(--page-dim);margin-top:2px}
-.ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.ctl>b{font-size:11px;font-weight:400;letter-spacing:.06em;text-transform:uppercase;color:var(--page-dim)}
-.pc{height:30px;padding:0 12px;border-radius:15px;border:1px solid var(--page-line);background:var(--page-chip);font-size:12.5px;display:inline-flex;align-items:center}
-.pc[aria-pressed="true"]{background:var(--page-ink);color:var(--page);border-color:transparent}
-.wp{width:30px;height:30px;border-radius:50%;border:2px solid transparent;padding:0}
-.wp[aria-pressed="true"]{border-color:var(--page-ink)}
-.up{position:relative;overflow:hidden}
-.up input{position:absolute;inset:0;opacity:0;cursor:pointer}
-
 /* desktop */
 .desk{position:relative;border-radius:20px;overflow:hidden;padding:26px;min-height:700px;display:flex;align-items:center;justify-content:center;transition:background calc(.5s*var(--speed))}
-.desk.tray-view{align-items:flex-end;justify-content:flex-end;padding:20px 20px 68px}
-.taskbar{position:absolute;left:0;right:0;bottom:0;height:48px;display:none;align-items:center;justify-content:flex-end;gap:12px;padding:0 16px;font-size:12px;color:#fff;background:rgba(20,20,24,.55);-webkit-backdrop-filter:blur(30px) saturate(1.4);backdrop-filter:blur(30px) saturate(1.4);border-top:1px solid rgba(255,255,255,.12)}
-.desk.tray-view .taskbar{display:flex}
-.taskbar .ti{width:34px;height:34px;border-radius:8px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center}
-.taskbar .ti svg{width:18px;height:18px}
+.desk.tray-view{align-items:flex-end;justify-content:flex-end;padding:20px}
 
 /* ============ app surface ============ */
 .app{font-family:var(--ui);color:var(--text);position:relative;isolation:isolate;background:var(--bg);font-size:13px}
@@ -766,7 +749,6 @@ html[data-style="material"] .win.sm .seg.big .cell .ic>svg{width:14px;height:14p
 /* ============ native window (Tauri): the window is the app, the OS blurs behind it ============ */
 html.native,html.native body{background:transparent;padding:0;margin:0;height:100%;overflow:hidden}
 html.native .wrap{max-width:none;height:100%;gap:0}
-html.native .proto,html.native .taskbar{display:none}
 html.native .desk{padding:0;min-height:0;height:100%;border-radius:0;background:transparent!important;display:block}
 html.native .win{width:100%;max-width:none;height:100%;border-radius:0;box-shadow:none}
 html.native[data-style="glass"][data-glassbg="none"] .app{-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -801,9 +783,9 @@ html.native .caps{z-index:5}
 #dragbar{position:absolute;left:0;right:0;top:0;height:40px;z-index:4}
 
 /* Quick panel window: the tray view fills the window. */
-html.traywin .win,html.traywin .proto,html.traywin .taskbar{display:none!important}
+html.traywin .win{display:none!important}
 html.traywin .desk{display:block;padding:0}
-html.traywin .tray{width:100%;max-width:none;height:auto;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),inset 0 1.5px 0 rgba(255,255,255,.35);border-radius:24px;animation:none}
+html.traywin .tray{width:100%;max-width:none;height:auto;box-shadow:inset 0 1px 0 rgba(255,255,255,.16);border-radius:24px;animation:none}
 /* Glass panel: the card corner is 24px, so a highlight 4px inside it (border + padding) takes 20px and follows the curve. */
 html[data-style="glass"] .tray .seg .ind,html[data-style="glass"] .tray .seg .cell{border-radius:20px}
 /* Windows glass panel: no system blur behind it, so the page tints itself to stay readable and see-through. */
@@ -812,7 +794,7 @@ html.winos.traywin[data-style="glass"][data-glassbg="none"][data-light="1"] .tra
 
 /* Windows 11 Quick Settings card (src/qs_card.rs): the window has the flyout's Acrylic and 8 px corners from DWM,
    so the page draws no corner and no shadow. A light tint of the theme keeps the text readable over the Acrylic. */
-html.qswin .win,html.qswin .proto,html.qswin .taskbar{display:none!important}
+html.qswin .win{display:none!important}
 html.qswin .desk{display:block;padding:0}
 html.qswin .tray{width:100%;max-width:none;height:auto;border-radius:0;box-shadow:none;padding:12px;gap:12px;
   background:color-mix(in srgb,var(--bg) 45%,transparent);-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -830,6 +812,9 @@ html.qswin .tray{width:100%;max-width:none;height:auto;border-radius:0;box-shado
 .qanc{display:flex;flex-direction:column;gap:8px;padding:8px}
 .qlv{display:flex;flex-direction:column;gap:8px}
 .qlbl{font-size:12px;color:var(--text2);padding:0 4px}
+.qfeats{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.qfeats[hidden],.qfeats .qt[hidden]{display:none}
+.qfeats .qt{justify-content:center;height:36px;padding:0 10px;gap:6px;font-size:12px}
 html.qswin .seg.txt .cell{min-height:32px}
 html.qswin:not([data-qs=win]) .seg.qtile .cell .ic{display:none}
 
@@ -875,12 +860,16 @@ html.qswin[data-qs=win] .qlv .seg{--pad:3px;border-radius:6px;box-shadow:inset 0
 html.qswin[data-qs=win] .qlv .seg .ind{background:var(--w-on);border-radius:4px;box-shadow:none}
 html.qswin[data-qs=win] .qlv .seg .cell{min-height:32px;background:transparent;font-size:13px}
 html.qswin[data-qs=win] .qlv .seg .cell[aria-checked=true]{color:var(--w-on-tx)}
+html.qswin[data-qs=win] .qfeats .qt{height:40px;border-radius:6px;background:var(--w-tile);box-shadow:inset 0 0 0 1px var(--w-edge);color:var(--w-tx);transition:background 83ms linear}
+html.qswin[data-qs=win] .qfeats .qt:hover{background:var(--w-tile-h)}
+html.qswin[data-qs=win] .qfeats .qt:active{background:var(--w-tile-p)}
+html.qswin[data-qs=win] .qfeats .qt[aria-checked=true]{background:var(--w-on);color:var(--w-on-tx);box-shadow:none}
 
 /* Connect popup (src/popup.rs): a transparent window with a 12 px margin around the card, so the card keeps the panel's
    12 px distance to the screen edge and has room for its shadow. The card fades and slides in from the nearest edge. */
 html.popwin,html.popwin body{background:transparent!important}
 html.popwin body{padding:0}
-html.popwin .win,html.popwin .proto,html.popwin .taskbar{display:none!important}
+html.popwin .win{display:none!important}
 html.popwin .desk{display:block;height:auto;flex:none;padding:12px;min-height:0;border-radius:0;overflow:visible;background:transparent!important}
 html.popwin .tray{width:100%;max-width:none;height:auto;padding:18px;gap:10px;border-radius:24px;cursor:pointer;opacity:0;
   box-shadow:0 4px 16px rgba(0,0,0,.28),0 0 0 1px color-mix(in srgb,var(--text) 12%,transparent)}
@@ -1115,7 +1104,7 @@ html[data-style="pixel"] .side{width:262px}
 html[data-style="pixel"] .range{height:9px;border-radius:0;background:radial-gradient(circle at 1.5px 1.5px,transparent 1.26px,var(--card) 1.5px) 0 0/3px 3px,linear-gradient(90deg,var(--accent) var(--p,50%),var(--track) var(--p,50%))}
 
 /* Pixel art: chips and buttons with long text grow to two lines instead of overlapping. */
-html[data-style="pixel"] .chip,html[data-style="pixel"] .pc{height:auto;min-height:34px;white-space:normal;line-height:1.1}
+html[data-style="pixel"] .chip{height:auto;min-height:34px;white-space:normal;line-height:1.1}
 
 html[data-style="pixel"] .qt{height:auto;min-height:42px;padding-block:6px;line-height:1.1}
 html[data-style="pixel"] .srow .ctrl{flex:0 1 560px}
