@@ -1654,7 +1654,8 @@ if(document.documentElement.classList.contains('native')&&window.__TAURI__){
     const open=async()=>{
       closing=false;clearTimeout(timer);clearTimeout(hideTimer);hideTimer=null;tray.classList.remove('in','out');
       const snap=await inv('get_snapshot');if(window.QBLIVE&&QBLIVE.take)QBLIVE.take(snap);renderBuds();
-      await new Promise(r=>requestAnimationFrame(r));
+      // Hidden WebKitGTK windows on Wayland never fire requestAnimationFrame, which deadlocked fit_popup -> show().
+      await new Promise(r=>setTimeout(r,16));
       const top=await inv('fit_popup',{height:Math.ceil(desk.offsetHeight)});
       tray.style.setProperty('--ppy',(top?-14:14)+'px');void tray.offsetWidth;tray.classList.add('in');arm(4000);};
     // The rings and the name draw a frame after the first size: the window follows the card, as the quick panel does.

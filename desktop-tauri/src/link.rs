@@ -60,6 +60,7 @@ pub fn start(app: &AppHandle) {
             let v = snapshot_json(&s);
             if let Some(l) = h.try_state::<Link>() { *l.last.lock().unwrap() = (s, v.clone()); }
             let _ = h.emit("snapshot", v);
+            crate::popup::request();
         });
         return;
     }
