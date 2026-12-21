@@ -49,7 +49,7 @@ class ModelTestDiffTest {
     }
 
     @Test fun aFeatureMarkedWorksWithoutARow() {
-        // No eqKind and no customEq in the model: the Equalizer row cannot show, yet the person marked it works.
+        // No eqKind in the model and no custom preset answer: the Equalizer row cannot show, yet the person marked it works.
         // ANC is in the same state: no mode table, no bitmap bit, so no row.
         val d = diff(marks = mapOf("eq" to ModelTest.WORKS, "anc" to ModelTest.WORKS))
         assertEquals(listOf("anc", "eq"), d.hidden)

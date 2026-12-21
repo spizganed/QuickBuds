@@ -139,6 +139,8 @@ pub struct Snapshot {
     pub firmware: Option<String>,
     pub eq_current: Option<u8>,
     pub eq_custom: Vec<Preset>,
+    /// The buds answered the custom preset list read (`0x0122`) on this link, even with an empty list.
+    pub eq_custom_read: bool,
     pub bass_on: Option<bool>,
     pub bass_level: Option<i8>,
     /// realme dynamic sound: the level the buds last reported for each slider (low, medium, high).
@@ -158,6 +160,8 @@ pub struct Snapshot {
     pub smart_level: Option<String>,
     /// Counts ANC writes refused with no bud in an ear (status 14, OPPO-PROTOCOL.md section 14): each one shows the hint.
     pub anc_refused: u32,
+    /// Counts every write the buds answered with a non-zero status (ANC and the plain writes). The model test reads it.
+    pub write_naks: u32,
     /// `0x812A` / push `0x0510`: 0 off, 1 fixed, 2 head tracking.
     pub spatial_type: Option<u8>,
     /// The current codec (`0x8114`) and the offered ones (`0x8123`), OPPO-PROTOCOL.md section 18 Codec picker.
@@ -207,7 +211,7 @@ pub fn common(s: &Snapshot, phone_spatial: bool) -> Common {
         crate::oppo::row_rules::rows(&crate::oppo::row_rules::Input {
             model: s.model, reply: (!s.features.is_empty()).then_some(&reply), bitmap: s.caps.0.as_deref(),
             product_anc: !s.modes.is_empty(), phone_spatial_ok: phone_spatial, manual: s.manual, gestures: None,
-            firmware: s.firmware.as_deref(),
+            firmware: s.firmware.as_deref(), eq_custom_read: s.eq_custom_read,
         })
     } else { Default::default() };
     Common {
@@ -599,7 +603,10 @@ impl Driver {
             .or_else(|| Profile(self.s.model).seqless().then(|| self.acks.iter().position(|a| a.0 == cmd)).flatten());
         let Some(i) = i else { return false };
         let (_, _, p) = self.acks.remove(i);
-        if status != 0 { return false; }
+        if status != 0 {
+            self.s.write_naks += 1;
+            return true;
+        }
         let s = &mut self.s;
         match p {
             Pending::Feature(id, on) => {
@@ -846,6 +853,7 @@ impl Driver {
         }
         // A refusal ends the pick: the UI snaps back to the buds' mode.
         if refused && self.s.anc_pending.take().is_some() { changed = true; }
+        if refused { self.s.write_naks += 1; changed = true; }
         let need_ear = refused && payload_of(p).first() == Some(&0x0E);
         self.out.push(Effect::Log { dir: "RX", bytes: p.to_vec(), human });
         // The ack of a write that waits applies its value (status 0) or keeps the old one.
@@ -975,7 +983,7 @@ impl Driver {
             Event::Firmware(f) => s.firmware = Some(f),
             Event::EqCurrent(id) => s.eq_current = Some(id),
             Event::Offered(o) => s.offered = Some(o),
-            Event::EqCustom(list) => s.eq_custom = list,
+            Event::EqCustom(list) => { s.eq_custom = list; s.eq_custom_read = true; }
             Event::BassLevel(l) => s.bass_level = Some(l),
             Event::BassBands(v) => for (band, level) in v {
                 if (1..=3).contains(&band) { s.bass_bands[band as usize - 1] = Some(level); }

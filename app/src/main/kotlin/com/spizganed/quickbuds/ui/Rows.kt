@@ -22,6 +22,7 @@ object Rows {
         PhoneSpatial.supported(c),
         manual = ModelCatalog.manual(c) != null,
         gestures = !GestureModel.of(c).isEmpty,
-        firmware = Capabilities.firmware(c)
+        firmware = Capabilities.firmware(c),
+        eqCustomRead = Capabilities.eqCustomRead(c)
     )
 }

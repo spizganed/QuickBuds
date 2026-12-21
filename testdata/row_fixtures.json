@@ -123,6 +123,61 @@
       "capabilities": "0100 0101 0102 0103 0104 0105 0106 0107 0108 0109 010B 010D 010F 0112 0118 0122 0130 0131 0205 0400 0401 0402 0403 0406 0408 0409 040B 040D 040F 0411 0416 0418 0420 0427 0428 0F00 0F03 0F04 EF02",
       "expect": ["dual", "earbuds", "eq", "game"],
       "uncertain": []
+    },
+    {
+      "model": "realme Buds T100",
+      "report": 370,
+      "platform": "macOS",
+      "firmware": "1.1.0.65.1.1.0.65.001",
+      "productId": "060020",
+      "features": "05=0 06=0 09=1 28=0",
+      "capabilities": "0100 0101 0102 0103 0104 0105 0106 0107 0108 010B 010D 010F 0401 0403 0406 0407 0416 0F00 0F03 0F04",
+      "expect": ["earbuds", "game"],
+      "uncertain": []
+    },
+    {
+      "model": "realme Buds Air 3 Neo",
+      "report": 372,
+      "platform": "Android",
+      "firmware": "11029.11029",
+      "productId": "061812",
+      "features": "04=0 05=0 06=0 0C=192",
+      "capabilities": "0100 0101 0102 0103 0104 0105 0106 0108 010B 010D 010F 0205 0401 0403 0406 0407 0416 0F00 0F03 0F04",
+      "expect": ["earbuds", "game"],
+      "uncertain": []
+    },
+    {
+      "model": "realme Buds Air Pro",
+      "report": 375,
+      "platform": "Android",
+      "firmware": "1.1.0.115.1.1.0.115.0.0.25",
+      "productId": "200006",
+      "features": "04=1 06=0",
+      "capabilities": "0100 0101 0102 0103 0104 0105 0106 0107 0108 0109 010B 010C 010D 010F 0400 0401 0402 0403 0404 0405 0406 0407 0408 0409 0416 0F00 0F03 0F04",
+      "expect": ["anc", "earbuds", "game"],
+      "uncertain": []
+    },
+    {
+      "model": "realme Buds Air8",
+      "report": 377,
+      "platform": "Android",
+      "firmware": "1.1.0.104.1.1.0.104.771752195",
+      "productId": "066812",
+      "features": "04=0 05=1 06=0 09=0 11=0 18=0 1A=0 1B=1 1D=1 26=0",
+      "capabilities": "0014 0100 0101 0102 0103 0104 0105 0106 0107 0108 0109 010B 010C 010D 010F 0112 0114 0115 0116 0118 011A 011E 011F 0122 0123 0124 012A 012C 0131 0132 0205 0400 0401 0403 0404 0405 0406 0407 040B 040D 040E 040F 0411 0412 0415 0416 0418 041A 041B 041E 0420 0422 0428 0429 0F00 0F03 0F04 EF02 EF03",
+      "expect": ["anc", "dual", "earbuds", "eq", "game", "hires", "spatial", "wind"],
+      "uncertain": []
+    },
+    {
+      "model": "realme Buds T310",
+      "report": 378,
+      "platform": "Android",
+      "firmware": "1.1.0.45.1.1.0.45",
+      "productId": "063C12",
+      "features": "05=0 06=0 09=0 11=1 1A=0 1B=1 1D=0 26=0 28=0",
+      "capabilities": "0100 0101 0102 0103 0104 0105 0106 0107 0108 0109 010B 010C 010D 010F 0112 0114 0115 0116 0122 0124 012C 0205 0400 0401 0403 0404 0405 0406 0407 040B 040D 040E 040F 0416 0418 041B 0F00 0F03 0F04 EF02",
+      "expect": ["anc", "dual", "earbuds", "eq", "game", "spatial", "wind"],
+      "uncertain": []
     }
   ]
 }

@@ -14,10 +14,14 @@ pub fn bitmap(s: &Snapshot) -> &[u16] { s.caps.0.as_deref().unwrap_or_else(|| ev
 pub fn of(s: &Snapshot) -> BTreeSet<&'static str> {
     let reply: HashMap<u8, u8> = if s.features.is_empty() { ask_ids(s.model).into_iter().map(|id| (id, 0)).collect() }
         else { s.features.iter().copied().collect() };
-    rows(&Input {
+    let mut out = rows(&Input {
         model: s.model, reply: Some(&reply), bitmap: Some(bitmap(s)), product_anc: !s.modes.is_empty(), phone_spatial_ok: false,
         manual: s.manual, gestures: Some(!crate::gesture_logic::Model::of(s).rows.is_empty()),
-        firmware: s.firmware.as_deref(),
-    })
+        firmware: s.firmware.as_deref(), eq_custom_read: s.eq_custom_read,
+    });
+    // Windows and macOS play only SBC or AAC with these buds, so a locked High-quality audio switch never turns on there.
+    // Linux keeps the locked row with its reason: PipeWire can play LDAC.
+    if !cfg!(target_os = "linux") && crate::home_logic::hires_locked(s) { out.remove(HIRES); }
+    out
 }
 

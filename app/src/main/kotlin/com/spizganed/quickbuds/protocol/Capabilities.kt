@@ -23,6 +23,8 @@ object Capabilities {
     /** The last `0x810D` reply, as `id=value,...`. */
     private const val KEY_FEATURES = "lastFeatureStates"
     private const val KEY_FIRMWARE = "firmwareVersion"
+    /** The buds answered the custom preset list read (`0x0122`). */
+    private const val KEY_EQ_CUSTOM_READ = "eqCustomRead"
 
     /** The 24-bit product id as text, colour variants folded. */
     fun productId(id: Int): String = "%06X".format(ModelCatalog.normalise(id))
@@ -42,13 +44,18 @@ object Capabilities {
 
     fun saveFirmware(context: Context, version: String) = prefs(context).edit().putString(KEY_FIRMWARE, version).apply()
 
+    /** The buds answered the custom preset list read, even with no preset. */
+    fun eqCustomRead(context: Context): Boolean = prefs(context).getBoolean(KEY_EQ_CUSTOM_READ, false)
+
+    fun saveEqCustomRead(context: Context) = prefs(context).edit().putBoolean(KEY_EQ_CUSTOM_READ, true).apply()
+
     /** Saves the last `0x810D` reply. */
     fun saveReply(context: Context, reply: Map<Int, Int>) =
         prefs(context).edit().putString(KEY_FEATURES, reply.entries.joinToString(",") { "${it.key}=${it.value}" }).apply()
 
     /** Other buds: their product id, bitmap and reply go, so no saved row of the old buds shows ([RowRules]). */
     fun forget(context: Context) =
-        prefs(context).edit().remove(KEY_PRODUCT_ID).remove(KEY_COMMANDS).remove(KEY_FEATURES).apply()
+        prefs(context).edit().remove(KEY_PRODUCT_ID).remove(KEY_COMMANDS).remove(KEY_FEATURES).remove(KEY_EQ_CUSTOM_READ).apply()
 
     /** Switch [id] is on in the last `0x810D` reply. */
     fun featureOn(context: Context, id: Int): Boolean = reply(context)?.get(id) == 1

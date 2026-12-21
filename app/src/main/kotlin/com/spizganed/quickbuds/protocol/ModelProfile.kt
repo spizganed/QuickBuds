@@ -73,7 +73,6 @@ class ModelProfile(val json: JSONObject?) {
     // --- Equalizer ---
     /** 1-4: built-in presets; 2 also names types 1-4 differently. 0: none. */
     val eqKind: Int get() = json?.optInt("eqKind") ?: 0
-    val customEq get() = flag("customEq")
     /** Custom presets the model takes; 3 when the entry says nothing. */
     val customEqLimit: Int get() = json?.optInt("customEqLimit")?.takeIf { it > 0 } ?: 3
     val customEqBands: JSONArray? get() = json?.optJSONArray("customEqBands")

@@ -161,6 +161,9 @@ class BudsConnectionManager(private val context: Context) {
         /** The buds refused a noise mode write with no bud in an ear; the app shows its own message for it. */
         fun onAncRefused() {}
 
+        /** The buds answered a write with a non-zero status (the model test reads it). */
+        fun onWriteNak() {}
+
         /** The init sequence of this link is done: the buds took the first reads. */
         fun onReady() {}
 
@@ -1322,6 +1325,7 @@ class BudsConnectionManager(private val context: Context) {
             handler.post { Toast.makeText(context, R.string.anc_need_ear, Toast.LENGTH_SHORT).show() }
             calls += { it.onAncRefused() }
         }
+        if (changed("writeNaks") && prev != null && st.optInt("writeNaks") > prev.optInt("writeNaks")) calls += { it.onWriteNak() }
         // Null until the buds answer the status read: the saved reply of the last link stays, so the rows stay.
         if (changed("switches")) st.optJSONObject("switches")?.let { o ->
             val map = o.keys().asSequence().associate { it.toInt() to o.getInt(it) }
@@ -1344,6 +1348,7 @@ class BudsConnectionManager(private val context: Context) {
             handler.post { Toast.makeText(context, text, Toast.LENGTH_LONG).show() }
             calls += { it.onNotice(key, kind) }
         }
+        if (st.optBoolean("eqCustomRead") && changed("eqCustomRead")) Capabilities.saveEqCustomRead(context)
         if (changed("eqPresets") || changed("eq") || changed("bass") || changed("bassBands")) {
             val presets = st.optJSONArray("eqPresets")?.let { a ->
                 (0 until a.length()).map { i ->

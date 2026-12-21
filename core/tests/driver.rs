@@ -565,3 +565,18 @@ fn unlisted_reads_are_not_sent() {
     }
     assert_eq!((d.snapshot().head_motion, d.snapshot().spatial_type, d.snapshot().tap_level), (Some(1), Some(1), Some((3, 0))));
 }
+
+#[test]
+fn a_refused_write_counts_as_a_nak_for_the_model_test() {
+    let mut d = Driver::new(Settings { model_manual: Some("065414".into()), ..Default::default() });
+    let end = init(&mut d);
+    d.command(end + 1, Cmd::Anc("Transparency".into()));
+    d.on_bytes(end + 2, 0, &build_packet(0x8404, 1, &[1]));
+    assert_eq!(d.snapshot().write_naks, 1, "any non-zero ANC status");
+    assert_eq!(d.snapshot().anc_refused, 0, "only status 14 shows the in-ear hint");
+    // A plain write: the ack of status 1 counts, the one of status 0 does not.
+    d.on_bytes(end + 3, 0, &build_packet(0x810F, 1, &[0, 1]));
+    let seq = seq_sent(&d.command(end + 4, Cmd::EqBuiltIn(3)), 0x0406);
+    d.on_bytes(end + 5, 0, &build_packet(0x8406, seq, &[1]));
+    assert_eq!(d.snapshot().write_naks, 2);
+}

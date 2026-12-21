@@ -50,7 +50,7 @@ fn mac_bytes(t: &str) -> Option<[u8; 6]> { unhex(t).try_into().ok() }
 
 /// The driver's state as JSON. Shared state (`core/src/model.rs`): `connected`, `battery` (left, right, case; -1
 /// unknown), `wear` (`ear`, `out`, `case`, `?`), `noise`, `lowLatency`, `features`. OPPO state: `eq`, `eqCustom`
-/// (`id:name:gains`), `bass`, `switches` (`0x810D` values by id), `tap` (level, default), `alert`, `devices`
+/// (`id:name:gains`), `eqCustomRead` (the buds answered the preset list), `bass`, `switches` (`0x810D` values by id), `tap` (level, default), `alert`, `devices`
 /// (`mac|name|connected|this`), `preferred`, `firmware`, `spatialType`, `gameSound`, `gameSounds`, `smart`, `head`,
 /// `codec`, `codecs`, `holdMasks` (type to mask), `keyfn` (`dev:button:act:fn`), `fit` (left, right), `pnc`
 /// (kind, value), `busy`.
@@ -75,6 +75,7 @@ pub fn state(d: &Driver) -> Value {
         "features": c.features,
         "eq": s.eq_current,
         "eqCustom": custom,
+        "eqCustomRead": s.eq_custom_read,
         "bass": s.bass_level,
         // Null until the first `0x810D` reply of the link: an empty map would erase the phone's saved reply.
         "switches": if s.features_read { Value::Object(switches) } else { Value::Null },
@@ -101,6 +102,7 @@ pub fn state(d: &Driver) -> Value {
         "anc": s.anc,
         "ancPending": s.anc_pending,
         "ancRefused": s.anc_refused,
+        "writeNaks": s.write_naks,
         "offered": s.offered,
         "caps": s.caps.0,
         "model": s.model.and_then(|m| m["id"].as_str()),

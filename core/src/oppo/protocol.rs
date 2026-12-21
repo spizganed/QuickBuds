@@ -265,7 +265,7 @@ mod tests {
         let Some(Event::Firmware(v)) = rx(0x8105, &fw) else { panic!("no firmware") };
         assert_eq!(v, "138.138.105");
         // Gates: the Enco Buds have no equalizer; a switch list without 0x11 hides Dual connection.
-        let eq = |id| { let (m, b) = (find_model(Some(id), None), Some(&[CMD_SET_EQ, CMD_SAVE_CUSTOM_EQ][..])); crate::row_rules::eq_presets(m, b) || crate::row_rules::eq_custom(m, b) };
+        let eq = |id| { let (m, b) = (find_model(Some(id), None), Some(&[CMD_SET_EQ][..])); crate::row_rules::eq_presets(m, b) };
         assert!(eq("065414") && !eq("062410"));
         let b = eq_builtins(find_model(Some("065414"), Some("OnePlus Buds 4")), Some("138.138.105"));
         assert_eq!(b, [(0, "eq_balanced"), (1, "eq_clear_vocals"), (2, "eq_bass")]);

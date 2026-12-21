@@ -81,6 +81,9 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
     /** The time of the last core refusal notice of each setting. */
     private val refusedAt = mutableMapOf<Int, Long>()
 
+    /** The time of the last write the buds answered with a non-zero status. */
+    private var nakAt = 0L
+
     /** The automatic test in progress, or null. */
     private var run: Run? = null
 
@@ -319,13 +322,14 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
         if (kind.startsWith("refused")) refusedAt[key] = SystemClock.elapsedRealtime()
     }
 
-    override fun onAncRefused() { refusedAt[ANC_KEY] = SystemClock.elapsedRealtime() }
+    override fun onWriteNak() { nakAt = SystemClock.elapsedRealtime() }
 
     /**
      * The buds refused the write sent at [since]: the core's refusal notice came, or the write ended with no change
      * (its busy mark came and went).
      */
     private fun refusedSince(key: Int?, since: Long, now: Long): Boolean {
+        if (nakAt >= since) return true
         if (key == null) return false
         val notice = refusedAt[key]
         return (notice != null && notice >= since) || busyRefused(key, since, now)

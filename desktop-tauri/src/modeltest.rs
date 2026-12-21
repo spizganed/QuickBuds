@@ -754,8 +754,7 @@ fn home_logic_game_id(s: &Snapshot) -> u8 { crate::home_logic::game_id(s) }
 fn refusals(s: &Snapshot, p: &Probe) -> u64 {
     match p.busy {
         Some(k) => s.notice.as_ref().filter(|n| n.key == k).map_or(0, |n| u64::from(n.seq) + 1),
-        None if p.spec.key == "anc" => u64::from(s.anc_refused),
-        None => 0,
+        None => u64::from(s.write_naks),
     }
 }
 
@@ -1056,6 +1055,7 @@ mod tests {
         let v = |x: i64| Value::from(x);
         assert!(outcome(&v(1), Some(&v(0)), Some(&v(1)), false).ok);
         assert_eq!(outcome(&v(1), Some(&v(0)), Some(&v(0)), true).why, "refused");
+        assert_eq!(outcome(&json!("ANC-Medium"), Some(&json!("Off")), Some(&json!("Off")), true).why, "refused");
         assert_eq!(outcome(&v(1), Some(&v(0)), Some(&v(2)), false).why, "read back 2, wanted 1");
         assert_eq!(outcome(&v(1), Some(&v(0)), Some(&v(0)), false).why, "no confirmed reply in 4 s");
         assert_eq!(outcome(&json!("ANC-Deep"), Some(&json!("Off")), Some(&json!("Transparency")), false).why,

@@ -50,7 +50,7 @@ class RowRulesTest {
             // of the live ask list only.
             val ids = askedIds(m, bitmap)
             val reply = raw.filterKeys { it in ids }
-            val actual = RowRules.rows(m, reply, bitmap)
+            val actual = RowRules.rows(m, reply, bitmap, eqCustomRead = 0x0122 in bitmap)
             val uncertain = f.getJSONArray("uncertain").let { a -> (0 until a.length()).map { a.getString(it) }.toSet() }
             val expect = f.getJSONArray("expect").let { a -> (0 until a.length()).map { a.getString(it) }.toSet() }
             // The fixtures check the home rows; Earbud settings, EQ and dual screen rows have their own tests.
@@ -164,6 +164,15 @@ class RowRulesTest {
         assertFalse(RowRules.EQ in RowRules.rows(noEq, mapOf(0x05 to 1), presets))
         val withEq = model("OnePlus Buds 4")
         assertTrue(RowRules.EQ in RowRules.rows(withEq, mapOf(0x05 to 1), presets))
+    }
+
+    @Test fun customPresetsNeedTheCommandAndTheAnswer() {
+        val reply = mapOf(0x05 to 1)
+        val caps = setOf(OpoProtocol.CMD_SAVE_CUSTOM_EQ)
+        assertTrue(RowRules.EQ_CUSTOM in RowRules.rows(null, reply, caps, eqCustomRead = true))
+        assertTrue(RowRules.EQ in RowRules.rows(null, reply, caps, eqCustomRead = true))
+        assertFalse(RowRules.EQ_CUSTOM in RowRules.rows(null, reply, caps))
+        assertFalse(RowRules.EQ_CUSTOM in RowRules.rows(null, reply, emptySet(), eqCustomRead = true))
     }
 
     @Test fun noiseControlNeedsAModeList() {

@@ -88,6 +88,7 @@ object RowRules {
      * (Personalized ANC, game sound type, tap level, the priority device).
      * [gestures]: the model has a gesture row this app can write. Null: the model's `gestures` list decides.
      * [firmware]: the buds' firmware text. A model gate (`windFirmware`) hides its row until the firmware reaches it.
+     * [eqCustomRead]: the buds answered the custom preset list read (`0x0122`), even with no preset.
      */
     fun rows(
         model: JSONObject?,
@@ -97,7 +98,8 @@ object RowRules {
         phoneSpatialOk: Boolean = false,
         manual: Boolean = false,
         gestures: Boolean? = null,
-        firmware: String? = null
+        firmware: String? = null,
+        eqCustomRead: Boolean = false
     ): Set<String> {
         val out = linkedSetOf(EARBUDS)
         out += commandRows(model, bitmap, manual, gestures)
@@ -113,7 +115,7 @@ object RowRules {
         // Phone-made 3D audio shows only where this phone can make it ([phoneSpatialOk]).
         if ((has(Feature.SPATIAL_SOUND) && (!phoneSpatial(model, bitmap) || phoneSpatialOk)) || spatialByType(model, bitmap)) out += SPATIAL
         if (has(Feature.GOLDEN_SOUND)) out += GOLDEN
-        if (eqVisible(model, bitmap)) out += EQ
+        if (eqVisible(model, bitmap, eqCustomRead)) out += EQ
         if (has(Feature.DUAL_DEVICE)) out += DUAL
         if (OpoProtocol.CMD_SET_ANC in caps && hasAncTable(model, productAnc)) out += ANC
 
@@ -147,7 +149,7 @@ object RowRules {
         if (p.autoAnswer) out += AUTO_ANSWER
 
         if (eqPresets(model, bitmap)) out += EQ_PRESETS
-        if (eqCustom(model, bitmap)) out += EQ_CUSTOM
+        if (eqCustom(bitmap, eqCustomRead)) out += EQ_CUSTOM
         if (p.bassEngine && OpoProtocol.CMD_SET_BASSWAVE_LEVEL in caps) out += BASS_WAVE
         // realme dynamic sound: three sliders with a band byte.
         if (p.bassBands == 3) out += BASS_BANDS
@@ -262,14 +264,15 @@ object RowRules {
         ModelProfile(model).hiRes && bitmap != null && OpoProtocol.CMD_QUERY_CODEC_LIST in bitmap
 
     /** The Equalizer row needs EQ data in the model AND its command in the bitmap. No `eqKind` is no EQ. */
-    fun eqVisible(model: JSONObject?, bitmap: Set<Int>?): Boolean =
-        eqCustom(model, bitmap) || eqPresets(model, bitmap)
+    fun eqVisible(model: JSONObject?, bitmap: Set<Int>?, eqCustomRead: Boolean): Boolean =
+        eqCustom(bitmap, eqCustomRead) || eqPresets(model, bitmap)
 
     fun eqPresets(model: JSONObject?, bitmap: Set<Int>?): Boolean =
         ModelProfile(model).eqKind in 1..4 && bitmap != null && OpoProtocol.CMD_SET_EQ in bitmap
 
-    fun eqCustom(model: JSONObject?, bitmap: Set<Int>?): Boolean =
-        ModelProfile(model).customEq && bitmap != null && OpoProtocol.CMD_SAVE_CUSTOM_EQ in bitmap
+    /** Custom presets show where the buds list `0x0418` and answered the preset list read: no answer, no section. */
+    fun eqCustom(bitmap: Set<Int>?, read: Boolean): Boolean =
+        read && bitmap != null && OpoProtocol.CMD_SAVE_CUSTOM_EQ in bitmap
 
     private fun hasAncTable(model: JSONObject?, productAnc: Map<String, Int>?): Boolean =
         !productAnc.isNullOrEmpty() || (ModelProfile(model).ancModes?.length() ?: 0) > 0

@@ -593,6 +593,7 @@ function renderEq(anim){
   document.getElementById('eqed').classList.toggle('locked',!!(window.QBLIVE&&QBLIVE.eq&&S.eqPreset&&PRESETS[S.eqPreset]));
   const sel=n=>S.eqPreset===n?ic('check','ch'):'';
   document.getElementById('eqRec').innerHTML=Object.keys(PRESETS).map(n=>`<button class="row press" data-act="eqp" data-v="${n}" aria-pressed="${S.eqPreset===n}"><div class="txt"><div class="t">${n}</div></div>${sel(n)}</button>`).join('');
+  document.getElementById('eqCus').closest('.col').hidden=!!(window.QBLIVE&&QBLIVE.eq&&!QBLIVE.eq.hasCustom);
   document.getElementById('eqCus').innerHTML=S.custom.map((n,i)=>n?`<button class="row press" data-act="eqp" data-v="${esc(n)}" aria-pressed="${S.eqPreset===n}"><div class="txt"><div class="t">${esc(n)}</div></div>${sel(n)}</button>`
     :`<button class="row press slot" data-act="eqnew" data-v="${i}" title="${$t('eq_save')}">${ic('plus')}<div class="txt"><div class="t">${$t('eq_add')}</div></div></button>`).join('');document.querySelectorAll('[data-eqname]').forEach(e=>e.textContent=S.eqPreset);
   bassUi(document.getElementById('bassR'));

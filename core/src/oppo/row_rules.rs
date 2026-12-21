@@ -82,6 +82,8 @@ pub struct Input<'a> {
     pub gestures: Option<bool>,
     /// The buds' firmware text. A model gate (`windFirmware`) hides its row until the firmware reaches it.
     pub firmware: Option<&'a str>,
+    /// The buds answered the custom preset list read (`0x0122`), even with no preset.
+    pub eq_custom_read: bool,
 }
 
 fn has_array(list: Option<&Vec<Value>>) -> bool { list.is_some_and(|a| !a.is_empty()) }
@@ -116,7 +118,7 @@ pub fn rows(i: &Input) -> BTreeSet<&'static str> {
     add(has(FEATURE_HIRES) || codec_picker(m, b), HIRES);
     add((has(FEATURE_SPATIAL) && (!phone_spatial(m, b) || i.phone_spatial_ok)) || spatial_by_type(m, b), SPATIAL);
     add(has(FEATURE_HEARING), GOLDEN);
-    add(eq_custom(m, b) || eq_presets(m, b), EQ);
+    add(eq_custom(b, i.eq_custom_read) || eq_presets(m, b), EQ);
     add(has(FEATURE_DUAL), DUAL);
     add(caps(CMD_SET_ANC) && (i.product_anc || has_array(p.anc_modes())), ANC);
 
@@ -131,7 +133,7 @@ pub fn rows(i: &Input) -> BTreeSet<&'static str> {
     for (f, key) in WRITE_ONLY_ROWS { add(p.write_only(f), key); }
 
     add(eq_presets(m, b), EQ_PRESETS);
-    add(eq_custom(m, b), EQ_CUSTOM);
+    add(eq_custom(b, i.eq_custom_read), EQ_CUSTOM);
     add(p.bass_engine() && caps(CMD_SET_BASSWAVE), BASS_WAVE);
     // realme dynamic sound: three sliders with a band byte.
     add(p.bass_bands() == 3, BASS_BANDS);
@@ -220,8 +222,9 @@ pub fn eq_presets(model: Option<&Value>, bitmap: Option<&[u16]>) -> bool {
     (1..=4).contains(&Profile(model).eq_kind()) && in_bitmap(bitmap, CMD_SET_EQ)
 }
 
-pub fn eq_custom(model: Option<&Value>, bitmap: Option<&[u16]>) -> bool {
-    Profile(model).custom_eq() && in_bitmap(bitmap, CMD_SAVE_CUSTOM_EQ)
+/// Custom presets show where the buds list `0x0418` and answered the preset list read: no answer, no section.
+pub fn eq_custom(bitmap: Option<&[u16]>, read: bool) -> bool {
+    read && in_bitmap(bitmap, CMD_SAVE_CUSTOM_EQ)
 }
 
 #[cfg(test)]
@@ -244,7 +247,8 @@ mod tests {
                 let (id, v) = e.split_once('=')?;
                 Some((u8::from_str_radix(id, 16).ok()?, v.parse().ok()?))
             }).filter(|(id, _)| asked.contains(id)).collect();
-            let got = rows(&Input { model: Some(m), reply: Some(&reply), bitmap: Some(&bitmap), ..Default::default() });
+            let got = rows(&Input { model: Some(m), reply: Some(&reply), bitmap: Some(&bitmap),
+                eq_custom_read: bitmap.contains(&CMD_QUERY_EQ_ALL), ..Default::default() });
             let strs = |k: &str| f[k].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect::<BTreeSet<_>>();
             let (expect, uncertain) = (strs("expect"), strs("uncertain"));
             for key in home.iter().filter(|k| !uncertain.contains(**k)) {
@@ -312,6 +316,15 @@ mod tests {
         assert_eq!(device_route(false, true, both), Some(CMD_DEVICE_ACTION));
         assert_eq!(device_route(false, false, both), None);
         assert_eq!(device_route(true, true, |_| false), None);
+    }
+
+    #[test]
+    fn custom_presets_need_the_command_and_the_answer() {
+        let reply = HashMap::new();
+        let row = |caps: &[u16], read| rows(&Input { reply: Some(&reply), bitmap: Some(caps), eq_custom_read: read, ..Default::default() });
+        assert!(row(&[CMD_SAVE_CUSTOM_EQ], true).contains(EQ_CUSTOM) && row(&[CMD_SAVE_CUSTOM_EQ], true).contains(EQ));
+        assert!(!row(&[CMD_SAVE_CUSTOM_EQ], false).contains(EQ_CUSTOM));
+        assert!(!row(&[], true).contains(EQ_CUSTOM));
     }
 
     #[test]

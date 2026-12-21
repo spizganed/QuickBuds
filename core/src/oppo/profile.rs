@@ -58,7 +58,6 @@ impl<'a> Profile<'a> {
     // Equalizer.
     /// 1-4: built-in presets; 2 also names types 1-4 differently. 0: none.
     pub fn eq_kind(&self) -> i64 { self.int("eqKind") }
-    pub fn custom_eq(&self) -> bool { self.flag("customEq") }
     /// Custom presets the model takes; 3 when the entry says nothing.
     pub fn custom_eq_limit(&self) -> usize { Some(self.int("customEqLimit")).filter(|&n| n > 0).unwrap_or(3) as usize }
     pub fn custom_eq_bands(&self) -> Option<&'a Vec<Value>> { self.array("customEqBands") }
