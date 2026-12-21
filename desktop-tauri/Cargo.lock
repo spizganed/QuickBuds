@@ -2762,7 +2762,7 @@ dependencies = [
 
 [[package]]
 name = "quickbuds-tauri"
-version = "6.6.3"
+version = "6.6.4-beta.1"
 dependencies = [
  "buds-core",
  "cc",
