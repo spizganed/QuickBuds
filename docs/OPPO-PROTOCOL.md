@@ -610,7 +610,7 @@ Every part must be `1`-`3`.
 
 ### Other battery sources `[VENDOR]`
 
-The RFCOMM link is not the only source. HeyMelody reads two more. QuickBuds reads the BLE advertisement for the case level. No capture confirms these sources.
+The RFCOMM link is not the only source. HeyMelody reads two more. QuickBuds reads the BLE advertisement for the case level. A Buds 4 capture confirms the OPPO packet's layout; the other sources have none.
 
 - **BLE advertisement.** No connection is needed. The buds send manufacturer data of company `0x079A` (OPPO) or `0x072F` (OnePlus). realme uses `0xA408`. Numbers are little-endian.
 
@@ -626,6 +626,7 @@ The RFCOMM link is not the only source. HeyMelody reads two more. QuickBuds read
 | then | 1 | Colour, if flag bit 5 |
 | then | 2 | CRC16 value, if flag bit 6 |
 
+  - Buds 4 `065414`, one bud out, right after a connect `[CAPTURE]`: `14 54 06 3F 00 01 98 04 <address> 09 00 B5 00 02` with company `0x079A`, not `0x072F`. Product id `065414`, flags `3F`, pairing state `04`, status `09`, only the right level valid (`B5` = 90), colour `02`. What status `09` says of the lid is not proven.
   - Flag bit 0 must be set, or the packet is not a fast-pairing packet.
   - A battery byte has a valid flag in bit 0. When it is 0, the level is unknown. Else the level is `(byte >> 1) & 0x7F`.
   - Earbuds status: bit 0 is lid open. Bits 1 to 4 give the state of each bud (in the ear or in the case). The mapping is unknown.
