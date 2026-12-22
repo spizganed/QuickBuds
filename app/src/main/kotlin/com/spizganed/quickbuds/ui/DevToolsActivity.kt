@@ -115,6 +115,7 @@ class DevToolsActivity : Activity() {
                     .setAction(BudsService.ACTION_FORCE_CONNECT)
                     .putExtra(BudsService.EXTRA_WITH_AUDIO, true)
                     .putExtra(BudsService.EXTRA_USER_CONNECT, true)
+                    .putExtra(BudsService.EXTRA_RESTART, true)
             )
             showInLog("reconnect requested (FORCE_CONNECT)")
         })

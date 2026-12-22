@@ -233,7 +233,11 @@ class BudsService : Service(), BudsConnectionManager.Listener {
                 val delayMs = intent.getLongExtra(EXTRA_DELAY_MS, 0L)
                 // A delayed connect is the ACL fallback (KeepAliveReceiver): the audio-profile
                 // broadcast normally connects first, and then this finds us connected and does nothing.
-                if (delayMs > 0) {
+                if (intent.getBooleanExtra(EXTRA_RESTART, false)) {
+                    // Posted, so the listeners get the disconnect before the new connect starts.
+                    manager?.disconnect()
+                    handler.post { forceConnect(withAudio, user, fromLink) }
+                } else if (delayMs > 0) {
                     aclConnect?.let { handler.removeCallbacks(it) }
                     val run = Runnable { aclConnect = null; forceConnect(withAudio, user, fromLink) }
                     aclConnect = run
@@ -1008,6 +1012,8 @@ class BudsService : Service(), BudsConnectionManager.Listener {
         const val EXTRA_USER_CONNECT = "user_connect"
         /** On FORCE_CONNECT from [KeepAliveReceiver]: Android reported the buds' ACL or audio link. */
         const val EXTRA_FROM_LINK = "from_link"
+        /** On FORCE_CONNECT from Dev tools: drop a link that is up first, so the log gets a whole new connect. */
+        const val EXTRA_RESTART = "restart"
         const val ACTION_FORCE_DISCONNECT = "com.spizganed.quickbuds.FORCE_DISCONNECT"
         const val ACTION_WIDGET_COMMAND = "com.spizganed.quickbuds.WIDGET_COMMAND"
         const val ACTION_NOTIF_DISMISSED = "com.spizganed.quickbuds.NOTIF_DISMISSED"

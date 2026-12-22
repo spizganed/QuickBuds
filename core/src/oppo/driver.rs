@@ -545,8 +545,7 @@ impl Driver {
             // A batch reply is logged as it came, then handled as the replies it carries.
             if cmd_of(&p) != CMD_BATCH_REPLY { return vec![p]; }
             let parts = unbatch(&p);
-            let n = parts.len();
-            self.out.push(Effect::Log { dir: "RX", bytes: p, human: Some(format!("batch reply, {n} answers")) });
+            self.out.push(Effect::Log { dir: "RX", human: Some(format!("Batch reply, {} answers, one line each below", parts.len())), bytes: p });
             parts
         }).collect::<Vec<_>>() {
             changed |= self.frame(&p, unix);

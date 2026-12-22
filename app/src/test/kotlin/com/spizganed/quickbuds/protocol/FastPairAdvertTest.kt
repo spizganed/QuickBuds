@@ -22,6 +22,14 @@ class FastPairAdvertTest {
         assertEquals(10, b.case)
     }
 
+    @Test fun theLogTextHidesTheAddress() {
+        // After the pairing state and the status byte; without flag bit 2 there is no address.
+        assertEquals("14 54 06 17 00 01 98 00 -- -- -- -- -- -- C9 C9 15",
+            FastPairAdvert.oppoText(bytes(0x14, 0x54, 0x06, 0x17, 0x00, 0x01, 0x98, 0x00, 1, 2, 3, 4, 5, 6, 0xC9, 0xC9, 0x15)))
+        assertEquals("14 54 06 19 00 01 98 01 C9 00 65",
+            FastPairAdvert.oppoText(bytes(0x14, 0x54, 0x06, 0x19, 0x00, 0x01, 0x98, 0x01, 0xC9, 0x00, 0x65)))
+    }
+
     @Test fun oppoNeedsTheFastPairingAndBatteryFlags() {
         assertNull(FastPairAdvert.oppo(bytes(0x14, 0x54, 0x06, 0x18, 0x00, 0x01, 0x98, 0x01, 0xC9, 0x00, 0x65)))
         assertNull(FastPairAdvert.oppo(bytes(0x14, 0x54, 0x06, 0x09, 0x00, 0x01, 0x98, 0x01)))

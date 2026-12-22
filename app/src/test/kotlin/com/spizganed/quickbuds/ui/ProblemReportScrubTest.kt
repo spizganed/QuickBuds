@@ -34,6 +34,12 @@ class ProblemReportScrubTest {
         0x42, 0x75, 0x64, 0x73
     )
 
+    @Test fun aBatchReplyLosesTheDeviceListInIt() {
+        val out = ProblemReport.dropDeviceBytes(line(0x812F, byteArrayOf(0, 1, 0x12, 0x01, 8, 0, 0, 1, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66)))
+        assertTrue(out, out.endsWith(" [device data removed]"))
+        assertFalse(out, out.contains("11 22 33"))
+    }
+
     @Test fun f2ConnectedDevicesLosesItsAddressesAndName() {
         val out = ProblemReport.dropDeviceBytes(line(0x0204, f2))
         assertTrue(out, out.endsWith(" [device data removed]"))

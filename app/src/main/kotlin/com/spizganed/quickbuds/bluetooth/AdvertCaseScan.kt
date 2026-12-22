@@ -59,7 +59,7 @@ class AdvertCaseScan(
         for (id in FastPairAdvert.COMPANY_IDS) {
             val data = rec.getManufacturerSpecificData(id) ?: continue
             val first = logged.add(r.device.address)
-            if (first) log("BLE ADV: %04X %s rssi=%d".format(id, hex(data), r.rssi))
+            if (first) log("BLE ADV: %04X %s rssi=%d".format(id, FastPairAdvert.oppoText(data), r.rssi))
             val b = FastPairAdvert.oppo(data) ?: continue
             val pid = Capabilities.productId(b.productId ?: continue)
             if (first) log("BLE ADV: product $pid L=${b.left} R=${b.right} C=${b.case}")

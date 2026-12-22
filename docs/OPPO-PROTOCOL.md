@@ -1317,8 +1317,13 @@ The writes are `0x0408`, `0x0414`, `0x0419`, `0x041D`, `0x041F`, `0x042B`, `0x04
 | `TX: <hex> (<text>)` | A frame the core sent, with the core's text for it |
 | `RX: <hex> (<text>)` | A frame from the buds, with the core's text for it |
 | `RX: <hex>` (no text) | A frame the core does not decode. **Usually the point of a capture.** The model test lists these commands as `unknownRx` |
+| `DAY <date>`, `APP START: <version>` | The lines have only the time: these give the date and each start of the app |
 | `NOTE: (<text>)` | A step of the core, for example `battery on lid close` |
 | `KEYFN DIFF:` | The gesture table against the last one read |
+
+The text says what the frame sets or holds. Bytes the core does not read show as `not read: <hex>`. Text never holds a
+device address. The command names are the tables of sections 7, 8 and 9: `core/tests/describe.rs` fails when one side
+has a command the other lacks. Old logs read again with the current text: `cargo run --example decode_log < log`.
 
 Dev tools shows a frame without core text in amber.
 

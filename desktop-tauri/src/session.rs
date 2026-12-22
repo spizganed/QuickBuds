@@ -92,10 +92,17 @@ pub static LOG: Mutex<Vec<Line>> = Mutex::new(Vec::new());
 pub static HEARING: Mutex<Vec<HearingEv>> = Mutex::new(Vec::new());
 
 pub(crate) fn log(dir: &'static str, bytes: Vec<u8>, human: Option<String>) {
-    let [.., h, mi, sec, ms] = crate::local_now();
-    let line = Line { at: format!("{h:02}:{mi:02}:{sec:02}.{ms:03}"), dir, bytes, human };
-    crate::crash::line(&crate::report::line_text(&line));
-    LOG.lock().unwrap().push(line);
+    let [y, mo, d, h, mi, sec, ms] = crate::local_now();
+    let at = format!("{h:02}:{mi:02}:{sec:02}.{ms:03}");
+    let mut all = LOG.lock().unwrap();
+    let first = all.is_empty();
+    let mut put = |line: Line| { crate::crash::line(&crate::report::line_text(&line)); all.push(line); };
+    // A session can last for days, and the lines have only the time.
+    static DAY: Mutex<[u32; 3]> = Mutex::new([0; 3]);
+    if std::mem::replace(&mut *DAY.lock().unwrap(), [y, mo, d]) != [y, mo, d] || first {
+        put(Line { at: at.clone(), dir: "NOTE", bytes: Vec::new(), human: Some(format!("DAY {y}-{mo:02}-{d:02}")) });
+    }
+    put(Line { at, dir, bytes, human });
 }
 
 pub fn spawn(emit: impl Fn(Snapshot, Option<Value>) + Send + 'static) -> Sender<Ui> {

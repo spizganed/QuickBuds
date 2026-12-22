@@ -208,6 +208,10 @@ impl Caps {
         crate::msg::Bitmap::parse(payload).map(|b| Caps(b.commands().map(<[u16]>::to_vec)))
     }
     pub fn supports(&self, cmd: u16) -> bool { self.0.as_ref().map_or(true, |c| c.contains(&cmd)) }
+    /// The packet log's text: the commands in hex.
+    fn text(&self) -> String {
+        self.0.as_ref().map_or("no list".into(), |c| c.iter().map(|x| format!("{x:04X}")).collect::<Vec<_>>().join(" "))
+    }
     /// The buds answered the bitmap query.
     pub fn read(&self) -> bool { self.0.is_some() }
     pub fn game_mode_id(&self) -> u8 {
@@ -674,7 +678,7 @@ fn switches(f: &[(u8, u8)]) -> String {
 /// A gesture table entry: `L hold = ANC cycle` (OPPO-PROTOCOL.md section 15).
 fn gesture(e: &[u8; 4]) -> String {
     let dev = match e[0] { 1 => "L", 2 => "R", 4 => "Both", _ => "?" };
-    let act = match e[2] { 1 => "tap", 2 => "double tap", 3 => "triple tap", 4 => "hold", 5 => "slide", 6 => "long hold", _ => "act" };
+    let act = match e[2] { 1 => "tap", 2 => "double tap", 3 => "triple tap", 4 => "hold", 5 => "slide", 6 => "long hold", _ => return format!("{dev} act {:02X} = fn {:02X}", e[2], e[3]) };
     let call = if e[1] == 6 { " (call)" } else { "" };
     let f = match e[3] {
         0x00 => "none", 0x01 => "play/pause", 0x02 => "listening music", 0x03 => "voice assistant", 0x05 => "previous",
@@ -687,6 +691,45 @@ fn gesture(e: &[u8; 4]) -> String {
     format!("{dev} {act}{call} = {f}")
 }
 
+/// `5 "Custom1" (62:+6 250:-1 ...)`: a custom preset with its bands in Hz and dB.
+fn preset_text(p: &Preset) -> String {
+    let bands = p.freqs.iter().zip(&p.gains).map(|(f, g)| format!("{f}:{g:+}")).collect::<Vec<_>>().join(" ");
+    format!("{} \"{}\" ({bands}){}", p.id, p.name, if p.selected { " selected" } else { "" })
+}
+
+/// A write's gesture entries. The empty ones are one word at the end: a write carries the whole table every time.
+fn gestures_text(p: &[u8]) -> String {
+    let (none, set): (Vec<_>, Vec<_>) = p.as_chunks::<4>().0.iter().partition(|e| e[3] == 0);
+    let mut out: Vec<String> = set.into_iter().map(gesture).collect();
+    if let [one] = none[..] { out.push(gesture(one)) } else if !none.is_empty() { out.push(format!("{} others none", none.len())) }
+    out.join(", ")
+}
+
+/// `<flags> 00 <values>`: the phone's state, one value per set flag (OPPO-PROTOCOL.md section 19).
+fn phone_state_text(p: &[u8]) -> String {
+    let [flags, _, values @ ..] = p else { return hex(p) };
+    let names = ["protocol version", "screen on", "held", "auto switch", "music playing"];
+    let on = (0..5).filter(|i| flags >> i & 1 == 1).map(|i| names[i]).zip(values).map(|(n, v)| format!("{n}={v}")).collect::<Vec<_>>();
+    if on.is_empty() { "nothing".into() } else { on.join(", ") }
+}
+
+/// A device action's words (OPPO-PROTOCOL.md section 19), with no address: the log leaves the device.
+fn device_act(cmd: u16, p: &[u8]) -> Option<&'static str> {
+    Some(match (cmd, p) {
+        (CMD_MULTI_CONNECT, [1, ..]) | (CMD_DEVICE_ACTION, [_, _, _, _, _, _, _, 1]) => "connect",
+        (CMD_MULTI_CONNECT, [2, ..]) | (CMD_DEVICE_ACTION, [_, _, _, _, _, _, _, 0]) => "disconnect",
+        (CMD_MULTI_CONNECT, [3, ..]) | (CMD_DEVICE_ACTION, [_, _, _, _, _, _, _, 2]) => "forget",
+        (CMD_MULTI_CONNECT, [4, 0]) => "preferred device automatic",
+        (CMD_MULTI_CONNECT, [4, 1, ..]) => "preferred device chosen",
+        _ => return None,
+    })
+}
+
+/// `L freq 3 = -30`: a hearing value (OPPO-PROTOCOL.md section 20).
+fn hearing_values(p: &[u8]) -> String {
+    p.as_chunks::<3>().0.iter().map(|[s, f, v]| format!("{}{f}={}", if *s == 1 { "L" } else { "R" }, *v as i8)).collect::<Vec<_>>().join(" ")
+}
+
 /// The packet log's Human line for a decoded packet.
 pub fn describe(e: &Event) -> String {
     let side = |i: u8| ["?", "L", "R", "Case"][(i as usize).min(3)];
@@ -694,10 +737,11 @@ pub fn describe(e: &Event) -> String {
         Event::Firmware(f) => format!("Firmware {f}"),
         Event::Offered(o) => format!("Notifications offered: {}", hex(o)),
         Event::EqCurrent(id) => format!("EQ preset {id}"),
-        Event::EqCustom(v) => format!("Custom EQ: {}", v.iter().map(|p| format!("{} \"{}\"", p.id, p.name)).collect::<Vec<_>>().join(", ")),
+        Event::EqCustom(v) if v.is_empty() => "Custom EQ: none".into(),
+        Event::EqCustom(v) => format!("Custom EQ: {}", v.iter().map(preset_text).collect::<Vec<_>>().join(", ")),
         Event::BassLevel(l) => format!("Bass boost level {l}"),
         Event::BassBands(v) => format!("Bass bands {}", v.iter().map(|(b, l)| format!("{b}={l}")).collect::<Vec<_>>().join(" ")),
-        Event::Caps(_) => "Supported commands".into(),
+        Event::Caps(c) => format!("Supported commands: {}", c.text()),
         Event::ProductId(id) => format!("Product id {id}"),
         Event::Battery(v) => format!("Battery {}", v.iter().map(|(i, l, c)| format!("{}={l}%{}", side(*i), if *c { "+" } else { "" })).collect::<Vec<_>>().join(" ")),
         // OPPO-PROTOCOL.md section 13: 0 is in the case with the lid closed.
@@ -713,7 +757,8 @@ pub fn describe(e: &Event) -> String {
         Event::Codec(c) => format!("Codec {}", codec_name(*c)),
         Event::Codecs(all) => format!("Codecs offered {:?}", all.iter().map(|&c| codec_name(c)).collect::<Vec<_>>()),
         Event::HeadMotion(t) => format!("Head gesture mapping {t}"),
-        Event::Button { side, act, func } => format!("Gesture side {side} act {act:02X} fn {func:02X}"),
+        // The act and fn are the gesture table's pair (OPPO-PROTOCOL.md section 15).
+        Event::Button { side, act, func } => format!("Gesture fired: {}", gesture(&[*side, 1, *act, *func])),
         Event::FitResult(l, r) => format!("Fit test L={l} R={r}"),
         Event::PncStored(e) => format!("Personalized ANC stored result: {e}"),
         Event::PncAck(st) => format!("Personalized ANC ack {st}"),
@@ -742,27 +787,79 @@ pub fn describe(e: &Event) -> String {
 pub fn describe_tx(cmd: u16, p: &[u8]) -> Option<String> {
     // Our answers to the buds' requests (OPPO-PROTOCOL.md section 11).
     match (cmd, p) {
+        (0x8500, [_, t0, t1, t2, t3, ..]) => return Some(format!("Time answer {}", u32::from_le_bytes([*t0, *t1, *t2, *t3]))),
         (0x8500, _) => return Some("Time answer".into()),
         (0x850C, _) => return Some("App list answer".into()),
         (0x851C, _) => return Some("App capabilities answer".into()),
         (0x851D, _) => return Some("Phone spatial mode answer".into()),
-        (0x8204, [_, t, ..]) => return Some(format!("Answer to push {t:02X}")),
+        (0x8204, [st, t, ..]) => return Some(format!("Answer to push {t:02X}{}", if *st == 0 { "" } else { ", refused" })),
         _ => {}
     }
     let name = cmd_name(cmd)?;
+    let on = |v: u8| if v == 1 { "on" } else { "off" };
+    let start = |v: u8| if v == 1 { "start" } else { "stop" };
     Some(match (cmd, p) {
+        (_, []) => name.into(),
         (CMD_SET_FEATURE, [id, v, ..]) => format!("{name}: {}", switches(&[(*id, *v)])),
         // `01 01 <bit>`: which mode bit; `02 <type> <mask>`: the hold's cycle.
-        (CMD_SET_ANC, [1, 1, bits @ ..]) => format!("{name} bit {}", bits.iter().rev().fold(0u32, |v, &b| v << 8 | b as u32).trailing_zeros()),
-        (CMD_SET_ANC, [2, t, mask @ ..]) => format!("Set hold cycle ({t}) 0x{:04X}", mask.iter().rev().fold(0u32, |v, &b| v << 8 | b as u32)),
-        (CMD_SET_EQ | CMD_SET_ALERT_VOLUME | CMD_SET_TAP_LEVEL, [v, ..]) => format!("{name} {v}"),
-        (CMD_BATCH, [n, ..]) => format!("{name}, {n} queries"),
-        (CMD_REGISTER_ONE, [id, ..]) => format!("{name} {id:02X}"),
-        (0x0407, [v, ..]) => format!("{name} {}", if *v == 1 { "on" } else { "off" }),
-        (CMD_FIND_BUDS | CMD_FIT_TEST, [v, ..]) => format!("{name} {}", if *v == 1 { "start" } else { "stop" }),
-        _ => name.into(),
+        (CMD_SET_ANC, [1, 1, bits @ ..]) => format!("{name} bit {}", le(bits).trailing_zeros()),
+        (CMD_SET_ANC, [2, t, mask @ ..]) => format!("Set hold cycle ({t}) 0x{:04X}", le(mask)),
+        (CMD_QUERY_ANC, [1, 1]) => "Query ANC mode".into(),
+        (CMD_QUERY_ANC, [2, t]) => format!("Query hold cycle ({t})"),
+        (CMD_QUERY_ANC, [4, 1]) => "Query Smart level".into(),
+        (CMD_QUERY_STATUS, [_, ids @ ..]) => format!("{name}: {}", ids.iter()
+            .map(|&id| feature_name(id).map_or(format!("{id:02X}"), String::from)).collect::<Vec<_>>().join(", ")),
+        (CMD_BATCH, [n, rest @ ..]) => {
+            let (mut out, mut r) = (Vec::new(), rest);
+            while let [c0, c1, l0, l1, tail @ ..] = r {
+                let (c, len) = (u16::from_le_bytes([*c0, *c1]), u16::from_le_bytes([*l0, *l1]) as usize);
+                let Some(body) = tail.get(..len) else { break };
+                out.push(describe_tx(c, body).unwrap_or_else(|| format!("0x{c:04X}")));
+                r = &tail[len..];
+            }
+            format!("{name}, {n} queries: {}", out.join("; "))
+        }
+        (CMD_SET_KEY_FUNCTION, [_, entries @ ..]) => format!("{name}: {}", gestures_text(entries)),
+        // The preset is a list entry without its selected byte (section 17), so the list's decoder reads it.
+        (CMD_SAVE_CUSTOM_EQ, [act, preset @ ..]) => {
+            let act = match *act { EQ_CREATE => "Create", EQ_SAVE => "Save", EQ_DELETE => "Delete", _ => "Write" };
+            match crate::oppo::protocol::decode(&build_packet(0x0506, 0, &[&[1, 0], preset].concat())) {
+                Some(Event::EqCustom(v)) if v.len() == 1 => format!("{act} custom EQ: {}", preset_text(&v[0])),
+                _ => format!("{act} custom EQ: {}", hex(preset)),
+            }
+        }
+        (CMD_SET_BASSWAVE, [_, _, l]) => format!("{name} level {}", *l as i8),
+        (CMD_SET_BASSWAVE, [_, _, l, b]) => format!("{name} band {b} level {}", *l as i8),
+        (CMD_SET_CODEC, [c, hires, ..]) => format!("{name} {}{}", codec_name(*c), if *hires == 1 { ", high-quality" } else { "" }),
+        (CMD_SPATIAL_SOURCE, [v]) => format!("3D audio made by the {}", if *v == 0 { "buds" } else { "phone" }),
+        (CMD_GAME_EQ_STATE, [_, v]) => format!("{name}: {}", if *v == 1 { "in a game" } else { "no game" }),
+        (CMD_DUAL_FOLLOWUP, _) => format!("{name}: {}", phone_state_text(p)),
+        (CMD_MULTI_CONNECT | CMD_DEVICE_ACTION, _) => format!("{name}: {}", device_act(cmd, p).unwrap_or("unknown action")),
+        (CMD_PERSONAL_NOISE, [a]) => format!("{name}: {}", match a { 1 => "test", 2 => "use the stored result", 3 => "cancel", _ => "unknown action" }),
+        (CMD_GOLDEN_DETECT, [2, v]) => format!("Hearing test {}", start(*v)),
+        (CMD_GOLDEN_DETECT, [4, v, ..]) => format!("Ear scan {}", start(*v)),
+        (CMD_HEARING_RECORD, [4]) => "Hearing test tone stop".into(),
+        (CMD_HEARING_RECORD, [3, 1, tone @ ..]) if tone.len() == 3 => format!("Hearing test tone {}", hearing_values(tone)),
+        (CMD_HEARING_RECORD, [3, 0x0C, v @ ..]) if v.len() >= 36 => format!("Save hearing profile: {}", hearing_values(&v[..36])),
+        (CMD_HEARING_RECORD, [2]) | (CMD_HEARING_RECORD, [1, ..]) => "Clear hearing profile".into(),
+        (CMD_HEARING_SCAN_DATA, [2]) | (CMD_HEARING_SCAN_DATA, [1, ..]) => "Clear ear scan data".into(),
+        (CMD_HEARING_SCAN_DATA, [3, l0, l1, ..]) => format!("Save ear scan data, {} bytes", u16::from_le_bytes([*l0, *l1])),
+        (CMD_HEARING_FILTER, [_, v @ ..]) if v.len() >= 36 => format!("{name}: {}", hearing_values(&v[..36])),
+        (CMD_HEARING_SCAN_FILTER, [l0, l1, ..]) => format!("{name}, {} bytes of scan", u16::from_le_bytes([*l0, *l1])),
+        (CMD_REGISTER_NOTIFY, [_, ids @ ..]) => format!("{name} {}", hex(ids)),
+        (CMD_REGISTER_ONE, [id]) => format!("{name} {id:02X}"),
+        (0x0407, [v]) => format!("{name} {}", on(*v)),
+        (CMD_FIND_BUDS | CMD_FIT_TEST, [v]) => format!("{name} {}", start(*v)),
+        (_, [v]) => format!("{name} {v}"),
+        // Never a name alone when there are bytes: the log says that it does not read them.
+        _ => format!("{name}: {}", short_hex(p)),
     })
 }
+
+fn le(b: &[u8]) -> u32 { b.iter().rev().fold(0, |v, &b| v << 8 | b as u32) }
+
+/// The bytes, at most 24 of them: the frame before the text has the rest.
+fn short_hex(b: &[u8]) -> String { if b.len() > 24 { format!("{} ... {} bytes", hex(&b[..24]), b.len()) } else { hex(b) } }
 
 /// The packet log's line for a packet [decode] does not turn into state: acks, the notification lists,
 /// button presses, the time request.
@@ -772,13 +869,20 @@ pub fn describe_other(p: &[u8]) -> Option<String> {
     Some(match cmd {
         0x8400..=0x84FF => {
             let name = cmd_name(cmd & 0x7FFF).map_or(format!("0x{:04X}", cmd & 0x7FFF), String::from);
-            match pl.first() { Some(0) => format!("{name}: ok"), Some(s) => format!("{name}: FAILED (status {s})"), None => format!("{name}: ack") }
+            match pl.first() { Some(0) if pl.len() > 1 => format!("{name}: ok, {}", short_hex(&pl[1..])), Some(0) => format!("{name}: ok"), Some(s) => format!("{name}: FAILED (status {s})"), None => format!("{name}: ack") }
         }
-        0x8205 => "Notifications registered".into(),
+        // `01 <count>` then `<code> <status>` per code (OPPO-PROTOCOL.md section 8, a guess).
+        0x8205 => match pl { [1, _, codes @ ..] => format!("Notifications registered {}", codes.as_chunks::<2>().0.iter()
+            .map(|[c, st]| if *st == 0 { format!("{c:02X}") } else { format!("{c:02X} refused ({st})") }).collect::<Vec<_>>().join(" ")),
+            _ => format!("Notifications registered, reply {}", hex(pl)) },
+        // The count says more bytes than came.
+        0x8200 | 0x810D if pl.first() == Some(&0) => format!("{}: cut short, {}", if cmd == 0x8200 { "Notifications offered" } else { "Status" }, hex(&pl[1..])),
+
         0x8201 => match pl { [0, ids @ ..] => format!("Notification registered {}", hex(ids)), [s, ..] => format!("Register notification: FAILED (status {s})"), [] => "Notification registered".into() },
         0x812F => "Batch reply".into(),
         // `03 02 <kind> <mask>`: a hold-cycle write raises the new cycle mask (OPPO-PROTOCOL.md section 14).
         EVT_PUSH if pl.starts_with(&[3, 2]) && pl.len() >= 4 => format!("Hold cycle push ({}) {}", pl[2], hex(&pl[3..])),
+        EVT_PUSH if pl.first() == Some(&3) => format!("ANC push, cut short: {}", hex(&pl[1..])),
         // `FB 05 <level>` without the band byte: one bass level (OPPO-PROTOCOL.md section 17).
         0x0508 if pl.len() == 3 => format!("Bass level push {}", pl[2] as i8),
         // `<count> (<bud> <u32 LE>)...`. The vendor app reads no field of it (OPPO-PROTOCOL.md section 10).
@@ -807,18 +911,20 @@ pub fn describe_other(p: &[u8]) -> Option<String> {
             _ => format!("Find phone / camera request {}", hex(pl)) },
         // Push types the app reads no field of, named by what the vendor app calls them (section 10).
         EVT_PUSH if pl.first().is_some_and(|t| PUSH_NAMES.iter().any(|n| n.0 == *t)) =>
-            PUSH_NAMES.iter().find(|n| Some(&n.0) == pl.first()).map(|n| n.1.to_string())?,
-        // Replies named by what the vendor app calls them; the payload is not decoded, so the hex follows.
-        0x8101 => "Remote MTU".into(), 0x8102 => "Vendor ID".into(), 0x8107 => "Upgrade capability".into(),
-        0x810B => "Earbuds colour ID".into(), 0x8117 => "Earphone identity".into(), 0x8118 => "Ear restore data".into(),
-        0x8119 => "Zen mode file info".into(), 0x811C => "Related-device info".into(), 0x811D => "Free-dialog recovery time".into(),
-        0x8121 => "Ear tone data".into(), 0x8125 => "Account key".into(), 0x8127 => "Screen-off broadcast delay".into(),
-        0x8129 => "Spine calibration state".into(), 0x8135 => "GMN config".into(), 0x8136 => "LE/BR switch state".into(),
-        // `F1 <side> <button> <action>`
-        EVT_PUSH if pl.first() == Some(&0xF1) && pl.len() >= 4 => format!("Button {} {}",
-            match pl[1] { 1 => "L", 2 => "R", _ => "?" },
-            match pl[3] { 0 => "single tap".into(), 2 => "double tap".into(), 3 => "triple tap".into(), 4 => "hold".into(),
-                7 => "slide up".into(), 8 => "slide down".into(), a => format!("action {a:02X}") }),
+            PUSH_NAMES.iter().find(|n| Some(&n.0) == pl.first()).map(|n| match pl {
+                // The JSON's own name for the event; its other fields stay in the bytes.
+                [0xF4, json @ ..] => serde_json::from_slice::<Value>(json).ok().and_then(|j| j["cmd"].as_str().map(|c| format!("Diagnostic: {c}")))
+                    .or_else(|| String::from_utf8_lossy(json).split("\"cmd\":\"").nth(1).and_then(|c| c.split('"').next()).map(|c| format!("Diagnostic: {c}, JSON cut short")))
+                    .unwrap_or_else(|| n.1.into()),
+                // Addresses and names follow the count.
+                [0xF2, count, ..] => format!("{}, {count} devices", n.1),
+                [_, rest @ ..] if !rest.is_empty() => format!("{} {}", n.1, short_hex(rest)),
+                _ => n.1.into(),
+            })?,
+        // A named reply whose payload the decoder does not read.
+        0x8100..=0x81FF => format!("{} reply, not read: {}", cmd_name(cmd & 0x7FFF)?, short_hex(&pl[1..])),
+        // Under the 5 bytes a gesture push needs.
+        EVT_PUSH if pl.first() == Some(&0xF1) => format!("Gesture push, cut short: {}", hex(&pl[1..])),
         _ => return None,
     })
 }
@@ -883,10 +989,25 @@ pub fn cmd_name(cmd: u16) -> Option<&'static str> {
         CMD_HEARING_SCAN_FILTER => "Query ear scan filter",
         CMD_HEARING_ACTIVE => "Query hearing profile",
         CMD_HEARING_ACTIVE_SCAN => "Query hearing profile ear scan",
-        CMD_DUAL_FOLLOWUP => "Dual follow-up",
+        CMD_DUAL_FOLLOWUP => "Phone state for dual connection",
         CMD_MULTI_CONNECT => "Device manager",
         CMD_DEVICE_ACTION => "Device action",
         CMD_QUERY_PREFERRED => "Query preferred device",
+        CMD_GAME_EQ_STATE => "Game equalizer state",
+        // Commands of the vendor apps that QuickBuds does not send (OPPO-PROTOCOL.md sections 7, 9 and 22).
+        0x0101 => "Remote MTU", 0x0102 => "Remote vendor id", 0x0104 => "Remote protocol version", 0x0107 => "Upgrade capability",
+        0x010B => "Colour id", 0x0110 => "Unknown query 0110", 0x0117 => "Earphone identity", 0x0118 => "Ear-restore data",
+        0x0119 => "Zen-mode file information", 0x011C => "Related-device info", 0x011D => "Free-dialog recovery time",
+        0x0120 => "Unknown query 0120", 0x0121 => "Tone list", 0x0125 => "Account key", 0x0126 => "Spine-health history",
+        0x0127 => "Screen-off broadcast delay", 0x0129 => "Spine-health calibration state", 0x012E => "AI summary type",
+        0x0131 => "AI translation app status", 0x0135 => "Voice-assistant config", 0x0136 => "LE / BR link switch state",
+        0x0402 => "Free-music request", 0x0408 => "Related-device list", 0x0409 => "Unused 0409", 0x040F => "Camera state",
+        0x0410 => "Tone file check", 0x0414 => "Set free-dialog recovery time", 0x0416 => "Unused 0416", 0x0417 => "Tone file check",
+        0x0419 => "Host capabilities", 0x041C => "Set account key", 0x041D => "Set screen-off broadcast delay", 0x041F => "Device build model",
+        0x0421 => "Spine-health range", 0x0424 => "LE Audio action", 0x0425 => "Set AI summary type", 0x0426 => "AI prompt sound",
+        0x0428 => "Set AI translation", 0x042B => "One-shot voice operation", 0x042C => "Sound record", 0x042E => "Multi-conversation switch",
+        0x0430 => "Speech-assist dialog status", 0x0432 => "Voice-assistant control type", 0x0433 => "LE / BR link switch",
+        0x0434 => "Earbud control sound channel", 0x0435 => "Start voice-assistant config",
         _ => return None,
     })
 }

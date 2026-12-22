@@ -423,8 +423,7 @@ class BudsConnectionManager(private val context: Context) {
                     } catch (e: Exception) {
                         lastError = e.message ?: e.javaClass.simpleName
                         failures += lastError to (SystemClock.elapsedRealtime() - tryStart)
-                        log("Failed UUID $uuidStr ($kind): $lastError (${SystemClock.elapsedRealtime() - tryStart} ms)")
-                        log("Connect error: ${e.javaClass.simpleName}: ${e.message}")
+                        log("Failed UUID $uuidStr ($kind): ${e.javaClass.simpleName}: ${e.message} (${SystemClock.elapsedRealtime() - tryStart} ms)")
                         logSocketError(e)
                         tryFailed()
                         try { socket?.close() } catch (_: Exception) {}

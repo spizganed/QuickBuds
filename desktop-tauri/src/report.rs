@@ -87,8 +87,8 @@ fn host() -> Option<String> {
 fn device_bytes(l: &Line) -> bool {
     if l.bytes.len() < 10 || l.bytes[0] != 0xAA { return soundcore_device_bytes(&l.bytes); }
     let pl = payload_of(&l.bytes);
-    // `0x040B` is realme Link's device action: `01 <MAC> <action>`.
-    matches!(cmd_of(&l.bytes), 0x8112 | 0x0429 | 0x8132 | 0x040B)
+    // A batch reply can hold the device list; each answer is also a line of its own. `0x040B` is realme Link's device action: `01 <MAC> <action>`.
+    matches!(cmd_of(&l.bytes), 0x8112 | 0x0429 | 0x8132 | 0x040B | 0x812F)
         || (cmd_of(&l.bytes) == EVT_PUSH && matches!(pl.first(), Some(&0x06) | Some(&0xF2)))
 }
 
@@ -231,6 +231,9 @@ mod tests {
         // realme Link device action `0x040B 01 <MAC> 02`.
         let t = line_text(&line("TX", build_packet(0x040B, 5, &[&[1u8][..], &mac, &[2]].concat())));
         assert!(t.ends_with("[device data removed]") && !t.contains("11 22 33"), "{t}");
+        // A batch reply that answers `0x0112`.
+        let t = line_text(&line("RX", build_packet(0x812F, 5, &[&[0u8, 1, 0x12, 0x01, 8, 0, 0, 1][..], &mac].concat())));
+        assert!(t.ends_with("[device data removed]") && !t.contains("11 22 33"), "{t}");
         // Soundcore forget `0b 83 <MAC>`, then the checksum.
         let sc = [&[0x08, 0xEE, 0, 0, 0, 0x0B, 0x83, 16, 0][..], &mac, &[0x77]].concat();
         let t = line_text(&line("TX", sc));
@@ -238,5 +241,12 @@ mod tests {
         // Other Soundcore frames stay whole.
         let state = vec![0x09, 0xFF, 0, 0, 1, 0x01, 0x01, 11, 0, 5, 0x1A];
         assert!(!line_text(&line("RX", state)).contains("removed"));
+    }
+
+    #[test]
+    fn a_line_has_the_phone_logs_form() {
+        let mut l = line("TX", vec![0xAA, 7, 0, 0, 6, 1, 5, 0, 0]);
+        l.human = Some("Query battery".into());
+        assert_eq!(line_text(&l), "12:00:00.000 TX: AA 07 00 00 06 01 05 00 00 (Query battery)");
     }
 }

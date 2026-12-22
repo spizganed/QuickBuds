@@ -1,6 +1,6 @@
 //! Decodes the packet lines of a QuickBuds report log again with the current core, so an old report reads like a new
 //! one. Usage: `cargo run --example decode_log < report.log`. Prints each TX and RX line with the core's text, or
-//! `UNKNOWN`, and at the end the commands that have no text. Both log forms work: `TX[label]: AA ..` and `RX: AA .. (text)`.
+//! `UNKNOWN`, and at the end the commands that have no text. All log forms work: `TX[label]: AA ..`, `RX: AA .. (text)` and the old desktop form `TX AA ..`.
 
 use std::collections::BTreeMap;
 use std::io::Read;
@@ -14,7 +14,7 @@ fn packet(line: &str) -> Option<(&'static str, Vec<u8>)> {
     let dir = if line[at..].starts_with("TX") { "TX" } else { "RX" };
     let rest = &line[at + 2..];
     let rest = rest.strip_prefix(|c| c == '[').map_or(rest, |r| r.split_once("]").map_or(r, |x| x.1));
-    let hex = rest.strip_prefix(": ")?.split(" (").next()?;
+    let hex = rest.strip_prefix(": ").or_else(|| rest.strip_prefix(' '))?.split(" (").next()?;
     let bytes: Option<Vec<u8>> = hex.split_whitespace().map(|h| u8::from_str_radix(h, 16).ok()).collect();
     bytes.filter(|b| b.len() >= 9 && b[0] == 0xAA).map(|b| (dir, b))
 }

@@ -29,6 +29,9 @@ object SimpleLog {
             msg.startsWith("Giving up") || msg.startsWith("All connection methods failed") -> problem("Could not connect to the buds")
             msg.startsWith("Bridge on") -> link("Bridge on")
             msg == "Bridge off" -> link("Bridge off")
+            msg.startsWith("DAY ") || msg.startsWith("APP START") -> link(msg)
+            msg.startsWith("TOUCH LOCK: ") -> msg.removePrefix("TOUCH LOCK: ").let { t ->
+                if ("refused" in t || "nothing" in t || ("not confirmed" in t && !t.endsWith(": 0"))) problem("Touch lock: $t") else got("Touch lock: $t") }
             msg.startsWith("PRODUCT ID:") -> got("Buds: " + (Regex("model: ([^,]+)").find(msg)?.groupValues?.get(1) ?: "unknown model"))
             msg.startsWith("KEYFN DIFF:") && "NO CHANGE" !in msg -> got("Gestures differ from the last reading")
             msg.startsWith("FEATURE ") -> problem(msg)
@@ -54,7 +57,7 @@ object SimpleLog {
                 Entry("The buds sent something QuickBuds does not understand (see Detailed)", Kind.PROBLEM)
             d.direction == LogDecoder.Direction.TX -> if (cmd and 0xFF00 == 0x0400) Entry(d.description, Kind.SENT) else null
             "FAILED" in d.description -> Entry(d.description, Kind.PROBLEM)
-            listOf("Battery", "ANC ", "Low latency push", "Switch push", "Find phone").any { d.description.startsWith(it) } ->
+            listOf("Battery", "ANC ", "Low latency push", "Switch push", "Find phone", "Gesture fired", "EQ preset", "Case").any { d.description.startsWith(it) } ->
                 Entry(d.description, Kind.RECEIVED)
             else -> null
         }

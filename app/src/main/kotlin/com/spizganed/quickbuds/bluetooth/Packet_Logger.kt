@@ -39,6 +39,10 @@ object PacketLogger {
     // them at display time (see LogDecoder).
     private val ts = SimpleDateFormat("HH:mm:ss.SSS", Locale.US)
 
+    /** The date of the last line; a new one gets its own `DAY` line. */
+    private val dayFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+    private var day = ""
+
     private var logFile: File? = null
 
     /** In-memory ring buffer for the Dev Tools screen. */
@@ -52,13 +56,18 @@ object PacketLogger {
     fun init(context: Context) {
         if (logFile == null) {
             logFile = File(context.getExternalFilesDir(null), "packets.log")
+            // The file goes on over app starts and days, and the lines have only the time.
+            log("APP START: QuickBuds ${com.spizganed.quickbuds.ui.UpdateChecker.installed(context)}, Android ${android.os.Build.VERSION.RELEASE}")
         }
     }
 
     @Synchronized
     fun log(msg: String) {
         if (!ENABLED) return
-        val line = "${ts.format(Date())}  $msg"
+        val now = Date()
+        val today = dayFormat.format(now)
+        if (today != day) { day = today; log("DAY $today") }
+        val line = "${ts.format(now)}  $msg"
         Log.d(TAG, line)
         buffer.add(line)
         while (buffer.size > MAX_BUFFER_LINES) {
@@ -89,6 +98,8 @@ object PacketLogger {
     @Synchronized
     fun clear() {
         buffer.clear()
+        // The next line writes the date again.
+        day = ""
         version++
         val f = logFile ?: return
         try {

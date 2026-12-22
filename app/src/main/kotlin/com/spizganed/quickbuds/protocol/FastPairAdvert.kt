@@ -32,6 +32,16 @@ object FastPairAdvert {
     }
 
     /**
+     * The OPPO packet in hex for the log, with `--` for the device address in it. The address is after the pairing state
+     * when flag bit 2 is set, and at byte 8 in the layouts [oppo] does not read.
+     */
+    fun oppoText(data: ByteArray): String {
+        val known = data.size >= 7 && u8(data, 6) == 0x98
+        val at = if (!known) 8 else if (u8(data, 3) and (1 shl 2) == 0) data.size else 7 + (u8(data, 3) shr 1 and 1)
+        return data.indices.joinToString(" ") { if (it in at until at + 6) "--" else "%02X".format(java.util.Locale.ROOT, u8(data, it)) }
+    }
+
+    /**
      * The Fast Pair service data when the buds are not discoverable (Google spec): a flags byte, then fields
      * `0bLLLLTTTT` + L bytes. Type 3 or 4 with L = 3 is the battery: L R C, bit 7 charging, `7F` unknown.
      */

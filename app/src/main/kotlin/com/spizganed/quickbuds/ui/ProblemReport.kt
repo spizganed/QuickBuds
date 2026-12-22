@@ -110,8 +110,8 @@ object ProblemReport {
         return line.substring(0, at + 2) + b.take(head).joinToString(" ") { "%02X".format(it) } + " [device data removed]"
     }
 
-    /** `0x040B` is realme Link's device action: `01 <MAC> <action>`. */
-    private val DEVICE_CMDS = setOf(0x8112, 0x0429, 0x8132, 0x040B)
+    /** `0x812F`, a batch reply, can hold the device list; each answer is also a line of its own. `0x040B` is realme Link's device action: `01 <MAC> <action>`. */
+    private val DEVICE_CMDS = setOf(0x8112, 0x0429, 0x8132, 0x040B, 0x812F)
 
     /**
      * A Soundcore frame (SOUNDCORE-PROTOCOL.md section 2: direction 5 bytes, command 2, length 2) with device data keeps
