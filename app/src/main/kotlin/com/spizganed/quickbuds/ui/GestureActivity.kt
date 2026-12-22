@@ -12,7 +12,10 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.spizganed.quickbuds.R
 import com.spizganed.quickbuds.bluetooth.BudsService
+import com.spizganed.quickbuds.bluetooth.TouchLock
+import com.spizganed.quickbuds.bluetooth.WidgetActions
 import com.spizganed.quickbuds.protocol.AncModes
+import com.spizganed.quickbuds.widget.WidgetActionReceiver
 import com.spizganed.quickbuds.widget.WidgetStateStore
 
 /**
@@ -51,6 +54,8 @@ class GestureActivity : Activity() {
     private lateinit var sideSeg: AncSegmentedView
     private val glass get() = ThemeRes.glass(this) && !ThemeRes.nothing(this)
     private lateinit var sideRow: View
+    private lateinit var lockCard: LinearLayout
+    private lateinit var lockSwitch: android.widget.Switch
     private lateinit var gestureList: LinearLayout
     private lateinit var onCallList: LinearLayout
     private lateinit var onCallLabel: View
@@ -107,6 +112,18 @@ class GestureActivity : Activity() {
             orientation = LinearLayout.VERTICAL
         }
 
+        lockSwitch = SettingRowFactory.buildSwitch(this, TouchLock.isOn(this))
+        lockSwitch.setOnCheckedChangeListener { _, on ->
+            if (on != TouchLock.isOn(this)) sendBroadcast(Intent(this, WidgetActionReceiver::class.java).setAction(WidgetActions.ACTION_TOUCH_LOCK))
+        }
+        lockCard = SettingRowFactory.card(this).apply {
+            (layoutParams as? LinearLayout.LayoutParams ?: LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+                .also { it.topMargin = dp(16f); layoutParams = it }
+        }
+        lockCard.addView(SettingRowFactory.build(this, R.drawable.ic_gesture, R.string.sc_touch_lock_title,
+            R.string.sc_touch_lock_sub, lockSwitch) { lockSwitch.performClick() })
+        column.addView(lockCard)
+
         column.addView(SettingRowFactory.sectionLabel(this, R.string.gesture_section_not_in_call))
 
         gestureList = SettingRowFactory.card(this)
@@ -153,6 +170,7 @@ class GestureActivity : Activity() {
      */
     override fun onResume() {
         super.onResume()
+        lockSwitch.isChecked = TouchLock.isOn(this)
         render()
     }
 
@@ -261,6 +279,7 @@ class GestureActivity : Activity() {
      */
     private fun render() {
         model = GestureModel.of(this)
+        lockCard.visibility = if (WidgetStateStore.read(this).connected && TouchLock.available(model)) View.VISIBLE else View.GONE
         // A neckband has one button, written as the left bud (`dev 01`).
         if (model.oneButton) side = GestureSide.LEFT
         sideRow.visibility = if (model.oneButton) View.GONE else View.VISIBLE

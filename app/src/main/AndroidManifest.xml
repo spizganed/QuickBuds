@@ -307,7 +307,7 @@
         <service
             android:name=".widget.LowLatencyTileService"
             android:exported="true"
-            android:icon="@drawable/ic_bolt"
+            android:icon="@drawable/ic_tile_low_latency"
             android:label="@string/row_game_title"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
@@ -331,6 +331,17 @@
             android:exported="true"
             android:icon="@drawable/ic_devices"
             android:label="@string/row_dual_title"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".widget.TouchLockTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_gesture"
+            android:label="@string/sc_touch_lock_title"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />

@@ -10,9 +10,13 @@ import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import com.spizganed.quickbuds.R
+import com.spizganed.quickbuds.bluetooth.TouchLock
 import com.spizganed.quickbuds.bluetooth.WidgetActions
 import com.spizganed.quickbuds.protocol.Feature
+import com.spizganed.quickbuds.protocol.RowRules
+import com.spizganed.quickbuds.ui.GestureModel
 import com.spizganed.quickbuds.ui.MainActivity
+import com.spizganed.quickbuds.ui.Rows
 import com.spizganed.quickbuds.ui.ThemeRes
 
 /**
@@ -51,7 +55,7 @@ abstract class LiveTileService : TrackedTileService() {
 
         /** Asks the system to repaint the tiles that are not listening now. */
         fun refresh(c: Context) {
-            for (cls in listOf(NoiseTileService::class.java, LowLatencyTileService::class.java, WindTileService::class.java, DualTileService::class.java)) {
+            for (cls in listOf(NoiseTileService::class.java, LowLatencyTileService::class.java, WindTileService::class.java, DualTileService::class.java, TouchLockTileService::class.java)) {
                 runCatching { TileService.requestListeningState(c, ComponentName(c, cls)) }
             }
         }
@@ -113,7 +117,7 @@ abstract class SwitchTileService(private val label: Int, private val icon: Int) 
 }
 
 /** Low latency (game mode), as the widget's "ll" button. */
-class LowLatencyTileService : SwitchTileService(R.string.row_game_title, R.drawable.ic_bolt) {
+class LowLatencyTileService : SwitchTileService(R.string.row_game_title, R.drawable.ic_tile_low_latency) {
     override fun available() = WidgetSettings.available(this, "ll")
     override fun isOn() = WidgetStateStore.read(this).gameMode
     override fun tap() = Intent(WidgetActions.ACTION_GAME_TOGGLE)
@@ -132,6 +136,13 @@ class DualTileService : SwitchTileService(R.string.row_dual_title, R.drawable.ic
     override fun available() = WidgetSettings.available(this, "dual")
     override fun isOn() = WidgetSettings.featureOn(this, Feature.DUAL_DEVICE)
     override fun tap() = Intent(WidgetActions.ACTION_FEATURE_TOGGLE).putExtra(WidgetActions.EXTRA_FEATURE, Feature.DUAL_DEVICE)
+}
+
+/** Touch lock: the gestures do nothing ([TouchLock]). */
+class TouchLockTileService : SwitchTileService(R.string.sc_touch_lock_title, R.drawable.ic_gesture) {
+    override fun available() = RowRules.CONTROLS in Rows.of(this) && TouchLock.available(GestureModel.of(this))
+    override fun isOn() = TouchLock.isOn(this)
+    override fun tap() = Intent(WidgetActions.ACTION_TOUCH_LOCK)
 }
 
 /** Opens QuickBuds. */

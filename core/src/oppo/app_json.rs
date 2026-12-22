@@ -156,6 +156,8 @@ pub fn command(v: &Value) -> Option<Cmd> {
         "preferred" => Cmd::Preferred(match v["mac"].as_str() { Some(m) => Some(mac_bytes(m)?), None => None }),
         "controlsReads" => Cmd::ControlsReads(v["types"].as_array()?.iter().filter_map(|t| t.as_u64().map(|t| t as u8)).collect()),
         "gesture" => Cmd::Gesture(u("dev")?, u("act")?, u("fn")?),
+        "gestures" => Cmd::Gestures(v["list"].as_array()?.iter()
+            .map(|g| { let n = |i: usize| g[i].as_u64().and_then(|x| u8::try_from(x).ok()); Some([n(0)?, n(1)?, n(2)?]) }).collect::<Option<_>>()?),
         "holdModes" => Cmd::HoldModes(v["mask"].as_u64()? as u32, u("type")?),
         "onCall" => Cmd::OnCall(u("button")?, u("act")?, u("fn")?),
         "golden" => Cmd::Hearing(v["ops"].as_array()?.iter().map(golden_op).collect::<Option<Vec<_>>>()?.concat()),

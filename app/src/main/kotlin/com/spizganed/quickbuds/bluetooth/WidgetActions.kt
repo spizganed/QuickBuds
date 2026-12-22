@@ -8,6 +8,8 @@ object WidgetActions {
     /** Controls page: a feature button (WidgetSettings.FEATURE_BUTTONS), the `0x0403` id in [EXTRA_FEATURE]. */
     const val ACTION_FEATURE_TOGGLE = "com.spizganed.quickbuds.action.FEATURE_TOGGLE"
     const val EXTRA_FEATURE = "feature"
+    /** Touch lock on or off ([TouchLock]). */
+    const val ACTION_TOUCH_LOCK = "com.spizganed.quickbuds.action.TOUCH_LOCK"
     /**
      * Controls page: a quick button, target in [EXTRA_ANC_TARGET]. "anc" opens the
      * level picker; "trans" / "adapt" / "off" select that mode, or Off when it is the current one.

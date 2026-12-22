@@ -359,7 +359,7 @@ class GestureModel private constructor(
             return runCatching { parse(model.json) }.getOrDefault(EMPTY).also { cached = model.id to it }
         }
 
-        private fun parse(json: JSONObject): GestureModel {
+        internal fun parse(json: JSONObject): GestureModel {
             val p = ModelProfile(json)
             val control = p.gestures ?: JSONArray()
             val rows = LinkedHashMap<Gesture, List<GestureAction>>()

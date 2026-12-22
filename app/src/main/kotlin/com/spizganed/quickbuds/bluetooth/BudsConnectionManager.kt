@@ -34,6 +34,7 @@ import com.spizganed.quickbuds.protocol.OpoProtocol
 import com.spizganed.quickbuds.protocol.Feature
 import com.spizganed.quickbuds.protocol.RowRules
 import com.spizganed.quickbuds.ui.GestureConfigStore
+import com.spizganed.quickbuds.ui.GestureModel
 import com.spizganed.quickbuds.ui.OnCallConfigStore
 import com.spizganed.quickbuds.ui.ThemeRes
 import java.io.IOException
@@ -50,6 +51,8 @@ class BudsConnectionManager(private val context: Context) {
         private val RESTARTS = setOf(Feature.POWER_SAVING, Feature.HIRES_CODEC)
         /** A blocked socket.connect() gets its socket closed after this long, so the try can fail. */
         private const val CONNECT_TIMEOUT_MS = 12_000L
+        /** Longer than the touch lock's writes with their read-backs. */
+        private const val LOCK_CONFIRM_MS = 6_000L
         /** The shortest gap between two case reads over the Fast Pair stream. */
         private const val FP_CASE_READ_GAP_MS = 5 * 60_000L
         /** A fresh UUID query gets this long for its answer, then its receiver goes away. */
@@ -344,6 +347,11 @@ class BudsConnectionManager(private val context: Context) {
             silentUuids.clear()
         }
         lastDevice = device
+        // The table of the last link can be another pair's.
+        lastKeyFnTable = null
+        lastHoldAncMasks.clear()
+        lockTried.clear()
+        handler.removeCallbacks(touchLockDone)
         stopFastPair()
         val generation = synchronized(linkLock) { isConnecting = true; ++connectGeneration }
         // Starts the attempt, or clears the latch if the setup before it throws.
@@ -903,7 +911,11 @@ class BudsConnectionManager(private val context: Context) {
      * every gesture write is: re-read after a delay and log the diff, because a wrong command
      * number here would be ignored exactly as silently as everywhere else in this protocol.
      */
-    fun sendHoldAncModes(mask: Int, type: Int) { rust?.command("holdModes", "mask" to mask, "type" to type) }
+    fun sendHoldAncModes(mask: Int, type: Int) {
+        if (!editLocked { it.editMask(type, mask) }) writeHoldModes(mask, type)
+    }
+
+    private fun writeHoldModes(mask: Int, type: Int) { rust?.command("holdModes", "mask" to mask, "type" to type) }
 
     /**
      * On-call gesture writes — `btn 0x06`, `[CAPTURE]` 2026-09-22 (see
@@ -966,7 +978,64 @@ class BudsConnectionManager(private val context: Context) {
      * Returns false, and sends nothing, before the first table read: a write needs every other entry. A model with a
      * sparse table writes one entry, so an empty table read is enough there.
      */
-    fun writeGestureBinding(side: Int, keyFnAction: Int, functionByte: Int): Boolean {
+    fun writeGestureBinding(side: Int, keyFnAction: Int, functionByte: Int): Boolean =
+        editLocked { it.edit(side, keyFnAction, functionByte) } || writeGesture(side, keyFnAction, functionByte)
+
+    /** A change to a gesture that [TouchLock] holds goes into its saved values. True: it is locked, so nothing is sent now. */
+    private fun editLocked(edit: (TouchLock) -> TouchLock?): Boolean {
+        val address = lastDevice?.address ?: return false
+        val lock = edit(TouchLock.load(context, address) ?: return false) ?: return false
+        lock.save(context, address)
+        return lock.on
+    }
+
+    /** The lock's writes sent on this link: a write the buds refuse is not sent again and again. */
+    private val lockTried = mutableSetOf<TouchLock.Write>()
+
+    /** Touch lock on or off ([TouchLock]). The writes follow in [stepTouchLock]. */
+    fun setTouchLock(on: Boolean) {
+        val address = lastDevice?.address ?: return
+        val table = lastKeyFnTable ?: return log("TOUCH LOCK: refused, no gesture table yet")
+        val saved = TouchLock.load(context, address)
+        val lock = if (saved != null) saved.with(on) else if (!on) return
+            else TouchLock.of(GestureModel.of(context), table.entries, lastHoldAncMasks, ancMode ?: AncModes.OFF)
+                ?: return log("TOUCH LOCK: nothing to lock")
+        log("TOUCH LOCK: ${if (on) "on" else "off"}, ${lock.entries.size} gestures, hold ${lock.masks}")
+        lock.save(context, address)
+        lockTried.clear()
+        stepTouchLock()
+    }
+
+    /**
+     * Sends the lock's writes that the buds do not report yet. Runs after each gesture table read too, so a link lost
+     * halfway goes on at the next connect. The core shows a write before the buds confirm it, so the saved gestures go
+     * only when they still match [LOCK_CONFIRM_MS] later, after the core's read-back.
+     */
+    private fun stepTouchLock() {
+        val address = lastDevice?.address ?: return
+        val lock = TouchLock.load(context, address)
+        TouchLock.setOn(context, lock?.on == true)
+        val table = lastKeyFnTable ?: return
+        val todo = lock?.todo(table.entries, lastHoldAncMasks).orEmpty().filter { lockTried.add(it) }
+        val gestures = todo.filterIsInstance<TouchLock.Write.Gesture>()
+        if (gestures.isNotEmpty()) rust?.command("gestures", "list" to
+            org.json.JSONArray(gestures.map { org.json.JSONArray(listOf(it.dev, it.act, it.fn)) }))
+        todo.filterIsInstance<TouchLock.Write.Hold>().forEach { writeHoldModes(it.mask, it.type) }
+        handler.removeCallbacks(touchLockDone)
+        if (lock != null) handler.postDelayed(touchLockDone, LOCK_CONFIRM_MS)
+    }
+
+    private val touchLockDone = Runnable {
+        val address = lastDevice?.address ?: return@Runnable
+        val lock = TouchLock.load(context, address) ?: return@Runnable
+        val left = lock.todo(lastKeyFnTable?.entries ?: return@Runnable, lastHoldAncMasks)
+        log("TOUCH LOCK: ${if (lock.on) "on" else "off"}, not confirmed: ${left.size}")
+        if (!lock.on && left.isEmpty() && isConnected()) TouchLock.clear(context, address)
+    }
+
+    private fun touchLocked() = lastDevice?.address?.let { TouchLock.load(context, it) } != null
+
+    private fun writeGesture(side: Int, keyFnAction: Int, functionByte: Int): Boolean {
         val table = lastKeyFnTable
         val sparse = ModelProfile(ModelCatalog.current(context)?.json).sparseGestures
         if (table == null || (table.entries.isEmpty() && !sparse)) {
@@ -1089,6 +1158,9 @@ class BudsConnectionManager(private val context: Context) {
         if (table.entries.isEmpty()) return
         lastKeyFnTable = table
         log("KEYFN DIFF: ${keyFnDiff(table)}")
+        stepTouchLock()
+        // Locked, or not all back yet: the screen keeps the gestures as they were.
+        if (touchLocked()) return
         // Repaint the local record from the buds' own truth (GestureConfigStore / OnCallConfigStore).
         GestureConfigStore.syncFromDevice(context, table)
         OnCallConfigStore.syncFromDevice(context, table)
@@ -1399,7 +1471,8 @@ class BudsConnectionManager(private val context: Context) {
             onKeyFunctions(KeyFunctionParser.Table(0, entries.size, entries, ByteArray(0), false))
         } else if (changed("holdMasks")) {
             // The core reads the hold cycles after the gesture table: the hold sync needs both.
-            lastKeyFnTable?.let { GestureConfigStore.syncHoldFromDevice(context, it, lastHoldAncMasks) }
+            stepTouchLock()
+            if (!touchLocked()) lastKeyFnTable?.let { GestureConfigStore.syncHoldFromDevice(context, it, lastHoldAncMasks) }
         }
         if (changed("fit")) st.optJSONArray("fit")?.let { f -> calls += { it.onFitResult(f.getInt(0), f.getInt(1)) } }
         if (changed("pnc")) st.optJSONArray("pnc")?.let { p ->

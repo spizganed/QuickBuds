@@ -393,6 +393,7 @@ class BudsService : Service(), BudsConnectionManager.Listener {
             // Dual connection needs its 0x0413 follow-up, so it takes the app's own path.
             "FEATURE" -> if (feature == Feature.DUAL_DEVICE) manager?.setDualDevice(featureOn)
                 else if (feature >= 0) manager?.setFeature(feature, featureOn)
+            "TOUCH_LOCK" -> manager?.setTouchLock(!TouchLock.isOn(this))
             else -> statusLog("<< UNKNOWN widget action: '$widgetAction'")
         }
     }

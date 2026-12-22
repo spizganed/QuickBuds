@@ -18,9 +18,10 @@ object TileList {
 
     val ALL = listOf(
         Entry(R.string.anc_section, R.drawable.ic_mode_anc_medium, NoiseTileService::class.java),
-        Entry(R.string.row_game_title, R.drawable.ic_bolt, LowLatencyTileService::class.java),
+        Entry(R.string.row_game_title, R.drawable.ic_tile_low_latency, LowLatencyTileService::class.java),
         Entry(R.string.row_wind_noise_title, R.drawable.ic_anc, WindTileService::class.java),
         Entry(R.string.row_dual_title, R.drawable.ic_devices, DualTileService::class.java),
+        Entry(R.string.sc_touch_lock_title, R.drawable.ic_gesture, TouchLockTileService::class.java),
         Entry(R.string.widget_open_app, R.drawable.ic_stat_buds, OpenAppTileService::class.java),
     )
 

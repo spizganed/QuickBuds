@@ -90,6 +90,8 @@ pub enum Cmd {
     ControlsReads(Vec<u8>),
     /// One gesture on one bud: (dev, act, fn), written into every slot that bud has for it, outside on-call.
     Gesture(u8, u8, u8),
+    /// Several of them in one write: a read-back between two writes undoes the second one.
+    Gestures(Vec<[u8; 3]>),
     /// The hold's noise cycle: (mask, type).
     HoldModes(u32, u8),
     /// A both-buds entry (`dev 04`): button, act, fn.
@@ -1211,10 +1213,13 @@ impl Driver {
                 let p = cmd::gesture_table(&[crate::msg::Binding { dev, button: BUTTON_PRIMARY, act, func: f }]);
                 vec![Step::Emit, tx(p), Step::Wait(600), Step::Tx(CMD_QUERY_KEY_FUNCTION, None, Profile(self.s.model).gesture_query())]
             }
-            Cmd::Gesture(dev, act, f) => {
+            Cmd::Gesture(dev, act, f) => self.run_cmd(Cmd::Gestures(vec![[dev, act, f]])),
+            Cmd::Gestures(list) => {
                 let Some(table) = self.s.keyfn.as_mut() else { return vec![] };
                 let mut hit = false;
-                for e in table.iter_mut().filter(|e| e[0] == dev && e[2] == act && e[1] != BUTTON_ON_CALL) { e[3] = f; hit = true; }
+                for [dev, act, f] in list {
+                    for e in table.iter_mut().filter(|e| e[0] == dev && e[2] == act && e[1] != BUTTON_ON_CALL) { e[3] = f; hit = true; }
+                }
                 if !hit { return vec![]; }
                 let p = cmd::gesture_table(&table.iter().map(|e| crate::msg::Binding { dev: e[0], button: e[1], act: e[2], func: e[3] }).collect::<Vec<_>>());
                 vec![Step::Emit, tx(p), Step::Wait(600), Step::Tx(CMD_QUERY_KEY_FUNCTION, None, vec![])]
@@ -1255,6 +1260,18 @@ mod tests {
         // A report that omits the case cell also keeps the known level.
         d.apply(Event::Battery(vec![(1, 65, false), (2, 65, false)]));
         assert_eq!(d.snapshot().battery[2], Some((80, false)));
+    }
+
+    #[test]
+    fn several_gestures_go_out_in_one_write() {
+        let mut d = Driver::new(Settings::default());
+        d.connected(0, "X".into());
+        // The call entry (button 6) stays.
+        d.s.keyfn = Some(vec![[1, 1, 2, 1], [1, 2, 5, 7], [1, 3, 5, 7], [1, 6, 2, 0x1D], [2, 1, 2, 6]]);
+        let steps = d.run_cmd(Cmd::Gestures(vec![[1, 2, 0], [1, 5, 0]]));
+        assert_eq!(d.s.keyfn, Some(vec![[1, 1, 2, 0], [1, 2, 5, 0], [1, 3, 5, 0], [1, 6, 2, 0x1D], [2, 1, 2, 6]]));
+        assert_eq!(steps.len(), 4);
+        assert!(d.run_cmd(Cmd::Gestures(vec![[2, 3, 0]])).is_empty());
     }
 
     #[test]

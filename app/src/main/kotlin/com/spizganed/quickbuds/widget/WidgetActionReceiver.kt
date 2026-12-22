@@ -75,6 +75,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
                 if (feature < 0) return
                 shortAction = "FEATURE"
             }
+            WidgetActions.ACTION_TOUCH_LOCK -> shortAction = "TOUCH_LOCK"
             else -> {
                 Log.d("BudsWidget", "[RX] Unknown action, ignoring")
                 return
