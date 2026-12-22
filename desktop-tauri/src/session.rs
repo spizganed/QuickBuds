@@ -263,9 +263,9 @@ struct Conn<'a> {
     silent: bool,
     anc: AncOnConnect,
     /// The connect popup is due on this link: it is the first link of a Bluetooth connect (the same edge as
-    /// "Noise control on connect"), and the popup has not shown yet.
+    /// "Noise control on connect"), and the popup has not shown yet, or the lid closed since.
     popup_due: bool,
-    /// The driver gave [`Effect::LidClose`]: the buds are in the closed case.
+    /// Every wear value is 0: the buds are in the closed case (OPPO-PROTOCOL.md section 13). They can link like that.
     lid_closed: bool,
 }
 
@@ -299,10 +299,14 @@ impl Conn<'_> {
         }
         self.ready |= rest.iter().any(|e| matches!(e, Effect::Ready));
         self.silent |= rest.iter().any(|e| matches!(e, Effect::Silent));
-        self.lid_closed |= rest.iter().any(|e| matches!(e, Effect::LidClose));
+        if rest.iter().any(|e| matches!(e, Effect::State)) {
+            self.lid_closed = state_of(self.driver).0.wear == [Some(0); 3];
+            // The popup comes each time the lid opens.
+            self.popup_due |= self.lid_closed;
+        }
         effects(self.emit, self.driver, self.addr, rest);
         // The popup shows the battery: it waits for the first level the buds report.
-        if self.popup_due && self.ready && self.driver.common().battery.iter().any(Option::is_some) {
+        if self.popup_due && !self.lid_closed && self.ready && self.driver.common().battery.iter().any(Option::is_some) {
             self.popup_due = false;
             crate::popup::request();
         }

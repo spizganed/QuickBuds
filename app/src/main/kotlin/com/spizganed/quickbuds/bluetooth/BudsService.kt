@@ -643,6 +643,8 @@ class BudsService : Service(), BudsConnectionManager.Listener {
 
     private var connectPopup: ConnectPopup? = null
     private var connectPopupShown = false
+    /** Every wear value is 0: the buds are in the closed case (OPPO-PROTOCOL.md section 13). They can link like that. */
+    private var lidClosed = false
     private var liveUpdateShown = false
     private var liveUpdateKey: String? = null
     private val dismissLiveUpdate = Runnable {
@@ -652,7 +654,7 @@ class BudsService : Service(), BudsConnectionManager.Listener {
     }
 
     private fun maybeShowConnectPopup() {
-        if (connectPopupShown) return
+        if (connectPopupShown || lidClosed) return
         if (shouldSleep()) return
         if (!linkUp()) return
         connectPopupShown = true
@@ -763,7 +765,7 @@ class BudsService : Service(), BudsConnectionManager.Listener {
     }
 
     override fun onConnected(connected: Boolean) {
-        if (connected) sleepDisconnect = false
+        if (connected) sleepDisconnect = false else lidClosed = false
         // A restore in progress ends; the next ready link starts it again.
         if (!connected) com.spizganed.quickbuds.ui.ModelTestRestore.linkLost(this)
         // Our own sleep, not a lost link: the widget keeps showing the connected state and the last levels until the unlock reconnects.
@@ -888,6 +890,9 @@ class BudsService : Service(), BudsConnectionManager.Listener {
             updateNotification()
         }
         if (wasWorn && !isWorn(st.leftStatus) && !isWorn(st.rightStatus)) smartPause()
+        // The popup comes each time the lid opens.
+        lidClosed = leftRaw == 0 && rightRaw == 0 && caseSt == 0
+        if (lidClosed) connectPopupShown = false else maybeShowConnectPopup()
     }
 
     private fun isWorn(st: Int) = com.spizganed.quickbuds.ui.ModelTestAuto.inEar(st)

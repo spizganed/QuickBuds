@@ -606,7 +606,7 @@ Every part must be `1`-`3`.
 | `2` | In the ear (realme Buds Air Pro `200006`: no bit 0 set) `[CAPTURE]` |
 
 - **No in-ear sensor** `[CAPTURE]` (report #46, and the logs of the T200, T200x and Nord Buds 3r): these models answer `1` (out) for a bud in every state. They answer `0` or `4` when it sits in the case. The vendor wear-detection flag does not tell. The Bullets Wireless Z3 and the Buds Ace lack it and report `3`. The app therefore shows `1` and `5` as in the ear, with no wear label, until the buds report `3` or `7` once. It remembers that per model.
-- Lid close `[CAPTURE]`: about 1 s before the socket drops, the pushes fall to `0`, ending with `01 00 02 00 03 00`. No lasting "closed" state exists. The app logs `Case closed` and skips the reconnect retries. Opening the lid brings `04 04 04` and the case battery.
+- Lid close `[CAPTURE]`: about 1 s before the socket drops, the pushes fall to `0`, ending with `01 00 02 00 03 00`. No lasting "closed" state exists. The app logs `Case closed` and skips the reconnect retries. Opening the lid brings `04 04 04` and the case battery. Buds 4 can link while the case is still closed: the first wear push is then all `0`, and the lid open changes it at once `[CAPTURE]`. The connect popup waits for that, so it needs no BLE scan.
 
 ### Other battery sources `[VENDOR]`
 
@@ -626,12 +626,12 @@ The RFCOMM link is not the only source. HeyMelody reads two more. QuickBuds read
 | then | 1 | Colour, if flag bit 5 |
 | then | 2 | CRC16 value, if flag bit 6 |
 
-  - Buds 4 `065414`, one bud out, right after a connect `[CAPTURE]`: `14 54 06 3F 00 01 98 04 <address> 09 00 B5 00 02` with company `0x079A`, not `0x072F`. Product id `065414`, flags `3F`, pairing state `04`, status `09`, only the right level valid (`B5` = 90), colour `02`. What status `09` says of the lid is not proven.
+  - Buds 4 `065414`, one bud out, right after a connect `[CAPTURE]`: `14 54 06 3F 00 01 98 04 <address> 09 00 B5 00 02` with company `0x079A`, not `0x072F`. Product id `065414`, flags `3F`, pairing state `04`, status `09`, only the right level valid (`B5` = 90), colour `02`.
   - Flag bit 0 must be set, or the packet is not a fast-pairing packet.
   - A battery byte has a valid flag in bit 0. When it is 0, the level is unknown. Else the level is `(byte >> 1) & 0x7F`.
-  - Earbuds status: bit 0 is lid open. Bits 1 to 4 give the state of each bud (in the ear or in the case). The mapping is unknown.
+  - Earbuds status `[CAPTURE]` (Buds 4): bit 0 lid open, bit 1 left out of the case, bit 2 left in the ear, bit 3 right out of the case, bit 4 right in the ear. `00` = closed case, `01` = both buds in the open case. The pairing state is `04` with a link and `00` after it ends.
   - The realme layout is at least 18 bytes. The address is at offset 8 and the lid bit is at offset 14, bit 0. Its battery bytes are unknown.
-  - The Google Fast Pair service data `FE2C` (public spec) also carries battery when the buds are not discoverable. Byte 0 is flags. Then fields `0bLLLLTTTT` follow, each with L bytes. Type 3 (shown) or 4 (hidden) with L = 3 is the battery: left, right, case, in the stream's format.
+  - The Google Fast Pair service data `FE2C` (public spec) also carries battery when the buds are not discoverable. Byte 0 is flags. Then fields `0bLLLLTTTT` follow, each with L bytes. Type 3 (shown) or 4 (hidden) with L = 3 is the battery: left, right, case, in the stream's format. Buds 4 send `33` (type 3) with the lid open and `34` (type 4) with it closed `[CAPTURE]`.
   - QuickBuds scans for 10 s when the link gives no case level or `0`, at most once each 5 min. An OPPO packet counts only with the product id of the connected buds. A `FE2C` packet names no model. It counts when one sender alone sends a case level, or when one sender alone has the link's left and right levels. Buds 4 at 2026-11-13: three senders, one with the link's 90 / 90 `[CAPTURE]`. The found case level counts for 5 min. With "Hide old battery levels" on, a report without the case starts no scan.
 - **Call-audio event.** The buds send the AT command `+VDBTY` over the call-audio link. Android turns it into the broadcast `android.bluetooth.headset.action.VENDOR_SPECIFIC_HEADSET_EVENT`. The arguments are `[count, id, level, ...]`. Id 1 is left, 2 is right, 3 is the case. The level is a percent. A level of 0 is dropped. The command `+VDRV` carries the firmware versions.
 - **System level.** Android keeps one battery level for each paired device. It has no left, right or case split.
