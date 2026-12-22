@@ -154,13 +154,9 @@ fn radius(label: &str) -> i32 { if label == "panel" { 24 } else { 22 } }
 fn window(app: &AppHandle, label: &str) -> Option<WebviewWindow> {
     if let Some(w) = app.get_webview_window(label) { return Some(w); }
     let cfg = app.config().app.windows.iter().find(|w| w.label == label)?.clone();
-    let mut b = WebviewWindowBuilder::from_config(app, &cfg).ok()?;
+    let b = WebviewWindowBuilder::from_config(app, &cfg).ok()?;
     #[cfg(target_os = "macos")]
-    if label == "main" {
-        b = b.decorations(true)
-            .title_bar_style(tauri::TitleBarStyle::Overlay)
-            .hidden_title(true);
-    }
+    let b = if label == "main" { b.decorations(true).title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true) } else { b };
     let w = b.build().ok()?;
     style(&w, label);
     Some(w)
@@ -228,7 +224,8 @@ fn style(w: &WebviewWindow, label: &str) {
         if label != "popup" { let _ = w.set_effects(WindowEffectsConfig {
             effects: vec![Effect::Popover],
             state: Some(EffectState::Active),
-            radius: Some(f64::from(radius(label))),
+            // macOS rounds the decorated main window itself.
+            radius: (label != "main").then(|| f64::from(radius(label))),
             color: None,
             interactive: false,
         }); }

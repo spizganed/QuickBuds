@@ -779,6 +779,9 @@ html.native[data-style="glass"] .card,html.native[data-style="glass"] .group>.ro
 /* Native window: rounded shape (22 px, same as RADIUS in src/blur.rs), drag bar under the buttons. */
 html.native .win{border-radius:22px;overflow:hidden}
 html.native.winos .win,html.native.macos .win{border-radius:0}
+/* macOS: the native close, minimize and zoom buttons lie over the top left (78 x 28 px), so the sidebar starts below them. */
+html.native.macos .side{padding-top:36px}
+html.native.macos .win.sm .side{width:78px}
 html.native .caps{z-index:5}
 #dragbar{position:absolute;left:0;right:0;top:0;height:40px;z-index:4}
 
