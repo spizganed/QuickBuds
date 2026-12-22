@@ -8,8 +8,8 @@
   evenOdd turns into a hole, so each bud stays a single white path.
 
   Scale 0.1204 makes the pair 32 units tall, centred on its ink bounds. The outer group scales it
-  1.4x around the centre (about 45 units tall, the old icon's size, the largest measured to stay
-  inside the safe circle): at 32 units Nothing's themed icons drew it far smaller than the preview.
+  1.1x around the centre (50 units wide of the visible 72): at 1.4x the pair touched a round mask's
+  edge (issue 85). Themed icons use the monochrome layer, so this size does not change them.
 
   Solid white on the black ic_launcher_background.
 -->
@@ -19,7 +19,7 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <group android:pivotX="54" android:pivotY="54" android:scaleX="1.4" android:scaleY="1.4">
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="1.1" android:scaleY="1.1">
         <!-- Left bud glyph, facing right. -->
         <group android:scaleX="0.1204" android:scaleY="0.1204" android:translateX="31.03" android:translateY="37.63">
             <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
