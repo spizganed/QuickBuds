@@ -82,10 +82,8 @@
 </LinearLayout>
 </FrameLayout>
 <FrameLayout android:id="@+id/w_connv" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:visibility="gone" android:stateListAnimator="@animator/widget_press">
-<ImageView android:id="@+id/w_connv_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_panel" android:scaleType="fitXY" android:importantForAccessibility="no" />
-<ImageView android:id="@+id/w_connv_stroke" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_panel_stroke" android:scaleType="fitXY" android:importantForAccessibility="no" />
 <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center_horizontal" android:paddingStart="8dp" android:paddingEnd="8dp" android:paddingTop="10dp" android:paddingBottom="10dp">
-<ImageView android:id="@+id/w_connv_dot" android:layout_width="12dp" android:layout_height="12dp" android:src="@drawable/ic_status_dot_empty" android:scaleType="fitCenter" android:importantForAccessibility="no" />
+<ImageView android:id="@+id/w_connv_dot" android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_bluetooth" android:scaleType="fitCenter" android:importantForAccessibility="no" />
 <TextView android:id="@+id/w_connv_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:textSize="11sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:ellipsize="end" android:gravity="center" android:layout_marginTop="6dp" />
 </LinearLayout>
 </FrameLayout>

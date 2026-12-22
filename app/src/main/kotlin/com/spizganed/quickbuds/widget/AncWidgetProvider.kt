@@ -124,8 +124,8 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
         )
 
         private val CONN = Btn(R.id.w_conn, R.id.w_conn_bg, R.id.w_conn_stroke, R.id.w_conn_dot, R.id.w_conn_text)
-        /** The Connect chip for a widget narrower than the 2x2's minimum (the 1x1): dot over text, as the tiles stack icon over label. */
-        private val CONNV = Btn(R.id.w_connv, R.id.w_connv_bg, R.id.w_connv_stroke, R.id.w_connv_dot, R.id.w_connv_text)
+        /** Connect on a widget narrower than the 2x2's minimum (the 1x1): a flat icon over text on the widget's own box, with no chip (issue 75). */
+        private val CONNV = Btn(R.id.w_connv, 0, 0, R.id.w_connv_dot, R.id.w_connv_text)
         private const val COMPACT_DP = 110
 
         /** The Glass chip's view ids: its capsule bitmap, its dot and its label. It has its own size (44dp), so it needs its own views. */
@@ -305,14 +305,14 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
                 // Loading: the dot pulses until the link is up (or 15 s pass).
                 val dot = if (connecting && connectTick % 2 == 0) R.drawable.ic_status_dot_filled else R.drawable.ic_status_dot_empty
                 val root = if (showGlass) GCON.root else if (compact) CONNV.root else CONN.root
-                val btn = if (compact) CONNV else CONN
-                val sp = if (compact) 11f else connTextSp(context, id)
-                when (style) {
-                    ConnStyle.GLASS -> if (compact) {
-                        // The capsule bitmap is wider than a 1x1: the glass pill fill of a selected button instead.
-                        paint(context, v, btn, p, true)
-                        content(context, v, btn, p, true, dot, label, 12f, 12f / 5, sp)
-                    } else glassChip(context, v, p, label, dot, connTextSp(context, id))
+                val btn = CONN
+                val sp = connTextSp(context, id)
+                if (compact) {
+                    content(context, v, CONNV, p, false, R.drawable.ic_bluetooth, label, 24f, textSp = 11f)
+                    // Loading: the icon pulses, as the chip's dot does.
+                    v.setInt(CONNV.icon, "setImageAlpha", if (connecting && connectTick % 2 == 0) 110 else 255)
+                } else when (style) {
+                    ConnStyle.GLASS -> glassChip(context, v, p, label, dot, sp)
                     ConnStyle.MATERIAL -> {
                         // Material: the chip is the widget's only control, so it keeps its tonal fill (with or without the box).
                         paint(context, v, btn, p, true)
@@ -339,7 +339,8 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
 
             // Behind the chip: the empty rings, softened and faint (issue 23). While a connect waits for levels the page is blank.
             // It fades in with the sweep. Set both ways.
-            v.setFloat(R.id.w_content, "setAlpha", if (ghost) GHOST_ALPHA else k)
+            // The 1x1 shows only the Connect icon and text.
+            v.setFloat(R.id.w_content, "setAlpha", if (ghost) (if (compact) 0f else GHOST_ALPHA) else k)
 
             // Both pages and the list are filled every time, so the one sliding or fading out still
             // shows current values (a pick's highlight while the list closes).

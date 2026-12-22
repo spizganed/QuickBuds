@@ -207,10 +207,8 @@ def chip():
 </LinearLayout>
 </FrameLayout>
 <FrameLayout android:id="@+id/w_connv" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:visibility="gone" {PRESS}>
-<ImageView android:id="@+id/w_connv_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_panel" {IMG} />
-<ImageView android:id="@+id/w_connv_stroke" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_panel_stroke" {IMG} />
 <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center_horizontal" android:paddingStart="8dp" android:paddingEnd="8dp" android:paddingTop="10dp" android:paddingBottom="10dp">
-<ImageView android:id="@+id/w_connv_dot" android:layout_width="12dp" android:layout_height="12dp" android:src="@drawable/ic_status_dot_empty" android:scaleType="fitCenter" android:importantForAccessibility="no" />
+<ImageView android:id="@+id/w_connv_dot" android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_bluetooth" android:scaleType="fitCenter" android:importantForAccessibility="no" />
 {text("w_connv_text", 11, extra='android:layout_marginTop="6dp" ', height="wrap_content")}
 </LinearLayout>
 </FrameLayout>'''
