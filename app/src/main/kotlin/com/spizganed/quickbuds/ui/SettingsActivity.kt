@@ -64,7 +64,7 @@ class SettingsActivity : Activity() {
         ancConnectSubtitle = SettingRowFactory.subtitle(this, ancConnectRow)
         val connectPopupSw = SettingRowFactory.buildSwitch(
             this,
-            prefs.getBoolean(KEY_CONNECT_POPUP, false) && Settings.canDrawOverlays(this)
+            prefs.getBoolean(KEY_CONNECT_POPUP, false) && canPopup()
         )
         connectPopupSw.setOnCheckedChangeListener { _, on ->
             if (revertingConnectPopup) return@setOnCheckedChangeListener
@@ -152,7 +152,7 @@ class SettingsActivity : Activity() {
             ?: getString(R.string.language_system)
         languageSubtitle?.text = SettingRowFactory.described(getString(R.string.language_row_desc), language)
         paintAncOnConnect()
-        val canDraw = Settings.canDrawOverlays(this)
+        val canDraw = canPopup()
         if (pendingConnectPopup) {
             pendingConnectPopup = false
             prefs.edit().putBoolean(KEY_CONNECT_POPUP, canDraw).apply()
@@ -166,6 +166,9 @@ class SettingsActivity : Activity() {
             revertingConnectPopup = false
         }
     }
+
+    /** The connect popup needs to draw over other apps. Without that, Android 16 shows it as a live update. */
+    private fun canPopup() = Settings.canDrawOverlays(this) || BudsService.liveUpdates(this)
 
     private fun ancOnConnectLabel(value: String): String = when (value) {
         "" -> getString(R.string.anc_connect_keep)

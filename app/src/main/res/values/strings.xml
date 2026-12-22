@@ -1027,6 +1027,6 @@
     <string name="settings_anc_connect_sub">Apply a noise mode when buds connect</string>
     <string name="anc_connect_keep">Keep earbuds\' mode</string>
     <string name="anc_connect_last">Restore last mode</string>
-    <string name="settings_connect_popup_title">Connection battery card</string>
-    <string name="settings_connect_popup_sub">Show battery live update on Android 16, or a popup on older Android</string>
+    <string name="settings_connect_popup_title">Connection popup</string>
+    <string name="settings_connect_popup_sub">Show battery card on connect</string>
 </resources>
