@@ -18,6 +18,7 @@ class FindBudsSheet(private val activity: Activity, private val send: (Boolean) 
     fun show() {
         sheet.onDismiss { if (playing) send(false) }
         showFind()
+        sheet.cancel(activity.getString(R.string.dialog_close)) { sheet.close() }
         sheet.show()
     }
 

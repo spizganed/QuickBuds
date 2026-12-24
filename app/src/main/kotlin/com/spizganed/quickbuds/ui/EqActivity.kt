@@ -2,7 +2,6 @@ package com.spizganed.quickbuds.ui
 
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
-import android.animation.ValueAnimator
 import android.app.Activity
 import android.app.Dialog
 import android.content.ComponentName
@@ -20,7 +19,6 @@ import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 import com.spizganed.quickbuds.R
@@ -154,7 +152,7 @@ class EqActivity : Activity(), BudsConnectionManager.Listener {
     private var manager: BudsConnectionManager? = null
     private var bound = false
 
-    private lateinit var notConnected: TextView
+    private lateinit var root: LinearLayout
     private lateinit var builtInLabel: TextView
     private lateinit var builtInCard: LinearLayout
     private lateinit var bassSwitch: Switch
@@ -229,12 +227,9 @@ class EqActivity : Activity(), BudsConnectionManager.Listener {
         )
 
         val dp = { v: Float -> ThemeRes.dp(this, v) }
-        val root = SettingRowFactory.screen(this)
+        root = SettingRowFactory.screen(this)
 
         root.addView(SettingRowFactory.title(this, R.string.eq_title))
-
-        notConnected = sectionLabel(R.string.eq_not_connected)
-        root.addView(notConnected)
 
         builtInLabel = sectionLabel(R.string.eq_recommended)
         root.addView(builtInLabel)
@@ -280,7 +275,7 @@ class EqActivity : Activity(), BudsConnectionManager.Listener {
         bassCard.addView(bands)
         bassPanel = if (hasBassBands(this)) bands else bassSlider
         root.addView(bassCard.apply {
-            (layoutParams as? LinearLayout.LayoutParams)?.topMargin = dp(14f)
+            (layoutParams as? LinearLayout.LayoutParams)?.topMargin = dp(SettingRowFactory.CARD_GAP)
             if (!hasBassWave(this@EqActivity) && !hasBassBands(this@EqActivity)) visibility = View.GONE
         })
 
@@ -292,7 +287,7 @@ class EqActivity : Activity(), BudsConnectionManager.Listener {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(12f) }
+            ).apply { topMargin = dp(SettingRowFactory.CARD_GAP) }
         }
         customActions.visibility = View.GONE
         newButton = actionButton(R.drawable.ic_plus, R.string.eq_add) {
@@ -303,8 +298,8 @@ class EqActivity : Activity(), BudsConnectionManager.Listener {
         customActions.addView(newButton)
         root.addView(customActions)
 
-        selection = SelectionSlider(root)
-        setContentView(ScrollView(this).apply { addView(root) })
+        selection = SelectionSlider()
+        setContentView(SettingRowFactory.page(root))
         render()
     }
 
@@ -324,17 +319,17 @@ class EqActivity : Activity(), BudsConnectionManager.Listener {
     // ---------------------------------------------------------------- rendering
 
     private fun render() {
+        paint()
+        // Before the bind the link state is unknown.
+        manager?.let { SettingRowFactory.lockOffline(root, it.isConnected()) }
+    }
+
+    private fun paint() {
         // Never rebuild under a finger: a re-read landing mid-drag would yank the knob back.
         if (bassSlider.dragging || bandSliders.any { it.dragging }) return
         val m = manager
         val connected = m?.isConnected() == true
         val animate = motion.animate()
-        // Before the bind the screen does not know the link state, so it hides the label.
-        notConnected.visibility = when {
-            m == null -> View.GONE
-            connected -> View.GONE
-            else -> View.VISIBLE
-        }
         // The manager holds the latest state after the bind, also while the link is down.
         // Before the bind the screen paints the onCreate snapshot.
         val state = EqState.paint(m?.eq, snapshot)
@@ -345,8 +340,8 @@ class EqActivity : Activity(), BudsConnectionManager.Listener {
         state.bassWave?.let { bassSlider.value = it }
         state.bassBands.forEachIndexed { i, v -> v?.let { bandSliders[i].value = it } }
         // The buds move the switch; the slider follows it, animated only after the first paint.
-        if (bassOn != (bassPanel.visibility == View.VISIBLE)) {
-            if (bassPainted && animate) slide(bassPanel, bassOn, if (bassOn) 450 else 320)
+        if (bassOn != Motion.isOpen(bassPanel)) {
+            if (bassPainted && animate) Motion.slide(bassPanel, bassOn)
             else bassPanel.visibility = if (bassOn) View.VISIBLE else View.GONE
         }
         bassPainted = true
@@ -375,7 +370,6 @@ class EqActivity : Activity(), BudsConnectionManager.Listener {
                     SettingRowFactory.addSplit(builtInCard, it.row); it.card = it.row.parent as View
                 }
             }
-            c.setSelected(current == id, animate)
             if (current == id) selectedRow = c.row
         }
 
@@ -390,13 +384,12 @@ class EqActivity : Activity(), BudsConnectionManager.Listener {
                         SettingRowFactory.addSplit(customCard, n.row); n.card = n.row.parent as View
                         customCard.removeView(n.card)
                         customCard.addView(n.card, customCard.childCount - waitingChoices.size)
-                        if (animate) slide(n.card, open = true) { selection.snap() }
+                        if (animate) Motion.slide(n.card, open = true)
                     }
             }
             c.preset = p
             c.onClick = { motion.onUserAction(); manager?.selectCustomEq(p); render() }
             c.setName(p.name)
-            c.setSelected(current == p.id, animate)
             if (current == p.id) selectedRow = c.row
         }
         // A preset just sent to create shows at once, dimmed, until the buds' re-read brings the real one (about a second).
@@ -405,7 +398,7 @@ class EqActivity : Activity(), BudsConnectionManager.Listener {
             Choice(name, { c -> c.preset?.let { showEditor(it) } }) {}.also { n ->
                 n.row.alpha = 0.5f
                 SettingRowFactory.addSplit(customCard, n.row); n.card = n.row.parent as View
-                if (animate) slide(n.card, open = true)
+                if (animate) Motion.slide(n.card, open = true)
             }
         }
         val listed = customChoices.size + waitingChoices.size
@@ -415,27 +408,23 @@ class EqActivity : Activity(), BudsConnectionManager.Listener {
         val showNew = connected && hasCustom(this) && listed < maxCustom(this)
         when {
             shownNew == null || !animate -> customActions.visibility = if (showNew) View.VISIBLE else View.GONE
-            showNew != shownNew -> slide(customActions, showNew)
+            showNew != shownNew -> Motion.slide(customActions, showNew)
         }
         shownNew = showNew
         customHeader.visibility = if (listed == 0 && !showNew) View.GONE else View.VISIBLE
-        selection.moveTo(selectedRow, ThemeRes.color(this, R.attr.appColorAccent))
+        selection.moveTo(selectedRow)
     }
 
     /** Folds [c]'s card shut and removes it. Without [animate] it goes at once: the first fill does not slide. */
     private fun fold(c: Choice, animate: Boolean = true) {
         if (!animate) {
             (c.card.parent as? ViewGroup)?.removeView(c.card)
-            selection.snap()
             return
         }
         if (c.folding) return
         c.folding = true
-        slide(c.card, open = false) { (c.card.parent as? ViewGroup)?.removeView(c.card); selection.snap() }
+        Motion.slide(c.card, open = false) { (c.card.parent as? ViewGroup)?.removeView(c.card) }
     }
-
-    private fun slide(v: View, open: Boolean, ms: Long = if (open) 280 else 220, onEnd: (() -> Unit)? = null) =
-        Motion.slide(v, open, ms, onEnd)
 
     /**
      * The band editor, as a bottom sheet (HeyMelody's layout: Close / name / Rename, the curve, then
@@ -450,7 +439,7 @@ class EqActivity : Activity(), BudsConnectionManager.Listener {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = if (ThemeRes.glass(context) && !ThemeRes.nothing(context)) ThemeRes.floatingSheet(context) else ThemeRes.card(context, 28f, solid = true, base = ThemeRes.palette(context).background)
+            background = ThemeRes.dialog(context)
             setPadding(dp(8f), dp(18f), dp(8f), dp(18f))
         }
 
@@ -502,7 +491,7 @@ class EqActivity : Activity(), BudsConnectionManager.Listener {
                     d.dismiss()
                     deleting += key(p)
                     motion.onUserAction()
-                    // Both at once: the fold takes 220 ms, the buds' re-read longer.
+                    // Both at once: the fold takes 200 ms, the buds' re-read longer.
                     // The buds refuse to delete the preset in use: switch to a recommended one first. The core
                     // queues the commands in order, so the delete needs no timer (a timer died with the screen).
                     val other = builtInPresets().firstOrNull()?.first
@@ -544,7 +533,8 @@ class EqActivity : Activity(), BudsConnectionManager.Listener {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER
         background = ThemeRes.iconButton(context)
-        layoutParams = LinearLayout.LayoutParams(0, dp(46f), 1f)
+        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        minimumHeight = dp(48f)
         addView(ImageView(this@EqActivity).apply {
             layoutParams = LinearLayout.LayoutParams(dp(20f), dp(20f))
             setImageDrawable(ThemeRes.tint(this@EqActivity, iconRes, ThemeRes.color(this@EqActivity, R.attr.appColorAccent)))
@@ -574,7 +564,9 @@ class EqActivity : Activity(), BudsConnectionManager.Listener {
         bassSwitch.isEnabled = !on
         val sub = SettingRowFactory.subtitle(this, bassRow)
         SettingRowFactory.applying(sub, on)
-        if (!on) sub.setText(R.string.eq_basswave_sub)
+        if (on) return
+        sub.setText(R.string.eq_basswave_sub)
+        render()   // locks the switch again when the link dropped during the write
     }
     override fun onConnected(connected: Boolean) {
         render()
@@ -591,8 +583,8 @@ class EqActivity : Activity(), BudsConnectionManager.Listener {
     private fun sectionLabel(res: Int) = SettingRowFactory.sectionLabel(this, res)
 
     /**
-     * A preset row that lives across renders and is updated in place: [setSelected] fades the label between the
-     * text and accent colours, [setName] retitles it. Its [card] is set once the row is in a list ([SettingRowFactory.addSplit]).
+     * A preset row that lives across renders and is updated in place: [setName] retitles it, [selection]
+     * lights it. Its [card] is set once the row is in a list ([SettingRowFactory.addSplit]).
      */
     private inner class Choice(name: String, onEdit: ((Choice) -> Unit)?, var onClick: () -> Unit) {
         /** The buds' preset behind a custom row; the pencil shows once it is set (a placeholder has none yet). */
@@ -601,22 +593,21 @@ class EqActivity : Activity(), BudsConnectionManager.Listener {
         private var pencil: View? = null
         var folding = false
         lateinit var card: View
-        private var selected = false
         private val dp = { v: Float -> ThemeRes.dp(this@EqActivity, v) }
-        // Glass: the selected tile is lit; its label turns bright white, not the accent (low contrast on glass).
-        private val accent = if (ThemeRes.glass(this@EqActivity)) ThemeRes.palette(this@EqActivity).text else ThemeRes.color(this@EqActivity, R.attr.appColorAccent)
-        private val primary = ThemeRes.color(this@EqActivity, R.attr.appColorTextPrimary)
         private val label = TextView(this@EqActivity).apply {
             text = name
-            textSize = 15f
+            textSize = 16f
+            typeface = ThemeRes.medium(context)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            setTextColor(primary)
+            setTextColor(ThemeRes.color(this@EqActivity, R.attr.appColorTextPrimary))
         }
         val row = LinearLayout(this@EqActivity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(52f))
-            setPadding(dp(14f), 0, dp(14f), 0)
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            // A minimum: a name that wraps at a large font grows the row.
+            minimumHeight = dp(52f)
+            setPadding(dp(14f), dp(6f), dp(14f), dp(6f))
             setOnClickListener { Haptics.commit(it); onClick() }
             addView(label)
             if (onEdit != null) addView(iconButton(R.drawable.ic_pencil, R.string.eq_edit) { onEdit(this@Choice) }.apply {
@@ -628,17 +619,5 @@ class EqActivity : Activity(), BudsConnectionManager.Listener {
         }
 
         fun setName(n: String) { if (label.text.toString() != n) label.text = n }
-
-        fun setSelected(sel: Boolean, animate: Boolean) {
-            if (sel == selected) return
-            selected = sel
-            val to = if (sel) accent else primary
-            if (!animate) { label.setTextColor(to); return }
-            ValueAnimator.ofArgb(if (sel) primary else accent, to).apply {
-                duration = 260
-                addUpdateListener { label.setTextColor(it.animatedValue as Int) }
-                start()
-            }
-        }
     }
 }

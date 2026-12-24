@@ -12,9 +12,6 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.net.Uri
-import android.text.SpannableString
-import android.text.Spanned
-import android.text.style.TypefaceSpan
 import android.util.Log
 import android.view.View
 import android.widget.RemoteViews
@@ -68,16 +65,16 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
      * two-page widgets. S: three rings in a triangle, buttons in a 2x2 grid. M: both in one row. W: rings in a row,
      * buttons in a grid. The others show both at once.
      */
-    enum class Shape(private val classic: Int, private val nothing: Int, private val material: Int, val paged: Boolean = false) {
-        PAGES_S(R.layout.widget_pages, R.layout.widget_pages_n, R.layout.widget_pages_md, paged = true),
-        PAGES_M(R.layout.widget_pages_m, R.layout.widget_pages_m_n, R.layout.widget_pages_m_md, paged = true),
-        PAGES_W(R.layout.widget_pages_w, R.layout.widget_pages_w_n, R.layout.widget_pages_w_md, paged = true),
-        STRIP(R.layout.widget_strip, R.layout.widget_strip_n, R.layout.widget_strip_md),
-        COLUMN(R.layout.widget_column, R.layout.widget_column_n, R.layout.widget_column_md),
-        LIST(R.layout.widget_list, R.layout.widget_list_n, R.layout.widget_list_md);
+    enum class Shape(private val nothing: Int, private val material: Int, val paged: Boolean = false) {
+        PAGES_S(R.layout.widget_pages_n, R.layout.widget_pages_md, paged = true),
+        PAGES_M(R.layout.widget_pages_m_n, R.layout.widget_pages_m_md, paged = true),
+        PAGES_W(R.layout.widget_pages_w_n, R.layout.widget_pages_w_md, paged = true),
+        STRIP(R.layout.widget_strip_n, R.layout.widget_strip_md),
+        COLUMN(R.layout.widget_column_n, R.layout.widget_column_md),
+        LIST(R.layout.widget_list_n, R.layout.widget_list_md);
 
-        /** The layout for the chosen style ([WidgetSettings.nothingStyle], [WidgetSettings.materialStyle]). */
-        fun layout(c: Context) = if (WidgetSettings.nothingStyle(c)) nothing else if (WidgetSettings.materialStyle(c)) material else classic
+        /** The layout for the chosen style ([WidgetSettings.nothingStyle]); Glass takes Material's. */
+        fun layout(c: Context) = if (WidgetSettings.nothingStyle(c)) nothing else material
     }
 
     /**
@@ -128,8 +125,8 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
         private class GlassBtn(val root: Int, val bg: Int, val dot: Int, val label: Int)
         private val GCON = GlassBtn(R.id.w_gconn, R.id.w_gconn_bg, R.id.w_gconn_dot, R.id.w_gconn_text)
 
-        /** The Connect chip's look, one per style: Glass the app's pill, Material a tonal fill, QuickBuds a stroked panel, Pixel art a dashed outline. */
-        private enum class ConnStyle { GLASS, MATERIAL, QUICKBUDS, PIXEL }
+        /** The Connect chip's look, one per style: Glass the app's pill, Material a tonal fill, Pixel art a dashed outline. */
+        private enum class ConnStyle { GLASS, MATERIAL, PIXEL }
 
         /**
          * The chip's one text size: 14sp when the widget is narrower than 175dp, 18sp above it.
@@ -148,9 +145,8 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
 
         private fun connStyle(c: Context, p: Palette) = when {
             p.glass -> ConnStyle.GLASS
-            WidgetSettings.materialStyle(c) -> ConnStyle.MATERIAL
             WidgetSettings.nothingStyle(c) -> ConnStyle.PIXEL
-            else -> ConnStyle.QUICKBUDS
+            else -> ConnStyle.MATERIAL
         }
 
         private val CELLS = listOf(
@@ -301,7 +297,7 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             v.setViewVisibility(CONNV.root, if (showCompact) View.VISIBLE else View.GONE)
             v.setViewVisibility(GCON.root, if (showGlass) View.VISIBLE else View.GONE)
             if (chip) {
-                // Four looks, one per style: each style has its own Connect button.
+                // Each style has its own Connect button.
                 val label = context.getString(if (connecting) R.string.conn_connecting else R.string.conn_action_connect)
                 // Loading: the dot pulses until the link is up (or 15 s pass).
                 val dot = if (connecting && connectTick % 2 == 0) R.drawable.ic_status_dot_filled else R.drawable.ic_status_dot_empty
@@ -318,11 +314,6 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
                         // Material: the chip is the widget's only control, so it keeps its tonal fill (with or without the box).
                         paint(context, v, btn, p, true)
                         content(context, v, btn, p, true, dot, label, 12f, 12f / 5, sp)
-                    }
-                    ConnStyle.QUICKBUDS -> {
-                        // QuickBuds: the stroked panel, the same as the other buttons.
-                        paint(context, v, btn, p, false)
-                        content(context, v, btn, p, false, dot, label, 12f, 12f / 5, sp)
                     }
                     ConnStyle.PIXEL -> {
                         // Pixel art: the dashed outline, as the other buttons have it.
@@ -366,14 +357,14 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             val w = (o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).takeIf { it > 0 } ?: if (kind == Kind.COMBINED) 340 else 160).toFloat()
             val h = (o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).takeIf { it > 0 } ?: 160).toFloat()
             val g = geo(c)
-            val material = WidgetSettings.materialStyle(c)
+            val nothing = WidgetSettings.nothingStyle(c)
             val neck = ModelCatalog.profile(c).oneButton
             val battery = kind != Kind.CONTROLS
             val rings = kind == Kind.BATTERY_RINGS
             val controls = kind != Kind.BATTERY_ONLY && !rings
             val keys = if (controls) WidgetSettings.buttons(c, id).size.coerceAtLeast(1) else 0
             // Mirrors scripts/widget-layouts.py: PP the panel padding, GAP between panels and tiles.
-            val pp = if (material) 2f else if (WidgetSettings.nothingStyle(c)) 4f else 6f
+            val pp = if (nothing) 4f else 2f
             val gap = 5f
             val iw = w - 2 * g.side
             val ih = h - 2 * g.vert
@@ -411,7 +402,7 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
                 if (!controls) {
                     // The number beside the ring, where that gives a larger ring than the number under it (the 1x2).
                     val font = 14f
-                    val number = pctPaint(c, font).measureText(pctLabel(c, 100)) / c.resources.displayMetrics.density
+                    val number = pctPaint(c, font).measureText(pctLabel(100)) / c.resources.displayMetrics.density
                     val across = minOf(iw - 2 * pp - 8f - number, slot(0) - 2 * pp, 56f)
                     if (across > ring(0)) return Fit(Shape.LIST, across, font, 0)
                 }
@@ -432,7 +423,7 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             val ring = if (shape != Shape.PAGES_S) rowRing(c, w, h - (ih - ph))
                 else (if (neck) minOf(iw - 2 * pp, byH(ph)) else minOf((iw - gap) / 2 - 2 * pp, byH((ph - gap) / 2))).coerceIn(16f, 120f)
             return Fit(shape, ring, if (shape == Shape.PAGES_S) num(ring) else 0f,
-                tileW = (iw - (cols - 1) * g.gap) / cols - 2 * (if (material) 4f else 8f), tileH = tileH - 2 * vPad / rows, vPad = vPad)
+                tileW = (iw - (cols - 1) * g.gap) / cols - 2 * (if (nothing) 8f else 4f), tileH = tileH - 2 * vPad / rows, vPad = vPad)
         }
 
         /** The widget box: Nothing's own widgets' radius in the Nothing style, else per size. */
@@ -499,15 +490,11 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             return bmp
         }
 
-        /** A battery panel. Material draws none (one background). */
+        /** A battery panel. Material and Glass draw none (one background). */
         private fun panelBg(c: Context, v: RemoteViews, id: Int, p: Palette) {
-            if (p.glass) {
-                // Glass: the battery panels melt into the plate.
-                return v.setImageViewResource(id, android.R.color.transparent)
-            }
-            if (WidgetSettings.materialStyle(c)) return v.setImageViewResource(id, android.R.color.transparent)
+            if (!WidgetSettings.nothingStyle(c)) return v.setImageViewResource(id, android.R.color.transparent)
             v.setImageViewResource(id, panelRes(c))
-            v.setInt(id, "setColorFilter", panelColor(c, p))
+            v.setInt(id, "setColorFilter", panelColor(p))
         }
 
         private fun panelRes(c: Context) =
@@ -517,16 +504,10 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
         private fun boxColor(p: Palette) =
             if (Palette.luminance(p.card) < 0.005) Palette.blend(p.card, p.text, 0.11f) else p.card
 
-        /**
-         * Battery panel colour: `card` lightened ~4% toward `text`. The Nothing style lightens
-         * the panel 7% toward `text`.
-         */
-        private fun panelColor(c: Context, p: Palette) =
-            // Material: one background, as Google's widgets have; panels melt into the box and only a selection is filled.
-            if (WidgetSettings.materialStyle(c)) boxColor(p)
-            else if (WidgetSettings.nothingStyle(c)) Palette.blend(boxColor(p), p.text, 0.07f) else Palette.blend(boxColor(p), p.text, 0.04f)
+        /** The Nothing style's panel colour: the box lightened 7% toward `text`. */
+        private fun panelColor(p: Palette) = Palette.blend(boxColor(p), p.text, 0.07f)
 
-        /** Dot style: the panel's dashed grey outline, as the buttons have it. Classic draws none, so it is hidden (set both ways). */
+        /** Dot style: the panel's dashed grey outline, as the buttons have it. The other styles draw none, so it is hidden (set both ways). */
         private fun panelOutline(c: Context, v: RemoteViews, id: Int, p: Palette) {
             val n = WidgetSettings.nothingStyle(c)
             v.setViewVisibility(id, if (n) View.VISIBLE else View.GONE)
@@ -536,11 +517,10 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
         }
 
         /**
-         * Classic: selected is an accent fill and stroke, otherwise the panel colour with an `outline` stroke.
+         * Material: only a selected button is filled (tonal). Glass: every button a faint capsule, the lit one the accent.
          * Nothing: every button and battery panel has a slightly lighter fill and a dashed grey outline, the selected one an accent one.
          */
         private fun paint(c: Context, v: RemoteViews, b: Btn, p: Palette, selected: Boolean) {
-            val n = WidgetSettings.nothingStyle(c)
             if (p.glass) {
                 // Glass, as the app's noise control: every button a faint capsule, the lit one the accent.
                 v.setImageViewResource(b.stroke, android.R.color.transparent)
@@ -554,25 +534,24 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
                 return
             }
             v.setImageViewResource(b.bg, panelRes(c))
-            if (WidgetSettings.materialStyle(c)) {
+            if (!WidgetSettings.nothingStyle(c)) {
                 // Material: only a selected button is filled (tonal); no outline, no box otherwise.
                 v.setImageViewResource(b.stroke, android.R.color.transparent)
                 if (!selected) return v.setImageViewResource(b.bg, android.R.color.transparent)
                 v.setInt(b.bg, "setColorFilter",
                     if (WidgetSettings.systemRoles(c) && android.os.Build.VERSION.SDK_INT >= 31) WidgetSettings.systemSelected(c, p.isLight)
-                    else Palette.blend(panelColor(c, p), p.accent, 0.35f))
+                    else Palette.blend(boxColor(p), p.accent, 0.35f))
                 return
             }
-            v.setInt(b.bg, "setColorFilter", if (selected && !n) p.accent else panelColor(c, p))
-            v.setImageViewResource(b.stroke, if (n) (if (selected) R.drawable.widget_panel_select_n else R.drawable.widget_panel_dots_n)
-                else R.drawable.widget_panel_stroke)
-            v.setInt(b.stroke, "setColorFilter", if (selected) p.accent else if (n) Palette.blend(boxColor(p), p.text, 0.2f) else p.outline)
+            v.setInt(b.bg, "setColorFilter", panelColor(p))
+            v.setImageViewResource(b.stroke, if (selected) R.drawable.widget_panel_select_n else R.drawable.widget_panel_dots_n)
+            v.setInt(b.stroke, "setColorFilter", if (selected) p.accent else Palette.blend(boxColor(p), p.text, 0.2f))
         }
 
-        /** Paints [b] with [icon] and [text]: selected on-accent (Classic fill) or accent (Nothing outline), else secondary. Returns the text colour. */
+        /** Paints [b] with [icon] and [text]: selected `text` (Material), on-accent (Glass) or accent (Nothing outline), else secondary. Returns the text colour. */
         private fun content(context: Context, v: RemoteViews, b: Btn, p: Palette, selected: Boolean, icon: Int, text: CharSequence?, iconDp: Float, pitch: Float = DOT_DP, textSp: Float? = null): Int {
             val fg = if (!selected) p.textSecondary else if (WidgetSettings.nothingStyle(context)) p.accent
-                else if (p.glass) p.onAccent else if (WidgetSettings.materialStyle(context)) p.text else p.onAccent
+                else if (p.glass) p.onAccent else p.text
             if (p.glass) {
                 // Glass: the icon with depth, as in the app (a bitmap; no colour filter).
                 val h = ThemeRes.dp(context, iconDp).coerceAtLeast(1)
@@ -677,13 +656,10 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
                 v.setImageViewBitmap(ringId, ring(context, p, levels[slot], if (neck) SLOT_NECK else slot, statuses[slot], fit.ring, k).let { if (ghost && GHOST_BLUR) soften(context, it) else it })
                 pctText(context, v, pct, p, levels[slot], if (sized) fit.font else null)
                 v.setViewVisibility(pct, if (fit.bare) View.GONE else if (ghost) View.INVISIBLE else View.VISIBLE)
-                val inEar = statuses[slot] == 3 || statuses[slot] == 7
                 val text = if (slot == 1 || neck) context.getString(names[slot]) else wearLabel(context, statuses[slot]) ?: context.getString(names[slot])
-                // Nothing, Material and the sized shapes: no wear text, the glyph's shade says it ([nothingTint]) and the ring's content description reads it.
-                val noLabel = WidgetSettings.nothingStyle(context) || WidgetSettings.materialStyle(context) || sized
-                v.setViewVisibility(label, if (noLabel) View.GONE else if (ghost) View.INVISIBLE else View.VISIBLE)
+                // No wear text: the glyph's shade says it ([glyphTint]) and the ring's content description reads it.
+                v.setViewVisibility(label, View.GONE)
                 v.setContentDescription(ringId, if (slot == 1 || neck) text else context.getString(names[slot]) + ", " + text)
-                if (!noLabel) setText(context, v, label, if (inEar) semibold(text) else text, if (inEar) p.text else p.textSecondary)
             }
         }
 
@@ -695,9 +671,8 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
                 val pct = pctPaint(context, 20f).fontMetrics.let { it.descent - it.ascent } / context.resources.displayMetrics.density
                 return minOf(h - 20f - 5f - pct, (w - 6f - 8f) / 3 - 4f).coerceIn(28f, 160f)
             }
-            // Page padding 12 across, 20 down; panel padding 8; texts: percentage + label lines.
-            val texts = if (WidgetSettings.materialStyle(context)) 24f * 1.3f + 2f
-                else 18f * 1.3f + 12f * 1.3f + 2f
+            // Page padding 12 across, 20 down; panel padding 8; texts: the percentage line.
+            val texts = 24f * 1.3f + 2f
             val byHeight = h - 20f - 8f - texts - 6f
             val byWidth = (w - 12f - 6f * 2) / 3 - 8f
             return minOf(byHeight, byWidth).coerceIn(28f, 120f)
@@ -705,25 +680,18 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
 
         /** Percentage, always `text`: nothing in the battery display changes colour by level. [sizeDp]: the sized shapes' number size. */
         private fun pctText(context: Context, v: RemoteViews, id: Int, p: Palette, level: Int, sizeDp: Float? = null) {
-            setText(context, v, id, pctLabel(context, level), p.text, strong = true, sizeDp = sizeDp)
+            setText(context, v, id, pctLabel(level), p.text, strong = true, sizeDp = sizeDp)
         }
 
         /**
-         * A widget text. Classic: a TextView. Dot matrix and Material: an ImageView showing the text drawn in Doto or
+         * A widget text: an ImageView showing the text drawn in Doto (dot matrix) or
          * Google Sans Flex ([strong]: semibold), because launchers ignore `@font/` in widget XML. The layout sets the view's
          * height (sp x 1.2) and the bitmap scales to it, so this draws at one fixed size. With [sizeDp] (the sized shapes),
-         * the text is drawn at that size and the view wraps it; Classic sets the TextView's size.
+         * the text is drawn at that size and the view wraps it.
          */
         private fun setText(context: Context, v: RemoteViews, id: Int, text: CharSequence, color: Int, strong: Boolean = false, sizeDp: Float? = null) {
-            val material = WidgetSettings.materialStyle(context)
-            if (!WidgetSettings.nothingStyle(context) && !material) {
-                v.setTextViewText(id, text)
-                v.setTextColor(id, color)
-                if (sizeDp != null) v.setTextViewTextSize(id, android.util.TypedValue.COMPLEX_UNIT_DIP, sizeDp)
-                return
-            }
             val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                typeface = if (material) materialFont(context, strong) else com.spizganed.quickbuds.ui.ThemeRes.dotFont(context)
+                typeface = if (WidgetSettings.nothingStyle(context)) ThemeRes.dotFont(context) else materialFont(context, strong)
                 textSize = (sizeDp ?: 32f) * context.resources.displayMetrics.density
                 this.color = color
             }
@@ -740,10 +708,6 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
         private fun materialFont(context: Context, strong: Boolean): android.graphics.Typeface =
             androidx.core.content.res.ResourcesCompat.getFont(context, if (strong) R.font.google_sans_flex_semibold else R.font.google_sans_flex_medium)
                 ?: android.graphics.Typeface.DEFAULT
-
-        private fun semibold(text: String) = SpannableString(text).apply {
-            setSpan(TypefaceSpan("sans-serif-medium"), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
 
         private fun wearLabel(context: Context, status: Int): String? = when (status) {
             2, 3, 7 -> context.getString(R.string.status_in_ear)
@@ -818,7 +782,7 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
                     v.setViewPadding(R.id.w_q0_in, side, top, side, top)
                 } else if (android.os.Build.VERSION.SDK_INT >= 31) {
                     // Older Android keeps the layout's size.
-                    val dp = if (single) 48f else if (WidgetSettings.materialStyle(context)) 36f else 30f
+                    val dp = if (single) 48f else 36f
                     v.setViewLayoutWidth(R.id.w_q0_icon, dp, android.util.TypedValue.COMPLEX_UNIT_DIP)
                     v.setViewLayoutHeight(R.id.w_q0_icon, dp, android.util.TypedValue.COMPLEX_UNIT_DIP)
                 }
@@ -845,11 +809,9 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
         private fun tileLabels(context: Context, full: List<String>, short: List<String>, fit: Fit): Pair<List<String>?, Float?> {
             if (fit.tileH < 40f) return null to null
             // The sized shapes' layouts set 12sp.
-            val sizes = if (!fit.shape.paged) listOf(12f) else listOf(if (WidgetSettings.materialStyle(context)) 17f else 15f, 14f, 12f, 11f)
+            val sizes = if (!fit.shape.paged) listOf(12f) else listOf(if (WidgetSettings.nothingStyle(context)) 15f else 17f, 14f, 12f, 11f)
             val paint = Paint().apply {
-                typeface = if (WidgetSettings.materialStyle(context)) materialFont(context, false)
-                    else if (WidgetSettings.nothingStyle(context)) ThemeRes.dotFont(context)
-                    else android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+                typeface = if (WidgetSettings.nothingStyle(context)) ThemeRes.dotFont(context) else materialFont(context, false)
             }
             // The tile's padding and a margin.
             val room = (fit.tileW * 0.9f - 4f) * context.resources.displayMetrics.density
@@ -996,7 +958,7 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             val nothing = WidgetSettings.nothingStyle(context)
             val live = if (nothing) nothingTint(p, slot == 1, status)
                 else if (p.glass) Palette.withAlpha(p.ink, if (slot == 1 || status < 0 || com.spizganed.quickbuds.ui.ModelTestAuto.inEar(status)) 0.95f else if (status == 4 || status == 0) 0.45f else 0.7f)
-                else BudsStatusView.wearTint(p, slot == 1, status, ThemeRes.material(context))
+                else BudsStatusView.wearTint(p, slot == 1, status)
             if (k >= 1f) return live
             val ghost = if (nothing) nothingTint(p, false, 4) else Palette.withAlpha(p.textSecondary, 0.45f)
             return androidx.core.graphics.ColorUtils.blendARGB(ghost, live, k)
@@ -1131,7 +1093,7 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
 
         /** Outline track, accent arc from 12 o'clock, and the glyph in [tint] at its true ratio, in a [size] square. */
         /** [fill] scales the glyph's box: Nothing's thin ring sits closer around a bigger glyph. */
-        /** [ring] and [withGlyph] (Classic, Material and Nothing only): draw just the ring or just the glyph, for the dot grid's separate passes. */
+        /** [ring] and [withGlyph] (Material and Nothing only): draw just the ring or just the glyph, for the dot grid's separate passes. */
         private fun drawRing(context: Context, c: Canvas, size: Float, p: Palette, level: Int, slot: Int, tint: Int, stroke: Float = size * 0.085f, track: Int = p.outline, fill: Float = 1f, ring: Boolean = true, withGlyph: Boolean = true): android.graphics.Rect {
             if (p.glass) {
                 // Glass: the same ring and glyph as the app's home tile.
@@ -1309,7 +1271,7 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
         private fun dim(p: Palette) = Palette.blend(boxColor(p), p.textSecondary, 0.5f)
 
         /**
-         * An icon: the drawable itself (Classic), or its dot-matrix version (Nothing), [dp] tall on the
+         * An icon: the drawable itself (Material), or its dot-matrix version (Nothing), [dp] tall on the
          * widget. Tinted by the caller's colour filter. Dots [pitch] dp apart ([dotDp]).
          */
         private fun icon(context: Context, v: RemoteViews, id: Int, res: Int, dp: Float, pitch: Float = DOT_DP) {
@@ -1382,20 +1344,18 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
         /** The pages' spacing in dp, per style. Mirrors scripts/widget-layouts.py `GEO`; keep them equal. */
         private class Geo(val side: Float, val vert: Float, val gap: Float)
         private val GEO_NOTHING = Geo(3f, 7f, 4f)
-        private val GEO_CLASSIC = Geo(6f, 8f, 6f)
         private val GEO_MATERIAL = Geo(5f, 8f, 4f)
-        private fun geo(c: Context) = if (WidgetSettings.nothingStyle(c)) GEO_NOTHING else if (WidgetSettings.materialStyle(c)) GEO_MATERIAL else GEO_CLASSIC
+        private fun geo(c: Context) = if (WidgetSettings.nothingStyle(c)) GEO_NOTHING else GEO_MATERIAL
 
         /** A percentage's font at [sizeDp], for measuring. */
         private fun pctPaint(context: Context, sizeDp: Float) = Paint().apply {
-            typeface = if (WidgetSettings.materialStyle(context)) materialFont(context, true)
-                else android.graphics.Typeface.create(if (WidgetSettings.nothingStyle(context)) ThemeRes.dotFont(context) else android.graphics.Typeface.SANS_SERIF, android.graphics.Typeface.BOLD)
+            typeface = if (WidgetSettings.nothingStyle(context)) android.graphics.Typeface.create(ThemeRes.dotFont(context), android.graphics.Typeface.BOLD)
+                else materialFont(context, true)
             textSize = sizeDp * context.resources.displayMetrics.density
         }
 
-        /** The level as the widgets show it: "57%" (Classic), just the number (Nothing), or a dash. */
-        private fun pctLabel(context: Context, level: Int) =
-            if (level !in 0..100) "—" else if (WidgetSettings.nothingStyle(context) || WidgetSettings.materialStyle(context)) "$level" else "$level%"
+        /** The level as the widgets show it: just the number, or a dash. */
+        private fun pctLabel(level: Int) = if (level !in 0..100) "—" else "$level"
 
         private fun openAppPI(context: Context): PendingIntent = PendingIntent.getActivity(
             context, 400, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),

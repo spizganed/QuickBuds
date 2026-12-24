@@ -502,7 +502,6 @@
     <string name="widget_cycle_name">QuickBuds noise cycle</string>
     <string name="widget_tap_opens_title">Tap opens QuickBuds</string>
     <string name="widget_tap_opens_sub">A tap on the widget opens the app</string>
-    <string name="widget_style_classic" translatable="false">QuickBuds</string>
     <string name="widget_style_nothing" translatable="false">Pixel art</string>
     <string name="widget_style_material" translatable="false">Material</string>
     <string name="widget_style_glass" translatable="false">Glass</string>

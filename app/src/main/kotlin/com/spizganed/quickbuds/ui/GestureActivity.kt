@@ -3,12 +3,8 @@ package com.spizganed.quickbuds.ui
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
-import android.view.Gravity
 import android.view.View
-import android.widget.Button
-import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import com.spizganed.quickbuds.R
 import com.spizganed.quickbuds.bluetooth.BudsService
@@ -22,7 +18,7 @@ import com.spizganed.quickbuds.widget.WidgetStateStore
  * Earbud controls — bind a gesture to an action, per bud.
  *
  * LAYOUT, top to bottom (as specified):
- *   1. the selected bud's icon
+ *   1. the title
  *   2. a Left / Right selector — the two buds are configured separately, because
  *      they can be bound to different actions
  *   3. "When not on call", then one row per gesture
@@ -49,11 +45,7 @@ class GestureActivity : Activity() {
     /** The model's rows and options, read on every render (a model pick can change it). */
     private lateinit var model: GestureModel
 
-    private lateinit var btnLeft: Button
-    private lateinit var btnRight: Button
-    private lateinit var sideSeg: AncSegmentedView
-    private val glass get() = ThemeRes.glass(this) && !ThemeRes.nothing(this)
-    private lateinit var sideRow: View
+    private lateinit var sidePicker: AncSegmentedView
     private lateinit var lockCard: LinearLayout
     private lateinit var lockSwitch: android.widget.Switch
     private lateinit var gestureList: LinearLayout
@@ -71,38 +63,13 @@ class GestureActivity : Activity() {
         root.addView(SettingRowFactory.title(this, R.string.gesture_title))
 
         // --- 2. Left / Right selector ---
-        //
-        // Two equal buttons rather than a segmented control: the project has no
-        // segmented widget and the chip drawables already exist, so this matches
-        // the Dev Tools tab row exactly. Selection is shown by the active chip
-        // drawable, the same language updateTabButtons() uses.
-        val sideRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-        }
-
-        btnLeft = sideButton(R.string.gesture_bud_left) { selectSide(GestureSide.LEFT) }
-        btnRight = sideButton(R.string.gesture_bud_right) { selectSide(GestureSide.RIGHT) }
-        if (glass) {
-            // Glass: the two buds as icons in a compact selector.
-            sideSeg = AncSegmentedView(this, listOf("", ""), listOf(R.drawable.ic_bud_left, R.drawable.ic_bud_right)).apply {
-                selected = if (side == GestureSide.LEFT) 0 else 1
-                contentDescription = getString(R.string.gesture_bud_left) + ", " + getString(R.string.gesture_bud_right)
-                onSegmentTapped = { selectSide(if (it == 0) GestureSide.LEFT else GestureSide.RIGHT) }
-            }
-            sideRow.addView(sideSeg, LinearLayout.LayoutParams(dp(170f), LinearLayout.LayoutParams.WRAP_CONTENT))
-        } else {
-            sideRow.addView(btnLeft)
-            sideRow.addView(btnRight)
-        }
-        root.addView(sideRow)
-        this.sideRow = sideRow
+        sidePicker = SettingRowFactory.sides(this, R.string.gesture_bud_left, R.string.gesture_bud_right,
+            if (side == GestureSide.LEFT) 0 else 1) { selectSide(if (it == 0) GestureSide.LEFT else GestureSide.RIGHT) }
+        root.addView(sidePicker)
 
         // --- 3. Gesture list ---
-        val scroll = ScrollView(this).apply {
+        // Its rows fade out under the selector, which stays.
+        val scroll = FadingScrollView(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
             )
@@ -172,21 +139,6 @@ class GestureActivity : Activity() {
         super.onResume()
         lockSwitch.isChecked = TouchLock.isOn(this)
         render()
-    }
-
-    /** A Left/Right chip. Equal width via weight, so neither label can clip. */
-    private fun sideButton(labelRes: Int, onClick: () -> Unit): Button {
-        val dp = { v: Float -> ThemeRes.dp(this, v) }
-        return Button(this).apply {
-            setText(labelRes)
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                .apply { val m = dp(if (ThemeRes.material(this@GestureActivity)) 2f else 4f); marginStart = m; marginEnd = m }
-            minWidth = 0
-            minHeight = dp(42f)
-            textSize = 13f
-            typeface = ThemeRes.bold(context)
-            setOnClickListener { onClick() }
-        }
     }
 
     private fun selectSide(newSide: GestureSide) {
@@ -282,13 +234,8 @@ class GestureActivity : Activity() {
         lockCard.visibility = if (WidgetStateStore.read(this).connected && TouchLock.available(model)) View.VISIBLE else View.GONE
         // A neckband has one button, written as the left bud (`dev 01`).
         if (model.oneButton) side = GestureSide.LEFT
-        sideRow.visibility = if (model.oneButton) View.GONE else View.VISIBLE
-
-        if (glass) sideSeg.selected = if (side == GestureSide.LEFT) 0 else 1
-        else {
-            paintSideButton(btnLeft, side == GestureSide.LEFT)
-            paintSideButton(btnRight, side == GestureSide.RIGHT)
-        }
+        sidePicker.visibility = if (model.oneButton) View.GONE else View.VISIBLE
+        sidePicker.selected = if (side == GestureSide.LEFT) 0 else 1
 
         gestureList.removeAllViews()
         for ((index, gesture) in model.rows.keys.withIndex()) {
@@ -310,28 +257,6 @@ class GestureActivity : Activity() {
             if (index > 0) onCallList.addView(SettingRowFactory.buildDivider(this))
             onCallList.addView(buildOnCallRow(gesture))
         }
-    }
-
-    private fun paintSideButton(button: Button, active: Boolean) {
-        // The chosen side is an outline, like every other selection.
-        val accent = ThemeRes.color(this, R.attr.appColorAccent)
-        // Glass: the control is glass; the chosen side is lit, its label white.
-        if (ThemeRes.glass(this)) {
-            button.background = ThemeRes.GlassDrawable(this, ThemeRes.FULL, selected = active, strong = active)
-            button.foreground = null
-            button.setTextColor(if (active) android.graphics.Color.WHITE else ThemeRes.color(this, R.attr.appColorTextSecondary))
-            return
-        }
-        // Material: 12dp tiles, the chosen side filled, as the Style picker.
-        if (ThemeRes.material(this)) {
-            button.background = if (active) ThemeRes.shape(this, accent, null, 12f) else ThemeRes.card(this, 12f)
-            button.foreground = null
-            button.setTextColor(if (active) ThemeRes.onFill(this) else ThemeRes.color(this, R.attr.appColorTextPrimary))
-            return
-        }
-        button.background = ThemeRes.chip(this, false)
-        button.foreground = if (active) ThemeRes.selectedBorder(this, accent, 10f) else null
-        button.setTextColor(if (active) accent else ThemeRes.color(this, R.attr.appColorTextPrimary))
     }
 
     /**
@@ -474,7 +399,7 @@ class GestureActivity : Activity() {
      * Bottom sheet listing the actions this gesture may take.
      *
      * SINGLE-SELECT gestures commit on tap and the sheet closes. TAP-AND-HOLD is
-     * multi-select ([dismissOnSelect] false): tapping toggles and the sheet stays
+     * multi-select ([BottomSheetDialog.checkBoxes]): tapping toggles and the sheet stays
      * open with a Done button, because "add or remove several" cannot work if the
      * first tap dismisses it.
      *
@@ -512,7 +437,7 @@ class GestureActivity : Activity() {
 
         val sheet = BottomSheetDialog(this)
         sheet.title(getString(gesture.labelRes))
-            .dismissOnSelect(false)
+            .checkBoxes()
             .confirm(getString(R.string.gesture_done)) {
                 // Below the model's minimum it closes without a write (only a never-set hold can be).
                 if (working.size >= model.holdMin) {

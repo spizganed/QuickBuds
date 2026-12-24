@@ -51,8 +51,7 @@ internal class SliderTouch(private val view: View) {
 }
 
 /**
- * A stepped horizontal slider in [EqCurveView]'s visual language: accent track fill, a ringed
- * knob and the value above the knob. Like the curve, the knob follows
+ * A stepped horizontal slider: accent track fill, a knob and the value above the knob. Like the curve, the knob follows
  * the finger continuously and glides onto the nearest step on release; [onRelease] fires once. [SliderTouch] tells a drag from a scroll.
  */
 class LevelSliderView(
@@ -95,14 +94,9 @@ class LevelSliderView(
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = accent; strokeWidth = dp(6f); strokeCap = Paint.Cap.ROUND
     }
-    private val dotFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ThemeRes.color(context, R.attr.appColorBg) }
-    private val dotRing = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = accent; style = Paint.Style.STROKE; strokeWidth = dp(2.5f)
-    }
     private val nothing = ThemeRes.nothing(context)
 
-    /** Material style: the M3 slider. A 16dp track (tonal past the handle), a gap, and a 4dp bar handle that thins while dragged. */
-    private val material = ThemeRes.material(context)
+    /** Material style: the track past the handle ([m3]). */
     private val tonal = ThemeRes.palette(context).tonal
 
     /** Glass: Apple's slider. A thin translucent track, a white fill and a round white thumb with a soft shadow that grows while held. */
@@ -117,13 +111,13 @@ class LevelSliderView(
 
     private val left get() = dp(22f)
     private val right get() = width - dp(22f)
-    private val trackY get() = if (showValue) dp(if (material) 46f else 40f) else dp(22f)
+    private val trackY get() = if (showValue) dp(if (nothing) 40f else 46f) else dp(22f)
 
     private fun x(v: Float) = left + (v - min) * (right - left) / (max - min)
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         // The parent's exact height counts: a fold ([Motion.slide]) animates it.
-        val h = dp(if (showValue) (if (material) 68f else 58f) else 44f).toInt() + paddingBottom
+        val h = dp(if (showValue) (if (nothing) 58f else 68f) else 44f).toInt() + paddingBottom
         setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), resolveSize(h, heightMeasureSpec))
     }
 
@@ -131,18 +125,15 @@ class LevelSliderView(
         // Nothing style: the same drawing as dots (DotArt); the value stays text.
         if (nothing) DotArt.draw(context, canvas, width, height) { shapes(it) } else shapes(canvas)
         val shown = pos.roundToInt()
-        if (showValue) canvas.drawText(if (shown > 0 && min < 0) "+$shown" else "$shown", x(pos), trackY - dp(if (material) 26f else 18f), valuePaint)
+        if (showValue) canvas.drawText(if (shown > 0 && min < 0) "+$shown" else "$shown", x(pos), trackY - dp(if (nothing) 18f else 26f), valuePaint)
     }
 
     private fun shapes(canvas: Canvas) {
         if (glass) { ios(canvas); return }
-        if (material) { m3(canvas); return }
+        if (!nothing) { m3(canvas); return }
         canvas.drawLine(left, trackY, right, trackY, trackPaint)
         canvas.drawLine(left, trackY, x(pos), trackY, fillPaint)
-        if (nothing) { DotArt.knob(context, canvas, x(pos), trackY, accent); return }
-        val r = if (dragging) dp(10f) else dp(8f)
-        canvas.drawCircle(x(pos), trackY, r, dotFill)
-        canvas.drawCircle(x(pos), trackY, r, dotRing)
+        DotArt.knob(context, canvas, x(pos), trackY, accent)
     }
 
     private fun ios(canvas: Canvas) {
@@ -163,6 +154,7 @@ class LevelSliderView(
         canvas.drawCircle(x, cy, r, barPaint)
     }
 
+    /** Material style: the M3 slider. A 16dp track (tonal past the handle), a gap, and a 4dp bar handle that thins while dragged. */
     private fun m3(canvas: Canvas) {
         val x = x(pos)
         val half = dp(8f)

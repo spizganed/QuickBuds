@@ -41,14 +41,6 @@ internal fun segmentPosition(from: Float, to: Float, fraction: Float, last: Int)
 internal fun hasSelection(selected: Int): Boolean = selected >= 0
 
 /**
- * The position a new travel starts from. [current] is the frame on screen now. When it is on the
- * track, the travel continues from it; a second tap during a move does not jump to [from].
- * [last] is the last segment index.
- */
-internal fun travelStart(current: Float, from: Int, last: Int): Float =
-    if (current in 0f..last.toFloat()) current else from.toFloat().coerceIn(0f, last.toFloat())
-
-/**
  * The fill mix of every segment at [fraction] of a fade that starts from the [current] mixes.
  * The target segment goes to 1 and every other segment goes to 0. At fraction 0 the result is
  * [current], so a second tap during a fade continues from the mixes on screen.
@@ -99,17 +91,9 @@ internal fun cubicBezier(x1: Float, y1: Float, x2: Float, y2: Float, progress: F
 /** Material standard easing: cubic-bezier(0.2, 0, 0, 1). */
 internal fun materialEase(progress: Float): Float = cubicBezier(0.2f, 0f, 0f, 1f, progress)
 
-/** QuickBuds standard-decelerate easing: cubic-bezier(0, 0, 0, 1). */
-internal fun quickBudsEase(progress: Float): Float = cubicBezier(0f, 0f, 0f, 1f, progress)
-
-/** True only for a tap that moves the outline between two cells. */
-internal fun selectionTravels(tapped: Boolean, from: Int, to: Int): Boolean =
-    tapped && from >= 0 && to >= 0 && from != to
-
 /**
  * Noise-control switcher and choice group. Material changes the shape and the fill of the chosen one in place.
- * QuickBuds uses one card, hairline dividers and a 2dp accent outline. A tap moves the QuickBuds
- * outline; a buds report fades it in place. Glass and Pixel art keep their own look.
+ * Glass and Pixel art keep their own look.
  *
  * A tap reports the segment index through [onSegmentTapped]. [selected] = -1 is the neutral
  * (disconnected) state: no selection.
@@ -133,18 +117,14 @@ class AncSegmentedView(
             stop(anim)
             stop(appearAnim)
             stop(fillAnim)
-            stop(quickAnim)
             if (p.glass && !nothing) {
                 // Glass: the pill appears and leaves with a pop instead of snapping, also from and to "nothing chosen".
                 if (width == 0) { pos = v.toFloat(); appear = if (v < 0) 0f else 1f; invalidate(); return }
                 if (v < 0) { animateAppear(0f); return }
                 if (from < 0) { pos = v.toFloat(); animateAppear(1f); return }
                 appear = 1f
-            } else if (material) {
-                animateMaterial(v)
-                return
             } else if (!nothing) {
-                animateQuickBuds(from, v)
+                animateMaterial(v)
                 return
             } else appear = if (v < 0) 0f else 1f
             if (width == 0 || from < 0 || v < 0) { pos = v.toFloat(); invalidate(); return }
@@ -194,20 +174,10 @@ class AncSegmentedView(
     /** Material: the old and the new fill fade together. */
     private var fillAnim: ValueAnimator? = null
 
-    /** QuickBuds: the outline travels, or fades in place when the buds report the change. */
-    private var quickAnim: ValueAnimator? = null
-    private var quickTravel = false
-    private var outlineFrom = -1
-    private var outlineTo = -1
-    private var outlineMix = 1f
-
     /** The cell under the finger, and its state-layer amount. */
     private var pressIndex = -1
     private var pressLevel = 0f
     private var pressAnim: ValueAnimator? = null
-
-    /** True only while a tap callback runs, so a synchronous selection travels and a report fades. */
-    private var tapInFlight = false
 
     private fun animateAppear(to: Float) {
         appearAnim = ValueAnimator.ofFloat(appear, to).apply {
@@ -253,60 +223,6 @@ class AncSegmentedView(
             fillMixes[to] = 1f
             colorMixes[to] = 1f
         }
-        invalidate()
-    }
-
-    /**
-     * QuickBuds: a tap moves the outline between two cells. A report from the buds fades the old
-     * outline out and the new one in at the same place. A disconnect fades the outline out.
-     */
-    private fun animateQuickBuds(from: Int, to: Int) {
-        val last = labels.size - 1
-        val travel = selectionTravels(tapInFlight, from, to) && width > 0
-        if (width == 0 || !animationsEnabled()) { settleQuickBuds(to); return }
-        // A second tap continues from the outline and the colours on screen.
-        val start = if (travel) travelStart(pos, from, last) else 0f
-        val colorStart = colorMixes.copyOf()
-        quickTravel = travel
-        outlineFrom = from
-        outlineTo = to
-        outlineMix = 0f
-        if (travel) pos = start
-        val duration = if (to < 0) 150L else 200L
-        quickAnim = ValueAnimator.ofFloat(0f, 1f).apply {
-            this.duration = duration
-            interpolator = LinearInterpolator()
-            addUpdateListener {
-                val elapsed = it.animatedFraction * duration
-                val motion = quickBudsEase(elapsed / duration)
-                val color = quickBudsEase((elapsed / 150f).coerceAtMost(1f))
-                if (travel) {
-                    pos = segmentPosition(start, to.toFloat(), motion, last)
-                    outlineMix = 1f
-                } else {
-                    pos = to.toFloat()
-                    outlineMix = motion
-                }
-                fadeMixes(colorStart, to, color).copyInto(colorMixes)
-                postInvalidateOnAnimation()
-            }
-            addListener(object : AnimatorListenerAdapter() {
-                override fun onAnimationEnd(animation: Animator) = settleQuickBuds(to)
-            })
-            start()
-        }
-    }
-
-    private fun settleQuickBuds(to: Int) {
-        java.util.Arrays.fill(colorMixes, 0f)
-        quickTravel = false
-        outlineFrom = -1
-        outlineTo = to
-        outlineMix = 1f
-        if (to in labels.indices) {
-            pos = to.toFloat()
-            colorMixes[to] = 1f
-        } else pos = -1f
         invalidate()
     }
 
@@ -454,18 +370,12 @@ class AncSegmentedView(
 
     private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
-    private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (ThemeRes.material(context)) p.container else p.card }
+    private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p.card }
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeWidth = dp(1f); color = p.outline
     }
     private val pillPaint = Paint().apply { color = Palette.withAlpha(p.accent, 0.4f) }
-    private val quickBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE; strokeWidth = dp(2f); color = p.accent
-    }
     private val pressPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val dividerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE; strokeWidth = dp(1f); color = p.outline
-    }
     private val clipPath = android.graphics.Path()
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
@@ -485,8 +395,7 @@ class AncSegmentedView(
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         // Nothing: taller, for the bigger unscaled dot icons.
-        val h = if (material) (if (icons.isEmpty()) 44f else if (iconOnly) 56f else 72f)
-            else if (icons.isEmpty()) 48f else if (dots.isNotEmpty()) 72f else 62f
+        val h = if (icons.isEmpty()) (if (nothing) 48f else 44f) else if (iconOnly && !nothing) 56f else 72f
         // The parent's exact height counts: the level row is lower, and a fold ([Motion.slide]) animates it.
         setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), resolveSize(dp(h).toInt(), heightMeasureSpec))
     }
@@ -495,13 +404,6 @@ class AncSegmentedView(
 
     /** Glass: icons only, no labels (the Left / Right buds). */
     private val iconOnly = icons.isNotEmpty() && labels.all { it.isEmpty() }
-
-    /**
-     * Material style. With icons: 52dp circles with the label under each (the noise control); the selected one
-     * becomes a wider 16dp rounded box in the accent. Text only: equal 12dp tiles with a 4dp gap (a choice group);
-     * the selected one becomes a `tonal` pill. Shape and colours change in place, nothing slides.
-     */
-    private val material = ThemeRes.material(context)
 
     private val plate = ThemeRes.GlassDrawable(context, 24f, flat = true)
     private val litPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -570,6 +472,11 @@ class AncSegmentedView(
         }
     }
 
+    /**
+     * Material style. With icons: 52dp circles with the label under each (the noise control); the selected one
+     * becomes a wider 16dp rounded box in the accent. Text only: equal 12dp tiles with a 4dp gap (a choice group);
+     * the selected one becomes a `tonal` pill. Shape and colours change in place, nothing slides.
+     */
     private fun drawMaterial(canvas: Canvas) {
         if (p.glass) { drawGlassPlate(canvas); return }
         val n = labels.size
@@ -610,80 +517,6 @@ class AncSegmentedView(
         }
     }
 
-    /**
-     * QuickBuds: one card with a cell per option. The chosen cell has a 2dp accent outline, inset
-     * 4dp. Hairline dividers separate the cells. There is no inner track and no red pill.
-     */
-    private fun drawQuickBuds(canvas: Canvas) {
-        val n = labels.size
-        val h = height.toFloat()
-        val radius = dp(24f)
-        trackPaint.color = p.card
-        box.set(0f, 0f, width.toFloat(), h)
-        canvas.drawRoundRect(box, radius, radius, trackPaint)
-        strokePaint.strokeWidth = dp(1f)
-        strokePaint.color = p.outline
-        val edge = dp(0.5f)
-        box.set(edge, edge, width - edge, h - edge)
-        canvas.drawRoundRect(box, radius, radius, strokePaint)
-
-        val segW = width.toFloat() / n
-        if (n > 1) {
-            for (i in 1 until n) {
-                val x = i * segW
-                canvas.drawLine(x, 0f, x, h, dividerPaint)
-            }
-        }
-
-        if (pressIndex in 0 until n && pressLevel > 0f) {
-            clipPath.reset()
-            clipPath.addRoundRect(0f, 0f, width.toFloat(), h, radius, radius, android.graphics.Path.Direction.CW)
-            canvas.save()
-            canvas.clipPath(clipPath)
-            pressPaint.color = Palette.withAlpha(if (p.isLight) p.text else Color.WHITE, 0.10f * pressLevel)
-            canvas.drawRect(pressIndex * segW, 0f, (pressIndex + 1) * segW, h, pressPaint)
-            canvas.restore()
-        }
-
-        if (quickTravel) {
-            drawQuickOutline(canvas, pos, 1f)
-        } else {
-            if (outlineFrom in 0 until n && outlineMix < 1f) drawQuickOutline(canvas, outlineFrom.toFloat(), 1f - outlineMix)
-            if (outlineTo in 0 until n) drawQuickOutline(canvas, outlineTo.toFloat(), outlineMix)
-        }
-
-        fitLabels(segW - dp(16f))
-        val capH = capBounds.height().toFloat()
-        val textOnly = icons.isEmpty()
-        val iconSize = dp(22f)
-        val iconTop = (h - (if (textOnly) capH else iconSize + dp(5f) + capH)) / 2f
-        for (i in 0 until n) {
-            val cx = (i + 0.5f) * segW
-            val tint = Palette.blend(p.textSecondary, p.accent, colorMixes[i].coerceIn(0f, 1f))
-            if (!textOnly) icons.getOrNull(i)?.run {
-                setTint(tint)
-                setBounds(
-                    (cx - iconSize / 2).toInt(), iconTop.toInt(),
-                    (cx + iconSize / 2).toInt(), (iconTop + iconSize).toInt()
-                )
-                draw(canvas)
-            }
-            textPaint.color = tint
-            val baseline = if (textOnly) iconTop + capH else iconTop + iconSize + dp(5f) + capH
-            canvas.drawText(labels[i], cx, baseline, textPaint)
-        }
-    }
-
-    private fun drawQuickOutline(canvas: Canvas, position: Float, alpha: Float) {
-        if (position < 0f || position > labels.size - 1 || alpha <= 0f) return
-        val segW = width.toFloat() / labels.size
-        val left = segW * position
-        val inset = dp(4f)
-        box.set(left + inset, inset, left + segW - inset, height - inset)
-        quickBorderPaint.alpha = (alpha.coerceIn(0f, 1f) * 255).toInt()
-        canvas.drawRoundRect(box, dp(20f), dp(20f), quickBorderPaint)
-    }
-
     /** Pixel art: the dotted outline, and the selected segment filled with every second dot. */
     private fun track(canvas: Canvas) {
         val h = height.toFloat()
@@ -715,8 +548,7 @@ class AncSegmentedView(
     }
 
     override fun onDraw(canvas: Canvas) {
-        if (material) { drawMaterial(canvas); return }
-        if (!nothing) { drawQuickBuds(canvas); return }
+        if (!nothing) { drawMaterial(canvas); return }
         val h = height.toFloat()
         DotArt.draw(context, canvas, width, height) { track(it) }
 
@@ -760,18 +592,13 @@ class AncSegmentedView(
     /** Reports segment [index] to [onSegmentTapped] in the same way as a tap, and with the same write. */
     private fun tapSegment(index: Int) {
         Haptics.commit(this)
-        tapInFlight = true
-        try {
-            onSegmentTapped?.invoke(index)
-        } finally {
-            tapInFlight = false
-        }
+        onSegmentTapped?.invoke(index)
     }
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
         if (!isEnabled) return false
         // Glass and Pixel art keep their own press behaviour.
-        val layer = (material && !p.glass) || (!material && !nothing)
+        val layer = !nothing && !p.glass
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> if (layer) pressCell(indexAt(e.x))
             MotionEvent.ACTION_MOVE -> if (layer) {

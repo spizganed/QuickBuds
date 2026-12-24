@@ -196,25 +196,22 @@ object ThemeRes {
     private val applied = WeakHashMap<Activity, String>()
 
     // The language is part of it so a language change below Android 13 rebuilds open screens too.
-    // The style too, so a Classic / Nothing change rebuilds open screens.
-    private fun signature(context: Context, p: Palette) = p.id + p.tokens.contentToString() + language(context) + nothing(context) + material(context) + glass(context) + glassBg(context)
+    // The style too, so a style change rebuilds open screens.
+    private fun signature(context: Context, p: Palette) = p.id + p.tokens.contentToString() + language(context) + style(context) + glassBg(context)
 
     private const val KEY_NOTHING = "styleNothing"
 
     /**
      * The app's style, shared with the widgets (one switch for both). True: Dot matrix (Doto
-     * text, no cards, dot-matrix rings and mode icons). False: Classic or [material] (a new install's default).
+     * text, no cards, dot-matrix rings and mode icons). False: [material] (a new install's default).
      */
     fun nothing(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_NOTHING, false)
 
-    const val KEY_MATERIAL = "styleMaterial"
-
     /**
-     * Material style (M3): tonal cards without outlines, pill buttons, the M3 switch. The widgets keep
-     * the Classic layouts with tonal colours. Never true together with [nothing].
+     * Material style (M3): tonal cards without outlines, pill buttons, the M3 switch. Every style but the dot style,
+     * so [glass] too.
      */
-    fun material(context: Context) = !nothing(context) &&
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).also { PaletteStore.defaults(it) }.getBoolean(KEY_MATERIAL, false)
+    fun material(context: Context) = !nothing(context)
 
     const val KEY_GLASS = "styleGlass"
     private const val KEY_GLASS_GRADIENT = "styleGlassGradient"
@@ -230,19 +227,19 @@ object ThemeRes {
     fun glass(context: Context) = material(context) &&
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_GLASS, false)
 
-    /** The style picker's index: 0 Classic, 1 Dot matrix, 2 Material, 3 Glass. */
-    fun style(context: Context) = if (nothing(context)) 1 else if (glass(context)) 3 else if (material(context)) 2 else 0
+    /** The style picker's index: 0 Material, 1 Dot matrix, 2 Glass. */
+    fun style(context: Context) = if (nothing(context)) 1 else if (glass(context)) 2 else 0
 
     fun setStyle(context: Context, index: Int) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putBoolean(KEY_NOTHING, index == 1).putBoolean(KEY_MATERIAL, index == 2 || index == 3).putBoolean(KEY_GLASS, index == 3).apply()
+            .putBoolean(KEY_NOTHING, index == 1).putBoolean(KEY_GLASS, index == 2).apply()
         com.spizganed.quickbuds.widget.AncWidgetProvider.refreshAll(context)
     }
 
     /** The dot style's font: Doto (SIL OFL, bundled in res/font, weight 900 with round dots, license in assets). */
     fun dotFont(context: Context): Typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.doto) ?: Typeface.DEFAULT
 
-    /** Text weights for code-built views: Classic sans-serif; the dot style Doto everywhere, synthetic bold for medium and bold. */
+    /** Text weights for code-built views: sans-serif; the dot style Doto everywhere, synthetic bold for medium and bold. */
     fun regular(context: Context): Typeface =
         if (nothing(context)) dotFont(context) else Typeface.DEFAULT
     fun medium(context: Context): Typeface =
@@ -470,8 +467,7 @@ object ThemeRes {
         return when {
             nothing(context) -> DotArt.Box(context, p.card, dotEdge(p), radiusDp)
             p.glass -> GlassDrawable(context, FULL, flat = true)
-            material(context) -> shape(context, p.tonal, null, FULL)
-            else -> shape(context, p.card, p.outline, radiusDp)
+            else -> shape(context, p.tonal, null, FULL)
         }
     }
 
@@ -571,11 +567,11 @@ object ThemeRes {
         override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
     }
 
-    /** A group of rows or a home tile: Material's [Segments], one plate in Glass, else the [card] (dots in the dot style). */
+    /** A group of rows or a home tile: Material's [Segments], one plate in Glass, the dotted [card] in the dot style. */
     fun group(context: Context, radiusDp: Float = 24f): Drawable = when {
         palette(context).glass -> card(context, GLASS_PLATE)
-        material(context) -> Segments(context)
-        else -> card(context, radiusDp)
+        nothing(context) -> card(context, radiusDp)
+        else -> Segments(context)
     }
 
     /**
@@ -629,13 +625,12 @@ object ThemeRes {
 
     /**
      * The one look of a selected row, painted behind its text by [SettingRowFactory.select]: Material a tonal tile, Glass a
-     * lit plate, the dot style sparse dots, QuickBuds an accent outline. The row's title stays `text`. [inList]: the row is a
+     * lit plate, the dot style sparse dots. The row's title stays `text`. [inList]: the row is a
      * tile of a segmented list, so the tile's own 4dp corners are covered in the page colour and the row reads as one round shape.
      */
     class SelectedFill(private val context: Context, private val inList: Boolean) : Drawable() {
         private val p = palette(context)
         private val dots = nothing(context)
-        private val material = ThemeRes.material(context)
         private val lit = if (p.glass) GlassDrawable(context, GLASS_PLATE - 4f, selected = true, flat = true) else null
         // Glass and dots: the fill keeps clear of the edge of the plate it sits on.
         private val inset = if (p.glass || dots) dp(context, 4f) else 0
@@ -672,7 +667,7 @@ object ThemeRes {
                     ?: DotArt.dither(context, w, h, LIST_OUTER, Palette.withAlpha(p.accent, 0.4f)).also { dither = it }
                 paint.alpha = (255 * shown).toInt()
                 canvas.drawBitmap(b, box.left, box.top, paint)
-            } else if (material) {
+            } else {
                 if (inList) {
                     paint.color = Palette.withAlpha(p.background, shown)
                     canvas.drawPath(android.graphics.Path().apply {
@@ -683,13 +678,6 @@ object ThemeRes {
                 }
                 paint.color = Palette.withAlpha(p.tonal, shown)
                 canvas.drawRoundRect(box, r, r, paint)
-            } else {
-                val e = dp(context, 1f).toFloat()
-                paint.style = android.graphics.Paint.Style.STROKE
-                paint.strokeWidth = e * 2
-                paint.color = Palette.withAlpha(p.accent, shown)
-                box.inset(e, e)
-                canvas.drawRoundRect(box, r, r, paint)
             }
         }
 
@@ -697,53 +685,6 @@ object ThemeRes {
         override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {}
         @Deprecated("Deprecated in Java")
         override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
-    }
-
-    /**
-     * A selection mark over a tile that is not a row (rows: [SettingRowFactory.select]), set as its foreground:
-     * a 2dp [color] outline, in the dot style one cell of dots. 24dp is the card's radius in both styles, so the corner rows
-     * line up with the card's own border.
-     */
-    fun selectedBorder(context: Context, color: Int, radiusDp: Float = 24f): android.graphics.drawable.Drawable {
-        val r = dp(context, radiusDp).toFloat()
-        // Material: a selected list item is a tinted tile with 16dp corners (M3 expressive list). In a split
-        // list the tile's own 4dp corners are masked in the screen colour, so the item reads as one 16dp shape.
-        // A tile that is not a row (a theme swatch) keeps the outline.
-        if (material(context)) {
-            val list = radiusDp == SettingRowFactory.SPLIT_RADIUS
-            return object : Drawable() {
-                private val tint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { this.color = Palette.withAlpha(color, 0.24f) }
-                private val mask = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { this.color = palette(context).background }
-                private val line = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                    style = android.graphics.Paint.Style.STROKE; strokeWidth = dp(context, 2f).toFloat(); this.color = color
-                }
-                private val rr = dp(context, LIST_OUTER).toFloat()
-                override fun draw(canvas: android.graphics.Canvas) {
-                    val b = android.graphics.RectF(bounds)
-                    if (b.width() <= b.height() * 3) { b.inset(line.strokeWidth / 2, line.strokeWidth / 2); canvas.drawRoundRect(b, r, r, line); return }
-                    if (list) {
-                        val corners = android.graphics.Path().apply {
-                            addRect(b, android.graphics.Path.Direction.CW)
-                            addRoundRect(b, rr, rr, android.graphics.Path.Direction.CCW)
-                            fillType = android.graphics.Path.FillType.EVEN_ODD
-                        }
-                        canvas.drawPath(corners, mask)
-                    }
-                    canvas.drawRoundRect(b, rr, rr, tint)
-                }
-                override fun setAlpha(alpha: Int) {}
-                override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {}
-                @Deprecated("Deprecated in Java")
-                override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
-            }
-        }
-        if (!nothing(context)) return GradientDrawable().apply { cornerRadius = r; setStroke(dp(context, 2f), color) }
-        return DotArt.Part(context, 0f, 0f, android.content.res.ColorStateList.valueOf(color)) { c, box, paint ->
-            val e = DotArt.pitchPx(context) / 2
-            paint.style = android.graphics.Paint.Style.STROKE
-            paint.strokeWidth = 0f
-            c.drawRoundRect(box.left + e, box.top + e, box.right - e, box.bottom - e, r, r, paint)
-        }
     }
 
     fun card(context: Context, radiusDp: Float = 24f, fill: Int? = null, solid: Boolean = false, topOnly: Boolean = false, base: Int? = null): Drawable {
@@ -756,15 +697,12 @@ object ThemeRes {
             return GlassDrawable(context, radiusDp, topOnly = true, base = sheetRgb or (if (windowBlur(context)) 0xC4000000.toInt() else 0xF2000000.toInt()))
         }
         // Material: a tonal surface, no outline.
-        if (material(context)) return shape(context, if (fill == null || fill == p.card) p.container else fill, null, radiusDp).apply {
-            if (topOnly) { val r = dp(context, radiusDp).toFloat(); cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f) }
-        }
-        return shape(context, fill ?: p.card, p.outline, radiusDp).apply {
+        return shape(context, if (fill == null || fill == p.card) p.container else fill, null, radiusDp).apply {
             if (topOnly) { val r = dp(context, radiusDp).toFloat(); cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f) }
         }
     }
 
-    /** Icon button / framed control: `card` fill, `outline` stroke, 14dp radius (SPEC section 2). */
+    /** Icon button / framed control: a full pill or circle, in the dot style a dotted box with [radiusDp] corners. */
     fun iconButton(context: Context, radiusDp: Float = 14f): Drawable = if (palette(context).glass && !nothing(context)) GlassDrawable(context, FULL, flat = true) else card(context, if (material(context)) FULL else radiusDp)
 
     /** Material style: a list's outer and inner corners, and a selected list item's corners (M3 expressive list). */
@@ -860,15 +798,6 @@ object ThemeRes {
         }
     }
 
-    /** Small chip button; the active one is an `accent` fill. */
-    fun chip(context: Context, active: Boolean): Drawable {
-        val p = palette(context)
-        if (nothing(context)) return DotArt.Box(context, p.card, if (active) p.accent else dotEdge(p), 10f)
-        // Material: an M3 filter chip, 8dp corners.
-        if (material(context)) return if (active) shape(context, p.accent, null, 8f) else shape(context, p.container, p.outline, 8f)
-        return if (active) shape(context, p.accent, null, 10f) else shape(context, p.card, p.outline, 10f)
-    }
-
     /** Glass: the sheet floats, inset from the screen edges, every corner rounded (Apple's Liquid Glass sheet). */
     fun floatingSheet(context: Context): Drawable {
         val rgb = if (palette(context).glassLight) 0xF4F6FF else if (palette(context).id == PaletteStore.DARK) 0x20222E else if (glassGradient(context)) 0x0F0F22 else 0x181818
@@ -887,15 +816,12 @@ object ThemeRes {
 
     fun sheet(context: Context): Drawable = card(context, if (material(context)) 28f else 20f, topOnly = true, base = palette(context).background)
 
-    /** Thumb / track tint lists for a platform Switch (derived colours). */
+    /** Dot style: thumb / track tint lists for a platform Switch (derived colours). On is brighter than off, thumb and track. */
     fun switchTints(context: Context): Pair<ColorStateList, ColorStateList> {
         val p = palette(context)
         val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
-        // Dot style: on is brighter than off, thumb and track.
-        if (nothing(context)) return ColorStateList(states, intArrayOf(p.accent, Palette.blend(p.card, p.textSecondary, 0.55f))) to
+        return ColorStateList(states, intArrayOf(p.accent, Palette.blend(p.card, p.textSecondary, 0.55f))) to
             ColorStateList(states, intArrayOf(Palette.blend(p.card, p.accent, 0.35f), p.outline))
-        return ColorStateList(states, intArrayOf(p.accent, p.thumbOff)) to
-            ColorStateList(states, intArrayOf(p.track, p.track))
     }
 
     /** dp -> px, for the programmatically built rows. */

@@ -3,7 +3,6 @@ package com.spizganed.quickbuds.ui
 import android.app.Activity
 import android.os.Bundle
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import com.spizganed.quickbuds.R
 import com.spizganed.quickbuds.bluetooth.BudsService
 
@@ -40,10 +39,7 @@ class NotificationSettingsActivity : Activity() {
         val card = SettingRowFactory.card(this)
         rows.forEach { SettingRowFactory.addRow(card, it) }
         root.addView(card)
-        setContentView(ScrollView(this).apply {
-            setBackgroundColor(ThemeRes.color(this@NotificationSettingsActivity, R.attr.appColorBg))
-            addView(root)
-        })
+        setContentView(SettingRowFactory.page(root))
     }
 
     /**

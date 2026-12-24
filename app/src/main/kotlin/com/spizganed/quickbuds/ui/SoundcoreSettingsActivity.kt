@@ -499,7 +499,7 @@ class SoundcoreSettingsActivity : SoundcoreScreen() {
         val keys = listOf("anc" to R.string.sc_mode_anc, "transparency" to R.string.anc_seg_trans, "normal" to R.string.sc_mode_normal)
         val picked = keys.map { c.optBoolean(it.first) }.toMutableList()
         val sheet = BottomSheetDialog(this).title(getString(R.string.sc_cycle_title)).message(getString(R.string.sc_cycle_rule))
-            .dismissOnSelect(false)
+            .checkBoxes()
         fun items(): List<BottomSheetDialog.Item> = keys.mapIndexed { i, (_, label) ->
             BottomSheetDialog.Item(getString(label), picked[i]) {
                 val next = picked.toMutableList().also { it[i] = !it[i] }

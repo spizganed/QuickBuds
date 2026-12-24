@@ -7,7 +7,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.Switch
 import com.spizganed.quickbuds.R
 import com.spizganed.quickbuds.bluetooth.BudsService
@@ -128,10 +127,7 @@ class SettingsActivity : Activity() {
             },
             toggle(R.drawable.ic_dev_tools, R.string.settings_devtools_title, R.string.settings_devtools_sub, KEY_DEV_TOOLS_BUTTON, false))
 
-        setContentView(ScrollView(this).apply {
-            setBackgroundColor(ThemeRes.color(this@SettingsActivity, R.attr.appColorBg))
-            addView(root)
-        })
+        setContentView(SettingRowFactory.page(root))
     }
 
     private var themeSubtitle: android.widget.TextView? = null

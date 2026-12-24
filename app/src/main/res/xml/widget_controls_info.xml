@@ -10,7 +10,7 @@
     android:minResizeWidth="110dp"
     android:minResizeHeight="110dp"
     android:updatePeriodMillis="0"
-    android:initialLayout="@layout/widget_pages"
+    android:initialLayout="@layout/widget_pages_md"
     android:previewImage="@drawable/widget_preview_controls"
     android:configure="com.spizganed.quickbuds.widget.WidgetSetupActivity"
     android:widgetFeatures="reconfigurable|configuration_optional"

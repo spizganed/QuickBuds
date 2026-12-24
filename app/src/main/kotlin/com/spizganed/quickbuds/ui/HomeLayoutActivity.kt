@@ -103,7 +103,7 @@ class HomeLayoutActivity : Activity() {
             }
         }
         eyes[key] = eye
-        return SettingRowFactory.build(this, def.first, def.second, def.third, eye).apply {
+        return SettingRowFactory.build(this, def.first, def.second, def.third, eye, leading = SettingRowFactory.dragHandle(this)).apply {
             setOnLongClickListener { v ->
                 dragging = key
                 v.startDragAndDrop(null, View.DragShadowBuilder(v), key, 0)

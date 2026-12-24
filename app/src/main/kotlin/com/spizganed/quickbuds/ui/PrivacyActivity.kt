@@ -3,7 +3,6 @@ package com.spizganed.quickbuds.ui
 import android.app.Activity
 import android.os.Bundle
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import com.spizganed.quickbuds.R
@@ -87,9 +86,6 @@ class PrivacyActivity : Activity() {
             SettingRowFactory.addRow(this, resetRow)
         })
 
-        setContentView(ScrollView(this).apply {
-            setBackgroundColor(p.background)
-            addView(root)
-        })
+        setContentView(SettingRowFactory.page(root))
     }
 }

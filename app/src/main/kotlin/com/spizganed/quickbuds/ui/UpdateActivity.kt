@@ -12,7 +12,6 @@ import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.ProgressBar
-import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.content.FileProvider
 import com.spizganed.quickbuds.R
@@ -81,7 +80,7 @@ class UpdateActivity : Activity() {
         root.addView(SettingRowFactory.card(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(18f), 0, dp(18f))
-            (layoutParams as LinearLayout.LayoutParams).topMargin = dp(12f)
+            (layoutParams as LinearLayout.LayoutParams).topMargin = dp(SettingRowFactory.CARD_GAP)
             addView(column(R.string.update_installed, installed))
             addView(View(this@UpdateActivity).apply {
                 setBackgroundColor(p.outline)
@@ -115,7 +114,7 @@ class UpdateActivity : Activity() {
             setTextColor(ThemeRes.onFill(this@UpdateActivity))
             background = ThemeRes.ripple(this@UpdateActivity, ThemeRes.pill(this@UpdateActivity, p.accent, 22f))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44f))
-                .apply { topMargin = dp(14f) }
+                .apply { topMargin = dp(SettingRowFactory.CARD_GAP) }
             setOnClickListener { onAction() }
         }
         root.addView(action)
@@ -127,14 +126,14 @@ class UpdateActivity : Activity() {
             UpdateChecker.syncBackground(this)
         }
         root.addView(SettingRowFactory.card(this).apply {
-            (layoutParams as LinearLayout.LayoutParams).topMargin = dp(14f)
-            addView(SettingRowFactory.build(this@UpdateActivity, R.drawable.ic_update, R.string.update_auto_title, R.string.update_auto_sub, autoSwitch) { autoSwitch.performClick() })
+            (layoutParams as LinearLayout.LayoutParams).topMargin = dp(SettingRowFactory.CARD_GAP)
+            SettingRowFactory.addRow(this, SettingRowFactory.build(this@UpdateActivity, R.drawable.ic_update, R.string.update_auto_title, R.string.update_auto_sub, autoSwitch) { autoSwitch.performClick() })
             val betaSwitch = SettingRowFactory.buildSwitch(this@UpdateActivity, UpdateChecker.beta(this@UpdateActivity))
             betaSwitch.setOnCheckedChangeListener { _, on ->
                 UpdateChecker.setBeta(this@UpdateActivity, on)
                 if (!busy && downloadedApk == null) check()
             }
-            addView(SettingRowFactory.build(this@UpdateActivity, R.drawable.ic_beta, R.string.update_beta_title, R.string.update_beta_sub, betaSwitch) { betaSwitch.performClick() })
+            SettingRowFactory.addRow(this, SettingRowFactory.build(this@UpdateActivity, R.drawable.ic_beta, R.string.update_beta_title, R.string.update_beta_sub, betaSwitch) { betaSwitch.performClick() })
         })
 
         notesLabel = SettingRowFactory.sectionLabel(this, R.string.update_notes).apply { visibility = View.GONE }
@@ -151,10 +150,7 @@ class UpdateActivity : Activity() {
         }
         root.addView(notesCard)
 
-        setContentView(ScrollView(this).apply {
-            setBackgroundColor(p.background)
-            addView(root)
-        })
+        setContentView(SettingRowFactory.page(root))
         check()
     }
 

@@ -1,24 +1,22 @@
 #!/usr/bin/env python3
-# Generates the widget layouts: the three page layouts and the three resizable shapes, plus the level picker grids, in the three styles.
+# Generates the widget layouts: the three page layouts and the three resizable shapes, plus the level picker grids, in the two layout families.
 # Edit here, run `python3 scripts/widget-layouts.py` from the repo root, commit the XML with it.
-# Classic, Nothing and Material share one structure; they differ in fonts, spacing (GEO), text sizes and, at runtime, boxes.
+# Nothing and Material share one structure; they differ in fonts, spacing (GEO), text sizes and, at runtime, boxes. Glass takes Material's.
 import os
 RES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app", "src", "main", "res", "layout") + os.sep
 IMG = 'android:scaleType="fitXY" android:importantForAccessibility="no"'
 # Every clickable view gets it: pushed down while held (res/animator/widget_press.xml).
 PRESS = 'android:stateListAnimator="@animator/widget_press"'
-# Style: False = Classic (boxed panels), True = Nothing (tighter inset, no boxes, Ndot digits; widget_*_n layouts).
-# The boxes themselves are painted at runtime (QuickBudsWidget.paint / panelColor).
+# The layout family, set by the loop at the end: "n" Nothing (tighter inset, dot digits; widget_*_n layouts), "md" Material (bigger
+# numbers; widget_*_md). N: True for Nothing. The boxes themselves are painted at runtime (QuickBudsWidget.paint / panelColor).
+S = "md"
 N = False
-# The layout family: "c" Classic, "n" Nothing (N), "md" Material (Classic fonts, Nothing's spacing, no wear text, bigger numbers).
-S = "c"
 # The pages' spacing in dp, per style; QuickBudsWidget.Geo mirrors it, keep them equal. side / vert: page padding; gap
 # between the 4x2's panels and between buttons.
 GEO = {"n": dict(side=3, vert=7, gap=4),
-       "c": dict(side=6, vert=8, gap=6),
        "md": dict(side=5, vert=8, gap=4)}
 # The 4x2 battery page's percentage size.
-PCT = {"n": 20, "c": 18, "md": 24}
+PCT = {"n": 20, "md": 24}
 def g(k): return GEO[S][k]
 def pad(): return f"{g('side')}dp"
 def gap(): return f"{g('gap')}dp"
@@ -27,20 +25,13 @@ def page_pad(): return f'android:paddingTop="{g("vert")}dp" android:paddingBotto
 def img(i, src="widget_panel"):
     return f'<ImageView android:id="@+id/{i}" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/{src}" {IMG} />'
 
-def text(i, sp, bold=False, extra="", height=None):
-    # Dot matrix and Material: an ImageView the renderer fills with the text drawn in Doto or Google Sans Flex (launchers
+def text(i, sp, extra="", height=None):
+    # An ImageView the renderer fills with the text drawn in Doto or Google Sans Flex (launchers
     # ignore @font/ in widget XML); its height is 1.2 x the text size, and the bitmap scales to it. height="wrap_content":
     # the renderer sets its own size (the Connect chip picks 14sp or 18sp), so the bitmap's own height decides.
-    if N or S == "md":
-        h = f'"{height}"' if height else f'"{round(sp * 1.2, 2):g}dp"'
-        return (f'<ImageView android:id="@+id/{i}" android:layout_width="wrap_content" android:layout_height={h} '
-                f'android:adjustViewBounds="true" android:scaleType="fitCenter" {extra}/>')
-    bold_font = 'android:fontFamily="@font/doto" android:textStyle="bold"' if N else 'android:fontFamily="sans-serif" android:textStyle="bold"'
-    font = bold_font if bold or N else 'android:fontFamily="sans-serif-medium"'
-    # No font padding: it left visible gaps under the percentages (2026-09-28).
-    pad_off = 'android:includeFontPadding="false" '
-    return (f'<TextView android:id="@+id/{i}" android:layout_width="wrap_content" android:layout_height="wrap_content" {pad_off}'
-            f'android:textSize="{sp}sp" {font} android:maxLines="1" android:ellipsize="end" android:gravity="center" {extra}/>')
+    h = f'"{height}"' if height else f'"{round(sp * 1.2, 2):g}dp"'
+    return (f'<ImageView android:id="@+id/{i}" android:layout_width="wrap_content" android:layout_height={h} '
+            f'android:adjustViewBounds="true" android:scaleType="fitCenter" {extra}/>')
 
 def panel(side, first, pct, label, last=False):
     # The 4x2 and 3x2: the renderer sizes the ring from the widget's real size (QuickBudsWidget.rowRing), and ring + texts
@@ -54,7 +45,7 @@ def panel(side, first, pct, label, last=False):
 {img(f"w_panel_{side}_stroke", "widget_panel_stroke")}
 <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" {inner_pad}>
 <ImageView android:id="@+id/w_ring_{side}" android:layout_width="wrap_content" android:layout_height="wrap_content" android:scaleType="center" android:importantForAccessibility="no" />
-{text(f"w_pct_{side}", pct, True, f'android:layout_marginTop="{5 if N else 2}dp" ')}
+{text(f"w_pct_{side}", pct, f'android:layout_marginTop="{5 if N else 2}dp" ')}
 {text(f"w_label_{side}", label)}
 </LinearLayout>
 </FrameLayout>'''
@@ -74,12 +65,12 @@ def battery(size):
 </FrameLayout>'''
 
 def quick(size):
-    """Controls page (2026-09-28; Classic too): ANC (opens the level picker), T, A, LL as four equal buttons,
+    """Controls page (2026-09-28): ANC (opens the level picker), T, A, LL as four equal buttons,
     one row on the 4x2, else a 2x2 grid. Unused buttons and an unused second row (w_row1) are GONE, so the others fill
     the page. Button 0 has a second line (w_q0_sub) for a page with one button."""
-    # Nothing: the dot icon fills the free height. Classic: a vector at a fixed size.
+    # Nothing: the dot icon fills the free height. Material: a vector at a fixed size.
     icon = ('android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:scaleType="centerInside"' if N
-            else f'android:layout_width="{36 if S == "md" else 30}dp" android:layout_height="{36 if S == "md" else 30}dp" android:scaleType="fitCenter"')
+            else 'android:layout_width="36dp" android:layout_height="36dp" android:scaleType="fitCenter"')
     sub = "\n" + text("w_q0_sub", 13, extra='android:layout_marginTop="2dp" android:visibility="gone" ', height="wrap_content")
     def btn(k, first):
         m = '' if first else f' android:layout_marginStart="{gap()}"'
@@ -172,7 +163,7 @@ def chip():
 
 def glass_chip():
     # Glass's own Connect chip: a 44dp capsule the renderer draws as a bitmap (QuickBudsWidget.glassChip), with a
-    # 6dp dot, an 8dp gap and 18dp padding each side. The three other styles keep the chip above.
+    # 6dp dot, an 8dp gap and 18dp padding each side. The two other styles keep the chip above.
     return f'''<FrameLayout android:id="@+id/w_gconn" android:layout_width="wrap_content" android:layout_height="44dp" android:layout_gravity="center" android:visibility="gone" {PRESS}>
 <ImageView android:id="@+id/w_gconn_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_panel" {IMG} />
 <LinearLayout android:layout_width="wrap_content" android:layout_height="match_parent" android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="18dp" android:paddingEnd="18dp">
@@ -185,7 +176,7 @@ def glass_chip():
 # The renderer sizes the rings, numbers and tiles from the widget's real size (QuickBudsWidget.fit), so these only
 # arrange. Each keeps the ids the renderer sets; a shape without some part leaves it out and the renderer skips it.
 # PP: a battery panel's inner padding per style, mirrored by QuickBudsWidget.fit. GAP: between panels and tiles.
-PP = {"c": 6, "n": 4, "md": 2}
+PP = {"n": 4, "md": 2}
 GAP = 5
 W1 = 'android:layout_width="0dp" android:layout_weight="1"'
 H1 = 'android:layout_height="0dp" android:layout_weight="1"'
@@ -196,11 +187,8 @@ WH = 'android:layout_height="wrap_content"'
 DIV = 'android:showDividers="middle" android:divider="@drawable/widget_gap"'
 
 def dyn_text(i, extra=""):
-    # A number sized at runtime: Material and dot matrix draw it as a bitmap at its real size, Classic sets the TextView's size.
-    if N or S == "md":
-        return f'<ImageView android:id="@+id/{i}" android:layout_width="wrap_content" {WH} android:adjustViewBounds="true" android:scaleType="fitCenter" {extra}/>'
-    return (f'<TextView android:id="@+id/{i}" android:layout_width="wrap_content" {WH} android:includeFontPadding="false" '
-            f'android:textSize="16sp" android:fontFamily="sans-serif" android:textStyle="bold" android:maxLines="1" android:gravity="center" {extra}/>')
+    # A number sized at runtime: the renderer draws it as a bitmap at its real size.
+    return f'<ImageView android:id="@+id/{i}" android:layout_width="wrap_content" {WH} android:adjustViewBounds="true" android:scaleType="fitCenter" {extra}/>'
 
 def unit(side, w, h, across=False):
     # A battery panel: the ring, its number under it (across: beside it). The wear label stays hidden.
@@ -277,9 +265,9 @@ def dots():
 </LinearLayout>'''
 
 TITLE = {"s": "2x2 and tall", "m": "4x2", "w": "3x2"}
-for S in ("c", "n", "md"):
+for S in ("n", "md"):
     N = S == "n"
-    sfx = {"c": "", "n": "_n", "md": "_md"}[S]
+    sfx = "_" + S
     open(RES + f"widget_grid{sfx}.xml", "w").write(grid(26, 12.5))
     open(RES + f"widget_grid_row{sfx}.xml", "w").write(grid(26, 12.5, "row"))
     open(RES + f"widget_grid_col{sfx}.xml", "w").write(grid(26, 12.5, "col"))

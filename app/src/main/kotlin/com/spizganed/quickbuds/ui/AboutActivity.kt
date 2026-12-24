@@ -7,7 +7,6 @@ import android.os.Bundle
 import android.view.Gravity
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import com.spizganed.quickbuds.R
 
@@ -101,10 +100,7 @@ class AboutActivity : Activity() {
             })
         })
 
-        setContentView(ScrollView(this).apply {
-            setBackgroundColor(p.background)
-            addView(root)
-        })
+        setContentView(SettingRowFactory.page(root))
     }
 
     /** Hands the link to the default browser; a phone with none just does nothing. */

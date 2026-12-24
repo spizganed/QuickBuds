@@ -13,8 +13,8 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.Gravity
 import android.view.View
+import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import com.spizganed.quickbuds.R
@@ -169,10 +169,7 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
         results.addView(View(this), LinearLayout.LayoutParams(1, dp(24f)))
         root.addView(results)
 
-        setContentView(ScrollView(this).apply {
-            setBackgroundColor(p.background)
-            addView(root)
-        })
+        setContentView(SettingRowFactory.page(root))
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT) { goBack() }
         }
@@ -185,10 +182,13 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
         textSize = 16f
         typeface = ThemeRes.medium(context)
         gravity = Gravity.CENTER
-        setTextColor(if (primary) p.onAccent else p.accent)
+        setTextColor(if (primary) ThemeRes.onFill(context) else p.text)
         background = ThemeRes.ripple(this@ModelTestActivity,
-            if (primary) ThemeRes.pill(this@ModelTestActivity, p.accent, 26f) else ThemeRes.card(this@ModelTestActivity, 26f))
-        layoutParams = LinearLayout.LayoutParams(0, ThemeRes.dp(context, 52f), 1f)
+            if (primary) ThemeRes.pill(this@ModelTestActivity, p.accent, 26f) else ThemeRes.quietPill(this@ModelTestActivity, 26f))
+        // At least 52dp; a label that wraps makes both buttons of the row taller.
+        minHeight = ThemeRes.dp(context, 52f)
+        setPadding(ThemeRes.dp(context, 12f), ThemeRes.dp(context, 6f), ThemeRes.dp(context, 12f), ThemeRes.dp(context, 6f))
+        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
         setOnClickListener { onClick() }
     }
 
@@ -679,14 +679,23 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
     private fun paintResults(entries: List<ModelTest.AutoEntry>) {
         autoCard.removeAllViews()
         for (e in entries) {
-            val row = SettingRowFactory.build(this, 0, 0, 0, null, minHeightDp = 52f)
+            val ok = when (e.result) { ModelTestAuto.WORKS -> true; ModelTestAuto.BROKEN -> false; else -> null }
+            val row = SettingRowFactory.build(this, 0, 0, 0, statusIcon(ok), minHeightDp = 52f)
             row.findViewWithTag<TextView>(SettingRowFactory.TITLE_TAG)?.text = when (e.key) {
                 "wear_in", "wear_out" -> getString(R.string.row_wear_title) + " · " + e.label
                 "case" -> getString(R.string.status_case) + " · " + e.label
                 else -> e.label
             }
-            SettingRowFactory.subtitle(this, row).text = resultText(e.result, e.why) + " · " + ModelTestAuto.clock(e.ms)
+            SettingRowFactory.subtitle(this, row).text = resultText(e.result, e.why) + if (e.ms >= 1000) " · " + ModelTestAuto.clock(e.ms) else ""
             SettingRowFactory.addRow(autoCard, row)
+        }
+    }
+
+    /** A row's status mark: a check, a warning sign, or nothing ([ok] null: skipped or not marked). */
+    private fun statusIcon(ok: Boolean?): ImageView? = ok?.let {
+        ImageView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(ThemeRes.dp(context, 20f), ThemeRes.dp(context, 20f))
+            setImageDrawable(ThemeRes.tint(context, if (it) R.drawable.ic_check else R.drawable.ic_warning, if (it) p.accent else p.text))
         }
     }
 
@@ -720,7 +729,7 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
 
         checkCard.removeAllViews()
         for ((key, label, _) in ModelTest.CHECKS) {
-            val row = SettingRowFactory.build(this, 0, label, 0, null)
+            val row = SettingRowFactory.build(this, 0, label, 0, statusIcon(s.checks[key] == true))
             SettingRowFactory.subtitle(this, row).setText(if (s.checks[key] == true) R.string.test_answered else R.string.test_no_answer)
             SettingRowFactory.addRow(checkCard, row)
         }
@@ -741,7 +750,8 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
 
         featureCard.removeAllViews()
         for (f in features) {
-            val row = SettingRowFactory.build(this, 0, f.label, 0, SettingRowFactory.buildChevron(this)) { mark(f) }
+            val ok = when (s.marks[f.key]) { ModelTest.WORKS -> true; ModelTest.BROKEN -> false; else -> null }
+            val row = SettingRowFactory.build(this, 0, f.label, 0, SettingRowFactory.buildChevron(this), statusIcon(ok)) { mark(f) }
             SettingRowFactory.subtitle(this, row).text = when (s.marks[f.key]) {
                 ModelTest.WORKS -> getString(R.string.test_works)
                 ModelTest.BROKEN -> getString(R.string.test_broken) + ": " + whyText(s.notes[f.key].orEmpty())
@@ -800,6 +810,7 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
                 BottomSheetDialog.Item(getString(R.string.test_broken), current == ModelTest.BROKEN) { askNote(f) },
                 BottomSheetDialog.Item(getString(R.string.test_skip), current == ModelTest.SKIP) { set(ModelTest.SKIP) },
             ))
+            .cancel(getString(R.string.dialog_close)) { sheet.close() }
             .show()
     }
 

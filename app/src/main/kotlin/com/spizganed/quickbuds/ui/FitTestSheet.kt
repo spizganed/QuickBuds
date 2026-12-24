@@ -36,6 +36,7 @@ class FitTestSheet(private val activity: Activity, private val send: (Boolean) -
             .message(s(R.string.fit_hint))
             .content(buds().also { results = it; it.visibility = android.view.View.GONE })
             .confirm(s(R.string.fit_play)) { play() }
+            .cancel(s(R.string.dialog_close)) { sheet.close() }
             .onDismiss { end() }
             .show()
     }
@@ -99,7 +100,7 @@ class FitTestSheet(private val activity: Activity, private val send: (Boolean) -
         paint(leftLabel, R.string.gesture_bud_left, left)
         paint(rightLabel, R.string.gesture_bud_right, right)
         if (left == 1 && right == 1) {
-            sheet.title(s(R.string.fit_perfect)).message(null).confirm(s(R.string.gesture_done)) { sheet.close() }
+            sheet.title(s(R.string.fit_perfect)).message(null).confirm(s(R.string.fit_again)) { play() }
         } else {
             val which = when {
                 left != 1 && right != 1 -> R.string.fit_both

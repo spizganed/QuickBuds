@@ -42,6 +42,7 @@ class SoundcoreHearIdSheet(
             .message(s(R.string.sc_hearid_prepare))
             .dismissOnSelect(false)
             .confirm(s(R.string.golden_start)) { start() }
+            .cancel(s(R.string.dialog_close)) { sheet.close() }
             .onDismiss { abort() }
             .show()
     }

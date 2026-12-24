@@ -28,7 +28,6 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import com.spizganed.quickbuds.R
@@ -67,7 +66,7 @@ class SetupActivity : Activity() {
 
         val root = SettingRowFactory.screen(this)
         body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16f), 0, dp(16f), 0) }
-        root.addView(ScrollView(this).apply {
+        root.addView(FadingScrollView(this).apply {
             addView(body)
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
         })
@@ -91,12 +90,14 @@ class SetupActivity : Activity() {
             setPadding(dp(24f), 0, dp(24f), 0)
             setOnClickListener { if (page == total - 1) finishSetup() else show(page + 1, animate = true) }
         }
+        // The dots have a row of their own: beside the buttons they do not fit a narrow screen.
+        root.addView(dots, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(24f)))
         root.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(16f), 0, dp(16f), 0)
             addView(back, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44f)))
-            addView(dots, LinearLayout.LayoutParams(0, dp(44f), 1f))
+            addView(View(this@SetupActivity), LinearLayout.LayoutParams(0, 0, 1f))
             addView(next, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44f)))
         })
         setContentView(root)
@@ -251,16 +252,15 @@ class SetupActivity : Activity() {
     private fun look() {
         heading(R.string.setup_look_title, R.string.setup_look_body)
         label(R.string.widget_style_title)
-        // Listed Material, QuickBuds, Pixel art; ORDER maps a segment to the stored style index (as Settings > Theme).
-        val order = intArrayOf(2, 0, 1, 3)
-        body.addView(AncSegmentedView(this, listOf(getString(R.string.widget_style_material), getString(R.string.widget_style_classic),
+        // In the order of [ThemeRes.style], as Settings > Theme.
+        body.addView(AncSegmentedView(this, listOf(getString(R.string.widget_style_material),
             getString(R.string.widget_style_nothing), getString(R.string.widget_style_glass))).apply {
-            selected = order.indexOf(ThemeRes.style(this@SetupActivity))
+            selected = ThemeRes.style(this@SetupActivity)
             contentDescription = getString(R.string.widget_style_title)
             onSegmentTapped = { i ->
                 if (i != selected) {
                     selected = i
-                    ThemeRes.setStyle(this@SetupActivity, order[i])
+                    ThemeRes.setStyle(this@SetupActivity, i)
                     postDelayed({ ThemeRes.recreateFaded(this@SetupActivity) }, 260)
                 }
             }
@@ -283,7 +283,7 @@ class SetupActivity : Activity() {
         })
 
         body.addView(SettingRowFactory.card(this).apply {
-            (layoutParams as LinearLayout.LayoutParams).topMargin = dp(18f)
+            (layoutParams as LinearLayout.LayoutParams).topMargin = dp(SettingRowFactory.CARD_GAP)
             // Wallpaper colours (Android 12+): the accent follows the phone's wallpaper.
             if (PaletteStore.wallpaperSupported()) {
                 val sw = SettingRowFactory.buildSwitch(this@SetupActivity, PaletteStore.wallpaper(this@SetupActivity))
@@ -311,21 +311,12 @@ class SetupActivity : Activity() {
         heading(R.string.setup_perm_title, R.string.setup_perm_body)
         fun row(title: Int, list: Array<String>, code: Int): View {
             val ok = granted(list)
-            return LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(16f), dp(12f), dp(16f), dp(12f))
-                addView(TextView(this@SetupActivity).apply {
-                    setText(title)
-                    textSize = 16f
-                    setTextColor(p.text)
-                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                addView(pillButton(if (ok) R.string.setup_allowed else R.string.setup_allow, if (ok) null else ({ requestPermissions(list, code) })))
-            }
+            return SettingRowFactory.build(this, 0, title, 0, null,
+                value = pillButton(if (ok) R.string.setup_allowed else R.string.setup_allow, if (ok) null else ({ requestPermissions(list, code) })))
         }
         body.addView(SettingRowFactory.card(this).apply {
-            addView(row(R.string.setup_perm_bt, bluetoothPermissions(), 1))
-            if (notificationPermissions().isNotEmpty()) addView(row(R.string.setup_perm_notif, notificationPermissions(), 2))
+            SettingRowFactory.addRow(this, row(R.string.setup_perm_bt, bluetoothPermissions(), 1))
+            if (notificationPermissions().isNotEmpty()) SettingRowFactory.addRow(this, row(R.string.setup_perm_notif, notificationPermissions(), 2))
         })
     }
 
@@ -409,11 +400,11 @@ class SetupActivity : Activity() {
     private fun background() {
         heading(R.string.setup_bg_title, R.string.setup_bg_body)
         body.addView(SettingRowFactory.card(this).apply {
-            addView(switchRow(R.drawable.ic_power, R.string.settings_background_title, R.string.settings_background_sub, BudsService.PREF_BACKGROUND, true) {
+            SettingRowFactory.addRow(this, switchRow(R.drawable.ic_power, R.string.settings_background_title, R.string.settings_background_sub, BudsService.PREF_BACKGROUND, true) {
                 com.spizganed.quickbuds.widget.QuickBudsWidget.refreshAll(this@SetupActivity)
             })
             val ok = batteryExempt()
-            addView(SettingRowFactory.build(this@SetupActivity, R.drawable.ic_battery, R.string.setup_battery_title, R.string.setup_battery_sub, null,
+            SettingRowFactory.addRow(this, SettingRowFactory.build(this@SetupActivity, R.drawable.ic_battery, R.string.setup_battery_title, R.string.setup_battery_sub, null,
                 value = pillButton(if (ok) R.string.setup_allowed else R.string.setup_allow, if (ok) null else ({ requestBatteryExemption() }))))
         })
     }
@@ -435,7 +426,7 @@ class SetupActivity : Activity() {
         fun row(name: Int, icon: Int, provider: Class<*>) = SettingRowFactory.build(this, icon, name, 0, null,
             value = if (canPin) pillButton(R.string.setup_widgets_add) { manager.requestPinAppWidget(ComponentName(this, provider), null, null) } else null)
         body.addView(SettingRowFactory.card(this).apply {
-            WidgetPageActivity.PROVIDERS.forEach { (name, icon, provider) -> addView(row(name, icon, provider)) }
+            WidgetPageActivity.PROVIDERS.forEach { (name, icon, provider) -> SettingRowFactory.addRow(this, row(name, icon, provider)) }
         })
     }
 
@@ -443,11 +434,11 @@ class SetupActivity : Activity() {
     private fun notification() {
         heading(R.string.setup_notif_title, R.string.setup_notif_body)
         body.addView(SettingRowFactory.card(this).apply {
-            addView(switchRow(R.drawable.ic_battery, R.string.settings_full_notif_title, R.string.settings_full_notif_sub, BudsService.PREF_FULL_NOTIFICATION, true))
+            SettingRowFactory.addRow(this, switchRow(R.drawable.ic_battery, R.string.settings_full_notif_title, R.string.settings_full_notif_sub, BudsService.PREF_FULL_NOTIFICATION, true))
             if (Build.VERSION.SDK_INT >= 36)
-                addView(switchRow(R.drawable.ic_battery, R.string.settings_live_chip_title, R.string.settings_live_chip_sub, BudsService.PREF_LIVE_CHIP, false))
-            addView(switchRow(R.drawable.ic_battery, R.string.settings_lock_notif_title, R.string.settings_lock_notif_sub, BudsService.PREF_LOCK_NOTIFICATION, false))
-            addView(SettingRowFactory.build(this@SetupActivity, R.drawable.ic_mode_transparency, R.string.notif_buttons_title, R.string.notif_buttons_sub,
+                SettingRowFactory.addRow(this, switchRow(R.drawable.ic_battery, R.string.settings_live_chip_title, R.string.settings_live_chip_sub, BudsService.PREF_LIVE_CHIP, false))
+            SettingRowFactory.addRow(this, switchRow(R.drawable.ic_battery, R.string.settings_lock_notif_title, R.string.settings_lock_notif_sub, BudsService.PREF_LOCK_NOTIFICATION, false))
+            SettingRowFactory.addRow(this, SettingRowFactory.build(this@SetupActivity, R.drawable.ic_mode_transparency, R.string.notif_buttons_title, R.string.notif_buttons_sub,
                 SettingRowFactory.buildChevron(this@SetupActivity)) {
                 startActivity(Intent(this@SetupActivity, com.spizganed.quickbuds.widget.WidgetSetupActivity::class.java)
                     .putExtra(com.spizganed.quickbuds.widget.WidgetSetupActivity.EXTRA_NOTIFICATION, true))
@@ -465,8 +456,8 @@ class SetupActivity : Activity() {
     private fun feedback() {
         heading(R.string.setup_feedback_title, R.string.setup_feedback_body)
         body.addView(SettingRowFactory.card(this).apply {
-            addView(SettingRowFactory.build(this@SetupActivity, R.drawable.ic_dev_tools, R.string.problem_title, R.string.problem_sub, null))
-            addView(SettingRowFactory.build(this@SetupActivity, R.drawable.ic_earbud, R.string.test_title, R.string.test_sub, null))
+            SettingRowFactory.addRow(this, SettingRowFactory.build(this@SetupActivity, R.drawable.ic_dev_tools, R.string.problem_title, R.string.problem_sub, null))
+            SettingRowFactory.addRow(this, SettingRowFactory.build(this@SetupActivity, R.drawable.ic_earbud, R.string.test_title, R.string.test_sub, null))
         })
     }
 

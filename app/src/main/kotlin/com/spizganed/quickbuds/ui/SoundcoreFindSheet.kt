@@ -30,6 +30,7 @@ class SoundcoreFindSheet(private val activity: Activity) {
         sheet.title(activity.getString(R.string.find_title))
             .message(activity.getString(R.string.sc_find_hint))
             .dismissOnSelect(false)
+            .cancel(activity.getString(R.string.dialog_close)) { sheet.close() }
             .onDismiss { stop() }
         render()
         sheet.show()

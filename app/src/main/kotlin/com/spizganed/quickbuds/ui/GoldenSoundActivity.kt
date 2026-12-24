@@ -8,7 +8,6 @@ import android.content.ServiceConnection
 import android.os.Bundle
 import android.os.IBinder
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 import com.spizganed.quickbuds.R
@@ -30,6 +29,7 @@ class GoldenSoundActivity : Activity(), BudsConnectionManager.Listener {
 
     private var manager: BudsConnectionManager? = null
     private var bound = false
+    private lateinit var root: LinearLayout
     private lateinit var toggle: Switch
     private lateinit var toggleRow: LinearLayout
     private lateinit var list: LinearLayout
@@ -49,6 +49,7 @@ class GoldenSoundActivity : Activity(), BudsConnectionManager.Listener {
             manager?.addListener(this@GoldenSoundActivity)
             manager?.featureStates?.let { onFeatureStates(it) }
             manager?.golden(GoldenOps.readActive())
+            lock()
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
@@ -61,7 +62,7 @@ class GoldenSoundActivity : Activity(), BudsConnectionManager.Listener {
         ThemeRes.select(this)
         super.onCreate(savedInstanceState)
 
-        val root = SettingRowFactory.screen(this)
+        root = SettingRowFactory.screen(this)
         root.addView(SettingRowFactory.title(this, R.string.row_golden_title))
 
         toggle = SettingRowFactory.buildSwitch(this, false)
@@ -79,15 +80,14 @@ class GoldenSoundActivity : Activity(), BudsConnectionManager.Listener {
             visibility = android.view.View.GONE
             val pad = ThemeRes.dp(this@GoldenSoundActivity, 12f)
             setPadding(pad, pad, pad, pad)
-            addView(AncSegmentedView(this@GoldenSoundActivity,
-                listOf(getString(R.string.golden_left), getString(R.string.golden_right))).apply {
-                selected = ear
-                onSegmentTapped = { i -> selected = i; ear = i; paintRadar() }
+            addView(SettingRowFactory.sides(this@GoldenSoundActivity, R.string.golden_left, R.string.golden_right, ear) { i ->
+                ear = i
+                paintRadar()
             })
             addView(radar)
         }
         root.addView(radarCard.also {
-            (it.layoutParams as? LinearLayout.LayoutParams)?.topMargin = ThemeRes.dp(this, 12f)
+            (it.layoutParams as? LinearLayout.LayoutParams)?.topMargin = ThemeRes.dp(this, SettingRowFactory.CARD_GAP)
         })
 
         root.addView(SettingRowFactory.sectionLabel(this, R.string.golden_profiles))
@@ -100,7 +100,7 @@ class GoldenSoundActivity : Activity(), BudsConnectionManager.Listener {
 
         if (Capabilities.supports(this, OpoProtocol.CMD_GOLDEN_DETECT)) {
             root.addView(SettingRowFactory.card(this).apply {
-                (layoutParams as? LinearLayout.LayoutParams)?.topMargin = ThemeRes.dp(this@GoldenSoundActivity, 12f)
+                (layoutParams as? LinearLayout.LayoutParams)?.topMargin = ThemeRes.dp(this@GoldenSoundActivity, SettingRowFactory.CARD_GAP)
                 addView(SettingRowFactory.build(this@GoldenSoundActivity, R.drawable.ic_hearing,
                     R.string.golden_test_row, R.string.golden_test_sub, SettingRowFactory.buildChevron(this@GoldenSoundActivity)) {
                     startTest()
@@ -108,7 +108,7 @@ class GoldenSoundActivity : Activity(), BudsConnectionManager.Listener {
             })
         }
 
-        setContentView(ScrollView(this).apply { addView(root) })
+        setContentView(SettingRowFactory.page(root))
     }
 
     /** Asks the buds for the active record's filters (queries only, as HeyMelody's result screen). */
@@ -171,11 +171,10 @@ class GoldenSoundActivity : Activity(), BudsConnectionManager.Listener {
         val records = GoldenSound.records(this)
         if (records.isEmpty()) {
             list.addView(SettingRowFactory.build(this, 0, R.string.golden_none, 0, null))
+            lock()
             return
         }
-        val accent = ThemeRes.color(this, R.attr.appColorAccent)
         for (r in records) {
-            val active = r.uid == activeUid
             val row = SettingRowFactory.build(this, 0, 0, 0,
                 SettingRowFactory.iconButton(this, R.drawable.ic_delete, R.string.eq_delete) {
                     ConfirmDialog.show(this, getString(R.string.eq_delete_confirm, r.name), null, getString(R.string.eq_delete)) {
@@ -183,14 +182,15 @@ class GoldenSoundActivity : Activity(), BudsConnectionManager.Listener {
                         paintList()
                     }
                 }) { apply(r) }
-            row.findViewWithTag<TextView>(SettingRowFactory.TITLE_TAG).apply {
-                text = r.name
-                if (active) setTextColor(accent)
-            }
-            if (active) row.foreground = ThemeRes.selectedBorder(this, accent, SettingRowFactory.SPLIT_RADIUS)
+            row.findViewWithTag<TextView>(SettingRowFactory.TITLE_TAG).text = r.name
+            SettingRowFactory.select(row, r.uid == activeUid, animate = false)
             SettingRowFactory.addSplit(list, row)
         }
+        lock()
     }
+
+    /** Before the bind the link state is unknown: nothing is locked. */
+    private fun lock() { manager?.let { SettingRowFactory.lockOffline(root, it.isConnected()) } }
 
     override fun onStart() {
         super.onStart()
@@ -221,6 +221,7 @@ class GoldenSoundActivity : Activity(), BudsConnectionManager.Listener {
         if (on) return
         manager?.featureStates?.let { onFeatureStates(it) }
         sub.setText(R.string.row_golden_sub)
+        lock()
     }
 
     override fun onGoldenActive(uid: Int, name: String, values: IntArray) {
@@ -249,7 +250,7 @@ class GoldenSoundActivity : Activity(), BudsConnectionManager.Listener {
     override fun onEarScan(uid: Int, data: ByteArray) { testSheet?.earScan(uid, data) }
     override fun onGoldenFilter(uid: Int, enhanceType: Int) { testSheet?.filter(uid, enhanceType) }
 
-    override fun onConnected(connected: Boolean) {}
+    override fun onConnected(connected: Boolean) = lock()
     override fun onBattery(
         left: Int?, case: Int?, right: Int?,
         chargingLeft: Boolean, chargingCase: Boolean, chargingRight: Boolean

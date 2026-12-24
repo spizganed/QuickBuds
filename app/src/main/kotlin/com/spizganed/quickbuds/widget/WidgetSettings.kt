@@ -150,13 +150,10 @@ object WidgetSettings {
      */
     fun nothingStyle(c: Context) = ThemeRes.nothing(c)
 
-    /** The Material style ([ThemeRes.material]): Classic layouts on one background, only a selection filled, no outlines. */
-    fun materialStyle(c: Context) = ThemeRes.material(c)
-
     private const val KEY_BACKGROUND = "widgetBackground_"
 
     /** Material style: widget [id]'s box is drawn (default) or left out, so the content sits on the wallpaper as on Google's widgets. */
-    fun background(c: Context, id: Int) = !materialStyle(c) || prefs(c).getBoolean(KEY_BACKGROUND + id, true)
+    fun background(c: Context, id: Int) = nothingStyle(c) || prefs(c).getBoolean(KEY_BACKGROUND + id, true)
 
     fun setBackground(c: Context, id: Int, on: Boolean) {
         prefs(c).edit().putBoolean(KEY_BACKGROUND + id, on).apply()
@@ -164,7 +161,7 @@ object WidgetSettings {
     }
 
     /** Material style with wallpaper colours: the widget takes the system's widget roles, as Google's widgets do. */
-    fun systemRoles(c: Context) = materialStyle(c) && com.spizganed.quickbuds.ui.PaletteStore.wallpaper(c)
+    fun systemRoles(c: Context) = !nothingStyle(c) && com.spizganed.quickbuds.ui.PaletteStore.wallpaper(c)
 
     /**
      * The widget's palette. With [systemRoles]: the wallpaper's secondary tones for the box, its primary

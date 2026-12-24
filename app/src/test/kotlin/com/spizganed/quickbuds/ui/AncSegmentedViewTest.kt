@@ -55,41 +55,13 @@ class AncSegmentedViewTest {
         assertEquals(1f, materialEase(1f), 0.0001f)
     }
 
-    @Test fun quickBudsEaseFollowsStandardDecelerate() {
-        assertEquals(0f, quickBudsEase(0f), 0.0001f)
-        assertEquals(0.8899f, quickBudsEase(0.5f), 0.0005f)
-        assertEquals(1f, quickBudsEase(1f), 0.0001f)
-    }
-
     @Test fun easingNeverGoesBack() {
-        for (ease in listOf(::materialEase, ::quickBudsEase)) {
-            var last = ease(0f)
-            for (step in 1..100) {
-                val next = ease(step / 100f)
-                assertTrue("ease went back at $step", next >= last)
-                last = next
-            }
+        var last = materialEase(0f)
+        for (step in 1..100) {
+            val next = materialEase(step / 100f)
+            assertTrue("ease went back at $step", next >= last)
+            last = next
         }
-    }
-
-    @Test fun aTapTravelsOnlyBetweenTwoCells() {
-        assertTrue(selectionTravels(tapped = true, from = 1, to = 2))
-        assertFalse(selectionTravels(tapped = false, from = 1, to = 2))
-        assertFalse(selectionTravels(tapped = true, from = -1, to = 2))
-        assertFalse(selectionTravels(tapped = true, from = 2, to = -1))
-        assertFalse(selectionTravels(tapped = true, from = 2, to = 2))
-    }
-
-    @Test fun aSecondTapStartsTheTravelAtTheCurrentPosition() {
-        // Halfway from cell 1 to cell 2, then a tap on cell 0. The old target is 2.
-        assertEquals(1.5f, travelStart(1.5f, from = 2, last = 3), 0.0001f)
-        assertEquals(1.2f, travelStart(1.2f, from = 2, last = 3), 0.0001f)
-    }
-
-    @Test fun aTravelWithNoFrameOnScreenStartsAtTheOldCell() {
-        assertEquals(2f, travelStart(-1f, from = 2, last = 3), 0.0001f)
-        // A current position off the track cannot start a travel.
-        assertEquals(0f, travelStart(9f, from = 0, last = 3), 0.0001f)
     }
 
     @Test fun aSecondTapStartsTheFillsAtTheCurrentMix() {

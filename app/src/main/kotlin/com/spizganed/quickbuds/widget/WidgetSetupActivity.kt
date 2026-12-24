@@ -39,8 +39,8 @@ class WidgetSetupActivity : Activity() {
         val p = ThemeRes.palette(this)
         val root = SettingRowFactory.screen(this)
         root.addView(SettingRowFactory.title(this, R.string.widget_settings_title))
-        // Material: this widget's box on or off.
-        if (WidgetSettings.materialStyle(this)) {
+        // Material and Glass: this widget's box on or off.
+        if (!WidgetSettings.nothingStyle(this)) {
             val bgSwitch = SettingRowFactory.buildSwitch(this, WidgetSettings.background(this, id))
             bgSwitch.setOnCheckedChangeListener { v, on -> WidgetSettings.setBackground(this, id, on); Haptics.commit(v) }
             val bgRow = SettingRowFactory.build(this, 0, R.string.widget_background_title, 0, bgSwitch) { bgSwitch.performClick() }

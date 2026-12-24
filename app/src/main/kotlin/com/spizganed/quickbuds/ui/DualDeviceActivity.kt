@@ -9,7 +9,6 @@ import android.content.ServiceConnection
 import android.os.Bundle
 import android.os.IBinder
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 import com.spizganed.quickbuds.R
@@ -34,6 +33,7 @@ class DualDeviceActivity : Activity(), BudsConnectionManager.Listener {
     private var manager: BudsConnectionManager? = null
     private var bound = false
     private var syncing = false
+    private lateinit var root: LinearLayout
     private lateinit var dualSwitch: Switch
     private lateinit var deviceCard: LinearLayout
     private var preferredText: TextView? = null
@@ -57,6 +57,7 @@ class DualDeviceActivity : Activity(), BudsConnectionManager.Listener {
             manager?.requestFullStatus()
             if (preferredText != null && Capabilities.supports(this@DualDeviceActivity, OpoProtocol.CMD_QUERY_PREFERRED))
                 manager?.refreshPreferred()
+            lock()
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
@@ -70,7 +71,7 @@ class DualDeviceActivity : Activity(), BudsConnectionManager.Listener {
         super.onCreate(savedInstanceState)
 
         val dp = { v: Float -> ThemeRes.dp(this, v) }
-        val root = SettingRowFactory.screen(this)
+        root = SettingRowFactory.screen(this)
         val title = if (ModelCatalog.tripleDevice(this)) R.string.row_triple_title else R.string.dual_title
         root.addView(SettingRowFactory.title(this, title))
 
@@ -94,7 +95,7 @@ class DualDeviceActivity : Activity(), BudsConnectionManager.Listener {
             preferredText = SettingRowFactory.subtitle(this, row)
             paintPreferred()
             root.addView(cardView().apply { addView(row) }.also {
-                (it.layoutParams as LinearLayout.LayoutParams).topMargin = dp(12f)
+                (it.layoutParams as LinearLayout.LayoutParams).topMargin = dp(SettingRowFactory.CARD_GAP)
             })
         }
 
@@ -103,7 +104,7 @@ class DualDeviceActivity : Activity(), BudsConnectionManager.Listener {
         root.addView(deviceCard)
         onDevices(emptyList())
 
-        setContentView(ScrollView(this).apply { addView(root) })
+        setContentView(SettingRowFactory.page(root))
     }
 
     private fun cardView() = SettingRowFactory.card(this)
@@ -120,58 +121,33 @@ class DualDeviceActivity : Activity(), BudsConnectionManager.Listener {
     }
 
     override fun onDevices(list: List<BudsConnectionManager.PairedDevice>) {
-        val dp = { v: Float -> ThemeRes.dp(this, v) }
         val own = ownName()
         deviceCard.removeAllViews()
         // HeyMelody's plain screen lists only connected devices; its device manager lists every one.
         list.filter { it.connected || manages }.forEach { d ->
             val self = d.thisPhone || d.name == own
-            if (deviceCard.childCount > 0) deviceCard.addView(SettingRowFactory.buildDivider(this))
-            val texts = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                addView(TextView(this@DualDeviceActivity).apply {
-                    text = d.name
-                    setTextColor(ThemeRes.color(this@DualDeviceActivity, R.attr.appColorTextPrimary))
-                    textSize = 15f
-                    typeface = ThemeRes.bold(context)
-                })
-                addView(TextView(this@DualDeviceActivity).apply {
-                    setText(when {
-                        self -> R.string.dual_connected_this
-                        d.connected -> R.string.dual_connected
-                        else -> R.string.dual_not_connected
-                    })
-                    setTextColor(ThemeRes.color(this@DualDeviceActivity, R.attr.appColorTextSecondary))
-                    textSize = 12f
-                    setPadding(0, dp(2f), 0, 0)
-                })
+            val state = when {
+                self -> R.string.dual_connected_this
+                d.connected -> R.string.dual_connected
+                else -> R.string.dual_not_connected
             }
-            deviceCard.addView(LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = android.view.Gravity.CENTER_VERTICAL
-                minimumHeight = dp(56f)
-                setPadding(dp(18f), dp(10f), dp(14f), dp(10f))
-                addView(texts)
-                if (forgets && !self) {
-                    addView(SettingRowFactory.iconButton(this@DualDeviceActivity, R.drawable.ic_delete, R.string.sc_device_forget) {
-                        confirmForget(d)
-                    }.apply { (layoutParams as LinearLayout.LayoutParams).marginStart = dp(8f) })
-                }
-                if (manages && !self) {
-                    background = ThemeRes.ripple(context)
-                    setOnClickListener { confirmConnect(d) }
-                }
-            })
+            val forget = if (forgets && !self) {
+                SettingRowFactory.iconButton(this, R.drawable.ic_delete, R.string.sc_device_forget) { confirmForget(d) }
+            } else null
+            val connect: (() -> Unit)? = if (manages && !self) { { confirmConnect(d) } } else null
+            val row = SettingRowFactory.build(this, 0, 0, state, forget, onClick = connect)
+            row.findViewWithTag<TextView>(SettingRowFactory.TITLE_TAG).text = d.name
+            SettingRowFactory.addRow(deviceCard, row)
         }
         paintPreferred()
-        if (deviceCard.childCount > 0) deviceCard.addView(SettingRowFactory.buildDivider(this))
-        deviceCard.addView(
-            SettingRowFactory.build(
-                this, 0, R.string.dual_add_title, R.string.dual_add_sub, SettingRowFactory.buildChevron(this)
-            ) { showAddDevice() }
-        )
+        SettingRowFactory.addRow(deviceCard, SettingRowFactory.build(
+            this, 0, R.string.dual_add_title, R.string.dual_add_sub, SettingRowFactory.buildChevron(this)
+        ) { showAddDevice() })
+        lock()
     }
+
+    /** Before the bind the link state is unknown: nothing is locked. */
+    private fun lock() { manager?.let { SettingRowFactory.lockOffline(root, it.isConnected()) } }
 
     /** Connect or disconnect another device, asked first as HeyMelody does. */
     private fun confirmConnect(d: BudsConnectionManager.PairedDevice) {
@@ -241,7 +217,7 @@ class DualDeviceActivity : Activity(), BudsConnectionManager.Listener {
         syncing = false
     }
 
-    override fun onConnected(connected: Boolean) {}
+    override fun onConnected(connected: Boolean) = lock()
     override fun onBattery(
         left: Int?, case: Int?, right: Int?,
         chargingLeft: Boolean, chargingCase: Boolean, chargingRight: Boolean

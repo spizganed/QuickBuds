@@ -13,7 +13,6 @@ import android.widget.ArrayAdapter
 import android.widget.AutoCompleteTextView
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
@@ -80,15 +79,17 @@ class ReportActivity : Activity() {
             textSize = 13f
             setPadding(dp(4f), dp(6f), 0, 0)
         }
+        fun link(text: Int, url: String) = note(text, p.accent).apply {
+            append(" ›")
+            minHeight = dp(48f)
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(4f), 0, 0, 0)
+            setOnClickListener { runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
+        }
         unsupported = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(note(R.string.problem_unsupported, p.textSecondary))
-            addView(note(R.string.problem_supported_list, p.accent).apply {
-                append(" ›")
-                setOnClickListener {
-                    runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AboutActivity.GITHUB_URL + "#supported-earbuds"))) }
-                }
-            })
+            addView(link(R.string.problem_supported_list, AboutActivity.GITHUB_URL + "#supported-earbuds"))
         }
         root.addView(unsupported)
 
@@ -102,18 +103,8 @@ class ReportActivity : Activity() {
         }
         root.addView(card)
         root.addView(note(R.string.problem_capture_hint, p.textSecondary))
-        root.addView(note(R.string.capture_ask_open, p.accent).apply {
-            append(" ›")
-            setOnClickListener {
-                runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(CaptureAsk.ISSUE_URL))) }
-            }
-        })
-        root.addView(note(R.string.problem_capture_link, p.accent).apply {
-            append(" ›")
-            setOnClickListener {
-                runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(CAPTURE_URL))) }
-            }
-        })
+        root.addView(link(R.string.capture_ask_open, CaptureAsk.ISSUE_URL))
+        root.addView(link(R.string.problem_capture_link, CAPTURE_URL))
         crash = intent.getStringExtra(EXTRA_CRASH)
         if (crash != null) categories.getValue("Other").isChecked = true
 
@@ -137,10 +128,13 @@ class ReportActivity : Activity() {
             textSize = 16f
             typeface = ThemeRes.medium(context)
             gravity = Gravity.CENTER
-            setTextColor(if (primary) p.onAccent else p.accent)
+            setTextColor(if (primary) ThemeRes.onFill(context) else p.text)
             background = ThemeRes.ripple(this@ReportActivity,
-                if (primary) ThemeRes.pill(this@ReportActivity, p.accent, 26f) else ThemeRes.card(this@ReportActivity, 26f))
-            layoutParams = LinearLayout.LayoutParams(0, dp(52f), 1f)
+                if (primary) ThemeRes.pill(this@ReportActivity, p.accent, 26f) else ThemeRes.quietPill(this@ReportActivity, 26f))
+            // At least 52dp; a label that wraps makes both buttons of the row taller.
+            minHeight = dp(52f)
+            setPadding(dp(12f), dp(6f), dp(12f), dp(6f))
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
             setOnClickListener { onClick() }
         }
         send = button(R.string.problem_send, true) { submit() }
@@ -152,10 +146,7 @@ class ReportActivity : Activity() {
         })
         paintSend()
 
-        setContentView(ScrollView(this).apply {
-            setBackgroundColor(p.background)
-            addView(root)
-        })
+        setContentView(SettingRowFactory.page(root))
     }
 
     private val watcher = object : TextWatcher {

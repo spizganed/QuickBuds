@@ -12,7 +12,6 @@ import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import com.spizganed.quickbuds.R
 import java.util.Locale
@@ -99,10 +98,7 @@ class PresetEditActivity : Activity() {
         root.addView(colorsCard)
         buildColors()
 
-        setContentView(ScrollView(this).apply {
-            setBackgroundColor(p.background)
-            addView(root)
-        })
+        setContentView(SettingRowFactory.page(root))
     }
 
     // ---------------------------------------------------------------- colours
@@ -133,10 +129,10 @@ class PresetEditActivity : Activity() {
             setPadding(dp(8f), 0, 0, 0)
         }
         val chevron = ImageView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(22f), dp(22f))
+            layoutParams = LinearLayout.LayoutParams(dp(20f), dp(20f))
             setImageDrawable(ThemeRes.tint(
                 this@PresetEditActivity,
-                if (i == expanded) R.drawable.ic_chevron_down else R.drawable.ic_chevron_right, p.accent
+                if (i == expanded) R.drawable.ic_chevron_down else R.drawable.ic_chevron_right, p.textSecondary
             ))
         }
         val row = SettingRowFactory.build(

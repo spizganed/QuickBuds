@@ -1,12 +1,10 @@
 package com.spizganed.quickbuds.ui
 
 import android.app.Activity
-import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.os.Bundle
 import android.view.View
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import com.spizganed.quickbuds.R
 
@@ -16,12 +14,12 @@ import com.spizganed.quickbuds.R
  *
  * The manifest gives this activity `configChanges="locale|layoutDirection"`: on Android 13+ a pick
  * updates the list in place ([onConfigurationChanged]) instead of recreating the window, which
- * flickered. The rows are built once and only recoloured, so the selection outline slides
+ * flickered. The rows are built once once, so the selection fill fades from row to row
  * ([SelectionSlider]). The activities behind it still recreate when they come back.
  */
 class LanguageActivity : Activity() {
 
-    private class Item(val tag: String, val row: View, val title: TextView, val plain: ColorStateList)
+    private class Item(val tag: String, val row: View, val title: TextView)
 
     private val items = ArrayList<Item>()
     private lateinit var heading: TextView
@@ -31,7 +29,7 @@ class LanguageActivity : Activity() {
         ThemeRes.select(this)
         super.onCreate(savedInstanceState)
         val root = SettingRowFactory.screen(this)
-        selection = SelectionSlider(root, "language")
+        selection = SelectionSlider()
         heading = SettingRowFactory.title(this, R.string.settings_language_title)
         root.addView(heading)
         val card = SettingRowFactory.splitList(this)
@@ -41,14 +39,11 @@ class LanguageActivity : Activity() {
             }
             val title = row.findViewWithTag<TextView>(SettingRowFactory.TITLE_TAG)
             title.text = name ?: getString(R.string.language_system)
-            items.add(Item(tag, row, title, title.textColors))
+            items.add(Item(tag, row, title))
             SettingRowFactory.addSplit(card, row)
         }
         root.addView(card)
-        setContentView(ScrollView(this).apply {
-            setBackgroundColor(ThemeRes.palette(this@LanguageActivity).background)
-            addView(root)
-        })
+        setContentView(SettingRowFactory.page(root))
         show(chosen())
     }
 
@@ -79,11 +74,9 @@ class LanguageActivity : Activity() {
         return items.first { it.tag == current || (!exact && base != "zh" && it.tag == base) }.tag
     }
 
-    /** Accent label and the sliding outline on [tag]'s row (an accent label on the chosen row, as the EQ preset list does). */
+    /** The selection fill on [tag]'s row. */
     private fun show(tag: String) {
         picked = tag
-        val accent = ThemeRes.palette(this).accent
-        for (i in items) i.title.setTextColor(if (i.tag == tag) ColorStateList.valueOf(accent) else i.plain)
-        selection.moveTo(items.first { it.tag == tag }.row, accent)
+        selection.moveTo(items.first { it.tag == tag }.row)
     }
 }

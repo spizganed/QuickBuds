@@ -1,7 +1,6 @@
 package com.spizganed.quickbuds.ui
 
 import android.content.Context
-import android.content.res.ColorStateList
 import android.graphics.Paint
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.LayerDrawable
@@ -9,7 +8,6 @@ import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
-import android.graphics.PorterDuff
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.Switch
@@ -282,7 +280,7 @@ object SettingRowFactory {
 
     /**
      * Material style: the noise control as its own card ([row] holds the switcher): a tonal card, no label, the
-     * round buttons filling it (4dp at the sides, so the longest label fits). Other styles: unchanged.
+     * round buttons filling it (4dp at the sides, so the longest label fits). The dot style: unchanged.
      */
     fun noiseCard(row: LinearLayout) {
         val context = row.context
@@ -307,12 +305,10 @@ object SettingRowFactory {
     const val ICON_TAG = "setting_row_icon"
 
     /**
-     * Themed toggle: a plain android.widget.Switch (no Material dependency) with the
-     * derived tints — `track` for the track, accent thumb when on, the `thumbOff` colour when off
-     * (text at 90% on dark, the card colour on light); the dot style and Material draw their own parts.
+     * Themed toggle: a plain android.widget.Switch (no Material dependency) whose track and thumb
+     * the style draws ([styleNothing], [styleMaterial]).
      */
     fun buildSwitch(context: Context, checked: Boolean): Switch {
-        val (thumb, track) = ThemeRes.switchTints(context)
         // performClick runs only for a user tap (the switch itself or its row), never for a
         // programmatic isChecked, so it is the one place a toggle's haptic belongs.
         return object : RequestSwitch(context) {
@@ -321,21 +317,18 @@ object SettingRowFactory {
             isChecked = checked
             text = ""
             showText = false
-            thumbTintList = thumb
-            trackTintList = track
-            trackTintMode = PorterDuff.Mode.SRC_IN
             // No press halo: the stock ripple drew a see-through circle twice the knob's size.
             background = null
-            if (ThemeRes.nothing(context)) styleNothing(context, this, track, thumb)
-            if (ThemeRes.material(context)) styleMaterial(context, this)
+            if (ThemeRes.nothing(context)) styleNothing(context, this) else styleMaterial(context, this)
         }
     }
 
     /**
      * Nothing style: a dotted pill track, filled when on and an outline when off, and a dot-disc thumb (DotArt), coloured by
-     * the same tint lists. While the switch waits for the buds (activated) the thumb is a ring.
+     * [ThemeRes.switchTints]. While the switch waits for the buds (activated) the thumb is a ring.
      */
-    private fun styleNothing(context: Context, sw: Switch, track: ColorStateList, thumb: ColorStateList) = sw.apply {
+    private fun styleNothing(context: Context, sw: Switch) = sw.apply {
+        val (thumb, track) = ThemeRes.switchTints(context)
         trackDrawable = DotArt.Part(context, 44f, 24f, track) { c, b, p ->
             p.style = if (sw.isChecked) Paint.Style.FILL else Paint.Style.STROKE
             val e = if (sw.isChecked) 0f else DotArt.pitchPx(context) / 2
@@ -494,7 +487,7 @@ object SettingRowFactory {
     /** Less room than this (dp, at the normal font size) puts the value under the title. */
     private const val VALUE_MIN_ROOM = 200f
 
-    /** 1dp `outline` divider between rows inside a card (Nothing: a row of dots). Not drawn after the last row. */
+    /** What separates two rows inside a card: a gap in Material, a hairline in Glass, a row of dots in the dot style. Not after the last row. */
     fun buildDivider(context: Context): View = View(context).apply {
         if (ThemeRes.glass(context)) {
             // Glass: one plate per group, a hairline between its rows from the text's edge on.
@@ -510,18 +503,13 @@ object SettingRowFactory {
             return@apply
         }
         val outline = ThemeRes.color(context, R.attr.appColorOutline)
-        if (ThemeRes.nothing(context)) {
-            // Nothing style: one row of dots (DotArt), a dot tall, every third cell: lighter than the card's own outline.
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, DotArt.pitchPx(context).toInt())
-            background = DotArt.Part(context, 0f, DotArt.PITCH_DP, android.content.res.ColorStateList.valueOf(outline)) { c, b, p ->
-                val pitch = DotArt.pitchPx(context)
-                var x = 0f
-                while (x < b.right) { c.drawRect(x, b.top, x + pitch, b.bottom, p); x += pitch * 3 }
-            }
-            return@apply
+        // Nothing style: one row of dots (DotArt), a dot tall, every third cell: lighter than the card's own outline.
+        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, DotArt.pitchPx(context).toInt())
+        background = DotArt.Part(context, 0f, DotArt.PITCH_DP, android.content.res.ColorStateList.valueOf(outline)) { c, b, p ->
+            val pitch = DotArt.pitchPx(context)
+            var x = 0f
+            while (x < b.right) { c.drawRect(x, b.top, x + pitch, b.bottom, p); x += pitch * 3 }
         }
-        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ThemeRes.dp(context, 1f))
-        setBackgroundColor(outline)
     }
 
     private fun hairline(context: Context) = Palette.withAlpha(ThemeRes.palette(context).ink, 0.12f)
@@ -529,7 +517,7 @@ object SettingRowFactory {
     /** The space between two cards of a page. */
     const val CARD_GAP = 12f
 
-    /** Card: 24dp radius, `outline` stroke, rows clipped to the corners. The dot style draws the same outline in dots. A long one can be dimmed ([FlatLinearLayout]). */
+    /** Card: [ThemeRes.group] behind the rows, clipped to its corners. The dot style's radius is [radiusDp]. A long one can be dimmed ([FlatLinearLayout]). */
     fun card(context: Context, radiusDp: Float = 24f): LinearLayout = FlatLinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         background = ThemeRes.group(context, radiusDp)
@@ -561,7 +549,7 @@ object SettingRowFactory {
         }
     }
 
-    /** Adds [row] to [list] as a card of its own, 8dp under the one before (Material: 2dp, a segmented list; Glass: a hairline). */
+    /** Adds [row] to [list] as a card of its own, 8dp under the one before in the dot style (Material: 2dp, a segmented list; Glass: a hairline). */
     fun addSplit(list: LinearLayout, row: View) {
         if (ThemeRes.glass(list.context)) {
             list.addView(FlatLinearLayout(list.context).apply {
@@ -600,7 +588,7 @@ object SettingRowFactory {
         card.addView(row)
     }
 
-    /** Screen title: bold ([ThemeRes.headline]), 30sp in Material, 32sp in Glass, else 26sp; 4dp start inset, 12dp above what follows. */
+    /** Screen title: bold ([ThemeRes.headline]), 30sp in Material, 32sp in Glass, 26sp in the dot style; 4dp start inset, 12dp above what follows. */
     fun title(context: Context, textRes: Int): TextView = WholeWords(context).apply {
         setText(textRes)
         setTextColor(ThemeRes.color(context, R.attr.appColorTextPrimary))
@@ -646,7 +634,7 @@ object SettingRowFactory {
         }
     }
 
-    /** Section label: 14sp, `textSecondary` (Material: accent, medium), 4dp start inset, 16dp under the card before, 8dp above its own. */
+    /** Section label: 14sp, accent and medium (the dot style: `textSecondary`), 4dp start inset, 16dp under the card before, 8dp above its own. */
     fun sectionLabel(context: Context, textRes: Int): TextView = TextView(context).apply {
         setText(textRes)
         val material = ThemeRes.material(context)

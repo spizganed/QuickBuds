@@ -12,7 +12,6 @@ import android.view.Gravity
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import com.spizganed.quickbuds.R
 import com.spizganed.quickbuds.bluetooth.BudsConnectionManager
@@ -34,6 +33,7 @@ class EarbudSettingsActivity : Activity(), BudsConnectionManager.Listener {
 
     private var manager: BudsConnectionManager? = null
     private var bound = false
+    private lateinit var root: LinearLayout
     private lateinit var alertSlider: LevelSliderView
     private lateinit var alertSpeaker: ImageView
     private var firmwareText: TextView? = null
@@ -72,6 +72,7 @@ class EarbudSettingsActivity : Activity(), BudsConnectionManager.Listener {
             if (tapSlider != null && Capabilities.supports(this@EarbudSettingsActivity, OpoProtocol.CMD_QUERY_TAP_LEVEL))
                 manager?.refreshTapLevel()
             else if (volumeEnhancerSwitch != null) manager?.refreshTapLevel()
+            lock()
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
@@ -85,7 +86,7 @@ class EarbudSettingsActivity : Activity(), BudsConnectionManager.Listener {
         super.onCreate(savedInstanceState)
 
         val dp = { v: Float -> ThemeRes.dp(this, v) }
-        val root = SettingRowFactory.screen(this)
+        root = SettingRowFactory.screen(this)
         root.addView(SettingRowFactory.title(this, R.string.earbuds_title))
 
         val card = cardView()
@@ -140,7 +141,7 @@ class EarbudSettingsActivity : Activity(), BudsConnectionManager.Listener {
             root.addView(cardView().apply { addView(row) })
         }
 
-        setContentView(ScrollView(this).apply { addView(root) })
+        setContentView(SettingRowFactory.page(root))
     }
 
     /** The row shows the version only; the dialog says where to update. */
@@ -321,7 +322,11 @@ class EarbudSettingsActivity : Activity(), BudsConnectionManager.Listener {
         }
         sw.isEnabled = true
         featureSubs[key]?.let { sub?.setText(it) }
+        lock()   // the link may have dropped during the write
     }
+
+    /** Before the bind the link state is unknown: nothing is locked. */
+    private fun lock() { manager?.let { SettingRowFactory.lockOffline(root, it.isConnected()) } }
 
     override fun onFeatureStates(states: Map<Int, Int>) {
         wearSheet?.onFeatureStates(states)
@@ -398,12 +403,12 @@ class EarbudSettingsActivity : Activity(), BudsConnectionManager.Listener {
         }
         paintSpeaker(alertSlider.value)
         root.addView(cardView().apply {
-            setPadding(dp(18f), dp(14f), dp(10f), dp(6f))
+            setPadding(dp(16f), dp(14f), dp(10f), dp(6f))
             addView(TextView(this@EarbudSettingsActivity).apply {
                 setText(R.string.row_alert_title)
                 setTextColor(ThemeRes.color(this@EarbudSettingsActivity, R.attr.appColorTextPrimary))
-                textSize = 15f
-                typeface = ThemeRes.bold(context)
+                textSize = 16f
+                typeface = ThemeRes.medium(context)
             })
             addView(LinearLayout(this@EarbudSettingsActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -433,7 +438,7 @@ class EarbudSettingsActivity : Activity(), BudsConnectionManager.Listener {
         }
         root.addView(SettingRowFactory.sectionLabel(this, R.string.tap_level_title))
         root.addView(cardView().apply {
-            setPadding(dp(18f), dp(14f), dp(10f), dp(6f))
+            setPadding(dp(16f), dp(14f), dp(10f), dp(6f))
             addView(TextView(this@EarbudSettingsActivity).apply {
                 setText(R.string.tap_level_hint)
                 setTextColor(secondary)
@@ -490,7 +495,7 @@ class EarbudSettingsActivity : Activity(), BudsConnectionManager.Listener {
     override fun onPersonalNoiseResult(result: Int) = personalNoise.result(result)
     override fun onPersonalNoiseAck(status: Int) = personalNoise.ack(status)
 
-    override fun onConnected(connected: Boolean) {}
+    override fun onConnected(connected: Boolean) = lock()
     /** A firmware reply that lands while this screen is open. */
     override fun onFirmware(version: String) = paintFirmware(version)
     override fun onBattery(

@@ -2,11 +2,9 @@ package com.spizganed.quickbuds.ui
 
 import android.app.Activity
 import android.content.Intent
-import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.View
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import com.spizganed.quickbuds.R
 import com.spizganed.quickbuds.bluetooth.BudsService
@@ -20,13 +18,13 @@ import com.spizganed.quickbuds.widget.WidgetStateStore
  * [ModelCatalog] detects), then one row for each brand that expands to its models: every model HeyMelody's list
  * has (realme and its DIZO included), then the Soundcore models. An OPPO pick overrides detection until Automatic is
  * picked again or other buds connect; a Soundcore pick counts only for buds whose state names no model. The brand of the pick starts open. The rows are built once
- * and only recoloured, so the selection outline slides ([SelectionSlider]): on the picked model, or on its brand row
+ * once, so the selection fill fades from row to row ([SelectionSlider]): on the picked model, or on its brand row
  * while that brand is shut.
  */
 class ModelActivity : Activity() {
 
     /** [id] is null for the Automatic row. */
-    private class Item(val id: String?, val row: View, val title: TextView, val plain: ColorStateList)
+    private class Item(val id: String?, val row: View, val title: TextView)
 
     /** One brand: its row, the chevron that turns, the column of models, and the model ids in it. */
     private class Section(val header: LinearLayout, val body: LinearLayout, val ids: Set<String>, var open: Boolean)
@@ -43,7 +41,7 @@ class ModelActivity : Activity() {
         val nameCount = models.groupingBy { it.name }.eachCount()
 
         val root = SettingRowFactory.screen(this)
-        selection = SelectionSlider(root)
+        selection = SelectionSlider()
         root.addView(SettingRowFactory.title(this, R.string.model_title))
 
         fun row(id: String?, title: String, subtitle: String?, onPick: () -> Unit): View {
@@ -59,7 +57,7 @@ class ModelActivity : Activity() {
             }
             val t = r.findViewWithTag<TextView>(SettingRowFactory.TITLE_TAG).apply { text = title }
             if (subtitle != null) SettingRowFactory.subtitle(this, r).text = subtitle
-            items.add(Item(id, r, t, t.textColors))
+            items.add(Item(id, r, t))
             return r
         }
 
@@ -72,6 +70,7 @@ class ModelActivity : Activity() {
 
         val manual = pick()
         val brands = SettingRowFactory.splitList(this)
+        (brands.layoutParams as LinearLayout.LayoutParams).topMargin = ThemeRes.dp(this, SettingRowFactory.CARD_GAP)
         /** A brand row that opens and shuts [body] under it. The brand of [manual] starts open. */
         fun section(label: Int, ids: Set<String>, body: LinearLayout) {
             val chevron = SettingRowFactory.buildChevron(this)
@@ -79,12 +78,15 @@ class ModelActivity : Activity() {
             val header = SettingRowFactory.build(this, 0, label, 0, chevron) {
                 sec.open = !sec.open
                 val open = sec.open
-                chevron.animate().rotation(if (open) 90f else 0f).setDuration(if (open) 280 else 220).start()
-                // Shut: the outline goes to the brand row first. Open: it moves to the model when the rows are in place.
+                chevron.animate().rotation(if (open) 90f else 0f).setDuration(if (open) Motion.OPEN_MS else Motion.CLOSE_MS)
+                    .setInterpolator(Motion.curve(this, if (open) Motion.ENTER else Motion.STANDARD)).start()
+                // Shut: the selection goes to the brand row first. Open: it moves to the model when the rows are in place.
                 if (open) Motion.slide(body, true) { show() } else { show(); Motion.slide(body, false) }
             }
             body.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
                 .apply { topMargin = ThemeRes.dp(this@ModelActivity, 8f) }
+            // Glass: [SettingRowFactory.splitList] is a plate, and this one sits inside the brands' plate.
+            body.background = null
             val start = manual != null && manual in ids
             body.visibility = if (start) View.VISIBLE else View.GONE
             chevron.rotation = if (start) 90f else 0f
@@ -119,10 +121,7 @@ class ModelActivity : Activity() {
         section(R.string.model_brand_soundcore, scModels.map { it.first }.toSet(), sc)
         root.addView(brands)
 
-        setContentView(ScrollView(this).apply {
-            setBackgroundColor(ThemeRes.palette(this@ModelActivity).background)
-            addView(root)
-        })
+        setContentView(SettingRowFactory.page(root))
         show()
     }
 
@@ -130,10 +129,8 @@ class ModelActivity : Activity() {
     private fun pick(): String? = ModelCatalog.manual(this) ?: Soundcore.manual(this)
 
     private fun show() {
-        val accent = ThemeRes.palette(this).accent
         val manual = pick()
-        for (i in items) i.title.setTextColor(if (i.id == manual) ColorStateList.valueOf(accent) else i.plain)
-        // The picked model's brand: its row names the model, and holds the outline while the brand is shut.
+        // The picked model's brand: its row names the model, and holds the selection while the brand is shut.
         val pickedName = items.firstOrNull { it.id == manual && it.id != null }?.title?.text
         for (sec in sections) SettingRowFactory.subtitle(this, sec.header).apply {
             val here = manual != null && manual in sec.ids
@@ -141,6 +138,6 @@ class ModelActivity : Activity() {
             visibility = if (here) View.VISIBLE else View.GONE
         }
         val shut = sections.firstOrNull { manual != null && manual in it.ids && !it.open }
-        selection.moveTo(shut?.header ?: items.firstOrNull { it.id == manual }?.row, accent)
+        selection.moveTo(shut?.header ?: items.firstOrNull { it.id == manual }?.row)
     }
 }

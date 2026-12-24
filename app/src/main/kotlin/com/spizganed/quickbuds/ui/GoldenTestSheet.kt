@@ -61,6 +61,7 @@ class GoldenTestSheet(
             .message(s(R.string.golden_prepare))
             .content(panel)
             .confirm(s(R.string.golden_start)) { start() }
+            .cancel(s(R.string.dialog_close)) { sheet.close() }
             .onDismiss { end() }
             .show()
     }

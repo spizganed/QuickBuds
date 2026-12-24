@@ -18,6 +18,7 @@ class SoundcoreEqActivity : SoundcoreScreen() {
 
     private lateinit var presetCard: LinearLayout
     private val presetRows = mutableMapOf<Int, LinearLayout>()
+    private val selection = SelectionSlider()
     private lateinit var customCard: LinearLayout
     private lateinit var customLabel: android.view.View
     private val sliders = mutableListOf<Pair<SeekBar, TextView>>()
@@ -41,11 +42,7 @@ class SoundcoreEqActivity : SoundcoreScreen() {
         customLabel.visibility = if (custom) android.view.View.VISIBLE else android.view.View.GONE
         customCard.visibility = customLabel.visibility
         val current = s.optInt("eqPreset")
-        for ((id, row) in presetRows) {
-            row.findViewWithTag<TextView>(SettingRowFactory.TITLE_TAG)?.setTextColor(ThemeRes.color(this,
-                if (id == current) R.attr.appColorAccent else R.attr.appColorTextPrimary))
-            row.findViewWithTag<android.view.View>(CHECK)?.visibility = if (id == current) android.view.View.VISIBLE else android.view.View.INVISIBLE
-        }
+        selection.moveTo(presetRows[current])
         if (!dragging) bands(s).forEachIndexed { i, v -> sliders.getOrNull(i)?.let { (bar, text) -> bar.progress = toProgress(v); text.text = db(v) } }
     }
 
@@ -53,12 +50,7 @@ class SoundcoreEqActivity : SoundcoreScreen() {
         for (i in 0 until presets.length()) {
             val p = presets.getJSONObject(i)
             val id = p.getInt("id")
-            val check = android.widget.ImageView(this).apply {
-                setImageDrawable(ThemeRes.tint(this@SoundcoreEqActivity, R.drawable.ic_check, ThemeRes.color(this@SoundcoreEqActivity, R.attr.appColorAccent)))
-                tag = CHECK
-                visibility = android.view.View.INVISIBLE
-            }
-            val row = SettingRowFactory.build(this, 0, presetName(p.getString("name")), 0, check) {
+            val row = SettingRowFactory.build(this, 0, presetName(p.getString("name")), 0, null) {
                 set("eq", JSONObject().put("preset", id))
             }
             SettingRowFactory.addRow(presetCard, row)
@@ -134,7 +126,6 @@ class SoundcoreEqActivity : SoundcoreScreen() {
     private fun presetName(key: String): Int = PRESET_NAMES[key] ?: R.string.sc_eq_custom
 
     private companion object {
-        const val CHECK = "scEqCheck"
         const val CUSTOM = 0xFEFE
         /** The sliders: -12 dB to +12 dB in 0.5 dB steps, in tenths of a dB. */
         const val MIN = -120

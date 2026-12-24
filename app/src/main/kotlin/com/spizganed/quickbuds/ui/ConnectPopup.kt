@@ -21,8 +21,8 @@ import com.spizganed.quickbuds.R
 
 /**
  * Floating connection card (the buds and the case, the model name below them) shown at the bottom of the screen when earbuds connect while
- * [MainActivity] is not in the foreground. Styled after the active QuickBuds theme (Classic,
- * Material 3, Dot matrix, or Glass) and auto-dismisses after 6 seconds.
+ * [MainActivity] is not in the foreground. Styled after the active style (Material 3,
+ * Dot matrix, or Glass) and auto-dismisses after 6 seconds.
  */
 class ConnectPopup(private val context: Context) {
 

@@ -88,11 +88,11 @@ class BudsStatusView(context: Context) : View(context) {
         context.getString(R.string.status_right)
     )
 
-    /** Glass 4dp, Material 8dp with a gap between the arc and the track (the M3 progress ring), QuickBuds 6dp. */
-    private val stroke = dp(if (p.glass && !nothing) 4f else if (ThemeRes.material(context)) 8f else 6f)
+    /** Glass 4dp, Material 8dp with a gap between the arc and the track (the M3 progress ring). */
+    private val stroke = dp(if (p.glass && !nothing) 4f else 8f)
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         // Material: the M3 progress track (secondary container).
-        style = Paint.Style.STROKE; strokeWidth = stroke; strokeCap = Paint.Cap.ROUND; color = if (ThemeRes.material(context)) p.tonal else p.outline
+        style = Paint.Style.STROKE; strokeWidth = stroke; strokeCap = Paint.Cap.ROUND; color = p.tonal
     }
     private val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeWidth = stroke; strokeCap = Paint.Cap.ROUND; color = p.accent
@@ -212,7 +212,7 @@ class BudsStatusView(context: Context) : View(context) {
                 } else {
                     val sweep = 360f * s.shown
                     // Material: 6dp free at both ends of the arc, round caps included. The gap grows with the arc from 0.
-                    val gap = if (ThemeRes.material(context)) min(sweep, Math.toDegrees(((stroke + dp(6f)) / r).toDouble()).toFloat()) else 0f
+                    val gap = min(sweep, Math.toDegrees(((stroke + dp(6f)) / r).toDouble()).toFloat())
                     if (gap == 0f) canvas.drawOval(arcBox, trackPaint)
                     else if (sweep + gap * 2 < 360f) canvas.drawArc(arcBox, sweep - 90f + gap, 360f - sweep - gap * 2, false, trackPaint)
                     if (s.shown > 0f) canvas.drawArc(arcBox, -90f, sweep, false, arcPaint)
@@ -223,7 +223,7 @@ class BudsStatusView(context: Context) : View(context) {
                 val bw = dp(if (glass) s.glassW else s.boxW) * gscale
                 val bh = dp(if (glass) s.glassH else s.boxH) * gscale
                 val (iw, ih) = if (s.iconRatio < bw / bh) bh * s.iconRatio to bh else bw to bw / s.iconRatio
-                val tint = androidx.core.graphics.ColorUtils.blendARGB(p.disabled, if (glass) glassTint(isCase, s.status) else wearTint(p, isCase, s.status, ThemeRes.material(context)), conn)
+                val tint = androidx.core.graphics.ColorUtils.blendARGB(p.disabled, if (glass) glassTint(isCase, s.status) else wearTint(p, isCase, s.status), conn)
                 if (glass) {
                     s.glyph.draw(canvas, cx, cy, iw, ih, tint, ring / 90f, p.glassLight)
                 } else {
@@ -255,7 +255,7 @@ class BudsStatusView(context: Context) : View(context) {
          * Glyph colour by wear: accent in the ear (and the case), darker out of the ear, darkest in the case. Shared with the widgets.
          * An unknown wear state (-1) takes the accent: models with no wear query report wear only on a change (reports 211, 212).
          */
-        fun wearTint(p: Palette, isCase: Boolean, status: Int, material: Boolean = false): Int = when {
+        fun wearTint(p: Palette, isCase: Boolean, status: Int): Int = when {
             // The accent for a bud in the ear and for the case; the bud out of the ear and in the case take it darker, in two steps.
             isCase || status < 0 || ModelTestAuto.inEar(status) -> p.accent
             status == 4 || status == 0 -> androidx.core.graphics.ColorUtils.blendARGB(p.card, p.accent, 0.28f)

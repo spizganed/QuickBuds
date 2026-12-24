@@ -3,7 +3,6 @@ package com.spizganed.quickbuds.ui
 import android.app.Activity
 import android.os.Bundle
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import com.spizganed.quickbuds.R
 
@@ -31,7 +30,7 @@ class KnownIssuesActivity : Activity() {
             root.addView(SettingRowFactory.card(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(16f), dp(14f), dp(16f), dp(14f))
-                (layoutParams as? LinearLayout.LayoutParams)?.topMargin = dp(8f)
+                (layoutParams as? LinearLayout.LayoutParams)?.topMargin = dp(SettingRowFactory.CARD_GAP)
                 addView(TextView(context).apply {
                     setText(issue.title)
                     textSize = 16f
@@ -47,9 +46,6 @@ class KnownIssuesActivity : Activity() {
             })
         }
 
-        setContentView(ScrollView(this).apply {
-            setBackgroundColor(ThemeRes.color(this@KnownIssuesActivity, R.attr.appColorBg))
-            addView(root)
-        })
+        setContentView(SettingRowFactory.page(root))
     }
 }

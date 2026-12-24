@@ -5,7 +5,6 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
 import android.os.Bundle
-import android.widget.ScrollView
 import com.spizganed.quickbuds.R
 import com.spizganed.quickbuds.widget.AncWidgetProvider
 import com.spizganed.quickbuds.widget.BatteryOnlyWidgetProvider
@@ -56,10 +55,7 @@ class WidgetPageActivity : Activity() {
             root.addView(SettingRowFactory.sectionLabel(this, R.string.widget_placed_section))
             root.addView(it)
         }
-        setContentView(ScrollView(this).apply {
-            setBackgroundColor(ThemeRes.color(this@WidgetPageActivity, R.attr.appColorBg))
-            addView(root)
-        })
+        setContentView(SettingRowFactory.page(root))
     }
 
     /** One row for each placed widget that has a settings screen; null when there is none. */

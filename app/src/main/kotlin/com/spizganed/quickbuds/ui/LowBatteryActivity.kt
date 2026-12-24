@@ -9,7 +9,6 @@ import android.provider.OpenableColumns
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import com.spizganed.quickbuds.R
 import com.spizganed.quickbuds.bluetooth.LowBatteryAlert
@@ -50,10 +49,7 @@ class LowBatteryActivity : Activity() {
         dependent += rows.drop(1)
         root.addView(card)
         applyEnabled()
-        setContentView(ScrollView(this).apply {
-            setBackgroundColor(ThemeRes.color(this@LowBatteryActivity, R.attr.appColorBg))
-            addView(root)
-        })
+        setContentView(SettingRowFactory.page(root))
     }
 
     /** The rows under the main switch work only while it is on: they dim and ignore taps. */

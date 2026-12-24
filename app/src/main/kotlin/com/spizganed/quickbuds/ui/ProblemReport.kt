@@ -26,7 +26,7 @@ object ProblemReport {
     class Report(val model: String, val categories: List<String>, val description: String, val log: String?, val crash: Boolean)
 
     /** [ThemeRes.style] by index, with the names the desktop app uses. */
-    private val STYLES = listOf("quickbuds", "pixel", "material", "glass")
+    private val STYLES = listOf("material", "pixel", "glass")
 
     /** The Category options, in the Worker's own words (it drops any other value, report-worker/src/index.js). */
     val CATEGORIES = listOf("UI", "Lag", "Connection", "Feature not working", "Battery", "Other")

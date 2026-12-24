@@ -70,14 +70,10 @@ data class Palette(
     }
 
     /**
-     * Toggle track: outline, lightened a little on dark themes (mockup #2E2E30 -> #3A3A3C). On a
+     * Toggle track in a preset's preview: outline, lightened a little on dark themes (mockup #2E2E30 -> #3A3A3C). On a
      * light theme the outline is too faint to hold a white thumb, so it is darkened toward text.
      */
     val track get() = if (isLight) blend(outline, text, 0.14f) else blend(outline, text, 0.06f)
-
-    /** Toggle thumb when off: text on dark themes; the card colour on light ones (a near-black
-     *  thumb looked like a hole in the row). */
-    val thumbOff get() = if (isLight) card else withAlpha(text, 0.9f)
 
     /** Disabled / empty elements: empty ring, placeholder glyphs. */
     val disabled get() = withAlpha(textSecondary, 0.5f)
@@ -203,15 +199,14 @@ object PaletteStore {
     @Volatile private var defaultsChecked = false
 
     /**
-     * A new install starts in the Material style, with Match system and wallpaper colours on, so the
+     * A new install starts with Match system and wallpaper colours on, so the
      * app looks like the phone. An install that ever picked a preset keeps its own choices.
      */
-    fun defaults(p: android.content.SharedPreferences) {
+    private fun defaults(p: android.content.SharedPreferences) {
         if (defaultsChecked) return
         defaultsChecked = true
         if (p.contains(KEY_ACTIVE) || p.contains(KEY_THEME_INT) || p.contains(KEY_AUTO)) return
-        p.edit().putString(KEY_ACTIVE, OLED).putBoolean(KEY_AUTO, true).putBoolean(KEY_WALLPAPER, true)
-            .putBoolean(ThemeRes.KEY_MATERIAL, true).apply()
+        p.edit().putString(KEY_ACTIVE, OLED).putBoolean(KEY_AUTO, true).putBoolean(KEY_WALLPAPER, true).apply()
     }
 
     fun builtInIds() = listOf(OLED, DARK, WHITE)

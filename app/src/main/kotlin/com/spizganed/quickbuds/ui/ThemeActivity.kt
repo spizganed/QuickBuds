@@ -11,12 +11,11 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import com.spizganed.quickbuds.R
 
 /**
- * Theme & colors: the style (Material / Classic / Nothing / Glass), the three built-in presets as preview tiles, then the
+ * Theme & colors: the style (Material / Pixel art / Glass), the three built-in presets as preview tiles, then the
  * custom presets (at most 3) as rows, then "New preset". Tapping a tile or a row applies that
  * preset at once; the pencil opens [PresetEditActivity].
  */
@@ -34,17 +33,13 @@ class ThemeActivity : Activity() {
     private lateinit var selection: SelectionSlider
     private var selTarget: View? = null
     private var shownCustom: List<Palette>? = null
-    private var selRadius = SettingRowFactory.SPLIT_RADIUS
 
     override fun onCreate(savedInstanceState: Bundle?) {
         ThemeRes.select(this)
         super.onCreate(savedInstanceState)
         accentOpen = savedInstanceState?.getBoolean(KEY_ACCENT_OPEN) ?: false
         root = SettingRowFactory.screen(this)
-        setContentView(ScrollView(this).apply {
-            setBackgroundColor(ThemeRes.color(this@ThemeActivity, R.attr.appColorBg))
-            addView(root)
-        })
+        setContentView(SettingRowFactory.page(root))
     }
 
     override fun onSaveInstanceState(out: Bundle) {
@@ -72,23 +67,22 @@ class ThemeActivity : Activity() {
         root.removeAllViews()
         activeTile = null
         selTarget = null
-        if (!::selection.isInitialized) selection = SelectionSlider(root, "theme")
+        if (!::selection.isInitialized) selection = SelectionSlider()
         root.addView(SettingRowFactory.title(this, R.string.theme_title))
 
-        // --- Style: Material, QuickBuds (Classic), Pixel art (dot matrix) or Glass, for the app and the widgets ---
-        // Listed in that order; ORDER maps a segment to the stored style index.
-        val order = intArrayOf(2, 0, 1, 3)
+        // --- Style: Material, Pixel art (dot matrix) or Glass, for the app and the widgets ---
+        // In the order of [ThemeRes.style].
         root.addView(SettingRowFactory.sectionLabel(this, R.string.widget_style_title))
-        root.addView(AncSegmentedView(this, listOf(getString(R.string.widget_style_material), getString(R.string.widget_style_classic),
+        root.addView(AncSegmentedView(this, listOf(getString(R.string.widget_style_material),
             getString(R.string.widget_style_nothing), getString(R.string.widget_style_glass))).apply {
-            selected = order.indexOf(ThemeRes.style(this@ThemeActivity))
+            selected = ThemeRes.style(this@ThemeActivity)
             // Its name, for accessibility and for adb tests that look the control up.
             contentDescription = getString(R.string.widget_style_title)
             onSegmentTapped = { i ->
                 if (i != selected) {
                     // The pill slides first, then the screen is rebuilt in the new style.
                     selected = i
-                    ThemeRes.setStyle(this@ThemeActivity, order[i])
+                    ThemeRes.setStyle(this@ThemeActivity, i)
                     postDelayed({ ThemeRes.recreateFaded(this@ThemeActivity) }, 260)
                 }
             }
@@ -153,7 +147,7 @@ class ThemeActivity : Activity() {
             getString(R.string.theme_auto_sub, ThemeRes.builtInName(this, PaletteStore.WHITE),
                 ThemeRes.builtInName(this, PaletteStore.autoDark(this)))
         root.addView(SettingRowFactory.card(this).apply {
-            (layoutParams as LinearLayout.LayoutParams).topMargin = dp(18f)
+            (layoutParams as LinearLayout.LayoutParams).topMargin = dp(SettingRowFactory.CARD_GAP)
             if (coloured) addView(autoRow)
             // Glass: the background behind the glass.
             if (ThemeRes.glass(this@ThemeActivity)) {
@@ -185,14 +179,13 @@ class ThemeActivity : Activity() {
         // Hidden under wallpaper colours: the wallpaper sets the accent.
         if (mode == 1 && active.builtIn) {
             val accentCard = SettingRowFactory.card(this).apply {
-                (layoutParams as LinearLayout.LayoutParams).topMargin = dp(18f)
+                (layoutParams as LinearLayout.LayoutParams).topMargin = dp(SettingRowFactory.CARD_GAP)
             }
             val swatch = ColorPickerView.Swatch(this, active.accent, p.outline)
             val chevron = ImageView(this).apply {
                 layoutParams = LinearLayout.LayoutParams(dp(22f), dp(22f))
-                setImageDrawable(ThemeRes.tint(
-                    this@ThemeActivity, if (accentOpen) R.drawable.ic_chevron_down else R.drawable.ic_chevron_right, p.accent
-                ))
+                setImageDrawable(ThemeRes.tint(this@ThemeActivity, R.drawable.ic_chevron_right, p.accent))
+                rotation = if (accentOpen) 90f else 0f
             }
             lateinit var sub: TextView
             var picker: ColorPickerView? = null
@@ -215,17 +208,17 @@ class ThemeActivity : Activity() {
             ) {
                 // Unfolds or folds in place; the rest of the screen is not rebuilt.
                 accentOpen = !accentOpen
-                chevron.setImageDrawable(ThemeRes.tint(
-                    this@ThemeActivity, if (accentOpen) R.drawable.ic_chevron_down else R.drawable.ic_chevron_right, p.accent
-                ))
+                chevron.animate().rotation(if (accentOpen) 90f else 0f)
+                    .setDuration(if (accentOpen) Motion.OPEN_MS else Motion.CLOSE_MS)
+                    .setInterpolator(Motion.curve(this, if (accentOpen) Motion.ENTER else Motion.STANDARD)).start()
                 if (accentOpen) {
-                    val pk = newPicker().also { picker = it }
+                    // A picker that is still folding away turns round: no second one.
+                    val pk = picker ?: newPicker().also { picker = it; accentCard.addView(it) }
                     accentCard.background = ThemeRes.card(this@ThemeActivity, fill = p.expanded)
-                    accentCard.addView(pk)
                     Motion.slide(pk, open = true)
                 } else picker?.let { pk ->
-                    picker = null
                     Motion.slide(pk, open = false) {
+                        picker = null
                         accentCard.removeView(pk)
                         accentCard.background = ThemeRes.card(this@ThemeActivity)
                     }
@@ -271,7 +264,7 @@ class ThemeActivity : Activity() {
             custom.forEach { preset ->
                 val row = presetRow(preset)
                 // Active: the selection border, like the built-in tiles.
-                if (preset.id == activeId) { selTarget = row; selRadius = SettingRowFactory.SPLIT_RADIUS }
+                if (preset.id == activeId) selTarget = row
                 SettingRowFactory.addSplit(card, row)
                 if (before != null && before.none { it.id == preset.id }) Motion.slide(row.parent as View, open = true)
             }
@@ -304,7 +297,7 @@ class ThemeActivity : Activity() {
             textSize = 13f
             setPadding(dp(4f), dp(14f), dp(4f), 0)
         })
-        selection.moveTo(selTarget, p.accent, selRadius)
+        selection.moveTo(selTarget)
     }
 
     /** "Starts from the current theme": a copy of the active preset's colours, then its editor. */
