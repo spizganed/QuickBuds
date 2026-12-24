@@ -537,7 +537,7 @@
     <string name="test_sub">Próbálj ki minden funkciót, és küldd el az eredményt</string>
     <string name="test_ask_body">A QuickBuds még nincs megerősítve ezen a fülhallgatón. Egy rövid teszt megmutatja, mi működik. Semmi nem megy el, amíg nem koppintasz a Küldés gombra.</string>
     <string name="test_ask_later">Most nem</string>
-    <string name="test_intro">A Start újracsatlakoztatja a fülhallgatót, és magától teszteli az összes funkciót, amit tud, majd visszaállítja a beállításokat. Csak a fülhallgató be- vagy kivételét kéri. Ezután jelöld meg azokat a funkciókat, amelyeket nem tud tesztelni, és küldd el. Funkció hozzáadásához vagy javításához küldj Bluetooth snoop naplót a HeyMelody vagy a realme Link appból.</string>
+    <string name="test_intro">A Start újracsatlakoztatja a fülhallgatót, magától teszteli az összes funkciót, majd visszaállítja a beállításokat. A fülhallgató a teszt közben újraindulhat, és egy másodpercig sípol, ha nincs a füledben. Ezután küldd el az eredményt. Ha valami nem azt teszi, amit kell, koppints arra a funkcióra, és jelöld meg. Funkció hozzáadásához vagy javításához küldj Bluetooth snoop naplót a HeyMelody vagy a realme Link appból.</string>
     <string name="test_start">Start</string>
     <string name="test_restart">Újrakezdés</string>
     <string name="test_reconnecting">Újracsatlakozás…</string>
@@ -567,6 +567,7 @@
     <string name="test_step_wear">Nyisd meg a fülhallgató-beállításokat, és kapcsold be és ki a viselésérzékelést.</string>
     <string name="test_step_find">Nyisd meg a fülhallgató-beállításokat, és koppints a Fülhallgató keresésére.</string>
     <string name="test_works">Működik</string>
+    <string name="test_setting_works">A beállítás működik</string>
     <string name="test_broken">Nem működik</string>
     <string name="test_skip">Kihagyás</string>
     <string name="test_skipped">Kihagyva</string>
@@ -575,9 +576,6 @@
     <string name="test_mark_all">Jelölj meg minden funkciót az eredmény elküldéséhez.</string>
     <string name="test_auto_section">Automatikus teszt</string>
     <string name="test_stop">Leállítás</string>
-    <string name="test_put_both">Tedd be mindkét fülhallgatót a füledbe.</string>
-    <string name="test_take_one">Vedd ki az egyik fülhallgatót a füledből.</string>
-    <string name="test_put_case">Tegyél egy fülhallgatót a tokba.</string>
     <string name="test_link_lost">Megszakadt a kapcsolat. A beállítások visszaállnak, amikor a fülhallgató újra csatlakozik.</string>
     <string name="test_restoring">Beállítások visszaállítása…</string>
     <string name="test_step_of">%1$d/%2$d · %3$s</string>

@@ -8,8 +8,8 @@ import org.json.JSONObject
  * can call them. The desktop app has the same rules, keys and report format (desktop-tauri/src/modeltest.rs).
  *
  * A write step sets a different value from the model's own option list, waits for the value the buds confirm, then
- * sets the first value again and waits for it. A read step checks that a value arrived. A physical step waits for
- * a wear or case event, or a Skip.
+ * sets the first value again and waits for it. A read step checks that a value arrived. The find step plays the tone
+ * for a second and waits for the buds' answer. No step needs the person.
  */
 object ModelTestAuto {
 
@@ -20,7 +20,10 @@ object ModelTestAuto {
     /** The time a write has to show its confirmed value. */
     const val CONFIRM_MS = 4000L
 
-    enum class Kind { PHYSICAL, READ, WRITE }
+    /** The time high-quality audio has: the buds restart, and the link comes back after one or more tries. */
+    const val RESTART_CONFIRM_MS = 40_000L
+
+    enum class Kind { READ, WRITE, FIND }
 
     /** One step: its key in the report, its kind, and its name in the report. */
     data class Spec(val key: String, val kind: Kind, val english: String)
@@ -30,9 +33,9 @@ object ModelTestAuto {
 
     /**
      * The `0x0403` switches a write step can flip: (feature id, row key, name in the report). The rows are the
-     * ones the screens show ([com.spizganed.quickbuds.protocol.RowRules]). Not here: power saving and high-quality
-     * audio (the buds restart), Personalized ANC (on starts a test), the hearing profile (it needs a result), and the
-     * write-only rows (no read back).
+     * ones the screens show ([com.spizganed.quickbuds.protocol.RowRules]). Not here: power saving
+     * (the buds restart), Personalized ANC (on starts a test), the write-only rows (no read back), and high-quality
+     * audio and the hearing profile, which have steps of their own.
      */
     val SWITCHES = listOf(
         Triple(0x1A, "wind", "Wind noise reduction"),
@@ -61,18 +64,25 @@ object ModelTestAuto {
     }
 
     /**
-     * The order of the steps. Both buds go in first: some buds refuse a noise mode with no bud in an ear. The
-     * other physical steps come last, so the writes run with the buds in the ears.
+     * The order of the steps. High-quality audio comes last, because the buds restart.
      */
     private val ORDER = listOf(
-        "wear_in", "battery", "firmware", "anc", "eq", "bass", "game", "wind", "spatial", "dual",
-        "alert", "tap", "gameSoundType", "headMotionType",
+        "battery", "firmware", "wearReport", "anc", "eq", "bass", "game", "wind", "spatial", "dual",
+        "alert", "tap", "gameSoundType", "headMotionType", "gesture", "golden",
     )
-    private val TAIL = listOf("wear_out", "case")
+    private val TAIL = listOf("find", "hires")
+
+    /** The key of a gesture step names its slot, so the restore finds it: `gesture_<side>_<action>`. */
+    const val GESTURE = "gesture_"
+    /** The key of a Soundcore switch or choice: `sc_` and its state key. */
+    const val SOUNDCORE = "sc_"
+
+    /** The step kind behind a key: every gesture slot is `gesture`. */
+    private fun base(key: String) = if (key.startsWith(GESTURE)) "gesture" else key
 
     /** [specs] in step order: the fixed ones, then the switches by id, then the tail. */
     fun plan(specs: List<Spec>): List<Spec> {
-        fun rank(k: String): Int = ORDER.indexOf(k).takeIf { it >= 0 }
+        fun rank(k: String): Int = ORDER.indexOf(base(k)).takeIf { it >= 0 }
             ?: if (k in TAIL) 1000 + TAIL.indexOf(k) else 500
         return specs.distinctBy { it.key }.sortedWith(compareBy({ rank(it.key) }, { it.key }))
     }
@@ -113,26 +123,36 @@ object ModelTestAuto {
         snapshot.keys.filter { now[it] != snapshot[it] }
 
     /**
-     * The mark an automatic result gives a feature of [ModelTest.FEATURES]. Null: no automatic result, so the person
-     * marks it. A feature can have several write steps (the wear setting and the wear events): all must work.
+     * The mark an automatic result gives a feature of [ModelTest.FEATURES]: [ModelTest.SETTING], never
+     * [ModelTest.WORKS], because no person checked the effect. Null: no step tested it.
      */
     fun mark(featureKey: String, results: Map<String, Result>): Pair<String, String>? {
         val keys = MARK_KEYS[featureKey] ?: return null
-        val rs = keys.mapNotNull { results[it] }.filter { it.result != SKIPPED }
+        val rs = results.filterKeys { base(it) in keys }.values.filter { it.result != SKIPPED }
         if (rs.isEmpty()) return null
         val bad = rs.firstOrNull { it.result == BROKEN }
-        return if (bad != null) ModelTest.BROKEN to bad.why else ModelTest.WORKS to ""
+        return if (bad != null) ModelTest.BROKEN to bad.why else ModelTest.SETTING to ""
     }
 
     /** The automatic steps behind each feature key of [ModelTest.FEATURES]. */
     private val MARK_KEYS = mapOf(
         "battery" to listOf("battery"), "anc" to listOf("anc"), "wind" to listOf("wind"), "game" to listOf("game"),
         "spatial" to listOf("spatial"), "eq" to listOf("eq"), "dual" to listOf("dual"),
-        "wear" to listOf("wear_in", "wear_out", "sw_04"),
+        "wear" to listOf("sw_04", "sc_wearDetection"), "hires" to listOf("hires"), "golden" to listOf("golden"),
+        "gestures" to listOf("gesture"), "find" to listOf("find"),
     )
 
-    /** The features no step can test: the effect needs a person (a sound, a tap, a test, a restart). */
-    val MANUAL = setOf("hires", "golden", "gestures", "find")
+    /**
+     * Why the find tone must not play, or null when it can. It is loud: a bud in an ear stops it. Some models have no
+     * in-ear sensor and always report "out", so "out" counts only from buds that have reported an ear before ([sensorSeen]).
+     */
+    fun findBlocked(left: Int, right: Int, sensorSeen: Boolean): String? = when {
+        left < 0 || right < 0 -> "no wear report"
+        inEar(left) || inEar(right) -> "an earbud is in an ear"
+        inCase(left) && inCase(right) -> null
+        !sensorSeen -> "these earbuds never reported an ear"
+        else -> null
+    }
 
     /**
      * The `auto` object of the `MODEL TEST JSON` line: one `{"result", "why"}` per step, and `restore`: its

@@ -537,7 +537,7 @@
     <string name="test_sub">Essayez chaque fonction et envoyez le résultat</string>
     <string name="test_ask_body">QuickBuds n\'est pas encore confirmé sur ces écouteurs. Un court test montre ce qui fonctionne. Rien n\'est envoyé avant que vous touchiez Envoyer.</string>
     <string name="test_ask_later">Pas maintenant</string>
-    <string name="test_intro">Démarrer reconnecte les écouteurs et teste seul chaque fonction possible, puis rétablit vos réglages. Il vous demande seulement de mettre ou retirer les écouteurs. Notez ensuite les fonctions qu\'il ne peut pas tester, puis envoyez. Pour ajouter ou corriger une fonction, envoyez un journal snoop Bluetooth de HeyMelody ou realme Link.</string>
+    <string name="test_intro">Démarrer reconnecte les écouteurs, teste seul chaque fonction et rétablit vos réglages. Les écouteurs peuvent redémarrer pendant le test, et ils sonnent une seconde s\'ils ne sont pas dans vos oreilles. Envoyez ensuite le résultat. Si une fonction ne fait pas ce qu\'elle doit, touchez-la et notez-la. Pour ajouter ou corriger une fonction, envoyez un journal snoop Bluetooth de HeyMelody ou realme Link.</string>
     <string name="test_start">Démarrer</string>
     <string name="test_restart">Recommencer</string>
     <string name="test_reconnecting">Reconnexion…</string>
@@ -567,6 +567,7 @@
     <string name="test_step_wear">Ouvrez les réglages des écouteurs et activez et désactivez la détection du port.</string>
     <string name="test_step_find">Ouvrez les réglages des écouteurs et touchez Localiser mes écouteurs.</string>
     <string name="test_works">Fonctionne</string>
+    <string name="test_setting_works">Le réglage fonctionne</string>
     <string name="test_broken">Ne fonctionne pas</string>
     <string name="test_skip">Ignorer</string>
     <string name="test_skipped">Ignorée</string>
@@ -575,9 +576,6 @@
     <string name="test_mark_all">Notez chaque fonction pour envoyer le résultat.</string>
     <string name="test_auto_section">Test automatique</string>
     <string name="test_stop">Arrêter</string>
-    <string name="test_put_both">Mettez les deux écouteurs dans vos oreilles.</string>
-    <string name="test_take_one">Retirez un écouteur de votre oreille.</string>
-    <string name="test_put_case">Mettez un écouteur dans le boîtier.</string>
     <string name="test_link_lost">La connexion a été perdue. Vos réglages seront rétablis à la reconnexion des écouteurs.</string>
     <string name="test_restoring">Rétablissement de vos réglages…</string>
     <string name="test_step_of">%1$d/%2$d · %3$s</string>

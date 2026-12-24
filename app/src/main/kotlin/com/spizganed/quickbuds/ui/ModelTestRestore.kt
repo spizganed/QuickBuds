@@ -8,7 +8,10 @@ import com.spizganed.quickbuds.bluetooth.BudsConnectionManager
 import com.spizganed.quickbuds.bluetooth.PacketLogger
 import com.spizganed.quickbuds.protocol.Capabilities
 import com.spizganed.quickbuds.protocol.Feature
+import com.spizganed.quickbuds.protocol.KeyFunctionParser
 import com.spizganed.quickbuds.protocol.ModelCatalog
+import com.spizganed.quickbuds.protocol.Soundcore
+import org.json.JSONObject
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
@@ -18,8 +21,11 @@ import java.util.concurrent.CopyOnWriteArrayList
  */
 object ModelTestRestore {
 
-    /** One setting of the test: how to read it and how to write it. [write] is false when it sent nothing. */
-    class Io(val read: () -> Any?, val write: (Any) -> Boolean)
+    /**
+     * One setting of the test: how to read it and how to write it. [write] is false when it sent nothing. [reads]: a write
+     * of this setting shows in [read] at once, so it is confirmed only when this count of the buds' reports went up.
+     */
+    class Io(val read: () -> Any?, val reads: (() -> Int)? = null, val write: (Any) -> Boolean)
 
     /** A test run uses the buds ([ModelTestActivity]): no restore starts until it ends. */
     var testActive = false
@@ -37,6 +43,11 @@ object ModelTestRestore {
 
     /** The read and the write of the test setting [key]; null for a key with no write. */
     fun io(c: Context, m: BudsConnectionManager, key: String): Io? {
+        if (Soundcore.active(c)) return soundcoreIo(m, key)
+        if (key.startsWith(ModelTestAuto.GESTURE)) {
+            val (side, action) = key.removePrefix(ModelTestAuto.GESTURE).split('_').map { it.toInt() }
+            return Io({ gestureFunction(m, side, action) }, { m.gestureReads }) { v -> m.writeGestureBinding(side, action, v as Int) }
+        }
         fun switch(id: Int, set: (Boolean) -> Unit = { m.setFeature(id, it) }) =
             Io({ m.featureStates[id] }) { v -> set(v == 1); true }
         fun int(read: () -> Int?, set: (Int) -> Unit) = Io(read) { v -> set(v as Int); true }
@@ -60,11 +71,53 @@ object ModelTestRestore {
             "spatial" -> if (MainActivity.spatialByType(c)) int({ m.spatialType }) { m.setSpatialType(it) }
                 else switch(Feature.SPATIAL_SOUND)
             "dual" -> switch(Feature.DUAL_DEVICE) { m.setDualDevice(it) }
+            "golden" -> switch(Feature.GOLDEN_SOUND)
+            "hires" -> switch(Feature.HIRES_CODEC)
             "alert" -> int({ m.alertVolume }) { m.setAlertVolume(it) }
             "tap" -> int({ m.tapLevel }) { m.setTapLevel(it) }
             "gameSoundType" -> int({ m.gameSoundType }) { m.setGameSoundType(it) }
             "headMotionType" -> int({ m.headMotionType }) { m.setHeadMotionType(it) }
             else -> ModelTestAuto.SWITCHES.firstOrNull { ModelTestAuto.switchKey(it.first) == key }?.let { switch(it.first) }
+        }
+    }
+
+    /** The function all of a gesture's slots on a bud have, or null when they differ or there is none. The on-call slots are other gestures. */
+    fun gestureFunction(m: BudsConnectionManager, side: Int, action: Int): Int? = m.gestures
+        .filter { it.deviceType == side && it.action == action && it.button != KeyFunctionParser.BUTTON_ON_CALL }
+        .map { it.function }.distinct().singleOrNull()
+
+    /** A Soundcore setting. The core's copy takes a write at once, so each write asks the buds for their state after it. */
+    private fun soundcoreIo(m: BudsConnectionManager, key: String): Io? {
+        fun io(read: (JSONObject) -> Any?, write: (Any) -> Unit) =
+            Io({ m.soundcore?.let(read)?.takeIf { it != JSONObject.NULL } }, { m.soundcoreReads }) { v ->
+                write(v)
+                main.postDelayed({ m.soundcoreRead() }, SOUNDCORE_READ_MS)
+                true
+            }
+        fun list(s: JSONObject, name: String) = s.optJSONArray(name).let { a -> (0 until (a?.length() ?: 0)).map { a!!.getJSONObject(it) } }
+        if (key.startsWith(ModelTestAuto.SOUNDCORE)) {
+            val k = key.removePrefix(ModelTestAuto.SOUNDCORE)
+            return io({ s ->
+                list(s, "switches").firstOrNull { it.optString("key") == k }?.opt("on") ?: list(s, "choices").firstOrNull { it.optString("key") == k }?.opt("value")
+            }) { m.soundcoreSet(k, it) }
+        }
+        if (key.startsWith(ModelTestAuto.GESTURE)) {
+            // gesture_<group>:<press>:<side>:<half>, the half empty on a model whose buttons have one.
+            val (group, press, side, half) = key.removePrefix(ModelTestAuto.GESTURE).split(':')
+            return io({ s ->
+                list(s, "buttons").firstOrNull { it.optString("group") == group && it.optString("press") == press && it.optInt("side") == side.toInt() }
+                    ?.opt(half.ifEmpty { "action" })
+            }) { v ->
+                m.soundcoreSet("button", JSONObject().put("group", group).put("press", press).put("side", side.toInt()).put("action", v)
+                    .apply { if (half.isNotEmpty()) put("half", half) })
+            }
+        }
+        return when (key) {
+            "anc" -> io({ it.opt("noise") }) { m.soundcoreSet("noise", it) }
+            "eq" -> io({ it.opt("eqPreset") }) { m.soundcoreSet("eq", JSONObject().put("preset", it)) }
+            "game" -> io({ it.opt("gaming") }) { m.soundcoreSet("gaming", it) }
+            "dual" -> io({ it.opt("dual") }) { m.soundcoreSet("dual", it) }
+            else -> null
         }
     }
 
@@ -96,6 +149,7 @@ object ModelTestRestore {
             val one = io.getValue(key)!!
             val want = snapshot.getValue(key)
             val until = SystemClock.elapsedRealtime() + ModelTestAuto.CONFIRM_MS
+            val reads = one.reads?.invoke()
             var sent = false
             fun check() {
                 if (gen != generation) return
@@ -104,7 +158,7 @@ object ModelTestRestore {
                     if (sent) PacketLogger.log("MODEL TEST: restore $key to $want")
                 }
                 when {
-                    sent && one.read() == want -> { restored += key; step(i + 1) }
+                    sent && one.read() == want && (reads == null || one.reads.invoke() > reads) -> { restored += key; step(i + 1) }
                     SystemClock.elapsedRealtime() >= until -> {
                         if (!sent) PacketLogger.log("MODEL TEST: restore $key to $want not sent")
                         failed += key; step(i + 1)
@@ -140,6 +194,8 @@ object ModelTestRestore {
         listeners.forEach { it() }
     }
 
+    /** The buds need a moment to take a write before they report it. */
+    private const val SOUNDCORE_READ_MS = 400L
     /** The time between two checks of a confirmed value. */
     private const val TICK_MS = 100L
 }

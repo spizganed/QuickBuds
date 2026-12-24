@@ -1,7 +1,7 @@
 //! Test my earbuds: the phone's `ModelTest`, with the same feature keys and the same report text. Start clears the log
 //! and reconnects; the automatic check notes which reads the buds answered; the automatic test (the phone's
-//! `ModelTestAuto`) saves the settings, sets and reads back each feature it can, asks the person only to move the buds,
-//! and sets the saved settings back; the person marks the rest; Send posts one "Test" report, always with the log.
+//! `ModelTestAuto`) saves the settings, sets and reads back each feature it can and sets the saved settings back, with no
+//! question to the person; the person can mark what they saw; Send posts one "Test" report, always with the log.
 
 use crate::session::{Cmd, Snapshot, Status, LOG};
 use crate::row_rules;
@@ -45,6 +45,9 @@ const CHECKS: [(&str, &str, &str); 3] = [
 const WORKS: i32 = 1;
 const BROKEN: i32 = 2;
 const SKIP: i32 = 3;
+/// The automatic test changed the setting and the buds confirmed it, but no person checked the effect: the phone's
+/// `ModelTest.SETTING`. It does not confirm the feature.
+const SETTING: i32 = 4;
 
 /// The buds need a moment between the drop and the new connect.
 const RECONNECT_GAP: Duration = Duration::from_millis(1500);
@@ -140,7 +143,7 @@ fn diff(asked: &[u8], reply: Option<&[(u8, u8)]>, rows: &BTreeSet<&'static str>,
 
 /// The word a mark has in the JSON and the report, as the phone writes it.
 fn mark_name(mark: i32) -> Option<&'static str> {
-    Some(match mark { WORKS => "works", BROKEN => "broken", SKIP => "skip", _ => return None })
+    Some(match mark { WORKS => "works", BROKEN => "broken", SKIP => "skip", SETTING => "setting", _ => return None })
 }
 
 /// The one machine-readable line of this test, for the packet log: the model, the firmware, the two replies that
@@ -214,8 +217,7 @@ struct Test {
     status: String,
     /// The automatic test in progress, or the restore.
     live: Option<Live>,
-    /// Set by Skip (a physical step) and Stop; the runner reads and clears them.
-    skip: bool,
+    /// Set by Stop; the runner reads and clears it.
     stop: bool,
     /// Settings wait to go back ([pending_restore]); kept here so a state change reads no file.
     pending: bool,
@@ -224,7 +226,7 @@ struct Test {
 fn test<R>(f: impl FnOnce(&mut Test) -> R) -> R {
     static T: OnceLock<Mutex<Test>> = OnceLock::new();
     f(&mut T.get_or_init(|| Mutex::new(Test { phase: Phase::Idle, run: 0, state: None, busy: false, status: String::new(),
-        live: None, skip: false, stop: false, pending: !crate::load_settings()["test_restore"].is_null() }))
+        live: None, stop: false, pending: !crate::load_settings()["test_restore"].is_null() }))
         .lock().unwrap())
 }
 
@@ -313,7 +315,6 @@ fn finish() {
         t.busy = false;
         t.status.clear();
         t.live = Some(Live::restoring());
-        t.skip = false;
         t.stop = false;
     });
     changed();
@@ -366,6 +367,7 @@ fn description(s: &Snapshot, st: &State) -> String {
     for f in shown(s) {
         lines.push(match st.marks.get(f.0) {
             Some(&WORKS) => format!("{}: works", f.2),
+            Some(&SETTING) => format!("{}: setting works, no person checked the effect", f.2),
             Some(&BROKEN) => format!("{}: does not work: {}", f.2, st.notes.get(f.0).map_or("", |n| n.as_str())),
             _ => format!("{}: skipped", f.2),
         });
@@ -404,14 +406,16 @@ pub fn json_state(s: &Snapshot) -> Value {
                 Some(_) => tr("test_restored").replace("%1$s", &names.join(", ")),
             };
             json!({
-                "auto": st.auto.iter().map(|e| json!({ "title": entry_title(e), "sub": format!("{} · {}", result_text(&e.res), clock(e.ms)) })).collect::<Vec<_>>(),
+                "auto": st.auto.iter().map(|e| json!({ "title": e.label, "sub": format!("{} · {}", result_text(&e.res), clock(e.ms)) })).collect::<Vec<_>>(),
                 "restore": restore,
                 "checks": CHECKS.iter().zip(st.checks).map(|((_, label, _), ok)| json!({ "title": tr(label), "sub": tr(if ok { "test_answered" } else { "test_no_answer" }) })).collect::<Vec<_>>(),
                 "diagnosis": diagnosis,
                 "rows": shown(s).iter().map(|f| {
                     let mark = st.marks.get(f.0).copied().unwrap_or(0);
                     json!({ "title": tr(f.1), "mark": mark, "note": st.notes.get(f.0).map(|n| why_text(n)).unwrap_or_default(),
-                        "sub": tr(match mark { WORKS => "test_works", BROKEN => "test_broken", SKIP => "test_skipped", _ => "test_not_marked" }) })
+                        "sub": tr(match mark { WORKS => "test_works",
+                            // The battery has no setting: its level came.
+                            SETTING if f.0 == "battery" => "test_answered", SETTING => "test_setting_works", BROKEN => "test_broken", SKIP => "test_skipped", _ => "test_not_marked" }) })
                 }).collect::<Vec<_>>(),
             })
         });
@@ -439,7 +443,6 @@ pub fn command(s: &Snapshot, cmd: &Value) -> Option<Vec<Cmd>> {
             test(|t| if let Some(st) = t.state.as_mut() { st.notes.insert(f.0, text); });
         }
         "test_send" => send(s),
-        "test_skip" => test(|t| t.skip = true),
         "test_stop" => test(|t| t.stop = true),
         _ => return None,
     }
@@ -476,6 +479,10 @@ const SKIPPED_S: &str = "skipped";
 
 /// The time a write has to show its confirmed value.
 const CONFIRM: Duration = Duration::from_secs(4);
+/// The time high-quality audio has: the buds restart, and the link comes back after one or more tries.
+const RESTART_CONFIRM: Duration = Duration::from_secs(40);
+/// How long the find tone plays: long enough for the buds to take it, short because it is loud.
+const TONE: Duration = Duration::from_secs(1);
 /// How often a step checks the buds' state.
 const TICK: Duration = Duration::from_millis(100);
 /// The pause between two steps.
@@ -484,7 +491,7 @@ const STEP_GAP: Duration = Duration::from_millis(400);
 const PAINT: Duration = Duration::from_millis(500);
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum Kind { Physical, Read, Write }
+enum Kind { Read, Write, Find }
 
 /// One step: its key in the report, its kind, and its name in the report.
 #[derive(Clone, Debug)]
@@ -507,8 +514,8 @@ struct Outcome { ok: bool, why: String }
 struct Entry { key: String, english: &'static str, label: String, res: Res, ms: u128 }
 
 /// The `0x0403` switches a write step can flip: (feature id, row key, name in the report, page title). The phone's
-/// `ModelTestAuto.SWITCHES`. Not here: power saving and high-quality audio (the buds restart), Personalized ANC (on
-/// starts a test), the hearing profile (it needs a result), and the write-only rows (no read back).
+/// `ModelTestAuto.SWITCHES`. Not here: power saving (the buds restart), Personalized ANC (on starts a test), the
+/// write-only rows (no read back), and high-quality audio and the hearing profile, which have steps of their own.
 const SWITCHES: &[(u8, &str, &str, &str)] = &[
     (0x1A, "wind", "Wind noise reduction", "row_wind_noise_title"),
     (0x04, "wear", "Auto play/pause", "wear_firmware_title"),
@@ -532,16 +539,18 @@ const SWITCHES: &[(u8, &str, &str, &str)] = &[
 /// The report key of a switch: `sw_` and the id; wind noise has its feature key.
 fn switch_key(id: u8) -> String { if id == 0x1A { "wind".into() } else { format!("sw_{id:02X}") } }
 
-/// The step order. Both buds go in first: some buds refuse a noise mode with no bud in an ear. The other physical
-/// steps come last, so the writes run with the buds in the ears.
-const ORDER: &[&str] = &["wear_in", "battery", "firmware", "anc", "eq", "bass", "game", "wind", "spatial", "dual",
-    "alert", "tap", "gameSoundType", "headMotionType"];
-const TAIL: &[&str] = &["wear_out", "case"];
+/// The step order. High-quality audio comes last, because the buds restart.
+const ORDER: &[&str] = &["battery", "firmware", "wearReport", "anc", "eq", "bass", "game", "wind", "spatial", "dual",
+    "alert", "tap", "gameSoundType", "headMotionType", "gesture", "golden"];
+const TAIL: &[&str] = &["find", "hires"];
+
+/// The step kind behind a key: every gesture slot (`gesture_<side>_<action>`) is `gesture`.
+fn base(key: &str) -> &str { if key.starts_with("gesture_") { "gesture" } else { key } }
 
 /// [specs] in step order: the fixed ones, then the switches by key, then the tail.
 fn plan(mut specs: Vec<Spec>) -> Vec<Spec> {
-    let rank = |k: &str| ORDER.iter().position(|o| *o == k)
-        .unwrap_or_else(|| TAIL.iter().position(|o| *o == k).map_or(500, |p| 1000 + p));
+    let rank = |k: &str| { let k = base(k); ORDER.iter().position(|o| *o == k)
+        .unwrap_or_else(|| TAIL.iter().position(|o| *o == k).map_or(500, |p| 1000 + p)) };
     let mut seen = HashSet::new();
     specs.retain(|s| seen.insert(s.key.clone()));
     specs.sort_by(|a, b| rank(&a.key).cmp(&rank(&b.key)).then_with(|| a.key.cmp(&b.key)));
@@ -587,20 +596,21 @@ fn differs(snapshot: &BTreeMap<String, Value>, now: &HashMap<String, Option<Valu
     snapshot.iter().filter(|(k, v)| now.get(*k).and_then(|n| n.as_ref()) != Some(*v)).map(|(k, _)| k.clone()).collect()
 }
 
-/// The automatic steps behind each feature key of [FEATURES]. The others (hires, golden, gestures, find) need a
-/// person: a restart, a hearing test, a tap, a sound.
+/// The automatic steps behind each feature key of [FEATURES].
 const MARK_KEYS: &[(&str, &[&str])] = &[
     ("battery", &["battery"]), ("anc", &["anc"]), ("wind", &["wind"]), ("game", &["game"]), ("spatial", &["spatial"]),
-    ("eq", &["eq"]), ("dual", &["dual"]), ("wear", &["wear_in", "wear_out", "sw_04"]),
+    ("eq", &["eq"]), ("dual", &["dual"]), ("wear", &["sw_04"]), ("hires", &["hires"]),
+    ("golden", &["golden"]), ("gestures", &["gesture"]), ("find", &["find"]),
 ];
 
-/// The mark an automatic result gives a feature, with the note of a broken one. None: the person marks it.
+/// The mark an automatic result gives a feature, with the note of a broken one: [SETTING], never [WORKS], because no
+/// person checked the effect. None: no step tested it.
 fn mark_from(feature: &str, results: &[(String, Res)]) -> Option<(i32, String)> {
     let keys = MARK_KEYS.iter().find(|(k, _)| *k == feature)?.1;
-    let rs: Vec<&Res> = keys.iter().filter_map(|k| results.iter().find(|(rk, _)| rk == k).map(|(_, r)| r))
+    let rs: Vec<&Res> = results.iter().filter(|(k, _)| keys.contains(&base(k))).map(|(_, r)| r)
         .filter(|r| r.result != SKIPPED_S).collect();
     if rs.is_empty() { return None; }
-    Some(match rs.iter().find(|r| r.result == BROKEN_S) { Some(b) => (BROKEN, b.why.clone()), None => (WORKS, String::new()) })
+    Some(match rs.iter().find(|r| r.result == BROKEN_S) { Some(b) => (BROKEN, b.why.clone()), None => (SETTING, String::new()) })
 }
 
 /// The `auto` object of the JSON line: one `{"result", "why"}` per step, and `restore` with the keys it wrote.
@@ -625,28 +635,67 @@ fn clock(ms: u128) -> String { let s = ms / 1000; format!("{}:{:02}", s / 60, s 
 fn in_ear(w: Option<u8>) -> bool { matches!(w, Some(2 | 3 | 7)) }
 fn in_case(w: Option<u8>) -> bool { matches!(w, Some(0 | 4)) }
 
-/// A physical step is done when the wear report shows it.
-fn physical_done(key: &str, wear: &[Option<u8>; 3]) -> bool {
+/// Why the find tone must not play, or None when it can. It is loud: a bud in an ear stops it. Some models have no in-ear
+/// sensor and always report "out", so "out" counts only from buds that have reported an ear before (`sensor_seen`).
+fn find_blocked(wear: &[Option<u8>; 3], sensor_seen: bool) -> Option<&'static str> {
     let (l, r) = (wear[0], wear[1]);
-    match key {
-        "wear_in" => in_ear(l) && in_ear(r),
-        "wear_out" => (in_ear(l) && r.is_some() && !in_ear(r)) || (in_ear(r) && l.is_some() && !in_ear(l)),
-        "case" => in_case(l) || in_case(r),
-        _ => false,
-    }
+    if l.is_none() || r.is_none() { Some("no wear report") }
+    else if in_ear(l) || in_ear(r) { Some("an earbud is in an ear") }
+    else if (in_case(l) && in_case(r)) || sensor_seen { None }
+    else { Some("these earbuds never reported an ear") }
 }
 
 type Read = Box<dyn Fn(&Snapshot) -> Option<Value> + Send + Sync>;
 type Write = Box<dyn Fn(&Snapshot, &Value) -> Vec<Cmd> + Send + Sync>;
 
 /// One step on these buds: how to read the value, set it, and the values the model offers. `busy`: the setting key
-/// of the buds' refusal notice.
-struct Probe { spec: Spec, label: String, prompt: String, read: Read, write: Write, options: Vec<Value>, busy: Option<u8> }
+/// of the buds' refusal notice. `reads`: a write shows in `read` at once, so it is confirmed only when this count of the
+/// buds' reports went up. `skip`: why the step does not run now. `refused_why`: a refusal that says nothing about the
+/// feature, with its reason. `restarts`: the write restarts the buds.
+struct Probe {
+    spec: Spec, label: String, read: Read, write: Write, options: Vec<Value>, busy: Option<u8>,
+    reads: Option<fn(&Snapshot) -> u32>, skip: Option<&'static str>, refused_why: fn(&Snapshot) -> Option<&'static str>, restarts: bool,
+}
 
 impl Probe {
-    fn plain(key: &str, kind: Kind, english: &'static str, label: String, prompt: String, read: Read) -> Self {
-        Probe { spec: Spec { key: key.into(), kind, english }, label, prompt, read, write: Box::new(|_, _| vec![]), options: vec![], busy: None }
+    fn plain(key: &str, kind: Kind, english: &'static str, label: String, read: Read) -> Self {
+        Probe { spec: Spec { key: key.into(), kind, english }, label, read, write: Box::new(|_, _| vec![]), options: vec![], busy: None,
+            reads: None, skip: None, refused_why: |_| None, restarts: false }
     }
+
+    fn skipped(key: &str, english: &'static str, label: String, why: &'static str) -> Self {
+        Probe { skip: Some(why), ..Probe::plain(key, Kind::Write, english, label, Box::new(|_| None)) }
+    }
+}
+
+/// Some buds take a noise mode only in an ear.
+fn no_ear(s: &Snapshot) -> Option<&'static str> {
+    ((s.wear[0].is_some() || s.wear[1].is_some()) && !in_ear(s.wear[0]) && !in_ear(s.wear[1])).then_some("refused with no earbud in an ear")
+}
+
+/// The function all of a gesture's slots on a bud have, or None when they differ or there is none.
+fn gesture_function(s: &Snapshot, side: u8, act: u8) -> Option<u8> {
+    let mut it = s.keyfn.as_ref()?.iter().filter(|e| e[0] == side && e[2] == act && e[1] != BUTTON_ON_CALL).map(|e| e[3]);
+    let first = it.next()?;
+    it.all(|f| f == first).then_some(first)
+}
+
+/// The gesture the test changes: (side, action, the functions the model offers for it). Not the hold (it has a noise
+/// cycle too), and not a gesture on the voice assistant (the phone's rule).
+fn gesture_slot(s: &Snapshot) -> Option<(u8, u8, Vec<u8>)> {
+    const ASSISTANT: u8 = 0x03;
+    let m = crate::gesture_logic::Model::of(s);
+    // Triple, double, single tap: the first rows of `GESTURES`.
+    for g in [2, 1, 0] {
+        let act = crate::gesture_logic::GESTURES[g].1;
+        let mut options: Vec<u8> = m.options(g).iter().map(|a| m.fn_byte(*a)).filter(|f| *f != ASSISTANT).collect();
+        options.dedup();
+        for side in [1, 2] {
+            let Some(now) = gesture_function(s, side, act) else { continue };
+            if now != ASSISTANT && options.iter().any(|f| *f != now) { return Some((side, act, options)); }
+        }
+    }
+    None
 }
 
 fn int(v: &Value) -> u8 { v.as_u64().unwrap_or(0) as u8 }
@@ -658,20 +707,25 @@ fn probes(s: &Snapshot) -> Vec<Probe> {
     let rows = row_rules::of(s);
     let row = |k: &str| rows.contains(k);
     let mut out = vec![];
-    let none = || -> Read { Box::new(|_| None) };
-    if row(r::WEAR) {
-        out.push(Probe::plain("wear_in", Kind::Physical, "Both buds in the ears", tr("row_wear_title"), tr("test_put_both"), none()));
-        out.push(Probe::plain("wear_out", Kind::Physical, "One bud out", tr("row_wear_title"), tr("test_take_one"), none()));
-        out.push(Probe::plain("case", Kind::Physical, "A bud in the case", tr("status_case"), tr("test_put_case"), none()));
-    }
-    out.push(Probe::plain("battery", Kind::Read, "Battery", tr("problem_cat_battery"), String::new(),
+    out.push(Probe::plain("battery", Kind::Read, "Battery", tr("problem_cat_battery"),
         Box::new(|s| s.battery.iter().any(Option::is_some).then_some(Value::Bool(true)))));
     if row(r::FIRMWARE) {
-        out.push(Probe::plain("firmware", Kind::Read, "Firmware", tr("row_firmware_title"), String::new(),
+        out.push(Probe::plain("firmware", Kind::Read, "Firmware", tr("row_firmware_title"),
             Box::new(|s| s.firmware.clone().map(Value::from))));
     }
+    if row(r::WEAR) {
+        let seen = s.wear.iter().any(Option::is_some);
+        out.push(Probe { skip: (!seen).then_some("these earbuds sent none"),
+            ..Probe::plain("wearReport", Kind::Read, "Wear report", tr("row_wear_title"), Box::new(|_| Some(Value::Bool(true)))) });
+    }
+    // Why a step does not run now.
+    let hires_on = crate::home_logic::exclusive(s) && s.features.contains(&(FEATURE_HIRES, 1));
+    if row(r::SPATIAL) && hires_on { out.push(Probe::skipped("spatial", "3D audio", tr("row_spatial_title"), "high-quality audio is on")); }
+    let other_device = s.devices.iter().any(|d| d.connected && !d.this_device);
+    if row(r::DUAL) && other_device { out.push(Probe::skipped("dual", "Dual connection", tr("dual_title"), "another device is connected")); }
     let mut write = |key: String, english: &'static str, label: String, read: Read, options: Vec<Value>, busy: Option<u8>, write: Write| {
-        out.push(Probe { spec: Spec { key, kind: Kind::Write, english }, label, prompt: String::new(), read, write, options, busy });
+        out.push(Probe { spec: Spec { key, kind: Kind::Write, english }, label, read, write, options, busy,
+            reads: None, skip: None, refused_why: |_| None, restarts: false });
     };
     let feat = |id: u8| -> Read { Box::new(move |s| s.features.iter().find(|f| f.0 == id).map(|f| Value::from(f.1))) };
     let ints = |r: std::ops::RangeInclusive<i64>| r.map(Value::from).collect::<Vec<_>>();
@@ -703,8 +757,7 @@ fn probes(s: &Snapshot) -> Vec<Probe> {
     }
     // 3D audio and high-quality audio exclude each other on most models: with Hi-Res on, 3D audio on would turn it
     // off, and the restore would not turn it on again.
-    let hires_free = !crate::home_logic::exclusive(s) || !s.features.contains(&(FEATURE_HIRES, 1));
-    if row(r::SPATIAL) && hires_free {
+    if row(r::SPATIAL) && !hires_on {
         if crate::home_logic::spatial_by_type(s) {
             let types = if crate::home_logic::head_tracking(s) { ints(0..=2) } else { ints(0..=1) };
             write("spatial".into(), "3D audio", tr("row_spatial_title"), Box::new(|s| s.spatial_type.map(Value::from)), types, None,
@@ -715,7 +768,7 @@ fn probes(s: &Snapshot) -> Vec<Probe> {
         }
     }
     // Dual connection off drops another connected device, and the restore does not bring it back.
-    if row(r::DUAL) && !s.devices.iter().any(|d| d.connected && !d.this_device) {
+    if row(r::DUAL) && !other_device {
         write("dual".into(), "Dual connection", tr("dual_title"), feat(FEATURE_DUAL), ints(0..=1), Some(FEATURE_DUAL),
             Box::new(|_, v| vec![Cmd::Dual(int(v) == 1)]));
     }
@@ -745,6 +798,47 @@ fn probes(s: &Snapshot) -> Vec<Probe> {
         write(switch_key(id), english, tr(title), feat(id), ints(0..=1), Some(id),
             Box::new(move |s, v| crate::home_logic::feature_cmds(s, id, int(v) == 1)));
     }
+    if let Some(p) = out.iter_mut().find(|p| p.spec.key == "anc") { p.refused_why = no_ear; }
+    if row(r::CONTROLS) {
+        out.push(match gesture_slot(s) {
+            Some((side, act, options)) => Probe {
+                write: Box::new(move |_, v| vec![Cmd::Gesture(side, act, int(v))]),
+                options: options.into_iter().map(Value::from).collect(), reads: Some(|s| s.keyfn_reads),
+                ..Probe::plain(&format!("gesture_{side}_{act}"), Kind::Write, "Gestures", tr("gesture_title"),
+                    Box::new(move |s| gesture_function(s, side, act).map(Value::from)))
+            },
+            None => Probe::skipped("gesture_none", "Gestures", tr("gesture_title"), "no gesture to change"),
+        });
+    }
+    let feature = |key: &str, english: &'static str, label: String, id: u8| Probe {
+        write: Box::new(move |s, v| crate::home_logic::feature_cmds(s, id, int(v) == 1)),
+        options: vec![0.into(), 1.into()], busy: Some(id),
+        ..Probe::plain(key, Kind::Write, english, label, Box::new(move |s| s.features.iter().find(|f| f.0 == id).map(|f| Value::from(f.1))))
+    };
+    if row(r::GOLDEN) {
+        // On needs a profile on the buds: with it off and none on this computer, there is nothing to turn on.
+        let on = s.features.contains(&(FEATURE_HEARING, 1));
+        out.push(if !on && crate::hearing_logic::records().is_empty() {
+            Probe::skipped("golden", "Hearing profile", tr("row_golden_title"), "no hearing profile")
+        } else {
+            Probe { refused_why: if on { |_| None } else { |_| Some("no hearing profile on the earbuds") },
+                ..feature("golden", "Hearing profile", tr("row_golden_title"), FEATURE_HEARING) }
+        });
+    }
+    if row(r::HIRES) {
+        // Buds with a codec list take the switch only while the computer plays LDAC or LHDC.
+        let spatial_on = s.spatial_type.is_some_and(|t| t != 0) || s.features.contains(&(FEATURE_SPATIAL, 1));
+        let why = if crate::home_logic::codec_picker(s) { Some("it follows the codec picker") }
+            else if crate::home_logic::hires_locked(s) { Some("the computer plays no LDAC or LHDC") }
+            else if spatial_on && crate::home_logic::exclusive(s) { Some("3D audio is on") }
+            else { None };
+        out.push(match why {
+            Some(w) => Probe::skipped("hires", "High-quality audio", tr("row_hires_title"), w),
+            None => Probe { restarts: true, write: Box::new(|_, v| vec![Cmd::Hires { on: int(v) == 1, drop_spatial: false }]),
+                ..feature("hires", "High-quality audio", tr("row_hires_title"), FEATURE_HIRES) },
+        });
+    }
+    if row(r::FIND) { out.push(Probe::plain("find", Kind::Find, "Find my earbuds", tr("row_find_title"), Box::new(|_| None))); }
     out
 }
 
@@ -758,13 +852,11 @@ fn refusals(s: &Snapshot, p: &Probe) -> u64 {
     }
 }
 
-/// The step on the page: number, name, times, the physical instruction.
+/// The step on the page: number, name, times.
 struct Live {
     index: usize,
     count: usize,
     name: String,
-    prompt: String,
-    physical: bool,
     step_at: Instant,
     started: Instant,
     restoring: bool,
@@ -772,14 +864,14 @@ struct Live {
 
 impl Live {
     fn restoring() -> Self {
-        Live { index: 0, count: 0, name: String::new(), prompt: String::new(), physical: false, step_at: Instant::now(), started: Instant::now(), restoring: true }
+        Live { index: 0, count: 0, name: String::new(), step_at: Instant::now(), started: Instant::now(), restoring: true }
     }
 
     fn json(&self) -> Value {
-        if self.restoring || self.count == 0 { return json!({ "title": tr("test_restoring"), "time": "", "prompt": "", "physical": false }); }
+        if self.restoring || self.count == 0 { return json!({ "title": tr("test_restoring"), "time": "" }); }
         let title = tr("test_step_of").replace("%1$d", &(self.index + 1).to_string()).replace("%2$d", &self.count.to_string()).replace("%3$s", &self.name);
         let time = tr("test_times").replace("%1$s", &clock(self.step_at.elapsed().as_millis())).replace("%2$s", &clock(self.started.elapsed().as_millis()));
-        json!({ "title": title, "time": time, "prompt": if self.physical { self.prompt.clone() } else { String::new() }, "physical": self.physical })
+        json!({ "title": title, "time": time })
     }
 }
 
@@ -803,45 +895,76 @@ fn write_once(p: &Probe, value: &Value, before: Option<&Value>) -> Result<(Outco
     let refused0 = refusals(&s, p);
     crate::session::log("NOTE", Vec::new(), Some(format!("MODEL TEST: auto {} set {} (was {})", p.spec.key, show(value), before.map_or("-".into(), show))));
     link(|l| for c in (p.write)(&s, value) { l.send_cmd(c); });
-    let until = Instant::now() + CONFIRM;
+    let until = Instant::now() + if p.restarts { RESTART_CONFIRM } else { CONFIRM };
+    let reads0 = p.reads.map(|f| f(&s));
     let mut paint = Instant::now();
     loop {
         tick(&mut paint);
         let s = snapshot();
-        if let Some(a) = abort(&s) { return Err(a); }
+        let linked = s.status == Status::On;
+        // High-quality audio restarts the buds: that step waits for the link to come back.
+        if let Some(a) = abort(&s).filter(|a| !(p.restarts && matches!(a, Abort::LinkLost))) { return Err(a); }
         let v = (p.read)(&s);
-        let refused = refusals(&s, p) != refused0;
+        let reported = p.reads.is_none_or(|f| Some(f(&s)) != reads0);
+        let late = Instant::now() >= until;
+        let refused = refusals(&s, p) != refused0 || (late && p.reads.is_some() && reported && v.as_ref() == before);
         // The value can show before the sync engine ends the write (a read-confirmed key), and the engine drops a
         // write to a busy key: the next write waits for the end.
         let settled = p.busy.is_none_or(|k| !s.busy.contains(&k));
-        if (v.as_ref() == Some(value) && settled) || refused || Instant::now() >= until {
-            return Ok((outcome(value, before, v.as_ref(), refused && v.as_ref() != Some(value)), v));
+        if (v.as_ref() == Some(value) && settled && reported && linked) || refused || late {
+            if !linked { return Err(Abort::LinkLost); }
+            // A value the buds did not report is only the core's own copy: it does not count.
+            let o = outcome(value, before, v.as_ref().filter(|_| reported), refused && v.as_ref() != Some(value));
+            return Ok((o, v));
         }
     }
 }
 
+/// Plays the buds' locator tone for [TONE], if no bud can be in an ear. The stop always goes out.
+fn find_step() -> Result<Res, Abort> {
+    let blocked = |s: &Snapshot| find_blocked(&s.wear, crate::wear_sensor_seen(s));
+    let s = snapshot();
+    if let Some(why) = blocked(&s) { return Ok(Res::new(SKIPPED_S, why)); }
+    let count = s.find_ack.1;
+    let mut status = None;
+    let mut cut = None;
+    let mut paint = Instant::now();
+    link(|l| l.send_cmd(Cmd::Find(true)));
+    let started = Instant::now();
+    // A bud that goes into an ear stops the tone at once.
+    while started.elapsed() < TONE && cut.is_none() && blocked(&snapshot()).is_none() {
+        tick(&mut paint);
+        let s = snapshot();
+        // The first answer is the one to the start.
+        if status.is_none() && s.find_ack.1 != count { status = Some(s.find_ack.0); }
+        cut = abort(&s);
+    }
+    link(|l| l.send_cmd(Cmd::Find(false)));
+    if let Some(a) = cut { return Err(a); }
+    Ok(match status {
+        Some(0) => Res::new(WORKS_S, ""),
+        Some(_) => Res::new(BROKEN_S, "change: refused"),
+        None => Res::new(BROKEN_S, &format!("change: no confirmed reply in {} s", TONE.as_secs())),
+    })
+}
+
 /// One step: its result, or why the run stops.
 fn run_step(p: &Probe, snap: &BTreeMap<String, Value>) -> Result<Res, Abort> {
+    if let Some(why) = p.skip { return Ok(Res::new(SKIPPED_S, why)); }
     match p.spec.kind {
         Kind::Read => Ok(read_result((p.read)(&snapshot()).is_some())),
-        Kind::Physical => {
-            let mut paint = Instant::now();
-            loop {
-                let s = snapshot();
-                if let Some(a) = abort(&s) { return Err(a); }
-                if physical_done(&p.spec.key, &s.wear) { return Ok(Res::new(WORKS_S, "")); }
-                if test(|t| std::mem::take(&mut t.skip)) { return Ok(Res::new(SKIPPED_S, "skipped by the person")); }
-                tick(&mut paint);
-            }
-        }
+        Kind::Find => find_step(),
         Kind::Write => {
             let Some(original) = snap.get(&p.spec.key) else { return Ok(Res::new(SKIPPED_S, "no value read")) };
             let Some(value) = pick(&p.options, Some(original)) else { return Ok(Res::new(SKIPPED_S, "one option only")) };
             let (change, now) = write_once(p, &value, Some(original))?;
+            if let Some(why) = (p.refused_why)(&snapshot()).filter(|_| change.why == "refused") { return Ok(Res::new(SKIPPED_S, why)); }
             // The first value goes back even after a failed change: a wrong value can have stuck.
             if !change.ok && now.as_ref() == Some(original) {
                 return Ok(result(&change, Some(&Outcome { ok: true, why: String::new() })));
             }
+            // After a restart the link still reads the buds' state: the next write waits for its end.
+            if p.restarts { std::thread::sleep(HANDSHAKE); }
             let (restore, _) = write_once(p, original, now.as_ref())?;
             Ok(result(&change, Some(&restore)))
         }
@@ -887,8 +1010,7 @@ fn run_auto() {
     for (i, p) in order.iter().enumerate() {
         let step_at = Instant::now();
         test(|t| t.live = Some(Live { index: i, count: order.len(), name: p.label.clone(),
-            prompt: p.prompt.clone(), physical: p.spec.kind == Kind::Physical, step_at, started, restoring: false }));
-        test(|t| t.skip = false);
+            step_at, started, restoring: false }));
         changed();
         match run_step(p, &snap) {
             Ok(res) => {
@@ -950,6 +1072,7 @@ fn restore_all(all: &[Probe], snap: &BTreeMap<String, Value>, entries: Vec<Entry
         let want = &snap[&key];
         crate::session::log("NOTE", Vec::new(), Some(format!("MODEL TEST: restore {key} to {}", show(want))));
         let s = snapshot();
+        let reads0 = p.reads.map(|f| f(&s));
         link(|l| for c in (p.write)(&s, want) { l.send_cmd(c); });
         let until = Instant::now() + CONFIRM;
         let mut paint = Instant::now();
@@ -964,7 +1087,7 @@ fn restore_all(all: &[Probe], snap: &BTreeMap<String, Value>, entries: Vec<Entry
                 changed();
                 return;
             }
-            if (p.read)(&s).as_ref() == Some(want) { restored.push(key.clone()); break; }
+            if (p.read)(&s).as_ref() == Some(want) && p.reads.is_none_or(|f| Some(f(&s)) != reads0) { restored.push(key.clone()); break; }
             if Instant::now() >= until { failed.push(key.clone()); break; }
         }
     }
@@ -977,7 +1100,8 @@ fn restore_all(all: &[Probe], snap: &BTreeMap<String, Value>, entries: Vec<Entry
     changed();
 }
 
-/// The results into the test's state; each feature without a mark of the person gets the result's mark.
+/// The results into the test's state; each feature without a mark of the person gets the result's mark, or
+/// [SKIP] when no step tested it.
 fn save_results(entries: Vec<Entry>, restore: Res, restored: Vec<String>) {
     let s = snapshot();
     let keys: Vec<&'static str> = shown(&s).iter().map(|f| f.0).collect();
@@ -986,25 +1110,14 @@ fn save_results(entries: Vec<Entry>, restore: Res, restored: Vec<String>) {
         let results: Vec<(String, Res)> = entries.iter().map(|e| (e.key.clone(), e.res.clone())).collect();
         for k in keys {
             if st.marks.get(k).is_some_and(|m| *m != 0) { continue; }
-            if let Some((mark, why)) = mark_from(k, &results) {
-                st.marks.insert(k, mark);
-                if mark == BROKEN { st.notes.insert(k, why); }
-            }
+            let (mark, why) = mark_from(k, &results).unwrap_or((SKIP, String::new()));
+            st.marks.insert(k, mark);
+            if mark == BROKEN { st.notes.insert(k, why); }
         }
         st.auto = entries;
         st.restore = Some(restore);
         st.restored = restored;
     });
-}
-
-/// A step's row title: the physical steps add their instruction.
-fn entry_title(e: &Entry) -> String {
-    match e.key.as_str() {
-        "wear_in" => format!("{} · {}", e.label, tr("test_put_both")),
-        "wear_out" => format!("{} · {}", e.label, tr("test_take_one")),
-        "case" => format!("{} · {}", e.label, tr("test_put_case")),
-        _ => e.label.clone(),
-    }
 }
 
 /// A result in the person's language; a broken one says why.
@@ -1033,11 +1146,30 @@ mod tests {
     fn spec(k: &str, kind: Kind) -> Spec { Spec { key: k.into(), kind, english: "" } }
 
     #[test]
-    fn both_buds_go_in_first_and_the_other_physical_steps_last() {
-        let p = plan(vec![spec("case", Kind::Physical), spec("sw_09", Kind::Write), spec("anc", Kind::Write),
-            spec("wear_out", Kind::Physical), spec("battery", Kind::Read), spec("wear_in", Kind::Physical)]);
+    fn the_buds_restart_last() {
+        let p = plan(vec![spec("hires", Kind::Write), spec("sw_09", Kind::Write), spec("find", Kind::Find), spec("gesture_1_3", Kind::Write),
+            spec("anc", Kind::Write), spec("battery", Kind::Read), spec("golden", Kind::Write)]);
         let keys: Vec<&str> = p.iter().map(|s| s.key.as_str()).collect();
-        assert_eq!(keys, ["wear_in", "battery", "anc", "sw_09", "wear_out", "case"]);
+        assert_eq!(keys, ["battery", "anc", "gesture_1_3", "golden", "sw_09", "find", "hires"]);
+    }
+
+    #[test]
+    fn the_find_tone_never_plays_in_an_ear() {
+        assert_eq!(find_blocked(&[Some(3), Some(1), None], true), Some("an earbud is in an ear"));
+        assert_eq!(find_blocked(&[Some(4), Some(7), None], true), Some("an earbud is in an ear"));
+        assert_eq!(find_blocked(&[None, Some(1), None], true), Some("no wear report"));
+        // A model with no in-ear sensor always reports "out".
+        assert_eq!(find_blocked(&[Some(1), Some(1), None], false), Some("these earbuds never reported an ear"));
+        assert_eq!(find_blocked(&[Some(1), Some(1), None], true), None);
+        assert_eq!(find_blocked(&[Some(4), Some(4), None], false), None);
+    }
+
+    #[test]
+    fn a_gesture_counts_only_when_all_its_slots_agree() {
+        let s = |k: Vec<[u8; 4]>| Snapshot { keyfn: Some(k), ..Default::default() };
+        assert_eq!(gesture_function(&s(vec![[1, 1, 2, 5], [1, 6, 2, 0x1D]]), 1, 2), Some(5));
+        assert_eq!(gesture_function(&s(vec![[1, 2, 5, 7], [1, 3, 5, 0]]), 1, 5), None);
+        assert_eq!(gesture_function(&s(vec![[1, 1, 2, 5]]), 2, 2), None);
     }
 
     #[test]
@@ -1081,17 +1213,18 @@ mod tests {
     }
 
     #[test]
-    fn auto_results_mark_the_features() {
+    fn an_automatic_result_never_says_works() {
         let r = vec![
             ("anc".to_string(), Res::new(WORKS_S, "")), ("eq".to_string(), Res::new(BROKEN_S, "change: refused")),
-            ("wear_in".to_string(), Res::new(WORKS_S, "")), ("wear_out".to_string(), Res::new(SKIPPED_S, "skipped by the person")),
-            ("game".to_string(), Res::new(SKIPPED_S, "one option only")),
+            ("sw_04".to_string(), Res::new(WORKS_S, "")), ("game".to_string(), Res::new(SKIPPED_S, "one option only")),
+            ("gesture_2_3".to_string(), Res::new(WORKS_S, "")),
         ];
-        assert_eq!(mark_from("anc", &r), Some((WORKS, String::new())));
+        assert_eq!(mark_from("anc", &r), Some((SETTING, String::new())));
         assert_eq!(mark_from("eq", &r), Some((BROKEN, "change: refused".into())));
-        assert_eq!(mark_from("wear", &r), Some((WORKS, String::new())));
+        assert_eq!(mark_from("wear", &r), Some((SETTING, String::new())));
+        assert_eq!(mark_from("gestures", &r), Some((SETTING, String::new())));
         assert_eq!(mark_from("game", &r), None);
-        for k in ["hires", "golden", "gestures", "find"] { assert_eq!(mark_from(k, &r), None); }
+        assert_eq!(mark_from("find", &r), None);
     }
 
     #[test]
@@ -1118,12 +1251,5 @@ mod tests {
     }
 
     #[test]
-    fn physical_steps_read_the_wear_report() {
-        assert!(physical_done("wear_in", &[Some(3), Some(7), None]));
-        assert!(!physical_done("wear_in", &[Some(3), Some(1), None]));
-        assert!(physical_done("wear_out", &[Some(3), Some(1), None]));
-        assert!(!physical_done("wear_out", &[Some(3), None, None]));
-        assert!(physical_done("case", &[Some(4), Some(3), None]));
-        assert_eq!(clock(125_000), "2:05");
-    }
+    fn a_clock_shows_minutes_and_seconds() { assert_eq!(clock(125_000), "2:05"); }
 }

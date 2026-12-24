@@ -35,40 +35,6 @@ class SoundcoreSettingsActivity : SoundcoreScreen() {
         ModeRow("windNoise", R.string.row_wind_noise_title, R.string.sc_wind_sub, switch = true),
     )
 
-    /** The one-byte switches: key, title, subtitle. Order = screen order. */
-    private val switchKeys = listOf(
-        Triple("touchTone", R.string.sc_touch_tone_title, R.string.sc_touch_tone_sub),
-        Triple("wearingTone", R.string.sc_wearing_tone_title, R.string.sc_wearing_tone_sub),
-        Triple("lowBattery", R.string.sc_low_battery_title, R.string.sc_low_battery_sub),
-        Triple("voicePrompt", R.string.sc_voice_prompt_title, R.string.sc_voice_prompt_sub),
-        Triple("ambientPrompt", R.string.sc_ambient_prompt_title, R.string.sc_ambient_prompt_sub),
-        Triple("wearDetection", R.string.row_wear_title, R.string.row_wear_sub),
-        Triple("autoPlay", R.string.sc_auto_play_title, R.string.sc_auto_play_sub),
-        Triple("leak", R.string.sc_leak_title, R.string.sc_leak_sub),
-        Triple("surround", R.string.sc_surround_title, R.string.sc_surround_sub),
-        Triple("dolby", R.string.sc_dolby_title, R.string.sc_dolby_sub),
-        Triple("sideTone", R.string.sc_side_tone_title, R.string.sc_side_tone_sub),
-        Triple("personalizedAnc", R.string.sc_personal_anc_title, R.string.sc_personal_anc_sub),
-        Triple("touchLock", R.string.sc_touch_lock_title, R.string.sc_touch_lock_sub),
-        Triple("buttonsOff", R.string.sc_controls_on_title, R.string.sc_controls_on_sub),
-        Triple("tapOff", R.string.sc_controls_on_title, R.string.sc_controls_on_sub),
-        Triple("heyAnka", R.string.sc_hey_anka_title, R.string.sc_hey_anka_sub),
-        Triple("sleepAnc", R.string.sc_sleep_anc_title, R.string.sc_sleep_anc_sub),
-        Triple("incomingCalls", R.string.sc_incoming_calls_title, R.string.sc_incoming_calls_sub),
-        Triple("autoSwitchAsleep", R.string.sc_auto_switch_title, R.string.sc_auto_switch_sub),
-        Triple("autoOffPrompt", R.string.sc_auto_off_prompt_title, R.string.sc_auto_off_prompt_sub),
-        Triple("listeningModePrompt", R.string.sc_mode_prompt_title, R.string.sc_mode_prompt_sub),
-    )
-
-    /** The one-byte choices: key, title. */
-    private val choiceKeys = listOf(
-        "pressSensitivity" to R.string.sc_press_title,
-        "volumeBalance" to R.string.sc_balance_title,
-        "listeningMode" to R.string.sc_listening_title,
-        "defaultListeningMode" to R.string.sc_default_listening_title,
-        "caseLanguage" to R.string.sc_case_language_title,
-    )
-
     private val modes = mutableMapOf<String, Pair<LinearLayout, View>>()
     private val switches = mutableMapOf<String, Pair<LinearLayout, Switch>>()
     private val choices = mutableMapOf<String, Pair<LinearLayout, TextView>>()
@@ -150,8 +116,8 @@ class SoundcoreSettingsActivity : SoundcoreScreen() {
             hearSheet = SoundcoreHearIdSheet(this, { connected }) { k, v -> set(k, v) }.also { it.show() }
         }
         SettingRowFactory.addRow(budsCard, hearId)
-        for ((key, title, sub) in switchKeys) switches[key] = switchRow(budsCard, title, sub, key)
-        for ((key, title) in choiceKeys) choices[key] = choiceRow(budsCard, title) { pickChoice(key, title) }
+        for ((key, title, sub) in SWITCH_KEYS) switches[key] = switchRow(budsCard, title, sub, key)
+        for ((key, title) in CHOICE_KEYS) choices[key] = choiceRow(budsCard, title) { pickChoice(key, title) }
         autoOff = choiceRow(budsCard, R.string.sc_auto_off_title) { pickAutoOff() }
 
         volumeLabel = section(R.string.sc_section_volume)
@@ -545,5 +511,41 @@ class SoundcoreSettingsActivity : SoundcoreScreen() {
         val v = state?.optJSONObject("volumeLimit") ?: return
         choose(R.string.sc_refresh_title, listOf(0, 1, 2).map { getString(rateLabel(it)) to (v.optInt("rate") == it) },
             getString(R.string.sc_refresh_body)) { set("volumeLimit", JSONObject().put("rate", it)) }
+    }
+
+    companion object {
+        /** The one-byte switches: key, title, subtitle. Order = screen order. */
+        val SWITCH_KEYS = listOf(
+            Triple("touchTone", R.string.sc_touch_tone_title, R.string.sc_touch_tone_sub),
+            Triple("wearingTone", R.string.sc_wearing_tone_title, R.string.sc_wearing_tone_sub),
+            Triple("lowBattery", R.string.sc_low_battery_title, R.string.sc_low_battery_sub),
+            Triple("voicePrompt", R.string.sc_voice_prompt_title, R.string.sc_voice_prompt_sub),
+            Triple("ambientPrompt", R.string.sc_ambient_prompt_title, R.string.sc_ambient_prompt_sub),
+            Triple("wearDetection", R.string.row_wear_title, R.string.row_wear_sub),
+            Triple("autoPlay", R.string.sc_auto_play_title, R.string.sc_auto_play_sub),
+            Triple("leak", R.string.sc_leak_title, R.string.sc_leak_sub),
+            Triple("surround", R.string.sc_surround_title, R.string.sc_surround_sub),
+            Triple("dolby", R.string.sc_dolby_title, R.string.sc_dolby_sub),
+            Triple("sideTone", R.string.sc_side_tone_title, R.string.sc_side_tone_sub),
+            Triple("personalizedAnc", R.string.sc_personal_anc_title, R.string.sc_personal_anc_sub),
+            Triple("touchLock", R.string.sc_touch_lock_title, R.string.sc_touch_lock_sub),
+            Triple("buttonsOff", R.string.sc_controls_on_title, R.string.sc_controls_on_sub),
+            Triple("tapOff", R.string.sc_controls_on_title, R.string.sc_controls_on_sub),
+            Triple("heyAnka", R.string.sc_hey_anka_title, R.string.sc_hey_anka_sub),
+            Triple("sleepAnc", R.string.sc_sleep_anc_title, R.string.sc_sleep_anc_sub),
+            Triple("incomingCalls", R.string.sc_incoming_calls_title, R.string.sc_incoming_calls_sub),
+            Triple("autoSwitchAsleep", R.string.sc_auto_switch_title, R.string.sc_auto_switch_sub),
+            Triple("autoOffPrompt", R.string.sc_auto_off_prompt_title, R.string.sc_auto_off_prompt_sub),
+            Triple("listeningModePrompt", R.string.sc_mode_prompt_title, R.string.sc_mode_prompt_sub),
+        )
+
+        /** The one-byte choices: key, title. */
+        val CHOICE_KEYS = listOf(
+            "pressSensitivity" to R.string.sc_press_title,
+            "volumeBalance" to R.string.sc_balance_title,
+            "listeningMode" to R.string.sc_listening_title,
+            "defaultListeningMode" to R.string.sc_default_listening_title,
+            "caseLanguage" to R.string.sc_case_language_title,
+        )
     }
 }

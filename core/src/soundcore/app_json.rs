@@ -14,7 +14,8 @@ use crate::soundcore::driver::{Cmd, Driver, NOISE_ANC};
 const APP_ANC: &str = "ANC-Medium";
 
 /// A UI command for the Soundcore driver. The app's shared commands (`anc`, `lowLatency`, `hires`, `dual`) map to
-/// Soundcore settings; `sc` sets one setting by its `state_json` key, `scResetButtons` and `scDevice` are Soundcore only.
+/// Soundcore settings; `sc` sets one setting by its `state_json` key, `scResetButtons`, `scRead` and `scDevice` are
+/// Soundcore only.
 pub fn command(v: &Value) -> Option<Cmd> {
     let on = |k: &str| v[k].as_bool().map(Value::Bool);
     Some(match v["c"].as_str()? {
@@ -27,6 +28,7 @@ pub fn command(v: &Value) -> Option<Cmd> {
         "dual" => Cmd::Set("dual".into(), on("on")?),
         "sc" => Cmd::Set(v["k"].as_str()?.into(), v["v"].clone()),
         "scResetButtons" => Cmd::ResetButtons,
+        "scRead" => Cmd::ReadState,
         "scDevice" => Cmd::Device(v["a"].as_str()?.into(), v["mac"].as_str()?.into()),
         "model" => Cmd::Model(v["id"].as_str().map(Into::into)),
         _ => return None,
@@ -50,6 +52,8 @@ pub fn state(d: &Driver) -> Value {
         "model": c.model_id,
         "firmware": d.firmware.first(),
         "sc": d.state_json(),
+        // Counts the state packets: the model test waits for one after a write.
+        "scReads": d.state_reads,
     })
 }
 

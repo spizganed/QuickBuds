@@ -12,8 +12,9 @@ switch that does nothing, send a snoop log: [Send a snoop log for a missing feat
 
 The quickest way is in the app: Settings › **Test my earbuds** (desktop: App settings). Tap **Start**.
 The app saves your settings, sets each feature to another value, reads it back, and sets your settings
-back. It asks you only to put the buds in your ears, take one out, and put one in the case. Then open
-each feature that is not marked with **Try it now**, try it, and mark the result. The **Diagnosis**
+back. It needs nothing from you: the buds can restart, and they beep for a second if they are not in your ears.
+A feature then says **Setting works**: the buds confirmed the setting, but nobody checked the effect. To confirm
+the effect too, open the feature with **Try it now**, try it, and mark the result. The **Diagnosis**
 section lists each row that the buds' answers do not explain. The app writes one JSON line with the
 model, the replies, the rows, the marks, the automatic results (`auto`) and the unknown commands. The report carries that line, plus a fresh log
 without Bluetooth addresses. Settings › **Feedback** sends one problem with your description. For a

@@ -13,12 +13,22 @@ import org.junit.Test
 /** The rules of the automatic test ([ModelTestAuto]). desktop-tauri/src/modeltest.rs tests the same rules. */
 class ModelTestAutoTest {
 
-    @Test fun bothBudsGoInFirstAndTheOtherPhysicalStepsLast() {
+    @Test fun theBudsRestartLast() {
         val plan = ModelTestAuto.plan(listOf(
-            Spec("case", Kind.PHYSICAL, ""), Spec("sw_09", Kind.WRITE, ""), Spec("anc", Kind.WRITE, ""),
-            Spec("wear_out", Kind.PHYSICAL, ""), Spec("battery", Kind.READ, ""), Spec("wear_in", Kind.PHYSICAL, ""),
+            Spec("hires", Kind.WRITE, ""), Spec("sw_09", Kind.WRITE, ""), Spec("find", Kind.FIND, ""), Spec("gesture_1_3", Kind.WRITE, ""),
+            Spec("anc", Kind.WRITE, ""), Spec("battery", Kind.READ, ""), Spec("golden", Kind.WRITE, ""),
         )).map { it.key }
-        assertEquals(listOf("wear_in", "battery", "anc", "sw_09", "wear_out", "case"), plan)
+        assertEquals(listOf("battery", "anc", "gesture_1_3", "golden", "sw_09", "find", "hires"), plan)
+    }
+
+    @Test fun theFindToneNeverPlaysInAnEar() {
+        assertEquals("an earbud is in an ear", ModelTestAuto.findBlocked(3, 1, true))
+        assertEquals("an earbud is in an ear", ModelTestAuto.findBlocked(4, 7, true))
+        assertEquals("no wear report", ModelTestAuto.findBlocked(-1, 1, true))
+        // A model with no in-ear sensor always reports "out".
+        assertEquals("these earbuds never reported an ear", ModelTestAuto.findBlocked(1, 1, false))
+        assertNull(ModelTestAuto.findBlocked(1, 1, true))
+        assertNull(ModelTestAuto.findBlocked(4, 4, false))
     }
 
     @Test fun theNewValueComesFromTheOptionsAndDiffers() {
@@ -58,18 +68,28 @@ class ModelTestAutoTest {
         assertEquals(listOf("sw_09"), ModelTestAuto.differs(snap, mapOf("anc" to "Off", "eq" to 1)))
     }
 
-    @Test fun autoResultsMarkTheFeatures() {
+    @Test fun anAutomaticResultNeverSaysWorks() {
         val r = mapOf(
             "anc" to Result(ModelTestAuto.WORKS), "eq" to Result(ModelTestAuto.BROKEN, "change: refused"),
-            "wear_in" to Result(ModelTestAuto.WORKS), "wear_out" to Result(ModelTestAuto.SKIPPED, "skipped by the person"),
-            "game" to Result(ModelTestAuto.SKIPPED, "one option only"),
+            "sw_04" to Result(ModelTestAuto.WORKS), "wearReport" to Result(ModelTestAuto.SKIPPED, "these earbuds sent none"),
+            "game" to Result(ModelTestAuto.SKIPPED, "one option only"), "gesture_2_3" to Result(ModelTestAuto.WORKS),
         )
-        assertEquals(ModelTest.WORKS to "", ModelTestAuto.mark("anc", r))
+        assertEquals(ModelTest.SETTING to "", ModelTestAuto.mark("anc", r))
         assertEquals(ModelTest.BROKEN to "change: refused", ModelTestAuto.mark("eq", r))
-        assertEquals(ModelTest.WORKS to "", ModelTestAuto.mark("wear", r))
+        assertEquals(ModelTest.SETTING to "", ModelTestAuto.mark("wear", r))
+        assertEquals(ModelTest.SETTING to "", ModelTestAuto.mark("gestures", r))
         assertNull(ModelTestAuto.mark("game", r))
         assertNull(ModelTestAuto.mark("find", r))
-        assertTrue(ModelTestAuto.MANUAL.none { ModelTestAuto.mark(it, r) != null })
+    }
+
+    @Test fun everyFeatureHasAMarkAfterTheTest() {
+        val s = ModelTest.State("x", emptyMap(), mutableMapOf("find" to ModelTest.WORKS), mutableMapOf())
+        s.auto += ModelTest.AutoEntry("anc", "", "", ModelTestAuto.WORKS, "", 0)
+        s.auto += ModelTest.AutoEntry("eq", "", "", ModelTestAuto.BROKEN, "change: refused", 0)
+        s.markFromAuto(ModelTest.FEATURES)
+        assertTrue(ModelTest.complete(s, ModelTest.FEATURES))
+        assertEquals(listOf(ModelTest.SETTING, ModelTest.BROKEN, ModelTest.SKIP, ModelTest.WORKS),
+            listOf("anc", "eq", "game", "find").map { s.marks[it] })
     }
 
     @Test fun theAutoObjectHasOneEntryPerStepAndTheRestore() {

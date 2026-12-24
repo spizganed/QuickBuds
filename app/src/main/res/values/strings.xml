@@ -641,7 +641,7 @@
     <string name="test_sub">Try each feature and send the result</string>
     <string name="test_ask_body">QuickBuds is not confirmed on these earbuds yet. A short test shows what works. Nothing is sent until you tap Send.</string>
     <string name="test_ask_later">Not now</string>
-    <string name="test_intro">Start reconnects the earbuds and tests each feature it can by itself, then restores your settings. It asks you only to put the earbuds in or out. Then mark the features it cannot test, and send. To add or fix a feature, send a Bluetooth snoop log of HeyMelody or realme Link.</string>
+    <string name="test_intro">Start reconnects the earbuds, tests each feature by itself and restores your settings. The earbuds can restart during the test, and they beep for a second if they are not in your ears. Then send the result. If something does not do what it should, tap that feature and mark it. To add or fix a feature, send a Bluetooth snoop log of HeyMelody or realme Link.</string>
     <string name="test_start">Start</string>
     <string name="test_restart">Start again</string>
     <string name="test_reconnecting">Reconnecting…</string>
@@ -671,6 +671,7 @@
     <string name="test_step_wear">Open Earbud settings and turn Wear detection on and off.</string>
     <string name="test_step_find">Open Earbud settings and tap Find my earbuds.</string>
     <string name="test_works">Works</string>
+    <string name="test_setting_works">Setting works</string>
     <string name="test_broken">Doesn\'t work</string>
     <string name="test_skip">Skip</string>
     <string name="test_skipped">Skipped</string>
@@ -679,9 +680,6 @@
     <string name="test_mark_all">Mark every feature to send the result.</string>
     <string name="test_auto_section">Automatic test</string>
     <string name="test_stop">Stop</string>
-    <string name="test_put_both">Put both earbuds in your ears.</string>
-    <string name="test_take_one">Take one earbud out of your ear.</string>
-    <string name="test_put_case">Put one earbud in the case.</string>
     <string name="test_link_lost">The connection was lost. Your settings are restored when the earbuds reconnect.</string>
     <string name="test_restoring">Restoring your settings…</string>
     <string name="test_step_of">%1$d/%2$d · %3$s</string>

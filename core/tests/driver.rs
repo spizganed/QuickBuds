@@ -606,6 +606,22 @@ fn a_refused_write_counts_as_a_nak_for_the_model_test() {
 }
 
 #[test]
+fn a_gesture_read_and_a_find_answer_count_for_the_model_test() {
+    let mut d = Driver::new(Settings { model_manual: Some("065414".into()), ..Default::default() });
+    let end = init(&mut d);
+    d.on_bytes(end + 1, 0, &build_packet(0x8108, 1, &[0, 1, 1, 1, 2, 5]));
+    let reads = d.snapshot().keyfn_reads;
+    // The write shows at once, but only the read after it counts: refused buds report the old function.
+    d.command(end + 2, Cmd::Gesture(1, 2, 6));
+    assert_eq!((d.snapshot().keyfn.as_ref().unwrap()[0][3], d.snapshot().keyfn_reads), (6, reads));
+    d.on_bytes(end + 700, 0, &build_packet(0x8108, 2, &[0, 1, 1, 1, 2, 5]));
+    assert_eq!((d.snapshot().keyfn.as_ref().unwrap()[0][3], d.snapshot().keyfn_reads), (5, reads + 1));
+    assert_eq!(d.snapshot().find_ack, (0, 0));
+    d.on_bytes(end + 701, 0, &build_packet(0x8400, 3, &[0]));
+    assert_eq!(d.snapshot().find_ack, (0, 1));
+}
+
+#[test]
 fn the_volume_enhancer_shows_what_the_buds_report() {
     let mut d = Driver::new(Settings::default());
     let end = init(&mut d);

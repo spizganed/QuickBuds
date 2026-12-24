@@ -537,7 +537,7 @@
     <string name="test_sub">Wypróbuj każdą funkcję i wyślij wynik</string>
     <string name="test_ask_body">QuickBuds nie jest jeszcze potwierdzony na tych słuchawkach. Krótki test pokazuje, co działa. Nic nie zostanie wysłane, dopóki nie dotkniesz Wyślij.</string>
     <string name="test_ask_later">Nie teraz</string>
-    <string name="test_intro">Start łączy słuchawki ponownie i sam testuje każdą funkcję, którą może, a potem przywraca ustawienia. Prosi cię tylko o włożenie lub wyjęcie słuchawek. Potem oznacz funkcje, których nie może przetestować, i wyślij. Aby dodać lub naprawić funkcję, wyślij log snoop Bluetooth z HeyMelody lub realme Link.</string>
+    <string name="test_intro">Start łączy słuchawki ponownie, sam testuje każdą funkcję i przywraca ustawienia. Podczas testu słuchawki mogą się zrestartować, a jeśli nie masz ich w uszach, przez sekundę zapiszczą. Potem wyślij wynik. Jeśli coś nie robi tego, co powinno, dotknij tej funkcji i ją oznacz. Aby dodać lub naprawić funkcję, wyślij log snoop Bluetooth z HeyMelody lub realme Link.</string>
     <string name="test_start">Start</string>
     <string name="test_restart">Zacznij od nowa</string>
     <string name="test_reconnecting">Ponowne łączenie…</string>
@@ -567,6 +567,7 @@
     <string name="test_step_wear">Otwórz ustawienia słuchawek i włącz i wyłącz wykrywanie noszenia.</string>
     <string name="test_step_find">Otwórz ustawienia słuchawek i dotknij Znajdź słuchawki.</string>
     <string name="test_works">Działa</string>
+    <string name="test_setting_works">Ustawienie działa</string>
     <string name="test_broken">Nie działa</string>
     <string name="test_skip">Pomiń</string>
     <string name="test_skipped">Pominięto</string>
@@ -575,9 +576,6 @@
     <string name="test_mark_all">Oznacz każdą funkcję, aby wysłać wynik.</string>
     <string name="test_auto_section">Test automatyczny</string>
     <string name="test_stop">Zatrzymaj</string>
-    <string name="test_put_both">Włóż obie słuchawki do uszu.</string>
-    <string name="test_take_one">Wyjmij jedną słuchawkę z ucha.</string>
-    <string name="test_put_case">Włóż jedną słuchawkę do etui.</string>
     <string name="test_link_lost">Połączenie zostało utracone. Ustawienia wrócą, gdy słuchawki znów się połączą.</string>
     <string name="test_restoring">Przywracanie ustawień…</string>
     <string name="test_step_of">%1$d/%2$d · %3$s</string>

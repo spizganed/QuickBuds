@@ -15,8 +15,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Test my earbuds ([ModelTestActivity]): the automatic test ([ModelTestAuto]) sets and reads back each feature it can,
- * the owner marks the rest, and one report with the log goes to the Worker as category "Test". A model's `confirmed` list in `models.json` names the features an owner
+ * Test my earbuds ([ModelTestActivity]): the automatic test ([ModelTestAuto]) sets and reads back each feature it can
+ * and marks it [SETTING], the owner can try a feature and mark it, and one report with the log goes to the Worker as category "Test". A model's `confirmed` list in `models.json` names the features an owner
  * confirmed; a model whose list covers every feature shown gets no prompt. The desktop app does the same
  * (desktop-tauri/src/modeltest.rs), with the same keys and the same report text.
  */
@@ -58,6 +58,11 @@ object ModelTest {
     const val WORKS = "works"
     const val BROKEN = "broken"
     const val SKIP = "skip"
+    /**
+     * The automatic test changed the setting, the buds confirmed it, and it went back. Nobody heard or felt the effect, so
+     * it does not confirm the feature: only a person's [WORKS] does.
+     */
+    const val SETTING = "setting"
 
     /** The automatic check: (key, label, name in the report). */
     val CHECKS = listOf(
@@ -277,13 +282,13 @@ object ModelTest {
     private const val KEY_RESTORE = "modelTestRestore"
 
     fun saveRestore(c: Context, values: Map<String, Any>) {
-        val model = ModelCatalog.current(c)?.id ?: return
+        val model = ModelCatalog.reportModel(c)?.first ?: return
         prefs(c).edit().putString(KEY_RESTORE, JSONObject().put("model", model).put("values", JSONObject(values)).toString()).apply()
     }
 
     /** The values to set back for the current model, or null when no test left any. */
     fun pendingRestore(c: Context): Map<String, Any>? {
-        val model = ModelCatalog.current(c)?.id ?: return null
+        val model = ModelCatalog.reportModel(c)?.first ?: return null
         val j = runCatching { JSONObject(prefs(c).getString(KEY_RESTORE, null) ?: return null) }.getOrNull() ?: return null
         if (j.optString("model") != model) return null
         val v = j.optJSONObject("values") ?: return null
@@ -328,12 +333,12 @@ object ModelTest {
         /** The `auto` object of the JSON line, or null before the automatic test ends. */
         fun autoJson(): JSONObject? = restore?.let { ModelTestAuto.json(autoResults(), it, restored) }
 
-        /** Each feature with an automatic result and no mark of the person gets the result's mark. */
+        /** Each feature without a mark of the person gets the automatic result's mark, or [SKIP] when no step tested it. */
         fun markFromAuto(features: List<Feature>) {
             val results = autoResults()
             for (f in features) {
                 if (marks[f.key] != null) continue
-                val (mark, why) = ModelTestAuto.mark(f.key, results) ?: continue
+                val (mark, why) = ModelTestAuto.mark(f.key, results) ?: (SKIP to "")
                 marks[f.key] = mark
                 if (mark == BROKEN) notes[f.key] = why
             }
@@ -341,9 +346,9 @@ object ModelTest {
     }
 
     fun load(c: Context): State? {
-        val model = ModelCatalog.current(c) ?: return null
+        val model = ModelCatalog.reportModel(c)?.first ?: return null
         val j = runCatching { JSONObject(prefs(c).getString(KEY_STATE, null) ?: return null) }.getOrNull() ?: return null
-        if (j.optString("model") != model.id) return null
+        if (j.optString("model") != model) return null
         fun map(name: String) = j.optJSONObject(name)?.let { o -> o.keys().asSequence().associateWith { o.get(it) } }.orEmpty()
         val auto = j.optJSONArray("auto")?.let { a ->
             (0 until a.length()).map { a.getJSONObject(it) }.map { e ->
@@ -353,7 +358,7 @@ object ModelTest {
         }.orEmpty()
         val restore = j.optJSONObject("restore")?.let { ModelTestAuto.Result(it.optString("result"), it.optString("why")) }
         val restored = j.optJSONArray("restored")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty()
-        return State(model.id, map("checks").mapValues { it.value == true },
+        return State(model, map("checks").mapValues { it.value == true },
             map("marks").mapValues { it.value.toString() }.toMutableMap(),
             map("notes").mapValues { it.value.toString() }.toMutableMap(),
             auto.toMutableList(), restore, restored)
@@ -387,6 +392,7 @@ object ModelTest {
         val lines = features.map { f ->
             when (s.marks[f.key]) {
                 WORKS -> "${f.english}: works"
+                SETTING -> "${f.english}: setting works, no person checked the effect"
                 BROKEN -> "${f.english}: does not work: ${s.notes[f.key].orEmpty().trim()}"
                 else -> "${f.english}: skipped"
             }

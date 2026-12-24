@@ -22,6 +22,8 @@ pub enum Cmd {
     Set(String, Value),
     /// The buttons go back to the factory actions.
     ResetButtons,
+    /// Asks for the state packet: a write changes the state copy at once, the packet shows what the buds kept.
+    ReadState,
     /// A dual connection device: `connect`, `disconnect` or `forget`, by its address `AA:BB:..`.
     Device(String, String),
     /// The model the user picked (an app id, "A3936"), or None for Automatic. It applies only when the state
@@ -79,6 +81,8 @@ pub struct Driver {
     ready: bool,
     /// A button reset waits for its answer, then the driver reads the state again.
     reset_pending: bool,
+    /// Counts the state packets of a known model.
+    pub state_reads: u32,
     retry_at: Option<u64>,
     /// When `Common::noise_pending` gives up: the buds did not report the picked mode in `ACK_MS`.
     noise_deadline: Option<u64>,
@@ -214,6 +218,7 @@ impl Driver {
                 self.noise_deadline = Some(now + ACK_MS);
             },
             Cmd::Set(key, v) => self.set(&key, &v),
+            Cmd::ReadState => self.send(msg::REQUEST_STATE, &[]),
             Cmd::ResetButtons => {
                 // The buds answer with an empty `04 82` and no state: the answer asks for it again
                 // (OpenSCQ30 `reset_button_configuration`).
@@ -358,6 +363,7 @@ impl Driver {
         if let Some(id) = forced { self.note(format!("model from the user's pick: {id}")); }
         let Some(at) = models::layout(m, b) else { return false };
         self.model = Some(m);
+        self.state_reads += 1;
         self.at = at;
         self.state = b.to_vec();
         self.modes_sent = None;
@@ -1087,6 +1093,18 @@ mod tests {
     }
     fn button(s: &Value, press: &str, side: u8) -> Value {
         s["buttons"].as_array().unwrap().iter().find(|x| x["press"] == press && x["side"] == side).unwrap()["action"].clone()
+    }
+
+    #[test]
+    fn a_state_read_shows_what_the_buds_kept() {
+        let mut d = driver(a3936());
+        let (reads, was) = (d.state_reads, switch(&d.state_json(), "touchTone"));
+        set(&mut d, "touchTone", json!(!was.as_bool().unwrap()));
+        assert_ne!(switch(&d.state_json(), "touchTone"), was, "a write shows at once");
+        assert_eq!(d.state_reads, reads);
+        assert_eq!(sent(&d.command(7, Cmd::ReadState)), [encode(msg::REQUEST_STATE, &[], true)]);
+        d.on_bytes(8, &inbound(msg::REQUEST_STATE, &unhex(a3936())));
+        assert_eq!((switch(&d.state_json(), "touchTone"), d.state_reads), (was, reads + 1));
     }
 
     #[test]

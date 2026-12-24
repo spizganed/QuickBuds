@@ -722,6 +722,9 @@ class BudsConnectionManager(private val context: Context) {
     /** Find my earbuds: both buds' own locator tone. `[CAPTURE]` 2026-09-23, OPPO-PROTOCOL.md §18. */
     fun setFindTone(on: Boolean) { rust?.command("find", "on" to on) }
 
+    /** The buds' last answer to [setFindTone] on this link: the status (0 is yes), and a count of the answers. */
+    val findAnswer: Pair<Int, Int> get() = rustLast?.optJSONArray("findAck")?.let { it.getInt(0) to it.getInt(1) } ?: (0 to 0)
+
     /**
      * Latest `0x810D` reply as feature id -> value (OPPO-PROTOCOL.md §16). Persisted, so the switches
      * open at the last known state instead of jumping when the connect-time read lands.
@@ -962,6 +965,10 @@ class BudsConnectionManager(private val context: Context) {
     @Volatile
     private var lastKeyFnTable: KeyFunctionParser.Table? = null
 
+    /** The gestures as last read or written, and how many reads this link had: a write shows at once, the read after it proves it. */
+    val gestures: List<KeyFunctionParser.Entry> get() = lastKeyFnTable?.entries.orEmpty()
+    val gestureReads: Int get() = rustLast?.optInt("keyfnReads") ?: 0
+
     /**
      * The hold's ANC-cycle masks, as last read from `0x010C` `02 <type>` (`[CAPTURE]`,
      * OPPO-PROTOCOL.md §14), by noise type ([OpoProtocol.HOLD_TYPE_SHARED], or `_LEFT` / `_RIGHT`).
@@ -1033,7 +1040,7 @@ class BudsConnectionManager(private val context: Context) {
         if (!lock.on && left.isEmpty() && isConnected()) TouchLock.clear(context, address)
     }
 
-    private fun touchLocked() = lastDevice?.address?.let { TouchLock.load(context, it) } != null
+    fun touchLocked() = lastDevice?.address?.let { TouchLock.load(context, it) } != null
 
     private fun writeGesture(side: Int, keyFnAction: Int, functionByte: Int): Boolean {
         val table = lastKeyFnTable
@@ -1507,6 +1514,11 @@ class BudsConnectionManager(private val context: Context) {
 
     /** One Soundcore setting by its state key (docs/SOUNDCORE-PROTOCOL.md). [value]: a Boolean, a number or a JSON object. */
     fun soundcoreSet(key: String, value: Any) { rust?.command("sc", "k" to key, "v" to value) }
+
+    /** Soundcore: asks for the whole state. A write changes the core's copy at once; this shows what the buds kept ([soundcoreReads]). */
+    fun soundcoreRead() { rust?.command("scRead") }
+    /** How many whole states these buds sent on this link. */
+    val soundcoreReads: Int get() = rustLast?.optInt("scReads") ?: 0
 
     /** Soundcore: the buttons go back to the factory actions. */
     fun soundcoreResetButtons() { rust?.command("scResetButtons") }

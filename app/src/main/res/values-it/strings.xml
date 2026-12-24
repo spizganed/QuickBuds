@@ -537,7 +537,7 @@
     <string name="test_sub">Prova ogni funzione e invia il risultato</string>
     <string name="test_ask_body">QuickBuds non è ancora confermato su questi auricolari. Un breve test mostra cosa funziona. Non viene inviato nulla finché non tocchi Invia.</string>
     <string name="test_ask_later">Non ora</string>
-    <string name="test_intro">Avvia riconnette gli auricolari e prova da solo ogni funzione possibile, poi ripristina le tue impostazioni. Ti chiede solo di mettere o togliere gli auricolari. Poi segna le funzioni che non può provare e invia. Per aggiungere o correggere una funzione, invia un log snoop Bluetooth di HeyMelody o realme Link.</string>
+    <string name="test_intro">Avvia riconnette gli auricolari, prova da solo ogni funzione e ripristina le tue impostazioni. Durante la prova gli auricolari possono riavviarsi, e suonano per un secondo se non li indossi. Poi invia il risultato. Se qualcosa non fa ciò che deve, tocca quella funzione e contrassegnala. Per aggiungere o correggere una funzione, invia un log snoop Bluetooth di HeyMelody o realme Link.</string>
     <string name="test_start">Avvia</string>
     <string name="test_restart">Ricomincia</string>
     <string name="test_reconnecting">Riconnessione…</string>
@@ -567,6 +567,7 @@
     <string name="test_step_wear">Apri le impostazioni auricolari e attiva e disattiva il rilevamento indossamento.</string>
     <string name="test_step_find">Apri le impostazioni auricolari e tocca Trova i miei auricolari.</string>
     <string name="test_works">Funziona</string>
+    <string name="test_setting_works">L\'impostazione funziona</string>
     <string name="test_broken">Non funziona</string>
     <string name="test_skip">Salta</string>
     <string name="test_skipped">Saltata</string>
@@ -575,9 +576,6 @@
     <string name="test_mark_all">Segna ogni funzione per inviare il risultato.</string>
     <string name="test_auto_section">Test automatico</string>
     <string name="test_stop">Ferma</string>
-    <string name="test_put_both">Metti entrambi gli auricolari nelle orecchie.</string>
-    <string name="test_take_one">Togli un auricolare dall\'orecchio.</string>
-    <string name="test_put_case">Metti un auricolare nella custodia.</string>
     <string name="test_link_lost">Connessione persa. Le tue impostazioni verranno ripristinate quando gli auricolari si riconnettono.</string>
     <string name="test_restoring">Ripristino delle impostazioni…</string>
     <string name="test_step_of">%1$d/%2$d · %3$s</string>

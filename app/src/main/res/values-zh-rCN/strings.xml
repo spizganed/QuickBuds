@@ -539,7 +539,7 @@
     <string name="test_sub">逐一试用各项功能并发送结果</string>
     <string name="test_ask_body">QuickBuds 尚未在这款耳机上得到确认。简短的测试可以显示哪些功能可用。在您点按“发送”之前，不会发送任何内容。</string>
     <string name="test_ask_later">以后再说</string>
-    <string name="test_intro">开始会重新连接耳机，自动测试所有能测的功能，然后恢复你的设置。它只会请你戴上或取下耳机。之后为无法自动测试的功能做标记并发送。要添加或修复功能，请发送 HeyMelody 或 realme Link 的蓝牙 snoop 日志。</string>
+    <string name="test_intro">开始会重新连接耳机，自动测试每个功能，然后恢复你的设置。测试时耳机可能会重启；如果没有戴在耳朵里，会响一秒。之后发送结果。如果某个功能没有正常工作，请点按该功能并做标记。要添加或修复功能，请发送 HeyMelody 或 realme Link 的蓝牙 snoop 日志。</string>
     <string name="test_start">开始</string>
     <string name="test_restart">重新开始</string>
     <string name="test_reconnecting">正在重新连接…</string>
@@ -569,6 +569,7 @@
     <string name="test_step_wear">打开耳机设置并开启和关闭佩戴检测。</string>
     <string name="test_step_find">打开耳机设置并轻点查找耳机。</string>
     <string name="test_works">正常</string>
+    <string name="test_setting_works">设置正常</string>
     <string name="test_broken">不正常</string>
     <string name="test_skip">跳过</string>
     <string name="test_skipped">已跳过</string>
@@ -577,9 +578,6 @@
     <string name="test_mark_all">标记所有功能后即可发送结果。</string>
     <string name="test_auto_section">自动测试</string>
     <string name="test_stop">停止</string>
-    <string name="test_put_both">请把两只耳机都戴上。</string>
-    <string name="test_take_one">请从耳朵里取下一只耳机。</string>
-    <string name="test_put_case">请把一只耳机放进充电盒。</string>
     <string name="test_link_lost">连接已断开。耳机重新连接后会恢复你的设置。</string>
     <string name="test_restoring">正在恢复你的设置…</string>
     <string name="test_step_of">%1$d/%2$d · %3$s</string>

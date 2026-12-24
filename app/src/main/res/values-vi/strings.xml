@@ -539,7 +539,7 @@
     <string name="test_sub">Thử từng tính năng và gửi kết quả</string>
     <string name="test_ask_body">QuickBuds chưa được xác nhận trên tai nghe này. Một bài kiểm tra ngắn cho thấy tính năng nào hoạt động. Không có gì được gửi cho đến khi bạn nhấn Gửi.</string>
     <string name="test_ask_later">Để sau</string>
-    <string name="test_intro">Bắt đầu sẽ kết nối lại tai nghe và tự kiểm tra mọi tính năng có thể, rồi khôi phục cài đặt của bạn. Bạn chỉ cần đeo vào hoặc tháo tai nghe ra. Sau đó đánh dấu các tính năng không thể tự kiểm tra và gửi. Để thêm hoặc sửa một tính năng, hãy gửi nhật ký snoop Bluetooth của HeyMelody hoặc realme Link.</string>
+    <string name="test_intro">Bắt đầu sẽ kết nối lại tai nghe, tự kiểm tra từng tính năng và khôi phục cài đặt của bạn. Tai nghe có thể khởi động lại trong khi kiểm tra và kêu một giây nếu không ở trong tai bạn. Sau đó gửi kết quả. Nếu có tính năng không hoạt động đúng, hãy chạm vào tính năng đó và đánh dấu. Để thêm hoặc sửa một tính năng, hãy gửi nhật ký snoop Bluetooth của HeyMelody hoặc realme Link.</string>
     <string name="test_start">Bắt đầu</string>
     <string name="test_restart">Bắt đầu lại</string>
     <string name="test_reconnecting">Đang kết nối lại…</string>
@@ -569,6 +569,7 @@
     <string name="test_step_wear">Mở Cài đặt tai nghe và bật và tắt Phát hiện đeo.</string>
     <string name="test_step_find">Mở Cài đặt tai nghe và nhấn Tìm tai nghe.</string>
     <string name="test_works">Hoạt động</string>
+    <string name="test_setting_works">Cài đặt hoạt động</string>
     <string name="test_broken">Không hoạt động</string>
     <string name="test_skip">Bỏ qua</string>
     <string name="test_skipped">Đã bỏ qua</string>
@@ -577,9 +578,6 @@
     <string name="test_mark_all">Đánh dấu mọi tính năng để gửi kết quả.</string>
     <string name="test_auto_section">Kiểm tra tự động</string>
     <string name="test_stop">Dừng</string>
-    <string name="test_put_both">Đeo cả hai tai nghe vào tai.</string>
-    <string name="test_take_one">Tháo một tai nghe ra khỏi tai.</string>
-    <string name="test_put_case">Đặt một tai nghe vào hộp sạc.</string>
     <string name="test_link_lost">Mất kết nối. Cài đặt của bạn sẽ được khôi phục khi tai nghe kết nối lại.</string>
     <string name="test_restoring">Đang khôi phục cài đặt…</string>
     <string name="test_step_of">%1$d/%2$d · %3$s</string>

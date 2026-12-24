@@ -537,7 +537,7 @@
     <string name="test_sub">Δοκιμάστε κάθε λειτουργία και στείλτε το αποτέλεσμα</string>
     <string name="test_ask_body">Το QuickBuds δεν έχει επιβεβαιωθεί ακόμη σε αυτά τα ακουστικά. Μια σύντομη δοκιμή δείχνει τι λειτουργεί. Τίποτα δεν αποστέλλεται πριν πατήσετε Αποστολή.</string>
     <string name="test_ask_later">Όχι τώρα</string>
-    <string name="test_intro">Η Έναρξη συνδέει ξανά τα ακουστικά και ελέγχει μόνη της κάθε λειτουργία που μπορεί, και μετά επαναφέρει τις ρυθμίσεις σου. Σου ζητά μόνο να βάλεις ή να βγάλεις τα ακουστικά. Μετά σημείωσε τις λειτουργίες που δεν μπορεί να ελέγξει και στείλε. Για να προσθέσεις ή να διορθώσεις μια λειτουργία, στείλε ένα Bluetooth snoop log από το HeyMelody ή το realme Link.</string>
+    <string name="test_intro">Η Έναρξη συνδέει ξανά τα ακουστικά, ελέγχει μόνη της κάθε λειτουργία και επαναφέρει τις ρυθμίσεις σου. Τα ακουστικά μπορεί να επανεκκινήσουν στη διάρκεια του ελέγχου και ηχούν για ένα δευτερόλεπτο αν δεν είναι στα αυτιά σου. Μετά στείλε το αποτέλεσμα. Αν κάτι δεν κάνει αυτό που πρέπει, πάτησε τη λειτουργία και σημείωσέ την. Για να προσθέσεις ή να διορθώσεις μια λειτουργία, στείλε ένα Bluetooth snoop log από το HeyMelody ή το realme Link.</string>
     <string name="test_start">Έναρξη</string>
     <string name="test_restart">Ξανά από την αρχή</string>
     <string name="test_reconnecting">Επανασύνδεση…</string>
@@ -567,6 +567,7 @@
     <string name="test_step_wear">Ανοίξτε τις ρυθμίσεις ακουστικών και ενεργοποιήστε και απενεργοποιήστε την ανίχνευση εφαρμογής.</string>
     <string name="test_step_find">Ανοίξτε τις ρυθμίσεις ακουστικών και πατήστε Εύρεση ακουστικών.</string>
     <string name="test_works">Λειτουργεί</string>
+    <string name="test_setting_works">Η ρύθμιση λειτουργεί</string>
     <string name="test_broken">Δεν λειτουργεί</string>
     <string name="test_skip">Παράλειψη</string>
     <string name="test_skipped">Παραλείφθηκε</string>
@@ -575,9 +576,6 @@
     <string name="test_mark_all">Σημειώστε κάθε λειτουργία για να στείλετε το αποτέλεσμα.</string>
     <string name="test_auto_section">Αυτόματος έλεγχος</string>
     <string name="test_stop">Διακοπή</string>
-    <string name="test_put_both">Βάλε και τα δύο ακουστικά στα αυτιά σου.</string>
-    <string name="test_take_one">Βγάλε ένα ακουστικό από το αυτί σου.</string>
-    <string name="test_put_case">Βάλε ένα ακουστικό στη θήκη.</string>
     <string name="test_link_lost">Η σύνδεση χάθηκε. Οι ρυθμίσεις σου επανέρχονται όταν τα ακουστικά συνδεθούν ξανά.</string>
     <string name="test_restoring">Επαναφορά ρυθμίσεων…</string>
     <string name="test_step_of">%1$d/%2$d · %3$s</string>

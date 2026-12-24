@@ -165,6 +165,10 @@ pub struct Snapshot {
     pub anc_refused: u32,
     /// Counts every write the buds answered with a non-zero status (ANC and the plain writes). The model test reads it.
     pub write_naks: u32,
+    /// Counts the gesture table reads. A gesture write shows in `keyfn` at once; the read after it raises this.
+    pub keyfn_reads: u32,
+    /// The last answer to the find tone: its status, and a count that changes with each one.
+    pub find_ack: (u8, u32),
     /// `0x812A` / push `0x0510`: 0 off, 1 fixed, 2 head tracking.
     pub spatial_type: Option<u8>,
     /// The current codec (`0x8114`) and the offered ones (`0x8123`), OPPO-PROTOCOL.md section 18 Codec picker.
@@ -860,6 +864,10 @@ impl Driver {
         if refused { self.s.write_naks += 1; changed = true; }
         let need_ear = refused && payload_of(p).first() == Some(&0x0E);
         self.out.push(Effect::Log { dir: "RX", bytes: p.to_vec(), human });
+        if cmd_of(p) == CMD_FIND_BUDS | 0x8000 {
+            self.s.find_ack = (payload_of(p).first().copied().unwrap_or(0xFF), self.s.find_ack.1 + 1);
+            changed = true;
+        }
         // The ack of a write that waits applies its value (status 0) or keeps the old one.
         if cmd_of(p) & 0xFF00 == 0x8400 {
             changed |= self.ack(cmd_of(p) & 0x7FFF, seq_of(p), payload_of(p).first().copied().unwrap_or(0xFF));
@@ -1059,7 +1067,7 @@ impl Driver {
             Event::Devices(d) => s.devices = d,
             Event::Preferred(m) => s.preferred = m,
             Event::Hearing(h) => self.out.push(Effect::Hearing(h)),
-            Event::KeyFunctions(t) => s.keyfn = Some(t),
+            Event::KeyFunctions(t) => { s.keyfn = Some(t); s.keyfn_reads += 1; }
             Event::HoldMask(k, m) => match s.hold_masks.iter_mut().find(|x| x.0 == k) { Some(x) => x.1 = m, None => s.hold_masks.push((k, m)) },
             // A read reply and a push carry the same `(id, value)` pairs. The buds' last report wins.
             Event::Features(f) | Event::FeaturePush(f) => {

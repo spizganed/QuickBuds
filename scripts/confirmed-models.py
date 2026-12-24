@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Evidence levels per model from a D1 dump. Usage: confirmed-models.py DUMP.json [models.json]
-A: Test report with RX frames and an owner mark `works`, or an automatic test (`auto` in the MODEL TEST JSON line)
-with 3 or more steps `works`. B: a report with a connect line and >=10 RX replies. C: no evidence.
+A: Test report with RX frames and an owner mark `works`, or an automatic test (`auto` in the MODEL TEST JSON line) of
+an app that asked the owner to move the buds, with 3 or more steps `works`. From 7.0.0 the test runs without the owner
+and marks a feature `setting`: the buds confirmed the setting, nobody checked the effect. That is no A. B: a report with a connect line and >=10 RX replies. C: no evidence.
 Marks come from the MODEL TEST JSON line, else from the description lines."""
 import json, re, sys
 from collections import defaultdict
@@ -52,7 +53,7 @@ for r in dump:
                 t = json.loads(j.split('JSON ', 1)[1])
                 marks = list(t.get('marks', {}).values())
                 steps = {k: v for k, v in (t.get('auto') or {}).items() if k != 'restore' and isinstance(v, dict)}
-                auto = sum(1 for v in steps.values() if v.get('result') == 'works')
+                auto = 0 if 'setting' in marks else sum(1 for v in steps.values() if v.get('result') == 'works')
             except ValueError:
                 pass
         if marks is None:

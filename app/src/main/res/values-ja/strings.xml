@@ -537,7 +537,7 @@
     <string name="test_sub">各機能を試して結果を送信</string>
     <string name="test_ask_body">QuickBuds はこのイヤホンでまだ確認されていません。短いテストで動く機能がわかります。「送信」をタップするまで何も送信されません。</string>
     <string name="test_ask_later">今はしない</string>
-    <string name="test_intro">開始するとイヤホンを再接続し、自動でテストできる機能をすべてテストしてから設定を元に戻します。お願いするのはイヤホンの着け外しだけです。その後、自動でテストできない機能を評価して送信してください。機能の追加や修正には、HeyMelody または realme Link の Bluetooth スヌープログを送ってください。</string>
+    <string name="test_intro">開始するとイヤホンを再接続し、すべての機能を自動でテストしてから設定を元に戻します。テスト中にイヤホンが再起動することがあります。耳に着けていないときは1秒間音が鳴ります。その後、結果を送信してください。正しく動かない機能があれば、その機能をタップして評価してください。機能の追加や修正には、HeyMelody または realme Link の Bluetooth スヌープログを送ってください。</string>
     <string name="test_start">開始</string>
     <string name="test_restart">もう一度開始</string>
     <string name="test_reconnecting">再接続しています…</string>
@@ -567,6 +567,7 @@
     <string name="test_step_wear">イヤホンの設定を開き、装着検出をオンとオフに切り替えてください。</string>
     <string name="test_step_find">イヤホンの設定を開き、「イヤホンを探す」をタップしてください。</string>
     <string name="test_works">動作する</string>
+    <string name="test_setting_works">設定は動作する</string>
     <string name="test_broken">動作しない</string>
     <string name="test_skip">スキップ</string>
     <string name="test_skipped">スキップ済み</string>
@@ -575,9 +576,6 @@
     <string name="test_mark_all">結果を送信するには、すべての機能を記録してください。</string>
     <string name="test_auto_section">自動テスト</string>
     <string name="test_stop">停止</string>
-    <string name="test_put_both">両方のイヤホンを耳に装着してください。</string>
-    <string name="test_take_one">片方のイヤホンを耳から外してください。</string>
-    <string name="test_put_case">片方のイヤホンをケースに入れてください。</string>
     <string name="test_link_lost">接続が切れました。イヤホンが再接続すると設定が元に戻ります。</string>
     <string name="test_restoring">設定を元に戻しています…</string>
     <string name="test_step_of">%1$d/%2$d · %3$s</string>

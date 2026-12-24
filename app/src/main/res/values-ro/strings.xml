@@ -537,7 +537,7 @@
     <string name="test_sub">Încearcă fiecare funcție și trimite rezultatul</string>
     <string name="test_ask_body">QuickBuds nu este încă confirmat pe aceste căști. Un test scurt arată ce funcționează. Nu se trimite nimic până nu atingi Trimite.</string>
     <string name="test_ask_later">Nu acum</string>
-    <string name="test_intro">Start reconectează căștile și testează singur fiecare funcție posibilă, apoi îți restabilește setările. Îți cere doar să pui sau să scoți căștile. Apoi marchează funcțiile pe care nu le poate testa și trimite. Pentru a adăuga sau repara o funcție, trimite un jurnal snoop Bluetooth din HeyMelody sau realme Link.</string>
+    <string name="test_intro">Start reconectează căștile, testează singur fiecare funcție și îți restabilește setările. Căștile pot reporni în timpul testului și sună o secundă dacă nu sunt în urechile tale. Apoi trimite rezultatul. Dacă ceva nu face ce trebuie, atinge funcția respectivă și marcheaz-o. Pentru a adăuga sau repara o funcție, trimite un jurnal snoop Bluetooth din HeyMelody sau realme Link.</string>
     <string name="test_start">Start</string>
     <string name="test_restart">Începe din nou</string>
     <string name="test_reconnecting">Se reconectează…</string>
@@ -567,6 +567,7 @@
     <string name="test_step_wear">Deschide setările căștilor și pornește și oprește detectarea purtării.</string>
     <string name="test_step_find">Deschide setările căștilor și atinge Găsește căștile.</string>
     <string name="test_works">Funcționează</string>
+    <string name="test_setting_works">Setarea funcționează</string>
     <string name="test_broken">Nu funcționează</string>
     <string name="test_skip">Omite</string>
     <string name="test_skipped">Omisă</string>
@@ -575,9 +576,6 @@
     <string name="test_mark_all">Marchează fiecare funcție ca să trimiți rezultatul.</string>
     <string name="test_auto_section">Test automat</string>
     <string name="test_stop">Oprește</string>
-    <string name="test_put_both">Pune ambele căști în urechi.</string>
-    <string name="test_take_one">Scoate o cască din ureche.</string>
-    <string name="test_put_case">Pune o cască în carcasă.</string>
     <string name="test_link_lost">Conexiunea s-a pierdut. Setările tale revin când căștile se reconectează.</string>
     <string name="test_restoring">Se restabilesc setările…</string>
     <string name="test_step_of">%1$d/%2$d · %3$s</string>
