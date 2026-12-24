@@ -416,7 +416,7 @@ Details in the sections cited. `—` = empty payload.
 | `0x0404` | ANC mode / hold cycle | `01 01 <mask>` / `02 <kind> <mask>` | 14 |
 | `0x0405` | Fit test | `01` / `00` | 20 |
 | `0x0406` | Select built-in EQ | `<id>` | 17 |
-| `0x0407` | Volume enhancer (realme Buds T01; T310, T500 Pro and Air 5 untested); `0x0110` reads it | `<01 on, 00 off>` | 22 |
+| `0x0407` | Volume enhancer (realme Buds T01; Air 5 `[CAPTURE]`; T310 and T500 Pro untested); `0x0110` reads it | `<01 on, 00 off>` | 22 |
 | `0x0408` | Related-device list | `<hostType> <host MAC 6> <count>`, then `<type> <MAC 6> <state>` per device; at most 6 | 22 |
 | `0x0409` | Unused | — | 22 |
 | `0x040B` | Device action (realme Link) | `01 <MAC> <00 disconnect \| 01 connect \| 02 forget>` | 19 |
