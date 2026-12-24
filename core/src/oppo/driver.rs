@@ -379,7 +379,7 @@ pub struct Driver {
     anc_due: u32,
     /// The mode read-backs sent and not yet answered.
     anc_reads: u32,
-    /// When [`Snapshot::anc_pending`] gives up: no reply or read-back came in [`ACK_MS`].
+    /// When [`Snapshot::anc_pending`] gives up: the buds did not report the picked mode in [`ACK_MS`].
     anc_deadline: Option<u64>,
     /// The writes that wait for their ack: (command, sequence byte, value), oldest first.
     acks: Vec<(u16, u8, Pending)>,
@@ -952,8 +952,9 @@ impl Driver {
         let readback = cmd_of(p) == CMD_QUERY_ANC | 0x8000 && matches!(e, Some(Event::AncRaw(_)));
         if readback { self.anc_reads = self.anc_reads.saturating_sub(1); }
         if let Some(e) = e { changed |= self.apply(e); }
-        // The pick settles once every write has its reply and the read-back after the last reply is in.
-        if self.s.anc_pending.is_some() && self.anc_due == 0 && self.anc_reads == 0 {
+        // The pick settles once every write has its reply, the read-back after the last reply is in, and the buds report
+        // the picked mode. Buds Z2 answer that read with the old mode and push the new one 0.2 s later (report 387).
+        if self.s.anc_pending.is_some() && self.anc_due == 0 && self.anc_reads == 0 && self.s.anc == self.s.anc_pending {
             self.anc_settle();
             changed = true;
         }

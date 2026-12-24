@@ -607,6 +607,9 @@ class BudsService : Service(), BudsConnectionManager.Listener {
     override fun onBind(intent: Intent?): IBinder {
         statusLog("[SVC] onBind")
         bindCount++
+        // Every screen can be the first one of a new service: with the background service off, the app stops the
+        // service when it leaves the screen, and the person comes back to the same screen (report 388).
+        forceConnect(withAudio = true)
         return binder
     }
 

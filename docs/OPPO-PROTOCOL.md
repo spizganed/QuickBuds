@@ -659,6 +659,9 @@ The query `0x010C 01 01` returns `00 01 01 <mode LE>` (status, echo, value) `[CA
 connect, so a reconnect corrects the display. The vendor app also reads `01 05 <mask>` as a mode mask.
 QuickBuds has not seen it and does not decode it `[GUESS]`.
 
+A read right after the SET ack can still return the old mode `[CAPTURE]`: OnePlus Buds Z2 (report 387) did, and pushed the new
+mode about 0.2 s after the ack. The app shows the picked mode until the buds report it, 3 s at most. A refused SET ends the pick at once.
+
 ### SET — `0x0404 01 01 <mask>`
 
 One bit set `[CAPTURE]`, `bit / 8 + 1` mask bytes, low byte first `[CAPTURE]`. The bit is the mode's `slot` in the

@@ -261,9 +261,10 @@ fn an_anc_write_shows_only_what_the_buds_report() {
     assert!(sent(&d.on_bytes(end + 6, 0, &build_packet(0x8404, 5, &[0]))).is_empty());
 }
 
-/// A noise pick shows as pending until the read-back after the last reply; quick taps keep the last pick.
+/// A noise pick shows as pending until the buds report it. The read-back can still have the old mode (Buds Z2, report 387).
 #[test]
-fn an_anc_pick_stays_pending_until_the_read_back() {
+fn an_anc_pick_stays_pending_until_the_buds_report_it() {
+    use buds_core::feature_sync::ACK_MS;
     let mut d = Driver::new(Settings { model_manual: Some("065414".into()), ..Default::default() });
     let end = init(&mut d);
     d.on_bytes(end + 1, 0, &build_packet(0x810C, 1, &[0, 1, 1, 0x08, 0]));
@@ -271,12 +272,22 @@ fn an_anc_pick_stays_pending_until_the_read_back() {
     d.command(end + 2, Cmd::Anc("Transparency".into()));
     assert_eq!(d.snapshot().anc_pending.as_deref(), Some("Transparency"));
     assert_eq!(d.common().noise_pending.as_deref(), Some("Transparency"));
-    // The reply alone does not settle it, nor a read-back that still has the old mode before the reply.
+    // The reply alone does not settle it, nor a read-back that still has the old mode.
     d.on_bytes(end + 3, 0, &build_packet(0x8404, 2, &[0]));
     assert_eq!(d.snapshot().anc_pending.as_deref(), Some("Transparency"));
     d.on_bytes(end + 4, 0, &build_packet(0x810C, 3, &[0, 1, 1, 0x08, 0]));
+    assert_eq!(d.snapshot().anc_pending.as_deref(), Some("Transparency"));
+    d.on_bytes(end + 5, 0, &build_packet(0x0204, 4, &[3, 1, 1, 0x00, 0x01]));
     assert_eq!(d.snapshot().anc_pending, None);
-    assert_eq!(d.snapshot().anc.as_deref(), Some("Off"));
+    assert_eq!(d.snapshot().anc.as_deref(), Some("Transparency"));
+    // Buds that ack a write and keep the old mode: the pick ends at the deadline.
+    d.command(end + 6, Cmd::Anc("Off".into()));
+    d.on_bytes(end + 7, 0, &build_packet(0x8404, 5, &[0]));
+    d.on_bytes(end + 8, 0, &build_packet(0x810C, 6, &[0, 1, 1, 0x00, 0x01]));
+    assert_eq!(d.snapshot().anc_pending.as_deref(), Some("Off"));
+    d.tick(end + 7 + ACK_MS);
+    assert_eq!(d.snapshot().anc_pending, None);
+    assert_eq!(d.snapshot().anc.as_deref(), Some("Transparency"));
 }
 
 #[test]
