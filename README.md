@@ -96,7 +96,7 @@ The Soundcore support is a port of [OpenSCQ30](https://github.com/Oppzippy/OpenS
 
 I plan to maintain QuickBuds for years. If I ever forget about it or stop maintaining it, everything you need to continue is
 here: the full code, the [protocol documentation](./docs/OPPO-PROTOCOL.md) and the [model data](./docs/MODELS.md).
-Feel free to fork it and build on it.
+Feel free to fork it and build on it. Only the signing key is not in the repo, so a fork signs its builds with its own.
 
 Want to help maintain it? Write to me on [Discord](https://discord.gg/pvsnEf9TrZ).
 
