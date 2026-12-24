@@ -122,35 +122,27 @@ class WidgetActionReceiver : BroadcastReceiver() {
     /**
      * A second tap within [WidgetSettings.DOUBLE_TAP_MS] switches
      * to [page]; otherwise the tap runs as a plain one when the wait ends. Main thread only, like
-     * [openList]; [goAsync] keeps the process alive during the wait.
+     * [openList]. No [goAsync]: Android holds the second tap's broadcast until the first one finishes, so
+     * the double tap would never be seen (report 383). A process death during the wait drops the tap.
      */
     private fun doubleTap(context: Context, intent: Intent, id: Int, page: String) {
-        pending.remove(id)?.let { (run, result) ->
-            handler.removeCallbacks(run)
-            result?.finish()
+        pending.remove(id)?.let {
+            handler.removeCallbacks(it)
             WidgetSettings.setPage(context, id, QuickBudsWidget.Kind.valueOf(page))
             AncWidgetProvider.refreshAll(context)
             return
         }
         val app = context.applicationContext
         val single = Intent(intent).apply { removeExtra(WidgetActions.EXTRA_PAGE) }
-        val result = goAsync()
-        val run = Runnable {
-            pending.remove(id)
-            try {
-                handle(app, single)
-            } finally {
-                result?.finish()
-            }
-        }
-        pending[id] = run to result
+        val run = Runnable { pending.remove(id); handle(app, single) }
+        pending[id] = run
         handler.postDelayed(run, WidgetSettings.DOUBLE_TAP_MS)
     }
 
     private companion object {
         val handler = Handler(Looper.getMainLooper())
         /** The tap waiting for a second one, per widget id. */
-        val pending = HashMap<Int, Pair<Runnable, PendingResult?>>()
+        val pending = HashMap<Int, Runnable>()
     }
 
     /**

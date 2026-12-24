@@ -29,6 +29,7 @@ import com.spizganed.quickbuds.bluetooth.BudsConnectionManager
 import com.spizganed.quickbuds.bluetooth.BudsDevice
 import com.spizganed.quickbuds.bluetooth.BudsService
 import com.spizganed.quickbuds.bluetooth.PacketLogger
+import com.spizganed.quickbuds.bluetooth.startNoThrow
 import com.spizganed.quickbuds.protocol.AncModes
 import com.spizganed.quickbuds.protocol.ModelCatalog
 import com.spizganed.quickbuds.protocol.Capabilities
@@ -494,11 +495,15 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         if (!hasBluetoothPermissions()) return
         if (isBound) return
         val serviceIntent = Intent(this, BudsService::class.java)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            startForegroundService(serviceIntent)
-        } else {
-            startService(serviceIntent)
+        // Android can run onStart behind a locked screen, where it refuses a foreground service (report 384).
+        // The next onStart, when the person sees the screen, tries again.
+        var started = true
+        startNoThrow({ startForegroundService(serviceIntent) }) {
+            started = false
+            unboundOnStop = true
+            PacketLogger.error("Service start", it)
         }
+        if (!started) return
         bindService(serviceIntent, serviceConnection, Context.BIND_AUTO_CREATE)
     }
 

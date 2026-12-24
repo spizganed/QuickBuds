@@ -186,8 +186,8 @@ pub fn ask_ids(model: Option<&Value>) -> Vec<u8> {
         ("holdVolume", 0x35), ("fastPair", 0x37), ("personalAnc", FEATURE_PERSONAL_NOISE), ("findPhone", 0x26), ("virtualBass", 0x36)] {
         if p.asks(f) { ids.insert(id); }
     }
-    // realme dynamic sound: the switch is `1D`, the same id as BassWave (report 222).
-    if p.bass_bands() == 3 { ids.insert(FEATURE_BASSWAVE); }
+    // The switch of BassWave and of realme dynamic sound is `1D` (report 222).
+    if p.bass_engine() || p.bass_bands() == 3 { ids.insert(FEATURE_BASSWAVE); }
     ids.into_iter().collect()
 }
 
@@ -345,6 +345,8 @@ mod tests {
         assert!(ask_ids(Some(&find)).contains(&0x26));
         let dynamic = serde_json::json!({ "statusQuery": "05", "bassBands": 3 });
         assert!(ask_ids(Some(&dynamic)).contains(&FEATURE_BASSWAVE));
+        let engine = serde_json::json!({ "statusQuery": "05", "bassEngine": 1 });
+        assert!(ask_ids(Some(&engine)).contains(&FEATURE_BASSWAVE));
     }
 
     #[test]

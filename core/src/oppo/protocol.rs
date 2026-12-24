@@ -22,7 +22,8 @@ pub fn product_text(id: u32) -> String {
 pub fn decode(p: &[u8]) -> Option<Event> {
     use crate::msg::{Anc, Inbound, Public};
     let cmd = cmd_of(p);
-    let pl = payload_of(p);
+    // realme Buds Air 5 and five more models declare a short PayLen for the bitmap: the frame length holds it all.
+    let pl = if cmd == 0x8100 && p[2] == 0 { &p[header_len(p)..] } else { payload_of(p) };
     let curves = |c: crate::msg::Curves| (c.rate, c.left, c.right);
     Some(match crate::msg::decode(&crate::wire::Message { cmd, seq: seq_of(p), payload: pl.to_vec() })? {
         Inbound::Bitmap(b) => Event::Caps(Caps(b.commands().map(<[u16]>::to_vec))),
@@ -395,6 +396,14 @@ mod tests {
         assert!(matches!(decode(&build_packet(EVT_PUSH, 1, &[6, 0])), Some(Event::Devices(v)) if v.is_empty()));
         assert!(matches!(decode(&build_packet(0x8132, 1, &[0, 2, 0])), Some(Event::Preferred(None))));
         assert!(matches!(decode(&build_packet(0x8132, 1, &[0, 2, 1, 1, 2, 3, 4, 5, 6])), Some(Event::Preferred(Some([1, 2, 3, 4, 5, 6])))));
+    }
+
+    #[test]
+    fn the_bitmap_runs_to_the_frame_end() {
+        // realme Buds Air 5 (report 382): PayLen 5, 7 bytes sent. Bits 34 and 38 are in the last two.
+        let p = [0xAA, 0x0E, 0, 0, 0x00, 0x81, 0x01, 0x05, 0, 0, 0xBF, 0x0F, 0x5A, 0, 0x45, 0x70];
+        let Some(Event::Caps(c)) = decode(&p) else { panic!("no bitmap") };
+        assert!([0x0122, 0x0418, 0x0124, 0x041B].iter().all(|&x| c.supports(x)));
     }
 
     #[test]
