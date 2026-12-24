@@ -16,6 +16,7 @@ mod app;
 mod crash;
 mod hearing;
 mod modeltest;
+mod modeltest_sc;
 mod popup;
 mod link;
 mod pages;

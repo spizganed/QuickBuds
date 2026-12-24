@@ -1008,7 +1008,7 @@ if(window.__TAURI__){
     const brand=s.brand||'oppo',isSc=brand==='soundcore';QBLIVE.sc=isSc?s.sc:null;
     if(QBLIVE._brand!==brand){QBLIVE._prev=QBLIVE._brand;QBLIVE._brand=brand;document.documentElement.dataset.brand=brand;
       if(isSc)Object.assign(QBLIVE,{eq:null,gest:null,ex:null,dual:null,hear:null,models:null,earbud:null,test:null});
-      if(['hearing','test'].includes(S.page)&&isSc)go('overview');else if(SCPG[S.page]&&(QBLIVE._prev||isSc)&&document.getElementById('win')&&document.getElementById('win').children.length)go(S.page);}
+      if(S.page==='hearing'&&isSc)go('overview');else if(SCPG[S.page]&&(QBLIVE._prev||isSc)&&document.getElementById('win')&&document.getElementById('win').children.length)go(S.page);}
     // Disconnected: the tiles dim and go inert (the phone's DISABLED_ALPHA); the connect button's text cross-fades.
     document.documentElement.classList.toggle('off',s.status!=='on');if(s.status!=='on'&&QBLIVE.scFindStop)QBLIVE.scFindStop();
     if(s.status==='on'&&QBLIVE._was!=='on'&&['earbud','gestures','hearing'].includes(S.page)&&!isSc)setTimeout(()=>QBLIVE.pageReads(S.page),300);
@@ -1047,7 +1047,6 @@ if(window.__TAURI__){
     if(eb&&eb.alert!=null){S.alert=eb.alert;const ar=document.getElementById('alertR');if(ar){ar.min=1;ar.max=10;}}
     if(s.firmware)document.querySelectorAll('.mono').forEach(e=>e.textContent=s.firmware);
     document.querySelectorAll('[data-model]').forEach(e=>e.textContent=s.model||s.name||'No earbuds');
-    const tn=document.querySelector('#win .nav[data-v="test"]');if(tn)tn.hidden=isSc;
     if(isSc)scTake(s);else{if(s.status!==undefined&&s.gestures)QBLIVE.takeMore(s);if(s.test)QBLIVE.takeTest(s);}
     qsRows(s);
     apply();renderBuds();
@@ -1615,7 +1614,7 @@ if(window.__TAURI__){
     if(v==='hearing')QBLIVE.send({t:'hearing_open'});
     if(v==='update')QBLIVE.updOpen();
     if(v==='feedback')QBLIVE.fbOpen();
-    if(v==='test'&&!QBLIVE.sc)QBLIVE.send({t:'test_open'});};
+    if(v==='test')QBLIVE.send({t:'test_open'});};
   document.addEventListener('click',e=>{const b=e.target.closest('[data-act="page"]');if(!b)return;QBLIVE.pageReads(b.dataset.v);});
   // Some buds (T300, T310) do not push a state that a gesture changed. The window reads the state again when it gets focus.
   let lastRead=0;

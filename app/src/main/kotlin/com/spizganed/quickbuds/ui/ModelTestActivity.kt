@@ -404,7 +404,7 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
                 refusedWhy = refusedWhy, restarts = restarts)
         }
         if (Soundcore.active(c)) {
-            m.soundcore?.let { soundcoreProbes(it, ::write, ::skipped) }
+            m.soundcore?.let { soundcoreProbes(it, out, ::write, ::skipped) }
             return out
         }
         if (RowRules.FIRMWARE in rows) out += Probe(Spec("firmware", Kind.READ, "Firmware"), getString(R.string.row_firmware_title),
@@ -538,14 +538,19 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
 
     /** The steps of Soundcore buds, from the settings their state lists (docs/SOUNDCORE-PROTOCOL.md section 8). */
     private fun soundcoreProbes(
-        s: org.json.JSONObject,
+        s: org.json.JSONObject, out: MutableList<Probe>,
         write: (String, String, String, List<Any>, Int?, Boolean, () -> String?) -> Unit,
         skipped: (String, String, Int, String) -> Unit
     ) {
         fun items(o: org.json.JSONObject, name: String) = o.optJSONArray(name).let { a -> (0 until (a?.length() ?: 0)).map { a!!.getJSONObject(it) } }
         fun list(name: String) = items(s, name)
         fun ints(o: org.json.JSONObject, name: String) = o.optJSONArray(name).let { a -> (0 until (a?.length() ?: 0)).map { a!!.getInt(it) } }
-        fun set(key: String, english: String, label: String, options: List<Any>) = write(key, english, label, options, null, false) { null }
+        fun set(key: String, english: String, label: String, options: List<Any>) {
+            // The driver refuses a value the model does not list: such a value could not go back.
+            val now = manager?.let { ModelTestRestore.io(this, it, key)?.read?.invoke() }
+            if (now in options) write(key, english, label, options, null, false) { null }
+            else out += Probe(Spec(key, Kind.WRITE, english), label, skip = "the value now is not on the model's list")
+        }
         val onOff = listOf<Any>(false, true)
         list("modes").firstOrNull { it.optString("key") == "noise" }?.let { set("anc", "Noise control", getString(R.string.anc_section), ints(it, "values")) }
         if (s.has("eqPresets")) {

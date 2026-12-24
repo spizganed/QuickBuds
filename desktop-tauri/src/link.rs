@@ -22,6 +22,11 @@ impl Link {
     pub fn send_cmd(&self, c: impl Into<Ui>) { let _ = self.tx.lock().unwrap().send(c.into()); }
     /// The last state.
     pub fn snapshot(&self) -> Snapshot { self.last.lock().unwrap().0.clone() }
+    /// The Soundcore driver's state, and its count of the state packets. None on an OPPO link and before the first state.
+    pub fn soundcore(&self) -> Option<(Value, u64)> {
+        let v = &self.last.lock().unwrap().1;
+        (v["brand"] == "soundcore" && v["sc"]["model"].is_string()).then(|| (v["sc"].clone(), v["scReads"].as_u64().unwrap_or(0)))
+    }
 }
 
 /// Starts the link thread. Each new state goes to every window as the `snapshot` event.
@@ -78,7 +83,7 @@ pub fn start(app: &AppHandle) {
 /// driver's state on a link of another brand than OPPO (`BudsDriver::app_state`, with `brand`).
 fn show(h: &AppHandle, s: Snapshot, own: Option<Value>) {
     let v = match own {
-        Some(o) if o["brand"] == "soundcore" => soundcore_json(&s, o.get("sc").cloned().unwrap_or_else(|| json!({}))),
+        Some(o) if o["brand"] == "soundcore" => soundcore_json(&s, &o),
         _ => snapshot_json(&s),
     };
     if let Some(l) = h.try_state::<Link>() { *l.last.lock().unwrap() = (s, v.clone()); }
@@ -87,7 +92,8 @@ fn show(h: &AppHandle, s: Snapshot, own: Option<Value>) {
 
 /// The state of a Soundcore link: the overview keys of [snapshot_json] that Soundcore buds have, and the Soundcore
 /// driver's own state as `sc` (`state_json`, docs/SOUNDCORE-PROTOCOL.md section 8). The Soundcore pages read `sc`.
-fn soundcore_json(s: &Snapshot, state: Value) -> Value {
+fn soundcore_json(s: &Snapshot, own: &Value) -> Value {
+    let state = own.get("sc").cloned().unwrap_or_else(|| json!({}));
     let on = s.status == Status::On;
     let has = |k: &str| state.get(k).is_some();
     let noise: Vec<u64> = state["modes"].as_array().into_iter().flatten().find(|m| m["key"] == "noise")
@@ -113,6 +119,7 @@ fn soundcore_json(s: &Snapshot, state: Value) -> Value {
             "eq": has("eqPresets"), "game": has("gaming"), "controls": has("buttons"),
         },
         "sc": state,
+        "scReads": own["scReads"],
     })
 }
 
@@ -292,7 +299,7 @@ pub fn send(link: State<Link>, cmd: Value) {
         let _ = tx.send(Ui::Json(json!({ "c": "model", "id": sc })));
         return;
     }
-    let cmds = if last["brand"] == "soundcore" { soundcore_commands(&cmd) } else { commands(&snap, &cmd).into_iter().map(Ui::from).collect() };
+    let cmds = if last["brand"] == "soundcore" { if crate::modeltest::command(&snap, &cmd).is_some() { return; } soundcore_commands(&cmd) } else { commands(&snap, &cmd).into_iter().map(Ui::from).collect() };
     let tx = link.tx.lock().unwrap();
     for c in cmds { let _ = tx.send(c); }
 }

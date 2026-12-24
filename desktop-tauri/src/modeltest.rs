@@ -3,7 +3,8 @@
 //! `ModelTestAuto`) saves the settings, sets and reads back each feature it can and sets the saved settings back, with no
 //! question to the person; the person can mark what they saw; Send posts one "Test" report, always with the log.
 
-use crate::session::{Cmd, Snapshot, Status, LOG};
+use crate::modeltest_sc as sc;
+use crate::session::{Cmd, Snapshot, Status, Ui, LOG};
 use crate::row_rules;
 use crate::tr;
 use crate::types::*;
@@ -189,9 +190,23 @@ fn unknown_rx() -> BTreeSet<u16> {
 }
 
 
-fn shown(s: &Snapshot) -> Vec<&'static Feature> { FEATURES.iter().filter(|f| (f.3)(s)).collect() }
+/// The state of the Soundcore buds on the link, and how many whole states they sent. None on an OPPO link.
+fn soundcore() -> Option<(Value, u64)> { link(|l| l.soundcore()).flatten() }
 
-fn model_id(s: &Snapshot) -> Option<String> { s.model.and_then(|m| m["id"].as_str()).map(String::from) }
+fn shown(s: &Snapshot) -> Vec<&'static Feature> {
+    match soundcore() {
+        Some((x, _)) => FEATURES.iter().filter(|f| sc::has(&x, f.0)).collect(),
+        None => FEATURES.iter().filter(|f| (f.3)(s)).collect(),
+    }
+}
+
+/// (id, name) of the buds' model.
+fn model(s: &Snapshot) -> Option<(String, String)> {
+    let of = |v: &Value, id: &str| Some((v[id].as_str()?.to_string(), v["name"].as_str()?.to_string()));
+    match soundcore() { Some((x, _)) => of(&x, "model"), None => of(s.model?, "id") }
+}
+
+fn model_id(s: &Snapshot) -> Option<String> { model(s).map(|m| m.0) }
 
 /// The test in progress for one model: kept while the person tries features on other pages.
 struct State {
@@ -254,7 +269,7 @@ fn start(s: &Snapshot) {
     if test(|t| t.phase != Phase::Idle || t.live.is_some()) { return; }
     let run = test(|t| { t.run += 1; t.run });
     LOG.lock().unwrap().clear();
-    let name = s.model.and_then(|m| m["name"].as_str()).unwrap_or("unknown model");
+    let name = model(s).map_or("unknown model".into(), |m| m.1);
     crate::session::log("NOTE", Vec::new(), Some(format!("MODEL TEST: start, {name}")));
     test(|t| { t.state = None; t.busy = true; t.status = tr("test_reconnecting"); });
     if s.status == Status::Off {
@@ -286,7 +301,7 @@ pub fn apply(s: &Snapshot) {
             test(|t| t.phase = Phase::Reading);
             let run = test(|t| t.run);
             // The reads the Earbud settings and Dual connection pages do: alert volume, tap level, device list.
-            after(EXTRA_READS, || { link(|l| { l.send_cmd(Cmd::EarbudReads); l.send_cmd(Cmd::DualReads(false)); }); });
+            if soundcore().is_none() { after(EXTRA_READS, || { link(|l| { l.send_cmd(Cmd::EarbudReads); l.send_cmd(Cmd::DualReads(false)); }); }); }
             after(HANDSHAKE, move || { if test(|t| t.run == run && t.phase == Phase::Reading) { finish(); } });
         }
         _ => {}
@@ -308,7 +323,8 @@ fn finish() {
     let s = snapshot();
     test(|t| t.phase = Phase::Idle);
     let Some(model) = model_id(&s) else { return fail() };
-    let checks = [s.battery.iter().any(Option::is_some), s.caps.read(), !s.features.is_empty()];
+    let sc = soundcore().is_some();
+    let checks = [s.battery.iter().any(Option::is_some), sc || s.caps.read(), sc || !s.features.is_empty()];
     crate::session::log("NOTE", Vec::new(), Some(format!("MODEL TEST: check battery={} features={} states={}", checks[0], checks[1], checks[2])));
     test(|t| {
         t.state = Some(State { model, checks, marks: HashMap::new(), notes: HashMap::new(), auto: vec![], restore: None, restored: vec![] });
@@ -338,6 +354,8 @@ fn ready(s: &Snapshot) -> bool {
 /// [diff] from the state of the test in progress: the ids this app asks ([status_query]), the last status reply,
 /// the rows shown, and the marks.
 fn diff_state(s: &Snapshot, st: &State) -> Diff {
+    // Soundcore buds have no ask list: nothing to compare.
+    if soundcore().is_some() { return Diff { missing: vec![], extra: vec![], hidden: vec![] }; }
     let mut asked = status_query(s.model);
     // The count comes first.
     if !asked.is_empty() { asked.remove(0); }
@@ -347,10 +365,11 @@ fn diff_state(s: &Snapshot, st: &State) -> Diff {
 
 fn json_line(s: &Snapshot, st: &State) -> String {
     let keys: Vec<&'static str> = shown(s).iter().map(|f| f.0).collect();
-    let name = s.model.and_then(|m| m["name"].as_str()).unwrap_or("unknown model");
-    let id = crate::load_settings()["product_id"].as_str().unwrap_or_default().to_string();
+    let (model_id, name) = model(s).unwrap_or((String::new(), "unknown model".into()));
+    // The product id is the one of the last OPPO buds.
+    let id = if soundcore().is_some() { model_id } else { crate::load_settings()["product_id"].as_str().unwrap_or_default().to_string() };
     let auto = st.restore.as_ref().map(|r| auto_json(&st.auto.iter().map(|e| (e.key.clone(), e.res.clone())).collect::<Vec<_>>(), r, &st.restored));
-    json_line_from(&id, name, s.firmware.as_deref().unwrap_or(""), s.caps.0.as_deref(), &s.features, &keys, &rows(s), &st.marks, &unknown_rx(), auto)
+    json_line_from(&id, &name, s.firmware.as_deref().unwrap_or(""), s.caps.0.as_deref(), &s.features, &keys, &rows(s), &st.marks, &unknown_rx(), auto)
 }
 
 /// The report's description, in English for the developer: the check, the diagnosis, then one line per feature.
@@ -376,7 +395,7 @@ fn description(s: &Snapshot, st: &State) -> String {
 }
 
 fn draft(s: &Snapshot) -> Option<crate::report::Draft> {
-    let model = s.model.and_then(|m| m["name"].as_str())?.to_string();
+    let model = model(s)?.1;
     let description = test(|t| t.state.as_ref().map(|st| description(s, st)))?;
     Some(crate::report::Draft { model, categories: vec!["Test"], description, log: Some(crate::report::log_text(s)), crash: false })
 }
@@ -599,7 +618,7 @@ fn differs(snapshot: &BTreeMap<String, Value>, now: &HashMap<String, Option<Valu
 /// The automatic steps behind each feature key of [FEATURES].
 const MARK_KEYS: &[(&str, &[&str])] = &[
     ("battery", &["battery"]), ("anc", &["anc"]), ("wind", &["wind"]), ("game", &["game"]), ("spatial", &["spatial"]),
-    ("eq", &["eq"]), ("dual", &["dual"]), ("wear", &["sw_04"]), ("hires", &["hires"]),
+    ("eq", &["eq"]), ("dual", &["dual"]), ("wear", &["sw_04", "sc_wearDetection"]), ("hires", &["hires"]),
     ("golden", &["golden"]), ("gestures", &["gesture"]), ("find", &["find"]),
 ];
 
@@ -646,7 +665,12 @@ fn find_blocked(wear: &[Option<u8>; 3], sensor_seen: bool) -> Option<&'static st
 }
 
 type Read = Box<dyn Fn(&Snapshot) -> Option<Value> + Send + Sync>;
-type Write = Box<dyn Fn(&Snapshot, &Value) -> Vec<Cmd> + Send + Sync>;
+type Write = Box<dyn Fn(&Snapshot, &Value) -> Vec<Ui> + Send + Sync>;
+
+/// A write of OPPO commands.
+fn oppo(f: impl Fn(&Snapshot, &Value) -> Vec<Cmd> + Send + Sync + 'static) -> Write {
+    Box::new(move |s, v| f(s, v).into_iter().map(Ui::from).collect())
+}
 
 /// One step on these buds: how to read the value, set it, and the values the model offers. `busy`: the setting key
 /// of the buds' refusal notice. `reads`: a write shows in `read` at once, so it is confirmed only when this count of the
@@ -655,13 +679,18 @@ type Write = Box<dyn Fn(&Snapshot, &Value) -> Vec<Cmd> + Send + Sync>;
 struct Probe {
     spec: Spec, label: String, read: Read, write: Write, options: Vec<Value>, busy: Option<u8>,
     reads: Option<fn(&Snapshot) -> u32>, skip: Option<&'static str>, refused_why: fn(&Snapshot) -> Option<&'static str>, restarts: bool,
+    /// Runs while this step has its setting off, because the two exclude each other (3D audio and high-quality audio).
+    inner: Option<Box<Probe>>,
 }
 
 impl Probe {
     fn plain(key: &str, kind: Kind, english: &'static str, label: String, read: Read) -> Self {
         Probe { spec: Spec { key: key.into(), kind, english }, label, read, write: Box::new(|_, _| vec![]), options: vec![], busy: None,
-            reads: None, skip: None, refused_why: |_| None, restarts: false }
+            reads: None, skip: None, refused_why: |_| None, restarts: false, inner: None }
     }
+
+    /// This step and the one inside it.
+    fn each(&self) -> Vec<&Probe> { std::iter::once(self).chain(self.inner.as_deref()).collect() }
 
     fn skipped(key: &str, english: &'static str, label: String, why: &'static str) -> Self {
         Probe { skip: Some(why), ..Probe::plain(key, Kind::Write, english, label, Box::new(|_| None)) }
@@ -704,6 +733,7 @@ fn int(v: &Value) -> u8 { v.as_u64().unwrap_or(0) as u8 }
 /// own option list (the phone's `ModelTestActivity.probes`).
 fn probes(s: &Snapshot) -> Vec<Probe> {
     use crate::row_rules as r;
+    if let Some((x, _)) = soundcore() { return soundcore_probes(&x); }
     let rows = row_rules::of(s);
     let row = |k: &str| rows.contains(k);
     let mut out = vec![];
@@ -718,14 +748,11 @@ fn probes(s: &Snapshot) -> Vec<Probe> {
         out.push(Probe { skip: (!seen).then_some("these earbuds sent none"),
             ..Probe::plain("wearReport", Kind::Read, "Wear report", tr("row_wear_title"), Box::new(|_| Some(Value::Bool(true)))) });
     }
-    // Why a step does not run now.
-    let hires_on = crate::home_logic::exclusive(s) && s.features.contains(&(FEATURE_HIRES, 1));
-    if row(r::SPATIAL) && hires_on { out.push(Probe::skipped("spatial", "3D audio", tr("row_spatial_title"), "high-quality audio is on")); }
     let other_device = s.devices.iter().any(|d| d.connected && !d.this_device);
     if row(r::DUAL) && other_device { out.push(Probe::skipped("dual", "Dual connection", tr("dual_title"), "another device is connected")); }
     let mut write = |key: String, english: &'static str, label: String, read: Read, options: Vec<Value>, busy: Option<u8>, write: Write| {
         out.push(Probe { spec: Spec { key, kind: Kind::Write, english }, label, read, write, options, busy,
-            reads: None, skip: None, refused_why: |_| None, restarts: false });
+            reads: None, skip: None, refused_why: |_| None, restarts: false, inner: None });
     };
     let feat = |id: u8| -> Read { Box::new(move |s| s.features.iter().find(|f| f.0 == id).map(|f| Value::from(f.1))) };
     let ints = |r: std::ops::RangeInclusive<i64>| r.map(Value::from).collect::<Vec<_>>();
@@ -733,7 +760,7 @@ fn probes(s: &Snapshot) -> Vec<Probe> {
     let modes: Vec<Value> = s.modes.names().into_iter().map(Value::from).collect();
     if row(r::ANC) && modes.len() > 1 {
         write("anc".into(), "Noise control", tr("anc_section"), Box::new(|s| s.anc.clone().map(Value::from)), modes, None,
-            Box::new(|_, v| vec![Cmd::Anc(show(v))]));
+            oppo(|_, v| vec![Cmd::Anc(show(v))]));
     }
     let builtins: Vec<u8> = eq_builtins(s.model, s.firmware.as_deref()).into_iter().map(|(id, _)| id).collect();
     if row(r::EQ) && builtins.len() > 1 {
@@ -741,7 +768,7 @@ fn probes(s: &Snapshot) -> Vec<Probe> {
         write("eq".into(), "Equalizer", tr("row_eq_title"), Box::new(|s| s.eq_current.map(Value::from)),
             builtins.into_iter().map(Value::from).collect(), None,
             // The person's own preset goes back as it is; a built-in one by its id.
-            Box::new(move |s, v| {
+            oppo(move |s, v| {
                 let id = int(v);
                 if ids.contains(&id) { return vec![Cmd::EqBuiltIn(id)]; }
                 s.eq_custom.iter().find(|p| p.id == id).cloned().map(Cmd::EqSave).into_iter().collect()
@@ -749,36 +776,24 @@ fn probes(s: &Snapshot) -> Vec<Probe> {
     }
     if row(r::BASS_WAVE) && s.bass_on == Some(true) {
         write("bass".into(), "Bass boost level", tr("eq_basswave"), Box::new(|s| s.bass_level.map(Value::from)), ints(-5..=5), None,
-            Box::new(|_, v| vec![Cmd::BassLevel(v.as_i64().unwrap_or(0) as i8, 0)]));
+            oppo(|_, v| vec![Cmd::BassLevel(v.as_i64().unwrap_or(0) as i8, 0)]));
     }
     if row(r::GAME) {
         write("game".into(), "Low latency", tr("row_game_title"), Box::new(|s| s.low_latency.map(|b| Value::from(b as u8))),
-            ints(0..=1), Some(home_logic_game_id(s)), Box::new(|_, v| vec![Cmd::LowLatency(int(v) == 1)]));
-    }
-    // 3D audio and high-quality audio exclude each other on most models: with Hi-Res on, 3D audio on would turn it
-    // off, and the restore would not turn it on again.
-    if row(r::SPATIAL) && !hires_on {
-        if crate::home_logic::spatial_by_type(s) {
-            let types = if crate::home_logic::head_tracking(s) { ints(0..=2) } else { ints(0..=1) };
-            write("spatial".into(), "3D audio", tr("row_spatial_title"), Box::new(|s| s.spatial_type.map(Value::from)), types, None,
-                Box::new(|s, v| crate::home_logic::spatial_cmds(s, int(v))));
-        } else {
-            write("spatial".into(), "3D audio", tr("row_spatial_title"), feat(FEATURE_SPATIAL), ints(0..=1), Some(FEATURE_SPATIAL),
-                Box::new(|s, v| crate::home_logic::spatial_cmds(s, int(v))));
-        }
+            ints(0..=1), Some(home_logic_game_id(s)), oppo(|_, v| vec![Cmd::LowLatency(int(v) == 1)]));
     }
     // Dual connection off drops another connected device, and the restore does not bring it back.
     if row(r::DUAL) && !other_device {
         write("dual".into(), "Dual connection", tr("dual_title"), feat(FEATURE_DUAL), ints(0..=1), Some(FEATURE_DUAL),
-            Box::new(|_, v| vec![Cmd::Dual(int(v) == 1)]));
+            oppo(|_, v| vec![Cmd::Dual(int(v) == 1)]));
     }
     if row(r::ALERT_VOLUME) {
         write("alert".into(), "Alert sound volume", tr("row_alert_title"), Box::new(|s| s.alert_volume.map(Value::from)), ints(1..=10), None,
-            Box::new(|_, v| vec![Cmd::AlertVolume(int(v))]));
+            oppo(|_, v| vec![Cmd::AlertVolume(int(v))]));
     }
     if row(r::TAP_LEVEL) {
         write("tap".into(), "Tap sensitivity", tr("tap_level_title"), Box::new(|s| s.tap_level.map(|t| Value::from(t.0))), ints(1..=5), None,
-            Box::new(|_, v| vec![Cmd::TapLevel(int(v))]));
+            oppo(|_, v| vec![Cmd::TapLevel(int(v))]));
     }
     if row(r::GAME_SOUND_TYPE) {
         // The types the Earbud settings page offers: Off and the named ones the buds list.
@@ -786,23 +801,23 @@ fn probes(s: &Snapshot) -> Vec<Probe> {
         for t in s.game_sound.as_ref().map(|g| g.1.clone()).unwrap_or_default() { if !types.contains(&t) { types.push(t); } }
         types.retain(|t| matches!(t, 0 | 1 | 3));
         write("gameSoundType".into(), "Game sound type", tr("game_sound_type_title"), Box::new(|s| s.game_sound.as_ref().map(|g| Value::from(g.0))),
-            types.into_iter().map(Value::from).collect(), None, Box::new(|_, v| vec![Cmd::GameSoundType(int(v))]));
+            types.into_iter().map(Value::from).collect(), None, oppo(|_, v| vec![Cmd::GameSoundType(int(v))]));
     }
     if row(r::HEAD_GESTURE_TYPE) {
         write("headMotionType".into(), "Head gesture type", tr("head_motion_type_title"), Box::new(|s| s.head_motion.map(Value::from)),
-            ints(0..=1), None, Box::new(|_, v| vec![Cmd::HeadMotion(int(v))]));
+            ints(0..=1), None, oppo(|_, v| vec![Cmd::HeadMotion(int(v))]));
     }
     for &(id, key, english, title) in SWITCHES {
         let listed = s.features.iter().any(|f| f.0 == id);
         if !listed || !row(key) { continue; }
         write(switch_key(id), english, tr(title), feat(id), ints(0..=1), Some(id),
-            Box::new(move |s, v| crate::home_logic::feature_cmds(s, id, int(v) == 1)));
+            oppo(move |s, v| crate::home_logic::feature_cmds(s, id, int(v) == 1)));
     }
     if let Some(p) = out.iter_mut().find(|p| p.spec.key == "anc") { p.refused_why = no_ear; }
     if row(r::CONTROLS) {
         out.push(match gesture_slot(s) {
             Some((side, act, options)) => Probe {
-                write: Box::new(move |_, v| vec![Cmd::Gesture(side, act, int(v))]),
+                write: oppo(move |_, v| vec![Cmd::Gesture(side, act, int(v))]),
                 options: options.into_iter().map(Value::from).collect(), reads: Some(|s| s.keyfn_reads),
                 ..Probe::plain(&format!("gesture_{side}_{act}"), Kind::Write, "Gestures", tr("gesture_title"),
                     Box::new(move |s| gesture_function(s, side, act).map(Value::from)))
@@ -811,7 +826,7 @@ fn probes(s: &Snapshot) -> Vec<Probe> {
         });
     }
     let feature = |key: &str, english: &'static str, label: String, id: u8| Probe {
-        write: Box::new(move |s, v| crate::home_logic::feature_cmds(s, id, int(v) == 1)),
+        write: oppo(move |s, v| crate::home_logic::feature_cmds(s, id, int(v) == 1)),
         options: vec![0.into(), 1.into()], busy: Some(id),
         ..Probe::plain(key, Kind::Write, english, label, Box::new(move |s| s.features.iter().find(|f| f.0 == id).map(|f| Value::from(f.1))))
     };
@@ -825,20 +840,54 @@ fn probes(s: &Snapshot) -> Vec<Probe> {
                 ..feature("golden", "Hearing profile", tr("row_golden_title"), FEATURE_HEARING) }
         });
     }
-    if row(r::HIRES) {
+    // 3D audio and high-quality audio exclude each other on most models: then the step of the one that is on turns it off, the
+    // other one runs inside it, and the first one comes back.
+    let exclusive = crate::home_logic::exclusive(s);
+    let (hires_on, spatial_on) = (s.features.contains(&(FEATURE_HIRES, 1)), crate::home_logic::spatial_on(s));
+    let spatial = || if crate::home_logic::spatial_by_type(s) {
+        Probe {
+            write: oppo(|s, v| crate::home_logic::spatial_cmds(s, int(v))),
+            options: (0..=if crate::home_logic::head_tracking(s) { 2 } else { 1 }).map(Value::from).collect(),
+            ..Probe::plain("spatial", Kind::Write, "3D audio", tr("row_spatial_title"), Box::new(|s| s.spatial_type.map(Value::from)))
+        }
+    } else { feature("spatial", "3D audio", tr("row_spatial_title"), FEATURE_SPATIAL) };
+    let hires = || Probe { restarts: true, write: oppo(|_, v| vec![Cmd::Hires { on: int(v) == 1, drop_spatial: false }]),
+        ..feature("hires", "High-quality audio", tr("row_hires_title"), FEATURE_HIRES) };
+    let hires_why = if crate::home_logic::codec_picker(s) { Some("it follows the codec picker") }
         // Buds with a codec list take the switch only while the computer plays LDAC or LHDC.
-        let spatial_on = s.spatial_type.is_some_and(|t| t != 0) || s.features.contains(&(FEATURE_SPATIAL, 1));
-        let why = if crate::home_logic::codec_picker(s) { Some("it follows the codec picker") }
-            else if crate::home_logic::hires_locked(s) { Some("the computer plays no LDAC or LHDC") }
-            else if spatial_on && crate::home_logic::exclusive(s) { Some("3D audio is on") }
-            else { None };
-        out.push(match why {
-            Some(w) => Probe::skipped("hires", "High-quality audio", tr("row_hires_title"), w),
-            None => Probe { restarts: true, write: Box::new(|_, v| vec![Cmd::Hires { on: int(v) == 1, drop_spatial: false }]),
-                ..feature("hires", "High-quality audio", tr("row_hires_title"), FEATURE_HIRES) },
-        });
+        else if crate::home_logic::hires_locked(s) { Some("the computer plays no LDAC or LHDC") } else { None };
+    let test_hires = row(r::HIRES) && hires_why.is_none();
+    if let Some(w) = hires_why.filter(|_| row(r::HIRES)) { out.push(Probe::skipped("hires", "High-quality audio", tr("row_hires_title"), w)); }
+    if row(r::SPATIAL) && test_hires && exclusive && hires_on { out.push(Probe { inner: Some(Box::new(spatial())), ..hires() }); }
+    else if row(r::SPATIAL) && test_hires && exclusive && spatial_on { out.push(Probe { inner: Some(Box::new(hires())), ..spatial() }); }
+    else {
+        if row(r::SPATIAL) { out.push(if exclusive && hires_on { Probe::skipped("spatial", "3D audio", tr("row_spatial_title"), "high-quality audio is on") } else { spatial() }); }
+        if test_hires { out.push(hires()); }
     }
     if row(r::FIND) { out.push(Probe::plain("find", Kind::Find, "Find my earbuds", tr("row_find_title"), Box::new(|_| None))); }
+    out
+}
+
+/// The steps of Soundcore buds. The driver's copy takes a write at once, so each write asks the buds for their state after it.
+fn soundcore_probes(x: &Value) -> Vec<Probe> {
+    let mut out = vec![Probe::plain("battery", Kind::Read, "Battery", tr("problem_cat_battery"),
+        Box::new(|s| s.battery.iter().any(Option::is_some).then_some(Value::Bool(true))))];
+    for st in sc::steps(x, tr) {
+        let (key, options) = match st.options {
+            Err(why) => { out.push(Probe::skipped(&st.key, st.english, st.title, why)); continue }
+            Ok(o) => (st.key, o),
+        };
+        let (k1, k2) = (key.clone(), key.clone());
+        out.push(Probe {
+            options, reads: Some(|_| soundcore().map_or(0, |x| x.1 as u32)),
+            write: Box::new(move |_, v| {
+                // The buds need a moment to take a write before they report it.
+                after(Duration::from_millis(400), || { link(|l| l.send_cmd(Ui::Json(json!({ "c": "scRead" })))); });
+                vec![Ui::Json(sc::write(&k2, v))]
+            }),
+            ..Probe::plain(&key, Kind::Write, st.english, st.title, Box::new(move |_| soundcore().and_then(|x| sc::read(&x.0, &k1))))
+        });
+    }
     out
 }
 
@@ -949,7 +998,7 @@ fn find_step() -> Result<Res, Abort> {
 }
 
 /// One step: its result, or why the run stops.
-fn run_step(p: &Probe, snap: &BTreeMap<String, Value>) -> Result<Res, Abort> {
+fn run_step(p: &Probe, snap: &BTreeMap<String, Value>, inside: &mut Vec<Entry>) -> Result<Res, Abort> {
     if let Some(why) = p.skip { return Ok(Res::new(SKIPPED_S, why)); }
     match p.spec.kind {
         Kind::Read => Ok(read_result((p.read)(&snapshot()).is_some())),
@@ -965,6 +1014,13 @@ fn run_step(p: &Probe, snap: &BTreeMap<String, Value>) -> Result<Res, Abort> {
             }
             // After a restart the link still reads the buds' state: the next write waits for its end.
             if p.restarts { std::thread::sleep(HANDSHAKE); }
+            if let Some(q) = &p.inner {
+                let step_at = Instant::now();
+                let res = if change.ok { run_step(q, snap, inside)? } else { Res::new(SKIPPED_S, "the other setting did not turn off") };
+                crate::session::log("NOTE", Vec::new(), Some(format!("MODEL TEST: auto {} {} {}", q.spec.key, res.result, res.why).trim_end().to_string()));
+                inside.push(Entry { key: q.spec.key.clone(), english: q.spec.english, label: q.label.clone(), res, ms: step_at.elapsed().as_millis() });
+                if q.restarts { std::thread::sleep(HANDSHAKE); }
+            }
             let (restore, _) = write_once(p, original, now.as_ref())?;
             Ok(result(&change, Some(&restore)))
         }
@@ -994,7 +1050,7 @@ fn clear_restore() {
 fn run_auto() {
     let s = snapshot();
     let all = probes(&s);
-    let read: BTreeMap<String, Value> = all.iter().filter(|p| p.spec.kind == Kind::Write)
+    let read: BTreeMap<String, Value> = all.iter().flat_map(Probe::each).filter(|p| p.spec.kind == Kind::Write)
         .filter_map(|p| (p.read)(&s).map(|v| (p.spec.key.clone(), v))).collect();
     // A test cut off before its restore left the person's own values: they win over the values read now.
     let mut snap = read.clone();
@@ -1012,7 +1068,10 @@ fn run_auto() {
         test(|t| t.live = Some(Live { index: i, count: order.len(), name: p.label.clone(),
             step_at, started, restoring: false }));
         changed();
-        match run_step(p, &snap) {
+        let mut inside = vec![];
+        let done = run_step(p, &snap, &mut inside);
+        entries.append(&mut inside);
+        match done {
             Ok(res) => {
                 crate::session::log("NOTE", Vec::new(), Some(format!("MODEL TEST: auto {} {}{}", p.spec.key, res.result,
                     if res.why.is_empty() { String::new() } else { format!(" ({})", res.why) })));
@@ -1023,7 +1082,8 @@ fn run_auto() {
             }
             Err(a) => {
                 let why = match a { Abort::Stop => "stopped", Abort::LinkLost => "link lost" };
-                for q in &order[i..] {
+                for q in order[i..].iter().flat_map(|p| p.each()) {
+                    if entries.iter().any(|e| e.key == q.spec.key) { continue; }
                     entries.push(Entry { key: q.spec.key.clone(), english: q.spec.english, label: q.label.clone(), res: Res::new(SKIPPED_S, why), ms: 0 });
                 }
                 cut = Some(a);
@@ -1062,7 +1122,7 @@ fn restore_all(all: &[Probe], snap: &BTreeMap<String, Value>, entries: Vec<Entry
     test(|t| { t.live = Some(Live::restoring()); t.stop = false; });
     changed();
     let s = snapshot();
-    let writes: Vec<&Probe> = all.iter().filter(|p| p.spec.kind == Kind::Write).collect();
+    let writes: Vec<&Probe> = all.iter().flat_map(Probe::each).filter(|p| p.spec.kind == Kind::Write).collect();
     let now: HashMap<String, Option<Value>> = writes.iter().map(|p| (p.spec.key.clone(), (p.read)(&s))).collect();
     let mut restored = vec![];
     let mut failed = vec![];
