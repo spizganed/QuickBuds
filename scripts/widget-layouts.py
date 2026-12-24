@@ -44,7 +44,7 @@ def panel(side, first, pct, label, last=False):
 {img(f"w_panel_{side}_bg")}
 {img(f"w_panel_{side}_stroke", "widget_panel_stroke")}
 <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" {inner_pad}>
-<ImageView android:id="@+id/w_ring_{side}" android:layout_width="wrap_content" android:layout_height="wrap_content" android:scaleType="center" android:importantForAccessibility="no" />
+{ring(side, 'android:scaleType="center"')}
 {text(f"w_pct_{side}", pct, f'android:layout_marginTop="{5 if N else 2}dp" ')}
 {text(f"w_label_{side}", label)}
 </LinearLayout>
@@ -55,10 +55,9 @@ def battery(size):
     # (QuickBudsWidget.fit) and centres the group with this page's padding. The two rows overlap: the case ring sits between
     # the buds' numbers, and its own number beside it, so no number costs ring size. 4x2 and 3x2: three panels in a row.
     if size == "s":
-        ring = lambda side, at="": (f'<ImageView android:id="@+id/w_ring_{side}" android:layout_width="wrap_content" {WH} {at}'
-                                    'android:adjustViewBounds="true" android:scaleType="fitCenter" android:importantForAccessibility="no" />')
+        fit = 'android:adjustViewBounds="true" android:scaleType="fitCenter"'
         bud = lambda side: f'''<LinearLayout android:id="@+id/w_panel_{side}" {W1} {WH} android:orientation="vertical" android:gravity="center_horizontal">
-{ring(side)}
+{ring(side, fit)}
 {dyn_text(f"w_pct_{side}", 'android:layout_marginTop="2dp" ')}
 </LinearLayout>'''
         return f'''<FrameLayout android:id="@+id/w_page0" {MW} {MH} android:layoutDirection="ltr" {page_pad()}>
@@ -67,7 +66,7 @@ def battery(size):
 {bud("right")}
 </LinearLayout>
 <FrameLayout android:id="@+id/w_panel_case" {MW} {WH} android:layout_gravity="bottom">
-{ring("case", 'android:layout_gravity="center_horizontal" ')}
+{ring("case", fit, ' android:layout_gravity="center_horizontal"')}
 <LinearLayout {MW} {WH} android:layout_gravity="bottom" android:orientation="horizontal">
 <FrameLayout {W1} {WH} />
 <FrameLayout {W1} {WH}>
@@ -84,11 +83,28 @@ def battery(size):
 </LinearLayout>
 </FrameLayout>'''
 
+def ring(side, attrs, at=""):
+    # A battery ring, and the box where the launcher plays the frames of a connect or disconnect (widget_frames.xml) over it.
+    return f'''<FrameLayout android:layout_width="wrap_content" android:layout_height="wrap_content"{at}>
+<ImageView android:id="@+id/w_ring_{side}" android:layout_width="wrap_content" android:layout_height="wrap_content" {attrs} android:importantForAccessibility="no" />
+<FrameLayout android:id="@+id/w_frames_{side}" android:layout_width="match_parent" android:layout_height="match_parent" />
+</FrameLayout>'''
+
+def flip0(content):
+    # Button 0's content twice: a widget with one button slides from one to the other when its mode changes
+    # (QuickBudsWidget.newContent). [content] takes the id prefix.
+    return f'''<ViewFlipper android:id="@+id/w_q0_flip" android:layout_width="match_parent" android:layout_height="match_parent" android:inAnimation="@anim/widget_enter_right" android:outAnimation="@anim/widget_exit_left">
+{content("w_q0")}
+{content("w_r0")}
+</ViewFlipper>'''
+
 def sel(i, body):
-    # The highlight that glides between two buttons (QuickBudsWidget.glide): its padding is its place. Material's and Glass's
-    # fill goes under the buttons in [body]; Nothing's outline goes over them, because its buttons are opaque.
-    s = f'''<FrameLayout android:id="@+id/{i}" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">
+    # The highlight that glides between two buttons (QuickBudsWidget.glide): its padding is its place. The launcher runs the
+    # move: animateLayoutChanges animates the highlight's bounds when a view appears beside it, and {i}_go is that view.
+    # Material's and Glass's fill goes under the buttons in [body]; Nothing's outline goes over them, because its buttons are opaque.
+    s = f'''<FrameLayout android:id="@+id/{i}" android:layout_width="match_parent" android:layout_height="match_parent" android:animateLayoutChanges="true" android:visibility="gone">
 {img(f"{i}_img")}
+<FrameLayout android:id="@+id/{i}_go" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone" />
 </FrameLayout>'''
     return body + "\n" + s if N else s + "\n" + body
 
@@ -99,16 +115,18 @@ def quick(size):
     # Nothing: the dot icon fills the free height. Material: a vector at a fixed size.
     icon = ('android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:scaleType="centerInside"' if N
             else 'android:layout_width="36dp" android:layout_height="36dp" android:scaleType="fitCenter"')
-    sub = "\n" + text("w_q0_sub", 13, extra='android:layout_marginTop="2dp" android:visibility="gone" ', height="wrap_content")
+    def inner(k, q):
+        sub = "\n" + text(f"{q}_sub", 13, extra='android:layout_marginTop="2dp" android:visibility="gone" ', height="wrap_content")
+        return f'''<LinearLayout{f' android:id="@+id/{q}_in"' if k == 0 else ''} android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="{4 if S == "md" else 8}dp">
+<ImageView android:id="@+id/{q}_icon" {icon} android:importantForAccessibility="no" />
+{text(f"{q}_label", 17 if S == "md" else 15, extra='android:layout_marginTop="4dp" ', height="wrap_content")}{sub if k == 0 else ""}
+</LinearLayout>'''
     def btn(k, first):
         m = '' if first else f' android:layout_marginStart="{gap()}"'
         return f'''<FrameLayout android:id="@+id/w_q{k}" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"{m} {PRESS}>
 {img(f"w_q{k}_bg")}
 {img(f"w_q{k}_stroke", "widget_panel_stroke")}
-<LinearLayout{' android:id="@+id/w_q0_in"' if k == 0 else ''} android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="{4 if S == "md" else 8}dp">
-<ImageView android:id="@+id/w_q{k}_icon" {icon} android:importantForAccessibility="no" />
-{text(f"w_q{k}_label", 17 if S == "md" else 15, extra='android:layout_marginTop="4dp" ', height="wrap_content")}{sub if k == 0 else ""}
-</LinearLayout>
+{flip0(lambda q: inner(0, q)) if k == 0 else inner(k, f"w_q{k}")}
 </FrameLayout>'''
     row = lambda ks, top: f'''<LinearLayout{'' if top else ' android:id="@+id/w_row1"'} android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal"{'' if top else f' android:layout_marginTop="{gap()}"'}>
 {chr(10).join(btn(k, i == 0) for i, k in enumerate(ks))}
@@ -226,7 +244,7 @@ def unit(side, w, h, across=False):
 {img(f"w_panel_{side}_bg")}
 {img(f"w_panel_{side}_stroke", "widget_panel_stroke")}
 <LinearLayout {MW} {MH} android:orientation="{"horizontal" if across else "vertical"}" android:gravity="center" android:padding="{PP[S]}dp">
-<ImageView android:id="@+id/w_ring_{side}" android:layout_width="wrap_content" {WH} android:adjustViewBounds="true" android:scaleType="fitCenter" android:importantForAccessibility="no" />
+{ring(side, 'android:adjustViewBounds="true" android:scaleType="fitCenter"')}
 {dyn_text(f"w_pct_{side}", num)}
 {text(f"w_label_{side}", 11.5, extra='android:visibility="gone" ')}
 </LinearLayout>
@@ -236,13 +254,14 @@ def tile(k, w, h, icon):
     # A control tile; Nothing's dot icon fills the free height, the others a vector at [icon] dp.
     ic = (f'{MW} {H1} android:scaleType="centerInside"' if N
           else f'android:layout_width="{icon}dp" android:layout_height="{icon}dp" android:scaleType="fitCenter"')
+    inner = lambda q: f'''<LinearLayout{f' android:id="@+id/{q}_in"' if k == 0 else ''} {MW} {MH} android:orientation="vertical" android:gravity="center" android:padding="4dp">
+<ImageView android:id="@+id/{q}_icon" {ic} android:importantForAccessibility="no" />
+{text(f"{q}_label", 12, extra='android:layout_marginTop="2dp" ')}
+</LinearLayout>'''
     return f'''<FrameLayout android:id="@+id/w_q{k}" {w} {h} {PRESS}>
 {img(f"w_q{k}_bg")}
 {img(f"w_q{k}_stroke", "widget_panel_stroke")}
-<LinearLayout{' android:id="@+id/w_q0_in"' if k == 0 else ''} {MW} {MH} android:orientation="vertical" android:gravity="center" android:padding="4dp">
-<ImageView android:id="@+id/w_q{k}_icon" {ic} android:importantForAccessibility="no" />
-{text(f"w_q{k}_label", 12, extra='android:layout_marginTop="2dp" ')}
-</LinearLayout>
+{flip0(inner) if k == 0 else inner(f"w_q{k}")}
 </FrameLayout>'''
 
 def lin(orient, attrs, body):
@@ -339,4 +358,13 @@ for S in ("n", "md"):
 '''
         out = "\n".join(l.replace("  />", " />").replace(" >", ">") if l.startswith("<") else l for l in out.split("\n"))
         open(RES + name + sfx + ".xml", "w").write(out)
+# The frames of a ring that fills or empties: the launcher flips through them by itself. A few more views than frames, so the
+# last frame stays until the final update takes this view out (QuickBudsWidget.sweep).
+FRAMES = 36
+open(RES + "widget_frames.xml", "w").write(f'''<?xml version="1.0" encoding="utf-8"?>
+<!-- The frames of one battery ring. Generated by scripts/widget-layouts.py; widget/AncWidgetProvider.kt sets the pictures. -->
+<ViewFlipper xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_frames" {MW} {MH} android:autoStart="true" android:flipInterval="15">
+{chr(10).join(f'<ImageView android:id="@+id/w_f{i}" {MW} {MH} android:scaleType="fitCenter" android:importantForAccessibility="no" />' for i in range(FRAMES))}
+</ViewFlipper>
+''')
 print("ok")

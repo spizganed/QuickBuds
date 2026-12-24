@@ -7,15 +7,19 @@
 <ImageView android:id="@+id/w_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_bg" android:scaleType="fitXY" android:importantForAccessibility="no" />
 <ViewFlipper android:id="@+id/w_pages" android:layout_width="match_parent" android:layout_height="match_parent" android:inAnimation="@anim/widget_enter_left" android:outAnimation="@anim/widget_exit_right" android:animateFirstView="true">
 <FrameLayout android:id="@+id/w_content" android:layout_width="match_parent" android:layout_height="match_parent" android:paddingTop="8dp" android:paddingBottom="8dp" android:paddingStart="5dp" android:paddingEnd="5dp">
-<FrameLayout android:id="@+id/w_qsel" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">
+<FrameLayout android:id="@+id/w_qsel" android:layout_width="match_parent" android:layout_height="match_parent" android:animateLayoutChanges="true" android:visibility="gone">
 <ImageView android:id="@+id/w_qsel_img" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_panel" android:scaleType="fitXY" android:importantForAccessibility="no" />
+<FrameLayout android:id="@+id/w_qsel_go" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone" />
 </FrameLayout>
 <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:showDividers="middle" android:divider="@drawable/widget_gap">
 <FrameLayout android:id="@+id/w_panel_left" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
 <ImageView android:id="@+id/w_panel_left_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_panel" android:scaleType="fitXY" android:importantForAccessibility="no" />
 <ImageView android:id="@+id/w_panel_left_stroke" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_panel_stroke" android:scaleType="fitXY" android:importantForAccessibility="no" />
 <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="2dp">
+<FrameLayout android:layout_width="wrap_content" android:layout_height="wrap_content">
 <ImageView android:id="@+id/w_ring_left" android:layout_width="wrap_content" android:layout_height="wrap_content" android:adjustViewBounds="true" android:scaleType="fitCenter" android:importantForAccessibility="no" />
+<FrameLayout android:id="@+id/w_frames_left" android:layout_width="match_parent" android:layout_height="match_parent" />
+</FrameLayout>
 <ImageView android:id="@+id/w_pct_left" android:layout_width="wrap_content" android:layout_height="wrap_content" android:adjustViewBounds="true" android:scaleType="fitCenter" android:layout_marginTop="2dp" />
 <ImageView android:id="@+id/w_label_left" android:layout_width="wrap_content" android:layout_height="13.8dp" android:adjustViewBounds="true" android:scaleType="fitCenter" android:visibility="gone" />
 </LinearLayout>
@@ -24,7 +28,10 @@
 <ImageView android:id="@+id/w_panel_case_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_panel" android:scaleType="fitXY" android:importantForAccessibility="no" />
 <ImageView android:id="@+id/w_panel_case_stroke" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_panel_stroke" android:scaleType="fitXY" android:importantForAccessibility="no" />
 <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="2dp">
+<FrameLayout android:layout_width="wrap_content" android:layout_height="wrap_content">
 <ImageView android:id="@+id/w_ring_case" android:layout_width="wrap_content" android:layout_height="wrap_content" android:adjustViewBounds="true" android:scaleType="fitCenter" android:importantForAccessibility="no" />
+<FrameLayout android:id="@+id/w_frames_case" android:layout_width="match_parent" android:layout_height="match_parent" />
+</FrameLayout>
 <ImageView android:id="@+id/w_pct_case" android:layout_width="wrap_content" android:layout_height="wrap_content" android:adjustViewBounds="true" android:scaleType="fitCenter" android:layout_marginTop="2dp" />
 <ImageView android:id="@+id/w_label_case" android:layout_width="wrap_content" android:layout_height="13.8dp" android:adjustViewBounds="true" android:scaleType="fitCenter" android:visibility="gone" />
 </LinearLayout>
@@ -33,7 +40,10 @@
 <ImageView android:id="@+id/w_panel_right_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_panel" android:scaleType="fitXY" android:importantForAccessibility="no" />
 <ImageView android:id="@+id/w_panel_right_stroke" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_panel_stroke" android:scaleType="fitXY" android:importantForAccessibility="no" />
 <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="2dp">
+<FrameLayout android:layout_width="wrap_content" android:layout_height="wrap_content">
 <ImageView android:id="@+id/w_ring_right" android:layout_width="wrap_content" android:layout_height="wrap_content" android:adjustViewBounds="true" android:scaleType="fitCenter" android:importantForAccessibility="no" />
+<FrameLayout android:id="@+id/w_frames_right" android:layout_width="match_parent" android:layout_height="match_parent" />
+</FrameLayout>
 <ImageView android:id="@+id/w_pct_right" android:layout_width="wrap_content" android:layout_height="wrap_content" android:adjustViewBounds="true" android:scaleType="fitCenter" android:layout_marginTop="2dp" />
 <ImageView android:id="@+id/w_label_right" android:layout_width="wrap_content" android:layout_height="13.8dp" android:adjustViewBounds="true" android:scaleType="fitCenter" android:visibility="gone" />
 </LinearLayout>
@@ -41,10 +51,16 @@
 <FrameLayout android:id="@+id/w_q0" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:stateListAnimator="@animator/widget_press">
 <ImageView android:id="@+id/w_q0_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_panel" android:scaleType="fitXY" android:importantForAccessibility="no" />
 <ImageView android:id="@+id/w_q0_stroke" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_panel_stroke" android:scaleType="fitXY" android:importantForAccessibility="no" />
+<ViewFlipper android:id="@+id/w_q0_flip" android:layout_width="match_parent" android:layout_height="match_parent" android:inAnimation="@anim/widget_enter_right" android:outAnimation="@anim/widget_exit_left">
 <LinearLayout android:id="@+id/w_q0_in" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="4dp">
 <ImageView android:id="@+id/w_q0_icon" android:layout_width="22dp" android:layout_height="22dp" android:scaleType="fitCenter" android:importantForAccessibility="no" />
 <ImageView android:id="@+id/w_q0_label" android:layout_width="wrap_content" android:layout_height="14.4dp" android:adjustViewBounds="true" android:scaleType="fitCenter" android:layout_marginTop="2dp" />
 </LinearLayout>
+<LinearLayout android:id="@+id/w_r0_in" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="4dp">
+<ImageView android:id="@+id/w_r0_icon" android:layout_width="22dp" android:layout_height="22dp" android:scaleType="fitCenter" android:importantForAccessibility="no" />
+<ImageView android:id="@+id/w_r0_label" android:layout_width="wrap_content" android:layout_height="14.4dp" android:adjustViewBounds="true" android:scaleType="fitCenter" android:layout_marginTop="2dp" />
+</LinearLayout>
+</ViewFlipper>
 </FrameLayout>
 <FrameLayout android:id="@+id/w_q1" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:stateListAnimator="@animator/widget_press">
 <ImageView android:id="@+id/w_q1_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_panel" android:scaleType="fitXY" android:importantForAccessibility="no" />
@@ -73,8 +89,9 @@
 </LinearLayout>
 </FrameLayout>
 <FrameLayout android:id="@+id/w_page2" android:layout_width="match_parent" android:layout_height="match_parent" android:paddingTop="8dp" android:paddingBottom="8dp" android:paddingStart="5dp" android:paddingEnd="5dp">
-<FrameLayout android:id="@+id/w_csel" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">
+<FrameLayout android:id="@+id/w_csel" android:layout_width="match_parent" android:layout_height="match_parent" android:animateLayoutChanges="true" android:visibility="gone">
 <ImageView android:id="@+id/w_csel_img" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_panel" android:scaleType="fitXY" android:importantForAccessibility="no" />
+<FrameLayout android:id="@+id/w_csel_go" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone" />
 </FrameLayout>
 <include layout="@layout/widget_grid_col_md" />
 </FrameLayout>
