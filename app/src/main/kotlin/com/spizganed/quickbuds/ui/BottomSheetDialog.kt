@@ -138,15 +138,31 @@ class BottomSheetDialog(private val activity: Activity) {
 
     /** Dismisses the sheet if it is showing. Safe to call when it is not. */
     fun close() {
-        dialog?.dismiss()
+        onClose?.invoke() ?: dialog?.dismiss()
+    }
+
+    private var onClose: (() -> Unit)? = null
+
+    /** The sheet as a view for the activity's own window, with no dialog: [close] runs [onClose], and the activity takes it away. */
+    fun view(onClose: () -> Unit): View {
+        this.onClose = onClose
+        return build()
     }
 
     fun show() {
         if (dialog != null) return
-
+        val root = build()
         val d = Dialog(activity)
         d.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        present(activity, d, root, keyboard = inputInitial != null)
 
+        d.setOnDismissListener { dialog = null; open--; onDismiss?.invoke() }
+        dialog = d
+        open++
+        d.show()
+    }
+
+    private fun build(): View {
         val dp = { v: Float -> ThemeRes.dp(activity, v) }
         val primary = ThemeRes.color(activity, R.attr.appColorTextPrimary)
         // Glass: Apple's floating sheet, centred text, capsule buttons.
@@ -248,13 +264,7 @@ class BottomSheetDialog(private val activity: Activity) {
         cancelText?.let { button(it, main = false) { onCancel?.invoke() } }
         confirmText?.let { confirmView = button(it, main = true) { onConfirm?.invoke() } }
         root.addView(buttons)
-
-        present(activity, d, root, keyboard = inputInitial != null)
-
-        d.setOnDismissListener { dialog = null; open--; onDismiss?.invoke() }
-        dialog = d
-        open++
-        d.show()
+        return root
     }
 
     private fun renderMessage(view: TextView) {
