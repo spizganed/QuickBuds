@@ -457,7 +457,7 @@ function buildWindow(){
   <section class="page" data-page="appearance" hidden>
     <div class="ph"><h2>${$t('settings_appearance')}</h2></div>
     <div class="group">
-      ${srow($t('widget_style_title'),'',segm('style',[[0,$t('widget_style_material')],[0,$t('widget_style_classic')],[0,$t('widget_style_nothing')],[0,$t('widget_style_glass')]],'txt'))}
+      ${srow($t('widget_style_title'),'',segm('style',[[0,$t('widget_style_material')],[0,'QuickBuds'],[0,$t('widget_style_nothing')],[0,$t('widget_style_glass')]],'txt'))}
       ${srow($t('preset_colors'),'',segm('colorMode',[[0,$t('theme_wallpaper')],[0,$t('theme_accent')],[0,$t('eq_custom')]],'txt'))}
       <div class="srow cpanel" id="colorPanel"></div>
       ${srow($t('theme_builtin'),'',segm('theme',[[0,$t('theme_oled_black')],[0,$t('theme_classic_dark')],[0,$t('theme_white')]],'txt'),'themeRow')}

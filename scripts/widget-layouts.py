@@ -52,10 +52,30 @@ def panel(side, first, pct, label, last=False):
 
 def battery(size):
     # Square and tall sizes: three equal rings in a triangle, both buds on top and the case below. The renderer sizes them
-    # (QuickBudsWidget.fit). 4x2 and 3x2: three panels in a row.
+    # (QuickBudsWidget.fit) and centres the group with this page's padding. The two rows overlap: the case ring sits between
+    # the buds' numbers, and its own number beside it, so no number costs ring size. 4x2 and 3x2: three panels in a row.
     if size == "s":
-        return lin("vertical", f'android:id="@+id/w_page0" {MW} {MH} {page_pad()}',
-                   lin("horizontal", f'{MW} {H1}', unit("left", W1, MH) + "\n" + unit("right", W1, MH)) + "\n" + unit("case", MW, H1))
+        ring = lambda side, at="": (f'<ImageView android:id="@+id/w_ring_{side}" android:layout_width="wrap_content" {WH} {at}'
+                                    'android:adjustViewBounds="true" android:scaleType="fitCenter" android:importantForAccessibility="no" />')
+        bud = lambda side: f'''<LinearLayout android:id="@+id/w_panel_{side}" {W1} {WH} android:orientation="vertical" android:gravity="center_horizontal">
+{ring(side)}
+{dyn_text(f"w_pct_{side}", 'android:layout_marginTop="2dp" ')}
+</LinearLayout>'''
+        return f'''<FrameLayout android:id="@+id/w_page0" {MW} {MH} android:layoutDirection="ltr" {page_pad()}>
+<LinearLayout {MW} {WH} android:orientation="horizontal">
+{bud("left")}
+{bud("right")}
+</LinearLayout>
+<FrameLayout android:id="@+id/w_panel_case" {MW} {WH} android:layout_gravity="bottom">
+{ring("case", 'android:layout_gravity="center_horizontal" ')}
+<LinearLayout {MW} {WH} android:layout_gravity="bottom" android:orientation="horizontal">
+<FrameLayout {W1} {WH} />
+<FrameLayout {W1} {WH}>
+{dyn_text("w_pct_case", 'android:layout_gravity="center_horizontal" ')}
+</FrameLayout>
+</LinearLayout>
+</FrameLayout>
+</FrameLayout>'''
     pct = PCT[S]
     panels = "\n".join([panel("left", True, pct, 12), panel("case", False, pct, 12), panel("right", False, pct, 12, True)])
     return f'''<FrameLayout android:id="@+id/w_page0" android:layout_width="match_parent" android:layout_height="match_parent">
@@ -256,10 +276,12 @@ def shape_layout(name, sfx):
 </FrameLayout>
 '''
 
-def dots():
-    # The two-page widgets' page dots, in their own strip at the bottom (QuickBudsWidget.DOTS_DP).
+def dots(size):
+    # The two-page widgets' page dots, in their own strip at the bottom (QuickBudsWidget.DOTS_DP). The triangle has no strip:
+    # its bottom corner is free.
     # The renderer shows them; the current one is a pill.
-    return '''<LinearLayout android:id="@+id/w_dots" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="bottom|center_horizontal" android:layout_marginBottom="6dp" android:orientation="horizontal" android:visibility="gone">
+    at = 'bottom|start" android:layout_marginStart="16dp' if size == "s" else "bottom|center_horizontal"
+    return f'''<LinearLayout android:id="@+id/w_dots" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="{at}" android:layout_marginBottom="6dp" android:orientation="horizontal" android:visibility="gone">
 <ImageView android:id="@+id/w_dot0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/widget_dot" android:importantForAccessibility="no" />
 <ImageView android:id="@+id/w_dot1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="4dp" android:src="@drawable/widget_dot" android:importantForAccessibility="no" />
 </LinearLayout>'''
@@ -296,7 +318,7 @@ for S in ("n", "md"):
 <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent" />
 {quick(size)}
 </ViewFlipper>
-{dots()}
+{dots(size)}
 </FrameLayout>
 <FrameLayout android:id="@+id/w_page2" android:layout_width="match_parent" android:layout_height="match_parent" {page_pad()}>
 <include layout="@layout/widget_grid{sfx}" />

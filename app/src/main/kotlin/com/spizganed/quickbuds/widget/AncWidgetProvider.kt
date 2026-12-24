@@ -81,8 +81,9 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
      * [shape] at the widget's size. Sizes in dp: [ring] and [font] (the number; 0: the layout's own size); [tiles] control
      * tiles shown, each [tileW] x [tileH]; [units] battery panels shown (0, 2 buds, or 3 with the case). [bare]: rings
      * only, no number and no panel. [vPad]: the controls page's extra space above and below, which caps the tile height.
+     * [pagePad]: the space above and below the triangle, which centres it.
      */
-    class Fit(val shape: Shape, val ring: Float = 0f, val font: Float = 0f, val tiles: Int = 4, val units: Int = 3, val tileW: Float = 0f, val tileH: Float = 99f, val bare: Boolean = false, val vPad: Float = 0f)
+    class Fit(val shape: Shape, val ring: Float = 0f, val font: Float = 0f, val tiles: Int = 4, val units: Int = 3, val tileW: Float = 0f, val tileH: Float = 99f, val bare: Boolean = false, val vPad: Float = 0f, val pagePad: Float = 0f)
 
     override fun onUpdate(context: Context, mgr: AppWidgetManager, ids: IntArray) {
         for (id in ids) update(context, mgr, id, kind, force = true)
@@ -210,7 +211,7 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
                     val st = WidgetStateStore.read(context)
                     // The Connect chip shows only while disconnected. A connect from the kept sleep state (unlock) must not resend every tick: each resend flashes.
                     val chipLoad = if (st.connected) "" else "$connecting $connectTick"
-                    val sig = listOf(kind, fit.shape, fit.ring, fit.tiles, fit.units, fit.vPad, st, WidgetSettings.palette(context).tokens.toList(),
+                    val sig = listOf(kind, fit.shape, fit.ring, fit.tiles, fit.units, fit.vPad, fit.pagePad, st, WidgetSettings.palette(context).tokens.toList(),
                         context.getSharedPreferences(ThemeRes.PREFS_NAME, Context.MODE_PRIVATE).all.toSortedMap().toString(),
                         chipLoad, awaitLevels).joinToString("|")
                     if (!force && lastSig[id] == sig) return
@@ -277,7 +278,8 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
                 ?: if (!BudsService.backgroundAllowed(context) || (!list && WidgetSettings.tapOpens(context, id))) openAppPI(context) else null)
             // The two-page widgets' dots, in their own strip under the pages: the shown page is a pill in the accent.
             val strip = if (provider.page == null) ThemeRes.dp(context, DOTS_DP) else 0
-            v.setViewPadding(R.id.w_slide0, 0, 0, 0, strip)
+            // The triangle leaves its bottom corner free for them.
+            v.setViewPadding(R.id.w_slide0, 0, 0, 0, if (fit.shape == Shape.PAGES_S) 0 else strip)
             v.setViewPadding(R.id.w_slide1, 0, 0, 0, strip)
             v.setImageViewResource(R.id.w_dot0, if (page == Kind.BATTERY) R.drawable.widget_dot_on else R.drawable.widget_dot)
             v.setImageViewResource(R.id.w_dot1, if (page == Kind.CONTROLS) R.drawable.widget_dot_on else R.drawable.widget_dot)
@@ -373,15 +375,22 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             fun unitH(d: Float) = d + 2f + num(d) * 1.3f + 2 * pp
             // The largest ring whose panel fits [avail] high.
             fun byH(avail: Float): Float { var d = avail; while (d > 16f && unitH(d) > avail) d -= 1f; return d }
+            // Three equal rings in a triangle, both buds on top and the case below. The buds' numbers sit beside the case ring's top
+            // and the case's number beside it, so the rings take the whole height. A neckband has one ring.
+            fun triangle(bare: Boolean): Fit {
+                if (neck) return Fit(Shape.PAGES_S, (if (bare) minOf(iw, ih) else minOf(iw, byH(ih))).coerceIn(16f, 120f), if (bare) 0f else num(byH(ih)), bare = bare)
+                val d = minOf((iw - gap) / 2, (ih - gap) / 2, 120f).coerceAtLeast(16f)
+                val free = (ih - 2 * d).coerceAtLeast(0f)
+                return Fit(Shape.PAGES_S, d, if (bare) 0f else num(d), bare = bare, pagePad = (free - minOf(free, num(d) * 1.3f)) / 2)
+            }
             // Rings widget: only the three rings and their glyphs, in the arrangement with the largest ring. No number, no panel.
             if (rings) {
                 val pad = 2f
                 val row = minOf((w - 2 * pad - gap * 2) / 3, h - 2 * pad)
                 val col = if (w < 110f) minOf(w - 2 * pad, (h - 2 * pad - gap * 2) / 3) else 0f
-                // A neckband has one ring.
-                val tri = if (neck) minOf(iw, ih) else minOf((iw - gap) / 2, (ih - gap) / 2)
-                val shape = if (tri >= maxOf(row, col)) Shape.PAGES_S else if (col > row) Shape.COLUMN else Shape.STRIP
-                return Fit(shape, (maxOf(row, col, tri) - 2 * pp).coerceIn(16f, 120f), 0f, 0, 3, bare = true)
+                val tri = triangle(bare = true)
+                if (tri.ring >= maxOf(row, col) - 2 * pp) return tri
+                return Fit(if (col > row) Shape.COLUMN else Shape.STRIP, (maxOf(row, col) - 2 * pp).coerceIn(16f, 120f), 0f, 0, 3, bare = true)
             }
             // The one-row and one-column shapes start below the 2x2's own minimum (110dp), so the pages keep their size.
             if (h < 110f) {
@@ -419,10 +428,8 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             val tileH = (ph - (rows - 1) * g.gap) / rows
             val cap = if (keys == 1) tileH else if (w < 250f) maxOf(96f, h * 0.3f) else 132f
             val vPad = if (shape == Shape.PAGES_S) ((tileH - cap) * rows / 2).coerceAtLeast(0f) else 0f
-            // Three equal rings in a triangle: both buds on top, the case below. A neckband has one ring.
-            val ring = if (shape != Shape.PAGES_S) rowRing(c, w, h - (ih - ph))
-                else (if (neck) minOf(iw - 2 * pp, byH(ph)) else minOf((iw - gap) / 2 - 2 * pp, byH((ph - gap) / 2))).coerceIn(16f, 120f)
-            return Fit(shape, ring, if (shape == Shape.PAGES_S) num(ring) else 0f,
+            val tri = if (shape == Shape.PAGES_S) triangle(bare = false) else null
+            return Fit(shape, tri?.ring ?: rowRing(c, w, h - (ih - ph)), tri?.font ?: 0f, pagePad = tri?.pagePad ?: 0f,
                 tileW = (iw - (cols - 1) * g.gap) / cols - 2 * (if (nothing) 8f else 4f), tileH = tileH - 2 * vPad / rows, vPad = vPad)
         }
 
@@ -647,6 +654,16 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             val shown = if (neck) listOf(0).filter { fit.units > 0 }
                 else listOf(0, 1, 2).filter { fit.units == 3 || (fit.units == 2 && it != 1) }
             if (fit.bare && !fit.shape.paged) { val pd = ThemeRes.dp(context, 2f); v.setViewPadding(R.id.w_content, pd, pd, pd, pd) }
+            if (fit.shape == Shape.PAGES_S) {
+                val g = geo(context)
+                val side = ThemeRes.dp(context, g.side); val y = ThemeRes.dp(context, g.vert + fit.pagePad)
+                v.setViewPadding(R.id.w_page0, side, y, side, y)
+                // The numbers move out of the case ring's way: the buds' to the outer side, the case's to the right.
+                val out = if (neck) 0 else ThemeRes.dp(context, fit.ring * 0.24f)
+                v.setViewPadding(R.id.w_pct_left, 0, 0, out, 0)
+                v.setViewPadding(R.id.w_pct_right, out, 0, 0, 0)
+                v.setViewPadding(R.id.w_pct_case, ThemeRes.dp(context, fit.ring * 0.52f), 0, 0, 0)
+            }
             // Always set: a partial update keeps a panel that a neckband hid.
             for (slot in 0..2) v.setViewVisibility(PANEL_ROOTS[slot], if (slot in shown) View.VISIBLE else View.GONE)
             for (slot in shown) {

@@ -11,8 +11,6 @@ import android.bluetooth.BluetoothProfile
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.IntentFilter
-import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.drawable.GradientDrawable
@@ -32,7 +30,6 @@ import android.widget.TextView
 import android.widget.Toast
 import com.spizganed.quickbuds.R
 import com.spizganed.quickbuds.bluetooth.BudsDevice
-import com.spizganed.quickbuds.bluetooth.BudsService
 import com.spizganed.quickbuds.protocol.ModelCatalog
 
 /**
@@ -43,13 +40,12 @@ internal inline fun attemptStart(start: () -> Unit): SecurityException? =
     try { start(); null } catch (e: SecurityException) { e }
 
 /**
- * First-run setup, once: welcome, look, permissions, the earbuds, the background service, the notification, widgets,
- * Quick Settings tiles, feedback, known issues, privacy, done.
+ * First-run setup, once: welcome, permissions, the earbuds, the background service, the look, privacy, done.
  * Every choice stays in Settings. The crash report and the model test keep their own prompts (they depend on what just happened).
  */
 class SetupActivity : Activity() {
 
-    private val total = 12
+    private val total = 7
     private var page = 0
     private lateinit var body: LinearLayout
     private lateinit var back: TextView
@@ -170,11 +166,6 @@ class SetupActivity : Activity() {
             PERMISSIONS -> permissions()
             EARBUDS -> earbuds()
             BACKGROUND -> background()
-            NOTIFICATION -> notification()
-            WIDGETS -> widgets()
-            TILES -> tiles()
-            FEEDBACK -> feedback()
-            ISSUES -> issues()
             PRIVACY -> privacy()
             else -> { icon(); heading(R.string.setup_ready_title, R.string.setup_ready_body) }
         }
@@ -215,15 +206,6 @@ class SetupActivity : Activity() {
     }
 
     private fun label(res: Int) = body.addView(SettingRowFactory.sectionLabel(this, res))
-
-    private fun switchRow(icon: Int, title: Int, sub: Int, key: String, default: Boolean, onChange: (() -> Unit)? = null): View {
-        val sw = SettingRowFactory.buildSwitch(this, prefs.getBoolean(key, default))
-        sw.setOnCheckedChangeListener { _, on ->
-            prefs.edit().putBoolean(key, on).apply()
-            onChange?.invoke()
-        }
-        return SettingRowFactory.build(this, icon, title, sub, sw) { sw.performClick() }
-    }
 
     /** A pill button for a row's trailing slot. [action] null draws the quiet "done" label. */
     private fun pillButton(text: Int, action: (() -> Unit)?) = SettingRowFactory.pillButton(this, text, action)
@@ -400,9 +382,7 @@ class SetupActivity : Activity() {
     private fun background() {
         heading(R.string.setup_bg_title, R.string.setup_bg_body)
         body.addView(SettingRowFactory.card(this).apply {
-            SettingRowFactory.addRow(this, switchRow(R.drawable.ic_power, R.string.settings_background_title, R.string.settings_background_sub, BudsService.PREF_BACKGROUND, true) {
-                com.spizganed.quickbuds.widget.QuickBudsWidget.refreshAll(this@SetupActivity)
-            })
+            SettingRowFactory.addRow(this, SettingsActivity.backgroundRow(this@SetupActivity))
             val ok = batteryExempt()
             SettingRowFactory.addRow(this, SettingRowFactory.build(this@SetupActivity, R.drawable.ic_battery, R.string.setup_battery_title, R.string.setup_battery_sub, null,
                 value = pillButton(if (ok) R.string.setup_allowed else R.string.setup_allow, if (ok) null else ({ requestBatteryExemption() }))))
@@ -417,56 +397,6 @@ class SetupActivity : Activity() {
         } catch (e: Exception) {
             runCatching { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
         }
-    }
-
-    private fun widgets() {
-        heading(R.string.setup_widgets_title, R.string.setup_widgets_body)
-        val manager = getSystemService(AppWidgetManager::class.java)
-        val canPin = manager.isRequestPinAppWidgetSupported
-        fun row(name: Int, icon: Int, provider: Class<*>) = SettingRowFactory.build(this, icon, name, 0, null,
-            value = if (canPin) pillButton(R.string.setup_widgets_add) { manager.requestPinAppWidget(ComponentName(this, provider), null, null) } else null)
-        body.addView(SettingRowFactory.card(this).apply {
-            WidgetPageActivity.PROVIDERS.forEach { (name, icon, provider) -> SettingRowFactory.addRow(this, row(name, icon, provider)) }
-        })
-    }
-
-    /** The service notification: the battery, the Android 16 status chip, the lock and up to 3 buttons. Same rows as Settings › Notifications. */
-    private fun notification() {
-        heading(R.string.setup_notif_title, R.string.setup_notif_body)
-        body.addView(SettingRowFactory.card(this).apply {
-            SettingRowFactory.addRow(this, switchRow(R.drawable.ic_battery, R.string.settings_full_notif_title, R.string.settings_full_notif_sub, BudsService.PREF_FULL_NOTIFICATION, true))
-            if (Build.VERSION.SDK_INT >= 36)
-                SettingRowFactory.addRow(this, switchRow(R.drawable.ic_battery, R.string.settings_live_chip_title, R.string.settings_live_chip_sub, BudsService.PREF_LIVE_CHIP, false))
-            SettingRowFactory.addRow(this, switchRow(R.drawable.ic_battery, R.string.settings_lock_notif_title, R.string.settings_lock_notif_sub, BudsService.PREF_LOCK_NOTIFICATION, false))
-            SettingRowFactory.addRow(this, SettingRowFactory.build(this@SetupActivity, R.drawable.ic_mode_transparency, R.string.notif_buttons_title, R.string.notif_buttons_sub,
-                SettingRowFactory.buildChevron(this@SetupActivity)) {
-                startActivity(Intent(this@SetupActivity, com.spizganed.quickbuds.widget.WidgetSetupActivity::class.java)
-                    .putExtra(com.spizganed.quickbuds.widget.WidgetSetupActivity.EXTRA_NOTIFICATION, true))
-            })
-        })
-    }
-
-    /** The Quick Settings tiles: the same block as Settings › Widgets ([TileRows]). */
-    private fun tiles() {
-        heading(R.string.setup_tiles_title, R.string.setup_tiles_body)
-        TileRows.addTo(this, body)
-    }
-
-    /** What the two feedback tools in Settings do. Nothing is sent from here. */
-    private fun feedback() {
-        heading(R.string.setup_feedback_title, R.string.setup_feedback_body)
-        body.addView(SettingRowFactory.card(this).apply {
-            SettingRowFactory.addRow(this, SettingRowFactory.build(this@SetupActivity, R.drawable.ic_dev_tools, R.string.problem_title, R.string.problem_sub, null))
-            SettingRowFactory.addRow(this, SettingRowFactory.build(this@SetupActivity, R.drawable.ic_earbud, R.string.test_title, R.string.test_sub, null))
-        })
-    }
-
-    /** What Settings › Known issues holds. Nothing is sent from here. */
-    private fun issues() {
-        heading(R.string.settings_issues_title, R.string.setup_issues_body)
-        body.addView(SettingRowFactory.card(this).apply {
-            addView(SettingRowFactory.build(this@SetupActivity, R.drawable.ic_info, R.string.settings_issues_title, R.string.settings_issues_sub, null))
-        })
     }
 
     private fun privacy() {
@@ -530,16 +460,11 @@ class SetupActivity : Activity() {
         private const val KEY_DONE = "setupDone"
         const val EXTRA_AGAIN = "again"
         private const val WELCOME = 0
-        private const val LOOK = 1
-        private const val PERMISSIONS = 2
-        private const val EARBUDS = 3
-        private const val BACKGROUND = 4
-        private const val NOTIFICATION = 5
-        private const val WIDGETS = 6
-        private const val TILES = 7
-        private const val FEEDBACK = 8
-        private const val ISSUES = 9
-        private const val PRIVACY = 10
+        private const val PERMISSIONS = 1
+        private const val EARBUDS = 2
+        private const val BACKGROUND = 3
+        private const val LOOK = 4
+        private const val PRIVACY = 5
         fun done(a: Activity) = a.getSharedPreferences(ThemeRes.PREFS_NAME, MODE_PRIVATE).getBoolean(KEY_DONE, false)
 
         /**

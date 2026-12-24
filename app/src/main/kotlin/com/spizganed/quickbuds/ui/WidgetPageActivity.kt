@@ -10,7 +10,6 @@ import com.spizganed.quickbuds.widget.AncWidgetProvider
 import com.spizganed.quickbuds.widget.BatteryOnlyWidgetProvider
 import com.spizganed.quickbuds.widget.BatteryStripWidgetProvider
 import com.spizganed.quickbuds.widget.ControlsWidgetProvider
-import com.spizganed.quickbuds.widget.NoiseCycleActivity
 import com.spizganed.quickbuds.widget.NoiseCycleWidgetProvider
 
 /**
@@ -31,16 +30,19 @@ class WidgetPageActivity : Activity() {
         val root = SettingRowFactory.screen(this)
         root.addView(SettingRowFactory.title(this, R.string.setup_widgets_title))
         val manager = getSystemService(AppWidgetManager::class.java)
+        placed(manager)?.let {
+            root.addView(SettingRowFactory.sectionLabel(this, R.string.widget_placed_section))
+            root.addView(it)
+            root.addView(SettingRowFactory.sectionLabel(this, R.string.setup_widgets_add))
+        }
         // A launcher that cannot pin gets the rows without the Add pill.
         val canPin = manager?.isRequestPinAppWidgetSupported == true
-        fun add(name: Int, icon: Int, provider: Class<*>) = SettingRowFactory.build(this, icon, name, 0, null,
+        fun add(name: Int, preview: Int, provider: Class<*>) = SettingRowFactory.build(this, 0, name, 0, null, leading = picture(preview),
             value = if (canPin) SettingRowFactory.pillButton(this, R.string.setup_widgets_add) {
                 manager.requestPinAppWidget(ComponentName(this, provider), null, null)
             } else null)
         val card = SettingRowFactory.card(this)
-        PROVIDERS.forEach { (name, icon, provider) -> SettingRowFactory.addRow(card, add(name, icon, provider)) }
-        SettingRowFactory.addRow(card, SettingRowFactory.build(this, R.drawable.ic_mode_transparency, R.string.settings_tile_title,
-            R.string.settings_cycle_sub, SettingRowFactory.buildChevron(this)) { startActivity(Intent(this, NoiseCycleActivity::class.java)) })
+        PROVIDERS.forEach { (name, preview, provider) -> SettingRowFactory.addRow(card, add(name, preview, provider)) }
         root.addView(card)
         root.addView(android.widget.TextView(this).apply {
             text = getString(R.string.tile_hold_hint, getString(R.string.anc_section))
@@ -51,24 +53,27 @@ class WidgetPageActivity : Activity() {
         })
         root.addView(SettingRowFactory.sectionLabel(this, R.string.setup_tiles_title))
         TileRows.addTo(this, root)
-        placed(manager)?.let {
-            root.addView(SettingRowFactory.sectionLabel(this, R.string.widget_placed_section))
-            root.addView(it)
-        }
         setContentView(SettingRowFactory.page(root))
+    }
+
+    /** The widget as it looks on the home screen: the launcher's preview picture. */
+    private fun picture(res: Int) = android.widget.ImageView(this).apply {
+        setImageResource(res)
+        val dp = { v: Float -> ThemeRes.dp(this@WidgetPageActivity, v) }
+        layoutParams = android.widget.LinearLayout.LayoutParams(dp(64f), dp(44f)).apply { marginEnd = dp(14f) }
     }
 
     /** One row for each placed widget that has a settings screen; null when there is none. */
     private fun placed(manager: AppWidgetManager?): android.view.View? {
         manager ?: return null
         val card = SettingRowFactory.card(this)
-        for ((_, icon, provider) in PROVIDERS) {
+        for ((_, preview, provider) in PROVIDERS) {
             val ids = manager.getAppWidgetIds(ComponentName(this, provider))
             ids.forEachIndexed { i, id ->
                 val info = manager.getAppWidgetInfo(id) ?: return@forEachIndexed
                 val configure = info.configure ?: return@forEachIndexed
                 val name = info.loadLabel(packageManager) + if (ids.size > 1) " ${i + 1}" else ""
-                val row = SettingRowFactory.build(this, icon, 0, R.string.widget_placed_sub, SettingRowFactory.buildChevron(this)) {
+                val row = SettingRowFactory.build(this, 0, 0, R.string.widget_placed_sub, SettingRowFactory.buildChevron(this), leading = picture(preview)) {
                     startActivity(Intent().setComponent(configure).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
                 }
                 row.findViewWithTag<android.widget.TextView>(SettingRowFactory.TITLE_TAG)?.text = name
@@ -78,14 +83,14 @@ class WidgetPageActivity : Activity() {
         return card.takeIf { it.childCount > 0 }
     }
 
-    companion object {
-        /** Name, icon and provider of each widget, in list order. The setup guide shows the same list. */
-        internal val PROVIDERS = listOf(
-            Triple(R.string.widget_pages_name, R.drawable.ic_widget_combined, AncWidgetProvider::class.java),
-            Triple(R.string.widget_battery_name, R.drawable.ic_widget_battery, BatteryOnlyWidgetProvider::class.java),
-            Triple(R.string.widget_strip_name, R.drawable.ic_widget_rings, BatteryStripWidgetProvider::class.java),
-            Triple(R.string.widget_controls_name, R.drawable.ic_widget_controls, ControlsWidgetProvider::class.java),
-            Triple(R.string.widget_cycle_name, R.drawable.ic_widget_cycle, NoiseCycleWidgetProvider::class.java),
+    private companion object {
+        /** Name, picture and provider of each widget, in list order. */
+        val PROVIDERS = listOf(
+            Triple(R.string.widget_pages_name, R.drawable.widget_preview_anc, AncWidgetProvider::class.java),
+            Triple(R.string.widget_battery_name, R.drawable.widget_preview_battery_only, BatteryOnlyWidgetProvider::class.java),
+            Triple(R.string.widget_strip_name, R.drawable.widget_preview_strip, BatteryStripWidgetProvider::class.java),
+            Triple(R.string.widget_controls_name, R.drawable.widget_preview_controls, ControlsWidgetProvider::class.java),
+            Triple(R.string.widget_cycle_name, R.drawable.widget_preview_cycle, NoiseCycleWidgetProvider::class.java),
         )
     }
 }

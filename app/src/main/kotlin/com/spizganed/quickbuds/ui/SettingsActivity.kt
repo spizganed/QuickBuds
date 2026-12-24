@@ -11,12 +11,12 @@ import android.widget.Switch
 import com.spizganed.quickbuds.R
 import com.spizganed.quickbuds.bluetooth.BudsService
 import com.spizganed.quickbuds.protocol.AncModes
+import com.spizganed.quickbuds.widget.NoiseCycleActivity
 import com.spizganed.quickbuds.widget.WidgetSettings
 
 /**
  * Settings, a full screen reached from the header cog. Same layout pattern as Earbud settings: title, then sectioned
- * cards. The sections go from the most used to the least: appearance, behavior, notifications and widgets, help, the
- * app itself. Toggles save on change.
+ * cards: connection, noise control, battery, appearance, help, the app itself. Toggles save on change.
  */
 class SettingsActivity : Activity() {
 
@@ -48,14 +48,6 @@ class SettingsActivity : Activity() {
             startActivity(Intent(this, LanguageActivity::class.java))
         }
         languageSubtitle = SettingRowFactory.subtitle(this, languageRow)
-        section(R.string.settings_appearance,
-            themeRow,
-            link(R.drawable.ic_layout, R.string.settings_layout_title, R.string.settings_layout_sub) {
-                startActivity(Intent(this, HomeLayoutActivity::class.java))
-            },
-            languageRow,
-            toggle(R.drawable.ic_haptics, R.string.settings_haptics_title, R.string.settings_haptics_sub, KEY_HAPTICS, true))
-
         val prefs = getSharedPreferences(ThemeRes.PREFS_NAME, MODE_PRIVATE)
         val ancConnectRow = link(R.drawable.ic_connect_mode, R.string.settings_anc_connect_title, 0) {
             showAncOnConnectSheet()
@@ -81,34 +73,45 @@ class SettingsActivity : Activity() {
             this, R.drawable.ic_popup, R.string.settings_connect_popup_title,
             R.string.settings_connect_popup_sub, connectPopupSw
         ) { connectPopupSw.performClick() }
-        section(R.string.settings_behavior,
-            toggle(R.drawable.ic_anc, R.string.settings_anc_pick_title, R.string.settings_anc_pick_sub, KEY_ANC_PICK_FIRST, false),
+        section(R.string.problem_cat_connection, backgroundRow(this), connectPopupRow)
+        section(R.string.anc_section,
             ancConnectRow,
-            toggle(R.drawable.ic_battery, R.string.settings_clear_battery_title, R.string.settings_clear_battery_sub,
-                BudsService.PREF_CLEAR_BATTERY, false),
-            connectPopupRow)
-
-        // Notifications and widgets have their own pages (the service, battery and chip rows; the widgets and the tile).
-        section(R.string.settings_notif_widgets,
+            toggle(R.drawable.ic_anc, R.string.settings_anc_pick_title, R.string.settings_anc_pick_sub, KEY_ANC_PICK_FIRST, false),
+            link(R.drawable.ic_mode_transparency, R.string.settings_tile_title, R.string.settings_cycle_sub) {
+                startActivity(Intent(this, NoiseCycleActivity::class.java))
+            })
+        section(R.string.problem_cat_battery,
             link(R.drawable.ic_notifications, R.string.setup_perm_notif, R.string.settings_notif_sub) {
                 startActivity(Intent(this, NotificationSettingsActivity::class.java))
             },
+            link(R.drawable.ic_warning, R.string.lowbat_title, R.string.lowbat_main_sub) {
+                startActivity(Intent(this, LowBatteryActivity::class.java))
+            },
+            toggle(R.drawable.ic_battery, R.string.settings_clear_battery_title, R.string.settings_clear_battery_sub,
+                BudsService.PREF_CLEAR_BATTERY, false))
+        section(R.string.settings_appearance,
+            themeRow,
+            link(R.drawable.ic_layout, R.string.settings_layout_title, R.string.settings_layout_sub) {
+                startActivity(Intent(this, HomeLayoutActivity::class.java))
+            },
             link(R.drawable.ic_widgets, R.string.setup_widgets_title, R.string.settings_widgets_sub) {
                 startActivity(Intent(this, WidgetPageActivity::class.java))
-            })
+            },
+            languageRow,
+            toggle(R.drawable.ic_haptics, R.string.settings_haptics_title, R.string.settings_haptics_sub, KEY_HAPTICS, true))
 
         section(R.string.settings_help,
-            link(R.drawable.ic_check, R.string.settings_setup_title, R.string.settings_setup_sub) {
-                startActivity(Intent(this, SetupActivity::class.java).putExtra(SetupActivity.EXTRA_AGAIN, true))
+            link(R.drawable.ic_test, R.string.test_title, R.string.test_sub) {
+                startActivity(Intent(this, ModelTestActivity::class.java))
             },
             link(R.drawable.ic_warning, R.string.settings_issues_title, R.string.settings_issues_sub) {
                 startActivity(Intent(this, KnownIssuesActivity::class.java))
             },
-            link(R.drawable.ic_test, R.string.test_title, R.string.test_sub) {
-                startActivity(Intent(this, ModelTestActivity::class.java))
-            },
             link(R.drawable.ic_chat, R.string.problem_title, R.string.problem_sub) {
                 startActivity(Intent(this, ReportActivity::class.java))
+            },
+            link(R.drawable.ic_check, R.string.settings_setup_title, R.string.settings_setup_sub) {
+                startActivity(Intent(this, SetupActivity::class.java).putExtra(SetupActivity.EXTRA_AGAIN, true))
             })
 
         val version = UpdateChecker.installed(this)
@@ -119,13 +122,12 @@ class SettingsActivity : Activity() {
             SettingRowFactory.described(getString(R.string.update_row_desc), getString(R.string.settings_update_sub, version))
         section(R.string.settings_app,
             updateRow,
-            link(R.drawable.ic_info, R.string.settings_about_title, R.string.settings_about_sub) {
-                startActivity(Intent(this, AboutActivity::class.java))
-            },
             link(R.drawable.ic_shield, R.string.about_privacy_title, R.string.settings_privacy_sub) {
                 startActivity(Intent(this, PrivacyActivity::class.java))
             },
-            toggle(R.drawable.ic_dev_tools, R.string.settings_devtools_title, R.string.settings_devtools_sub, KEY_DEV_TOOLS_BUTTON, false))
+            link(R.drawable.ic_info, R.string.settings_about_title, R.string.settings_about_sub) {
+                startActivity(Intent(this, AboutActivity::class.java))
+            })
 
         setContentView(SettingRowFactory.page(root))
     }
@@ -207,6 +209,44 @@ class SettingsActivity : Activity() {
     }
 
     companion object {
+        /**
+         * "Stay connected in background", also in the setup guide. Turning it off asks first (the widget and the automatic reconnect
+         * need the service); Cancel puts the switch back without saving.
+         */
+        fun backgroundRow(a: Activity): LinearLayout {
+            val prefs = a.getSharedPreferences(ThemeRes.PREFS_NAME, Context.MODE_PRIVATE)
+            val key = BudsService.PREF_BACKGROUND
+            val sw = SettingRowFactory.buildSwitch(a, prefs.getBoolean(key, true))
+            var reverting = false
+            sw.setOnCheckedChangeListener { _, on ->
+                if (reverting) return@setOnCheckedChangeListener
+                if (on) {
+                    // The service is still bound by the open main screen, so nothing needs restarting.
+                    prefs.edit().putBoolean(key, true).apply()
+                    // A widget tap opens the app while the service is off, so the widgets take the new tap action.
+                    com.spizganed.quickbuds.widget.QuickBudsWidget.refreshAll(a)
+                    return@setOnCheckedChangeListener
+                }
+                reverting = true
+                sw.isChecked = true
+                reverting = false
+                ConfirmDialog.show(
+                    a, a.getString(R.string.settings_background_warn_title),
+                    a.getString(R.string.settings_background_warn_body),
+                    a.getString(R.string.settings_background_warn_action)
+                ) {
+                    prefs.edit().putBoolean(key, false).apply()
+                    com.spizganed.quickbuds.widget.QuickBudsWidget.refreshAll(a)
+                    reverting = true
+                    sw.isChecked = false
+                    reverting = false
+                }
+            }
+            return SettingRowFactory.build(
+                a, R.drawable.ic_power, R.string.settings_background_title, R.string.settings_background_sub, sw
+            ) { sw.performClick() }
+        }
+
         const val KEY_HAPTICS = "haptics"
         /** On: the ANC segment waits for a strength pick. Off (default): it applies the last strength. */
         const val KEY_ANC_PICK_FIRST = "ancPickFirst"

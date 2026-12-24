@@ -100,6 +100,12 @@ class AboutActivity : Activity() {
             })
         })
 
+        root.addView(SettingRowFactory.card(this).apply {
+            (layoutParams as LinearLayout.LayoutParams).topMargin = dp(SettingRowFactory.CARD_GAP)
+            addView(SettingRowFactory.prefSwitch(this@AboutActivity, R.drawable.ic_dev_tools, R.string.settings_devtools_title,
+                R.string.settings_devtools_sub, SettingsActivity.KEY_DEV_TOOLS_BUTTON, false))
+        })
+
         setContentView(SettingRowFactory.page(root))
     }
 

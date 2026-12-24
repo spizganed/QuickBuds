@@ -23,6 +23,7 @@
          device name and must not crowd it out. -->
     <string name="conn_on">Connected</string>
     <string name="conn_off">Disconnected</string>
+    <string name="bt_off_connect">Bluetooth is off. Turn it on to connect.</string>
     <string name="conn_action_connect">Connect</string>
     <string name="conn_action_disconnect">Disconnect</string>
     <string name="conn_connecting">Connecting…</string>
@@ -59,7 +60,8 @@
     <string name="row_game_title">Low latency mode</string>
     <string name="row_game_sub">Stays in sync with video</string>
     <string name="row_hires_title">High-quality audio</string>
-    <string name="row_hires_sub">Raises the bitrate and sampling rate, up to 192 kHz</string>
+    <string name="row_hires_sub">Better sound quality</string>
+    <string name="row_hires_sub_no_spatial">Better sound quality. Turns 3D audio off.</string>
     <string name="row_hires_sub_off">Standard bitrate and sampling rate (48 kHz)</string>
     <string name="row_hires_sub_codec">The phone plays %1$s. For the full effect choose %2$s in the phone\'s Bluetooth settings</string>
     <string name="row_hires_sub_pc">The computer plays %1$s. High-quality audio needs LHDC or LDAC, which this computer does not use with these earbuds.</string>
@@ -101,10 +103,10 @@
     <string name="row_wear_sub">Pause when you take the earbuds out</string>
     <string name="row_alert_title">Alert sound volume</string>
     <string name="wear_title">Wear detection</string>
-    <string name="wear_firmware_title">Auto play/pause</string>
+    <string name="wear_firmware_title">Pause when one is out</string>
     <string name="wear_firmware_sub">The earbuds pause when either one is taken out and resume when it is back</string>
-    <string name="wear_smart_title">Smart auto-pause (experimental)</string>
-    <string name="wear_smart_sub">Pause only when both earbuds are out. Never auto-plays. Needs the background service</string>
+    <string name="wear_smart_title">Pause when both are out</string>
+    <string name="wear_smart_sub">Does not resume by itself. Needs \"Stay connected in background\".</string>
     <string name="row_find_title">Find my earbuds</string>
     <string name="row_find_sub">Ring both earbuds</string>
     <string name="earbuds_section_features">Features</string>
@@ -137,7 +139,7 @@
     <string name="row_lost_title">Lost reminder</string>
     <string name="row_lost_title_experimental">Lost reminder (experimental)</string>
     <string name="experimental_tag">(experimental)</string>
-    <string name="row_lost_sub">Reminds you when an earbud may be lost</string>
+    <string name="row_lost_sub">Warns you when an earbud falls out</string>
     <string name="row_find_phone_title">Find phone</string>
     <string name="row_find_phone_sub">An earbud gesture rings this phone</string>
     <string name="find_phone_ringing">Your earbuds are ringing this phone</string>
@@ -216,7 +218,7 @@
     <string name="eq_dyn_original">Dynaudio original sound</string>
     <string name="eq_dyn_hires">Dynaudio high-resolution</string>
     <string name="eq_crisp_highs">Crisp highs</string>
-    <string name="eq_basswave">Bass boost</string>
+    <string name="eq_basswave">Dynamic bass</string>
     <string name="eq_basswave_sub">Deeper bass that adapts to the music</string>
     <string name="eq_bass_low">Low frequencies</string>
     <string name="eq_bass_mid">Medium frequencies</string>
@@ -262,7 +264,7 @@
 
     <!-- Home-screen row that opens this screen. Placed above App update. -->
     <string name="row_gesture_title">Earbud gestures</string>
-    <string name="row_gesture_sub">Bind taps and slides</string>
+    <string name="row_gesture_sub">Choose what taps, slides and holds do</string>
 
     <string name="gesture_title">Earbud gestures</string>
 
@@ -301,13 +303,13 @@
     <string name="gesture_action_open_app">Open app</string>
     <string name="gesture_open_app_named">Open %1$s</string>
     <string name="open_app_hint">The gesture opens this app. Tap the gesture once and pick QuickBuds with “Always” in the system dialog. If another app opens, clear its defaults in the system settings.</string>
-    <string name="gesture_action_game">Game mode</string>
+    <string name="gesture_action_game">Low latency mode</string>
     <string name="gesture_action_volume">Volume control</string>
     <string name="gesture_action_switch_track">Switch track</string>
     <string name="gesture_action_volume_up">Volume up</string>
     <string name="gesture_action_volume_down">Volume down</string>
     <string name="gesture_action_switch_device">Switch devices</string>
-    <string name="gesture_action_anc_on">Active noise reduction, last used mode</string>
+    <string name="gesture_action_anc_on">Noise canceling, last strength</string>
     <string name="gesture_action_anc_on_short">ANC</string>
     <string name="gesture_action_anc_adaptive">Adaptive</string>
     <string name="gesture_action_anc_transparency">Transparency</string>
@@ -389,8 +391,6 @@
     <string name="qs_native_title">Windows 11 style</string>
     <string name="qs_native_sub">The card looks like the Quick Settings panel</string>
     <string name="qs_anc_level">Noise cancelling level</string>
-    <string name="settings_behavior">Behavior</string>
-    <string name="settings_notif_widgets">Notifications and widgets</string>
     <string name="settings_help">Help and feedback</string>
     <string name="settings_notif_sub">Battery notification, status chip and buttons</string>
     <string name="settings_widgets_sub">Home screen widgets and Quick Settings tiles</string>
@@ -405,8 +405,8 @@
     <string name="layout_cancel">Cancel</string>
     <string name="settings_haptics_title">Haptic feedback</string>
     <string name="settings_haptics_sub">Vibrate when a setting changes</string>
-    <string name="settings_anc_pick_title">Pick the ANC strength first</string>
-    <string name="settings_anc_pick_sub">Tapping ANC waits for Low, Medium or High. Off: ANC uses the last strength.</string>
+    <string name="settings_anc_pick_title">Choose strength first</string>
+    <string name="settings_anc_pick_sub">On: noise canceling starts after you pick a strength. Off: it uses the last one.</string>
     <string name="settings_clear_battery_title">Hide old battery levels</string>
     <string name="settings_clear_battery_sub">Clear a level the buds stop reporting, like the case after the lid closes</string>
     <string name="settings_full_notif_title">Battery in the notification</string>
@@ -417,10 +417,10 @@
     <string name="settings_lock_notif_sub">The notification cannot be swiped away. Off: it can be swiped away</string>
     <string name="settings_short_buttons_title">Short button labels</string>
     <string name="settings_short_buttons_sub">Buttons show only the name. A dot marks the one that is on. Off: full labels</string>
-    <string name="settings_background_title">Background service</string>
-    <string name="settings_background_sub">Stay connected with the app closed</string>
-    <string name="settings_background_warn_title">Turn off the background service?</string>
-    <string name="settings_background_warn_body">QuickBuds will only stay connected while the app is open. The widget will not work properly and the earbuds will not reconnect by themselves.</string>
+    <string name="settings_background_title">Stay connected in background</string>
+    <string name="settings_background_sub">Off: widgets, tiles and controls work only in the open app. Audio keeps playing.</string>
+    <string name="settings_background_warn_title">Turn off Stay connected?</string>
+    <string name="settings_background_warn_body">Audio keeps playing. With the app closed, these stop: battery notification, warnings, popup, widgets and tiles.</string>
     <string name="settings_background_warn_action">Turn off</string>
     <string name="settings_devtools_title">Dev tools button</string>
     <string name="settings_devtools_sub">Show dev tools in the header</string>
@@ -497,9 +497,9 @@
     <string name="tile_off">Off</string>
     <string name="cycle_intro">Pick at least 2 modes. A tap on the Noise control tile or the Noise cycle button moves to the next mode, in this order.</string>
     <string name="tile_hold_hint">Hold the %1$s tile to pick any noise mode from a list.</string>
-    <string name="settings_cycle_sub">Modes for the tile and the widget button</string>
-    <string name="settings_tile_title">Quick Settings tile</string>
-    <string name="widget_cycle_name">QuickBuds noise cycle</string>
+    <string name="settings_cycle_sub">The modes a tap on the tile or widget goes through</string>
+    <string name="settings_tile_title">Noise cycle modes</string>
+    <string name="widget_cycle_name">Noise cycle</string>
     <string name="widget_tap_opens_title">Tap opens QuickBuds</string>
     <string name="widget_tap_opens_sub">A tap on the widget opens the app</string>
     <string name="widget_style_nothing" translatable="false">Pixel art</string>
@@ -510,8 +510,8 @@
     <string name="widget_mode_anc_high">ANC High</string>
     <string name="widget_mode_anc_smart">ANC Smart</string>
     <string name="widget_low_latency">Low latency</string>
-    <string name="widget_battery_name">QuickBuds battery</string>
-    <string name="widget_strip_name">QuickBuds battery strip</string>
+    <string name="widget_battery_name">Battery</string>
+    <string name="widget_strip_name">Battery rings</string>
     <string name="settings_language_title">Language</string>
     <string name="language_system">System default</string>
 
@@ -598,14 +598,15 @@
     <string name="tap_level_warning">Below the default level, taps can trigger by accident, for example with a hat or glasses, when touching your hair or during exercise.</string>
     <string name="dual_section_all">Devices</string>
     <string name="dual_not_connected">Not connected</string>
+    <string name="offline_note">Connect the earbuds to change these settings.</string>
     <string name="dual_connect_q">Connect %1$s?</string>
     <string name="dual_disconnect_q">Disconnect %1$s?</string>
     <string name="dual_forget_body">The earbuds remove this device. To use it again, pair it again.</string>
     <string name="dual_preferred">Preferred device</string>
     <string name="dual_preferred_auto">Automatic</string>
     <string name="dual_preferred_sub">When it is in range, the earbuds connect to it first.</string>
-    <string name="widget_pages_name">QuickBuds battery and controls</string>
-    <string name="widget_controls_name">QuickBuds controls</string>
+    <string name="widget_pages_name">Battery and controls</string>
+    <string name="widget_controls_name">Controls</string>
     <string name="widget_settings_title">Widget settings</string>
     <string name="widget_setup_title">Widget buttons</string>
     <string name="widget_setup_hint">Pick up to 4 buttons. The widget shows them in this order.</string>
@@ -709,7 +710,7 @@
     <string name="setup_skip">Skip</string>
     <string name="settings_setup_title">Setup guide</string>
     <string name="setup_bg_title">Stay connected</string>
-    <string name="setup_bg_body">The background service keeps the widgets working and reconnects the earbuds. It sleeps while the phone is locked.</string>
+    <string name="setup_bg_body">Keeps widgets, tiles and warnings working. The control link pauses while the phone is locked, unless a warning or Find my phone needs it.</string>
     <string name="setup_look_title">Pick a look</string>
     <string name="setup_look_body">Choose a style and a theme. You can change both in Settings.</string>
     <string name="setup_earbuds_title">Your earbuds</string>
@@ -775,10 +776,7 @@
     <string name="notif_buttons_title">Notification buttons</string>
     <string name="notif_buttons_sub">Up to 3 buttons in the notification</string>
     <string name="notif_buttons_hint">Pick up to 3 buttons. The notification shows them in this order.</string>
-    <string name="setup_notif_title">The notification</string>
-    <string name="setup_notif_body">Android needs this notification while QuickBuds keeps the connection. It can show the battery, a status bar chip and up to 3 buttons.</string>
     <string name="setup_tiles_title">Quick Settings tiles</string>
-    <string name="setup_tiles_body">Add QuickBuds tiles to the quick panel. A tap switches the setting. Hold Noise control to pick any mode.</string>
     <string name="setup_tiles_old">Swipe down twice, tap the pencil, then drag the QuickBuds tiles into the panel.</string>
     <string name="setup_tiles_added">Added</string>
     <string name="setup_tiles_remove">To remove a tile, swipe down twice, tap the pencil, then drag the tile out of the panel.</string>
@@ -1021,7 +1019,7 @@
     <string name="privacy_disable_all">Turn off all online features</string>
     <string name="privacy_disable_all_sub">Install count, update checks, and betas</string>
     <string name="privacy_all_disabled">Online features turned off</string>
-    <string name="settings_anc_connect_title">Mode on connect</string>
+    <string name="settings_anc_connect_title">Noise mode on connect</string>
     <string name="settings_anc_connect_sub">Apply a noise mode when buds connect</string>
     <string name="anc_connect_keep">Keep earbuds\' mode</string>
     <string name="anc_connect_last">Restore last mode</string>

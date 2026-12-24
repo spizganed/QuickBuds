@@ -1210,7 +1210,12 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         if (connectedUi == false) return
         states[Feature.HIRES_CODEC]?.let { v ->
             hiresSwitch?.let { setSwitchFromBuds(it, v == 1) }
-            hiresSubtitle?.setText(if (v == 1) R.string.row_hires_sub else R.string.row_hires_sub_off)
+            hiresSubtitle?.setText(when {
+                v != 1 -> R.string.row_hires_sub_off
+                // One turns the other off, but only where this screen has a 3D audio switch of the buds.
+                spatialSwitch != null && !spatialSwitchOnly(this) && !phoneSpatial(this) -> R.string.row_hires_sub_no_spatial
+                else -> R.string.row_hires_sub
+            })
         }
         val codec = manager.codec.takeIf { codecPicker() }
         if (codec != null) hiresSubtitle?.text = codecName(codec)
@@ -1400,7 +1405,7 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
     private fun connectDirectly() {
         val adapter = getSystemService(BluetoothManager::class.java)?.adapter
         if (adapter == null || !adapter.isEnabled) {
-            toast("Bluetooth is off.")
+            toast(getString(R.string.bt_off_connect))
             return
         }
         val device = BudsDevice.find(this)

@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Controls widget: 2x2 tiles, one selected. White, tinted at runtime. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp" android:height="24dp"
-    android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="#FFFFFF" android:pathData="M5,2.6h3.6a2.4,2.4 0 0,1 2.4,2.4v3.6a2.4,2.4 0 0,1 -2.4,2.4h-3.6a2.4,2.4 0 0,1 -2.4,-2.4v-3.6a2.4,2.4 0 0,1 2.4,-2.4z" />
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M15.8,3.6h2.8a1.8,1.8 0 0,1 1.8,1.8v2.8a1.8,1.8 0 0,1 -1.8,1.8h-2.8a1.8,1.8 0 0,1 -1.8,-1.8v-2.8a1.8,1.8 0 0,1 1.8,-1.8zM5.4,14h2.8a1.8,1.8 0 0,1 1.8,1.8v2.8a1.8,1.8 0 0,1 -1.8,1.8h-2.8a1.8,1.8 0 0,1 -1.8,-1.8v-2.8a1.8,1.8 0 0,1 1.8,-1.8zM15.8,14h2.8a1.8,1.8 0 0,1 1.8,1.8v2.8a1.8,1.8 0 0,1 -1.8,1.8h-2.8a1.8,1.8 0 0,1 -1.8,-1.8v-2.8a1.8,1.8 0 0,1 1.8,-1.8z" />
-</vector>

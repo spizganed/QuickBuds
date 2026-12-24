@@ -208,7 +208,7 @@ object SettingRowFactory {
     fun lockOffline(root: LinearLayout, connected: Boolean) {
         var note = root.findViewWithTag<View>(OFFLINE_TAG)
         if (note == null && !connected) {
-            note = sectionLabel(root.context, R.string.dual_not_connected).apply { tag = OFFLINE_TAG }
+            note = sectionLabel(root.context, R.string.offline_note).apply { tag = OFFLINE_TAG }
             root.addView(note, 1)
         }
         note?.visibility = if (connected) View.GONE else View.VISIBLE
