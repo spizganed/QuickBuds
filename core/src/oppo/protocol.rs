@@ -44,6 +44,7 @@ pub fn decode(p: &[u8]) -> Option<Event> {
         Inbound::Gestures(b) => Event::KeyFunctions(b.into_iter().map(|x| [x.dev, x.button, x.act, x.func]).collect()),
         Inbound::Features(f) => Event::Features(f),
         Inbound::FeaturePush(f) => Event::FeaturePush(f.into_iter().collect()),
+        Inbound::VolumeEnhancer(on) => Event::VolumeEnhancer(on),
         Inbound::AlertVolume(l) | Inbound::Public(Public::AlertVolume(l)) => Event::AlertVolume(l),
         Inbound::TapLevel { level, default: Some(d) } => Event::TapLevel(level, d),
         Inbound::TapLevel { level, default: None } | Inbound::Public(Public::TapLevel(level)) => Event::TapPush(level),
@@ -318,6 +319,8 @@ mod tests {
     #[test]
     fn earbud_settings_replies() {
         assert!(matches!(decode(&build_packet(0x8130, 1, &[0, 6])), Some(Event::AlertVolume(6))));
+        assert!(matches!(decode(&build_packet(0x8110, 1, &[0, 1])), Some(Event::VolumeEnhancer(true))));
+        assert!(matches!(decode(&build_packet(0x8110, 1, &[0, 0])), Some(Event::VolumeEnhancer(false))));
         assert!(matches!(decode(&build_packet(0x8427, 1, &[0, 3])), Some(Event::AlertVolume(3))));
         assert!(matches!(decode(&build_packet(0x8133, 1, &[0, 2, 3])), Some(Event::TapLevel(2, 3))));
         assert!(matches!(decode(&build_packet(EVT_PUSH, 0xFF, &[0x0F, 0x10, 0, 4])), Some(Event::TapPush(4))));

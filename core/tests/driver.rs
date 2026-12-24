@@ -604,3 +604,21 @@ fn a_refused_write_counts_as_a_nak_for_the_model_test() {
     d.on_bytes(end + 5, 0, &build_packet(0x8406, seq, &[1]));
     assert_eq!(d.snapshot().write_naks, 2);
 }
+
+#[test]
+fn the_volume_enhancer_shows_what_the_buds_report() {
+    let mut d = Driver::new(Settings::default());
+    let end = init(&mut d);
+    // The capability reply of the realme Buds Air 5: bit 11 lists the write and its read.
+    d.on_bytes(end + 1, 0, &build_packet(0x8100, 1, &[0, 0xBF, 0x0F, 0x5A, 0x00]));
+    d.on_bytes(end + 2, 0, &build_packet(0x8110, 2, &[0, 0]));
+    assert_eq!(d.snapshot().volume_enhancer, Some(false));
+    let e = d.command(end + 3, Cmd::VolumeEnhancer(true));
+    let s = seq_sent(&e, 0x0407);
+    assert!(run_to(&mut d, end + 4, end + 400).contains(&0x0110));
+    d.on_bytes(end + 401, 0, &build_packet(0x8407, s, &[0]));
+    assert_eq!(d.snapshot().volume_enhancer, Some(true));
+    // The read has the last word.
+    d.on_bytes(end + 402, 0, &build_packet(0x8110, 3, &[0, 0]));
+    assert_eq!(d.snapshot().volume_enhancer, Some(false));
+}

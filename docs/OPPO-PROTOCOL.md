@@ -218,7 +218,7 @@ The table has 69 bits. Bits past the buds' bitmap length are off `[VENDOR]`. Bud
 | 8 | `0x010C` `0x0404` |
 | 9 | `0x0405` |
 | 10 | `0x0406` `0x010F` |
-| 11 | `0x0407` |
+| 11 | `0x0407`, `0x0110` |
 | 12 | - |
 | 13 | `0x0408` |
 | 14 | `0x0409` |
@@ -342,7 +342,7 @@ Details in the sections cited. `—` = empty payload.
 | `0x0105` | Firmware version | — → `00 <count> <triples>` | 6 |
 | `0x0106` | Battery | — → `00 <count> <part> <raw>...` | 13 |
 | `0x0107` | Upgrade capability | — → `00 <count>`, then `<count>` × 2 bytes | 22 |
-| `0x0110` | Unknown; realme Link reads it on connect | — → `00 00` on the T310 `[CAPTURE]` | 22 |
+| `0x0110` | Volume enhancer state; realme Link reads it on connect | — → `00 <01 on, 00 off>` `[CAPTURE]` (T300 `01`; T310, Air 5 `00`) | 22 |
 | `0x0120` | Unknown; realme Link reads it on connect. The Buds 4 firmware names it language `[FIRMWARE]` | — → `00 03` on the T310 `[CAPTURE]` | 22 |
 | `0x0108` | Gesture table | — → `00 <count> <entries>` | 15 |
 | `0x0109` | Wearing | — → `00 <count> <part> <state>...` | 13 |
@@ -416,7 +416,7 @@ Details in the sections cited. `—` = empty payload.
 | `0x0404` | ANC mode / hold cycle | `01 01 <mask>` / `02 <kind> <mask>` | 14 |
 | `0x0405` | Fit test | `01` / `00` | 20 |
 | `0x0406` | Select built-in EQ | `<id>` | 17 |
-| `0x0407` | Volume enhancer (realme Buds T01; T310 and T500 Pro untested) | `<01 on, 00 off>` | 22 |
+| `0x0407` | Volume enhancer (realme Buds T01; T310, T500 Pro and Air 5 untested); `0x0110` reads it | `<01 on, 00 off>` | 22 |
 | `0x0408` | Related-device list | `<hostType> <host MAC 6> <count>`, then `<type> <MAC 6> <state>` per device; at most 6 | 22 |
 | `0x0409` | Unused | — | 22 |
 | `0x040B` | Device action (realme Link) | `01 <MAC> <00 disconnect \| 01 connect \| 02 forget>` | 19 |

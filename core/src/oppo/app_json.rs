@@ -81,6 +81,7 @@ pub fn state(d: &Driver) -> Value {
         "switches": if s.features_read { Value::Object(switches) } else { Value::Null },
         "tap": s.tap_level.map(|(l, d)| [l, d]),
         "alert": s.alert_volume,
+        "volumeEnhancer": s.volume_enhancer,
         "devices": devices,
         "preferred": s.preferred.as_ref().map(mac),
         "firmware": s.firmware,

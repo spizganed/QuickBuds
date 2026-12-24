@@ -40,6 +40,7 @@ pub const CMD_FIND_BUDS: u16 = 0x0400;
 pub const CMD_SET_ALERT_VOLUME: u16 = 0x0427;
 
 pub const CMD_QUERY_ALERT_VOLUME: u16 = 0x0130;
+pub const CMD_QUERY_VOLUME_ENHANCER: u16 = 0x0110;
 
 /// `<level>` 1..5; read `0x0133` -> `00 <level> <default>` (OPPO-PROTOCOL.md section 18, unverified).
 pub const CMD_SET_TAP_LEVEL: u16 = 0x042D;
@@ -619,6 +620,7 @@ pub enum Event {
     /// `0x0503`: switches the buds changed, after a `0x0403` write or a gesture.
     FeaturePush(Vec<(u8, u8)>),
     AlertVolume(u8),
+    VolumeEnhancer(bool),
     /// (selected, offered types)
     GameSound(u8, Vec<u8>),
     HeadMotion(u8),
@@ -754,6 +756,7 @@ pub fn describe(e: &Event) -> String {
         Event::AncRaw(raw) => format!("ANC mode bit {} (0x{raw:X})", raw.trailing_zeros()),
         Event::SmartLevel(m) => format!("Smart level mask 0x{m:X}"),
         Event::GameMode(pl) => format!("Low latency push {}", hex(pl)),
+        Event::VolumeEnhancer(v) => format!("Volume enhancer {}", if *v { "on" } else { "off" }),
         Event::AlertVolume(l) => format!("Alert volume {l}"),
         Event::GameSound(t, all) => format!("Game sound type {t} (offered {all:?})"),
         Event::SpatialType(t) => format!("Spatial type {t}"),
@@ -999,7 +1002,7 @@ pub fn cmd_name(cmd: u16) -> Option<&'static str> {
         CMD_GAME_EQ_STATE => "Game equalizer state",
         // Commands of the vendor apps that QuickBuds does not send (OPPO-PROTOCOL.md sections 7, 9 and 22).
         0x0101 => "Remote MTU", 0x0102 => "Remote vendor id", 0x0104 => "Remote protocol version", 0x0107 => "Upgrade capability",
-        0x010B => "Colour id", 0x0110 => "Unknown query 0110", 0x0117 => "Earphone identity", 0x0118 => "Ear-restore data",
+        0x010B => "Colour id", 0x0110 => "Query volume enhancer", 0x0117 => "Earphone identity", 0x0118 => "Ear-restore data",
         0x0119 => "Zen-mode file information", 0x011C => "Related-device info", 0x011D => "Free-dialog recovery time",
         0x0120 => "Unknown query 0120", 0x0121 => "Tone list", 0x0125 => "Account key", 0x0126 => "Spine-health history",
         0x0127 => "Screen-off broadcast delay", 0x0129 => "Spine-health calibration state", 0x012E => "AI summary type",

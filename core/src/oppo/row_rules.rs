@@ -55,7 +55,7 @@ pub const SWITCH_ROWS: [(u8, &str); 17] = [
     (0x26, "findPhone"), (0x36, "virtualBass"), (FEATURE_GAME_EQ, GAME_EQ),
 ];
 
-/// Write-only rows: the buds do not report them, so the model flag alone shows the row. (flag, row key).
+/// Rows outside the `0x0403` switches (`0x0407`; auto answer is never read back), so the model flag alone shows the row. (flag, row key).
 pub const WRITE_ONLY_ROWS: [(&str, &str); 2] = [("volumeEnhancer", "volumeEnhancer"), ("autoAnswer", "autoAnswer")];
 
 const GAME_IDS: [u8; 2] = [FEATURE_GAME_MODE, FEATURE_GAME_MODE_MAIN];

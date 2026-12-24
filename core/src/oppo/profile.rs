@@ -37,7 +37,7 @@ impl<'a> Profile<'a> {
     pub fn wind_mode(&self) -> bool { self.flag("windMode") }
     /// The lowest firmware with the wind switch (realme Link's gate). Older firmware answers `1A=0` for any id.
     pub fn wind_firmware(&self) -> Option<&'a str> { self.0.and_then(|m| m["windFirmware"].as_str()) }
-    /// A write-only row flag (`volumeEnhancer`, `autoAnswer`): the buds do not report it.
+    /// A row that the model flag alone shows (`volumeEnhancer`, `autoAnswer`).
     pub fn write_only(&self, key: &str) -> bool { self.flag(key) }
     pub fn hi_res(&self) -> bool { self.flag("hiRes") }
     /// 3D audio and Hi-Res are one switch each, written alone (realme).

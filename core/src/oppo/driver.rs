@@ -57,7 +57,7 @@ pub enum Cmd {
     GameEq(bool),
     /// `0x0420 01 <state>` only: the phone's app watcher saw a game app come (true) or go.
     GameEqState(bool),
-    /// `0x0407`: volume enhancer, write only.
+    /// `0x0407`: volume enhancer, then the `0x0110` read-back.
     VolumeEnhancer(bool),
     /// `0x0114`: the codec again; the phone can switch codec after the connect.
     CodecRead,
@@ -153,6 +153,7 @@ pub struct Snapshot {
     /// not because the buds have no switches: the phone keeps its saved reply.
     pub features_read: bool,
     pub alert_volume: Option<u8>,
+    pub volume_enhancer: Option<bool>,
     /// (level, the buds' default)
     pub tap_level: Option<(u8, u8)>,
     /// (selected, offered types) from `0x812B`.
@@ -287,6 +288,7 @@ enum Pending {
     Spatial(u8),
     Head(u8),
     Tap(u8),
+    VolumeEnhancer(bool),
 }
 
 impl Pending {
@@ -624,6 +626,7 @@ impl Driver {
             Pending::GameSound(t) => if let Some(g) = s.game_sound.as_mut() { g.0 = t },
             Pending::Spatial(t) => s.spatial_type = Some(t),
             Pending::Head(t) => s.head_motion = Some(t),
+            Pending::VolumeEnhancer(on) => s.volume_enhancer = Some(on),
             Pending::Tap(l) => s.tap_level = Some((l, s.tap_level.map_or(0, |t| t.1))),
         }
         true
@@ -1037,6 +1040,7 @@ impl Driver {
                 Some(on) => s.low_latency = Some(on),
                 None => return false,
             },
+            Event::VolumeEnhancer(on) => s.volume_enhancer = Some(on),
             Event::AlertVolume(l) => s.alert_volume = Some(l),
             Event::TapLevel(l, d) => s.tap_level = Some((l, d)),
             Event::TapPush(l) => s.tap_level = Some((l, s.tap_level.map_or(0, |t| t.1))),
@@ -1175,7 +1179,7 @@ impl Driver {
             Cmd::SpatialType(t) => self.write_read(Step::Write(cmd::spatial(t), Pending::Spatial(t)), 400, CMD_QUERY_SPATIAL_TYPE),
             Cmd::Codec(c, hires) => vec![tx(cmd::codec(c, hires))],
             Cmd::GameEqState(on) => vec![tx(cmd::game_eq(on))],
-            Cmd::VolumeEnhancer(on) => vec![tx(cmd::volume_enhancer(on))],
+            Cmd::VolumeEnhancer(on) => self.write_read(Step::Write(cmd::volume_enhancer(on), Pending::VolumeEnhancer(on)), 250, CMD_QUERY_VOLUME_ENHANCER),
             Cmd::CodecRead => if self.s.caps.supports(CMD_QUERY_CODEC) { vec![tx(cmd::codec_read())] } else { vec![] },
             Cmd::PreferredRead => if self.s.caps.supports(CMD_QUERY_PREFERRED) { vec![tx(cmd::preferred_read())] } else { vec![] },
             Cmd::HeadMotion(t) => self.write_read(Step::Write(cmd::head_gesture(t), Pending::Head(t)), 400, CMD_QUERY_HEAD_MOTION),
@@ -1185,6 +1189,9 @@ impl Driver {
                 for cmd in [CMD_QUERY_ALERT_VOLUME, CMD_QUERY_TAP_LEVEL, CMD_QUERY_GAME_SOUND, CMD_QUERY_HEAD_MOTION] {
                     if !self.s.caps.supports(cmd) { continue; }
                     st.extend([Step::Tx(cmd, None, vec![]), Step::Wait(120)]);
+                }
+                if Profile(self.s.model).write_only("volumeEnhancer") && self.s.caps.supports(CMD_QUERY_VOLUME_ENHANCER) {
+                    st.push(Step::Tx(CMD_QUERY_VOLUME_ENHANCER, None, vec![]));
                 }
                 st
             }

@@ -84,6 +84,7 @@ object OpoProtocol {
     /** Tap sensitivity 1..5 (lower triggers more easily): `0x042D <level>`, read `0x0133` -> `00 <level> <default>`. `[VENDOR]` */
     const val CMD_SET_TAP_LEVEL = 0x042D
     const val CMD_QUERY_TAP_LEVEL = 0x0133
+    const val CMD_QUERY_VOLUME_ENHANCER = 0x0110
 
     // --- Golden Sound test (OPPO-PROTOCOL.md §20), `[CAPTURE]` 2026-09-29 + `[VENDOR]` ---
     const val CMD_GOLDEN_DETECT = 0x040D      // q0: ear scan `04 01|00 <uid>`, hearing test `02 01|00`

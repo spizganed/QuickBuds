@@ -175,6 +175,7 @@ class BudsConnectionManager(private val context: Context) {
 
         /** The buds reported their alert-sound volume (1..10), see [alertVolume]. */
         fun onAlertVolume(level: Int) {}
+        fun onVolumeEnhancer(on: Boolean) {}
 
         /** The paired-device list changed, see [devices]. */
         fun onDevices(list: List<PairedDevice>) {}
@@ -753,7 +754,7 @@ class BudsConnectionManager(private val context: Context) {
 
     private fun featurePrefs() = context.getSharedPreferences(ThemeRes.PREFS_NAME, Context.MODE_PRIVATE)
 
-    /** `0x0407`: the buds report the volume enhancer in no read, so this is a write only. */
+    /** `0x0407`, then the `0x0110` read-back if the buds list it ([Listener.onVolumeEnhancer]). */
     fun setVolumeEnhancer(on: Boolean) { rust?.command("volumeEnhancer", "on" to on) }
 
     /**
@@ -1438,6 +1439,11 @@ class BudsConnectionManager(private val context: Context) {
             calls += { it.onEqState() }
         }
         if (changed("tap")) st.optJSONArray("tap")?.let { t -> calls += { it.onTapLevel(t.getInt(0), t.getInt(1)) } }
+        if (changed("volumeEnhancer") && !st.isNull("volumeEnhancer")) st.getBoolean("volumeEnhancer").let { on ->
+            // The row shows it before the next read.
+            featurePrefs().edit().putBoolean("volumeEnhancer", on).apply()
+            calls += { it.onVolumeEnhancer(on) }
+        }
         if (changed("alert")) intOrNull("alert")?.let { v -> alertVolume = v; calls += { it.onAlertVolume(v) } }
         if (changed("devices")) {
             val list = st.optJSONArray("devices")?.let { a -> (0 until a.length()).map { i ->

@@ -27,7 +27,7 @@ fn mac_at(p: &[u8], i: usize) -> Option<[u8; 6]> {
 /// Commands behind each bit of the `0x8100` reply (OPPO-PROTOCOL.md §5).
 const BITS: [&[u16]; 69] = [
     &[0x0105], &[0x0106], &[0x0107], &[0x0108, 0x0401, 0x0416], &[0x0109], &[0x0400], &[0x0402], &[0x0403],
-    &[0x010C, 0x0404], &[0x0405], &[0x0406, 0x010F], &[0x0407], &[], &[0x0408], &[0x0409], &[], &[],
+    &[0x010C, 0x0404], &[0x0405], &[0x0406, 0x010F], &[0x0407, 0x0110], &[], &[0x0408], &[0x0409], &[], &[],
     &[0x0114], &[], &[0x040E, 0x040D, 0x0115, 0x0116], &[0x040F], &[0x0410, 0x0119], &[0x0205], &[0x0F00],
     &[], &[0x0118, 0x0411], &[0x011A, 0x0412], &[0x011C, 0x0413], &[], &[0x0112, 0x040B],
     &[0x011E, 0x011F, 0x0415], &[0x040D], &[], &[0x0121, 0x0417], &[0x0122, 0x0418], &[0x0419],
@@ -174,6 +174,8 @@ pub enum Inbound {
     /// `0x812C`: `(band 1-3, level)`.
     BassBands(Vec<(u8, i8)>),
     AlertVolume(u8),
+    /// `0x8110`.
+    VolumeEnhancer(bool),
     /// `default` is absent in a push.
     TapLevel { level: u8, default: Option<u8> },
     /// `0x812A` and push `0x0510`: 0 off, 1 fixed, 2 head tracking.
@@ -272,6 +274,7 @@ pub fn decode(m: &Message) -> Option<Inbound> {
         // Pushes after a change (realme Buds T500 Pro capture): the custom list without a status byte, one band.
         0x0506 => Inbound::EqCustom(presets(p)?),
         0x0508 => match p { [_, _, level, band, ..] => Inbound::BassBands(vec![(*band, *level as i8)]), _ => return None },
+        0x8110 => Inbound::VolumeEnhancer(*ok(p)?.first()? == 1),
         0x8130 => Inbound::AlertVolume(*ok(p)?.first()?),
         0x8133 => match ok(p)? { [level, default, ..] => Inbound::TapLevel { level: *level, default: Some(*default) }, _ => return None },
         0x812A => Inbound::Spatial(*ok(p)?.first()?),

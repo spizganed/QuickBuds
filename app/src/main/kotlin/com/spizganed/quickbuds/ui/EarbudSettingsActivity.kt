@@ -38,6 +38,7 @@ class EarbudSettingsActivity : Activity(), BudsConnectionManager.Listener {
     private lateinit var alertSpeaker: ImageView
     private var firmwareText: TextView? = null
     private var tapSlider: LevelSliderView? = null
+    private var volumeEnhancerSwitch: android.widget.Switch? = null
     private var tapWarning: TextView? = null
     private var gameSoundText: TextView? = null
     private var headMotionText: TextView? = null
@@ -70,6 +71,7 @@ class EarbudSettingsActivity : Activity(), BudsConnectionManager.Listener {
             }
             if (tapSlider != null && Capabilities.supports(this@EarbudSettingsActivity, OpoProtocol.CMD_QUERY_TAP_LEVEL))
                 manager?.refreshTapLevel()
+            else if (volumeEnhancerSwitch != null) manager?.refreshTapLevel()
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
@@ -234,13 +236,17 @@ class EarbudSettingsActivity : Activity(), BudsConnectionManager.Listener {
             R.string.row_virtual_bass_title, R.string.row_virtual_bass_sub)
         syncSwitch(RowRules.AUTO_VOLUME, Feature.SMART_VOLUME, R.drawable.ic_volume,
             R.string.row_smart_volume_title, R.string.row_smart_volume_sub)
-        // Write-only: the buds do not report it, so the last tap is remembered (realme Buds T01, report 25).
+        // The buds report it (0x0110). Until then, or if they do not list the read, the last known state shows;
+        // buds without the read start on (realme Buds T01, report 25).
         if (RowRules.VOLUME_ENHANCER in rows) {
             val prefs = getSharedPreferences(ThemeRes.PREFS_NAME, Context.MODE_PRIVATE)
-            val sw = SettingRowFactory.buildSwitch(this, prefs.getBoolean("volumeEnhancer", true))
+            val reads = Capabilities.supports(this, OpoProtocol.CMD_QUERY_VOLUME_ENHANCER)
+            val sw = SettingRowFactory.buildSwitch(this, prefs.getBoolean("volumeEnhancer", !reads))
+            volumeEnhancerSwitch = sw
             sw.setOnCheckedChangeListener { _, on ->
                 if (syncing) return@setOnCheckedChangeListener
-                prefs.edit().putBoolean("volumeEnhancer", on).apply()
+                // With the read, the buds' report moves the switch.
+                if (reads) quiet { sw.isChecked = !on } else prefs.edit().putBoolean("volumeEnhancer", on).apply()
                 manager?.setVolumeEnhancer(on)
             }
             if (card.childCount > 0) card.addView(SettingRowFactory.buildDivider(this))
@@ -467,6 +473,10 @@ class EarbudSettingsActivity : Activity(), BudsConnectionManager.Listener {
         if (bound) unbindService(connection)
         bound = false
         manager = null
+    }
+
+    override fun onVolumeEnhancer(on: Boolean) {
+        runOnUiThread { quiet { volumeEnhancerSwitch?.isChecked = on } }
     }
 
     override fun onAlertVolume(level: Int) {
