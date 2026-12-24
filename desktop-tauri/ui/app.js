@@ -444,7 +444,7 @@ function buildWindow(){
         <div class="s" style="margin:0">${$t('problem_capture_hint')}</div>
         <div class="row" style="padding:0">${sw('fblog')}<div class="txt"><div class="t">${$t('problem_log_title')}</div><div class="s">${$t('problem_log_sub')}</div></div></div></div>
     </div>
-    <div class="ph"><span class="s" id="fbNote" style="flex:1;margin:0;white-space:pre-line">${$t('problem_intro')}</span><button class="btn press" data-act="fbprev">${$t('problem_preview')}</button><button class="btn pri press" id="fbSend" data-act="fbsend">${$t('problem_send')}</button></div>
+    <div class="ph"><span class="s" id="fbNote" style="flex:1;margin:0;white-space:pre-line">${$t('problem_intro')} ${$t('problem_contact')}</span><button class="btn press" data-act="url" data-v="https://github.com/spizganed/QuickBuds/issues">GitHub</button><button class="btn press" data-act="url" data-v="https://discord.gg/pvsnEf9TrZ">Discord</button><button class="btn press" data-act="fbprev">${$t('problem_preview')}</button><button class="btn pri press" id="fbSend" data-act="fbsend">${$t('problem_send')}</button></div>
   </section>
 
   <section class="page" data-page="test" hidden>
@@ -884,6 +884,7 @@ document.addEventListener('click',ev=>{
     if(a==='tmark'){QBLIVE.send({t:'test_mark',i:+b.dataset.i,mark:+b.dataset.m});return;}
     if(a==='tprev'){QBLIVE.testPreview();return;}
     if(a==='tsend'){QBLIVE.send({t:'test_send'});return;}
+    if(a==='tyes'||a==='tno'){QBLIVE.send({t:'test_answer',yes:a==='tyes'});return;}
     if(a==='tstop'){QBLIVE.send({t:'test_stop'});return;}
     if(a==='url'){window.__TAURI__.core.invoke('open_url',{url:v});return;}
     if(a==='resetid'){window.__TAURI__.core.invoke('reset_install_id');toast($t('about_privacy_reset_done'));return;}
@@ -1580,14 +1581,14 @@ if(window.__TAURI__){
   let testSig='';
   function renderTest(){const t=QBLIVE.test,box=byId('testBox');if(!box)return;
     const foot=byId('testFoot'),run=t.run;
-    const sig=JSON.stringify([t.started,t.busy,t.status,t.body&&t.body.rows.map(r=>[r.title,r.mark]),t.body&&t.body.checks,t.body&&t.body.diagnosis,t.body&&t.body.auto,t.body&&t.body.restore,run&&[run.title,run.physical,run.prompt]]);
+    const sig=JSON.stringify([t.started,t.busy,t.status,t.body&&t.body.rows.map(r=>[r.title,r.mark]),t.body&&t.body.checks,t.body&&t.body.auto,t.body&&t.body.restore,run&&[run.title,run.ask]]);
     if(sig!==testSig){testSig=sig;
-      if(!t.started)box.innerHTML=`<div class="card pad prose">${esc($t('test_intro'))}</div>`;
+      if(!t.started)box.innerHTML=`<div class="card pad prose">${esc($t('test_intro'))}<br><br>${esc($t('test_warning'))}</div>`;
       else{const b=t.body;
-        // The live step of the automatic test: its number and name, its timers, the physical instruction, Skip and Stop.
-        const live=run?`<div class="lbl">${esc($t('test_auto_section'))}</div><div class="card pad fcol" id="testRun"><div class="t">${esc(run.title)}</div><div class="s" id="testRunTime">${esc(run.time)}</div><div class="acts">${run.title!==$t('test_restoring')?`<button class="btn press" data-act="tstop">${esc($t('test_stop'))}</button>`:''}</div></div>`:'';
+        // The live step of the automatic test: its number and name, its timers, what the person has to do, and Stop.
+        const live=run?`<div class="lbl">${esc($t('test_auto_section'))}</div><div class="card pad fcol" id="testRun"><div class="t">${esc(run.title)}</div><div class="s" id="testRunTime">${esc(run.time)}</div>${run.ask?`<div class="t">${esc(run.ask[0])}</div><div class="acts"><button class="btn pri press" data-act="tyes">${esc(run.ask[1])}</button><button class="btn press" data-act="tno">${esc(run.ask[2])}</button></div>`:''}<div class="acts">${run.title!==$t('test_restoring')?`<button class="btn press" data-act="tstop">${esc($t('test_stop'))}</button>`:''}</div></div>`:'';
         const auto=b.auto.length?`<div class="lbl">${esc($t('test_auto_section'))}</div><div class="group">${b.auto.map(r=>`<div class="row"><div class="txt"><div class="t">${esc(r.title)}</div><div class="s">${esc(r.sub)}</div></div></div>`).join('')}${b.restore?`<div class="row"><div class="txt"><div class="s">${esc(b.restore)}</div></div></div>`:''}</div>`:'';
-        box.innerHTML=`${live}<div class="cols st"><div class="col"><div class="lbl">${esc($t('test_section_check'))}</div><div class="group">${b.checks.map(c=>`<div class="row"><div class="txt"><div class="t">${esc(c.title)}</div></div><span class="v">${esc(c.sub)}</span></div>`).join('')}${b.diagnosis.length?`<div class="row"><div class="txt"><div class="t">${esc($t('test_section_diff'))}</div><div class="s">${esc(b.diagnosis.join('; '))}</div></div></div>`:''}</div>${auto}</div>
+        box.innerHTML=`${live}<div class="cols st"><div class="col"><div class="lbl">${esc($t('test_section_check'))}</div><div class="group">${b.checks.map(c=>`<div class="row"><div class="txt"><div class="t">${esc(c.title)}</div></div><span class="v">${esc(c.sub)}</span></div>`).join('')}</div>${auto}</div>
           <div class="col"><div class="lbl">${esc($t('test_section_features'))}</div><div class="group">${b.rows.map((r,i)=>`<div class="row tight" style="flex-wrap:wrap"><div class="txt"><div class="t">${esc(r.title)}</div><div class="s">${esc(r.sub)}</div></div>${[[1,'test_works'],[2,'test_broken'],[3,'test_skip']].map(([m,k])=>`<button class="btn press mk" data-act="tmark" data-i="${i}" data-m="${m}" aria-pressed="${r.mark===m}">${esc($t(k))}</button>`).join('')}${r.mark===2?`<input class="field" data-note="${i}" style="flex-basis:100%" placeholder="${esc($t('test_broken_hint'))}" value="${esc(r.note)}">`:''}</div>`).join('')}</div></div></div>`;
         pixelize(box);}}
     // The timers change each half second: only their text changes, not the page.

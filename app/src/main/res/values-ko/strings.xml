@@ -509,6 +509,7 @@
     <string name="problem_title">피드백</string>
     <string name="problem_sub">개발자에게 피드백 보내기</string>
     <string name="problem_intro">계정이 필요 없습니다. 보내기를 탭하기 전에는 아무것도 전송되지 않습니다.</string>
+    <string name="problem_contact">버그나 질문은 GitHub 이슈로도 올릴 수 있습니다. 더 비공개로 하고 싶다면 Discord로 저에게 메시지를 보내세요.</string>
     <string name="problem_model">이어버드 모델</string>
     <string name="problem_category">무엇이 문제인가요</string>
     <string name="problem_cat_ui">레이아웃 또는 모양</string>
@@ -537,7 +538,8 @@
     <string name="test_sub">각 기능을 사용해 보고 결과를 보내세요</string>
     <string name="test_ask_body">QuickBuds는 아직 이 이어버드에서 확인되지 않았습니다. 짧은 테스트로 작동하는 기능을 알 수 있습니다. 보내기를 누르기 전에는 아무것도 전송되지 않습니다.</string>
     <string name="test_ask_later">나중에</string>
-    <string name="test_intro">시작을 누르면 이어버드를 다시 연결하고 모든 기능을 스스로 테스트한 뒤 설정을 복원합니다. 테스트 중에 이어버드가 다시 시작될 수 있고, 귀에 끼지 않았으면 1초 동안 소리가 납니다. 그다음 결과를 보내세요. 제대로 작동하지 않는 기능이 있으면 그 기능을 탭해 표시하세요. 기능을 추가하거나 고치려면 HeyMelody 또는 realme Link의 블루투스 스누프 로그를 보내세요.</string>
+    <string name="test_intro">시작을 누르면 이어버드를 다시 연결하고 모든 기능을 스스로 테스트한 뒤 설정을 복원합니다. 테스트 중에 이어버드가 다시 시작될 수 있습니다. 마지막에는 화면 안내에 따라 이어버드를 끼고, 빼고, 소리가 나는지 들어 보세요. 그다음 결과를 보내세요. 제대로 작동하지 않는 기능이 있으면 그 기능을 탭해 표시하세요. 기능을 추가하거나 고치려면 HeyMelody 또는 realme Link의 블루투스 스누프 로그를 보내세요.</string>
+    <string name="test_warning">이 테스트는 아직 완벽하지 않습니다. 먼저 모든 기능을 직접 써 본 다음 결과가 맞는지 확인하세요.</string>
     <string name="test_start">시작</string>
     <string name="test_restart">다시 시작</string>
     <string name="test_reconnecting">다시 연결하는 중…</string>
@@ -548,10 +550,6 @@
     <string name="test_check_states">기능 상태</string>
     <string name="test_answered">응답함</string>
     <string name="test_no_answer">응답 없음</string>
-    <string name="test_section_diff">진단</string>
-    <string name="test_diff_missing">질문함, 응답 없음: %1$s</string>
-    <string name="test_diff_extra">응답함, 질문하지 않음: %1$s</string>
-    <string name="test_diff_hidden">작동함으로 표시, 행 없음: %1$s</string>
     <string name="test_section_features">기능</string>
     <string name="test_try">지금 사용해 보기</string>
     <string name="test_step_battery">홈 화면을 열고 배터리 잔량을 이어버드와 비교하세요.</string>
@@ -576,6 +574,11 @@
     <string name="test_mark_all">결과를 보내려면 모든 기능을 표시하세요.</string>
     <string name="test_auto_section">자동 테스트</string>
     <string name="test_stop">중지</string>
+    <string name="test_put_both">이어버드 두 개를 모두 귀에 착용하세요.</string>
+    <string name="test_take_one">이어버드 하나를 귀에서 빼세요.</string>
+    <string name="test_put_case">이어버드 하나를 케이스에 넣으세요.</string>
+    <string name="test_take_both">이어버드 두 개를 모두 귀에서 뺀 다음 소리를 재생하세요. 소리가 큽니다.</string>
+    <string name="test_heard">이어버드에서 소리가 났나요?</string>
     <string name="test_link_lost">연결이 끊겼습니다. 이어버드가 다시 연결되면 설정이 복원됩니다.</string>
     <string name="test_restoring">설정을 복원하는 중…</string>
     <string name="test_step_of">%1$d/%2$d · %3$s</string>

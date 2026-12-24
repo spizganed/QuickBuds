@@ -509,6 +509,7 @@
     <string name="problem_title">Feedback</string>
     <string name="problem_sub">Skicka feedback till utvecklaren</string>
     <string name="problem_intro">Inget konto behövs. Inget skickas förrän du trycker på Skicka.</string>
+    <string name="problem_contact">För buggar och frågor kan du också öppna ett ärende på GitHub. Vill du ha det mer privat? Skriv till mig på Discord.</string>
     <string name="problem_model">Hörlursmodell</string>
     <string name="problem_category">Vad är fel</string>
     <string name="problem_cat_ui">Layout eller utseende</string>
@@ -537,7 +538,8 @@
     <string name="test_sub">Prova varje funktion och skicka resultatet</string>
     <string name="test_ask_body">QuickBuds är inte bekräftat på de här hörlurarna än. Ett kort test visar vad som fungerar. Inget skickas förrän du trycker på Skicka.</string>
     <string name="test_ask_later">Inte nu</string>
-    <string name="test_intro">Start ansluter hörlurarna igen, testar själv varje funktion och återställer dina inställningar. Hörlurarna kan starta om under testet, och de piper i en sekund om de inte sitter i öronen. Skicka sedan resultatet. Om något inte gör det det ska, tryck på funktionen och markera den. För att lägga till eller laga en funktion, skicka en Bluetooth-snooplogg från HeyMelody eller realme Link.</string>
+    <string name="test_intro">Start ansluter hörlurarna igen, testar själv varje funktion och återställer dina inställningar. Hörlurarna kan starta om under testet. Följ skärmen i slutet: sätt i hörlurarna, ta ut dem och lyssna efter ett ljud. Skicka sedan resultatet. Om något inte gör det det ska, tryck på funktionen och markera den. För att lägga till eller laga en funktion, skicka en Bluetooth-snooplogg från HeyMelody eller realme Link.</string>
+    <string name="test_warning">Testet är inte perfekt än. Prova först varje funktion själv och se sedan om resultatet stämmer.</string>
     <string name="test_start">Starta</string>
     <string name="test_restart">Börja om</string>
     <string name="test_reconnecting">Ansluter igen…</string>
@@ -548,10 +550,6 @@
     <string name="test_check_states">Funktionsstatus</string>
     <string name="test_answered">Svarade</string>
     <string name="test_no_answer">Inget svar</string>
-    <string name="test_section_diff">Diagnos</string>
-    <string name="test_diff_missing">Frågat, inget svar: %1$s</string>
-    <string name="test_diff_extra">Svarade utan fråga: %1$s</string>
-    <string name="test_diff_hidden">Markerat som fungerar, ingen rad: %1$s</string>
     <string name="test_section_features">Funktioner</string>
     <string name="test_try">Prova nu</string>
     <string name="test_step_battery">Öppna startskärmen och jämför batterinivån med hörlurarna.</string>
@@ -576,6 +574,11 @@
     <string name="test_mark_all">Markera varje funktion för att skicka resultatet.</string>
     <string name="test_auto_section">Automatiskt test</string>
     <string name="test_stop">Stoppa</string>
+    <string name="test_put_both">Sätt båda hörlurarna i öronen.</string>
+    <string name="test_take_one">Ta ut en hörlur ur örat.</string>
+    <string name="test_put_case">Lägg en hörlur i fodralet.</string>
+    <string name="test_take_both">Ta ut båda hörlurarna ur öronen och spela sedan upp ljudet. Det är högt.</string>
+    <string name="test_heard">Spelade hörlurarna upp ett ljud?</string>
     <string name="test_link_lost">Anslutningen bröts. Dina inställningar återställs när hörlurarna ansluter igen.</string>
     <string name="test_restoring">Återställer dina inställningar…</string>
     <string name="test_step_of">%1$d/%2$d · %3$s</string>

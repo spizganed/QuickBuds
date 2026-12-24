@@ -509,6 +509,7 @@
     <string name="problem_title">フィードバック</string>
     <string name="problem_sub">開発者にフィードバックを送る</string>
     <string name="problem_intro">アカウントは不要です。送信をタップするまで何も送られません。</string>
+    <string name="problem_contact">不具合や質問は GitHub の Issue でも受け付けています。非公開で話したい場合は Discord で連絡してください。</string>
     <string name="problem_model">イヤホンのモデル</string>
     <string name="problem_category">どんな問題か</string>
     <string name="problem_cat_ui">レイアウトや見た目</string>
@@ -537,7 +538,8 @@
     <string name="test_sub">各機能を試して結果を送信</string>
     <string name="test_ask_body">QuickBuds はこのイヤホンでまだ確認されていません。短いテストで動く機能がわかります。「送信」をタップするまで何も送信されません。</string>
     <string name="test_ask_later">今はしない</string>
-    <string name="test_intro">開始するとイヤホンを再接続し、すべての機能を自動でテストしてから設定を元に戻します。テスト中にイヤホンが再起動することがあります。耳に着けていないときは1秒間音が鳴ります。その後、結果を送信してください。正しく動かない機能があれば、その機能をタップして評価してください。機能の追加や修正には、HeyMelody または realme Link の Bluetooth スヌープログを送ってください。</string>
+    <string name="test_intro">開始するとイヤホンを再接続し、すべての機能を自動でテストしてから設定を元に戻します。テスト中にイヤホンが再起動することがあります。最後は画面の指示に従ってください。イヤホンを着け、外し、音が鳴るか確認します。その後、結果を送信してください。正しく動かない機能があれば、その機能をタップして評価してください。機能の追加や修正には、HeyMelody または realme Link の Bluetooth スヌープログを送ってください。</string>
+    <string name="test_warning">このテストはまだ完全ではありません。先に自分で各機能を試し、結果が正しいか確認してください。</string>
     <string name="test_start">開始</string>
     <string name="test_restart">もう一度開始</string>
     <string name="test_reconnecting">再接続しています…</string>
@@ -548,10 +550,6 @@
     <string name="test_check_states">機能の状態</string>
     <string name="test_answered">応答あり</string>
     <string name="test_no_answer">応答なし</string>
-    <string name="test_section_diff">診断</string>
-    <string name="test_diff_missing">質問済み、応答なし: %1$s</string>
-    <string name="test_diff_extra">応答あり、未質問: %1$s</string>
-    <string name="test_diff_hidden">動作可と記録、行なし: %1$s</string>
     <string name="test_section_features">機能</string>
     <string name="test_try">今すぐ試す</string>
     <string name="test_step_battery">ホーム画面を開き、バッテリー残量をイヤホンと比べてください。</string>
@@ -576,6 +574,11 @@
     <string name="test_mark_all">結果を送信するには、すべての機能を記録してください。</string>
     <string name="test_auto_section">自動テスト</string>
     <string name="test_stop">停止</string>
+    <string name="test_put_both">両方のイヤホンを耳に装着してください。</string>
+    <string name="test_take_one">片方のイヤホンを耳から外してください。</string>
+    <string name="test_put_case">片方のイヤホンをケースに入れてください。</string>
+    <string name="test_take_both">両方のイヤホンを耳から外してから、音を再生してください。大きな音が鳴ります。</string>
+    <string name="test_heard">イヤホンから音が鳴りましたか？</string>
     <string name="test_link_lost">接続が切れました。イヤホンが再接続すると設定が元に戻ります。</string>
     <string name="test_restoring">設定を元に戻しています…</string>
     <string name="test_step_of">%1$d/%2$d · %3$s</string>

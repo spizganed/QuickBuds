@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/index.js";
 
+const CONTACT = "\n\nTo answer, open an issue: github.com/spizganed/QuickBuds/issues\nMore private: Discord, discord.gg/pvsnEf9TrZ";
 const APP_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const APP_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
@@ -81,7 +82,7 @@ test("old app, no ack: the reply comes back and is marked seen", async () => {
   const answer = await (await worker.fetch(request(BASE), env)).json();
 
   assert.equal(answer.ok, true);
-  assert.deepEqual(answer.reply, { id: 7, text: "Hello from the developer" });
+  assert.deepEqual(answer.reply, { id: 7, text: "Hello from the developer" + CONTACT });
   assert.equal(row.reply_seen, 1);
   assert.deepEqual(seenUpdates(env.DB).map((entry) => entry.binds), [[7]]);
 });
@@ -91,7 +92,7 @@ test("new app, ack 0: the reply comes back and is not marked seen", async () => 
   const env = envWith([row]);
   const answer = await (await worker.fetch(request({ ...BASE, ack: 0 }), env)).json();
 
-  assert.deepEqual(answer.reply, { id: 7, text: "Hello" });
+  assert.deepEqual(answer.reply, { id: 7, text: "Hello" + CONTACT });
   assert.equal(row.reply_seen, 0);
   assert.deepEqual(seenUpdates(env.DB), []);
 });
@@ -104,7 +105,7 @@ test("new app, ack of a stored reply: that reply is marked seen, the next one co
 
   assert.equal(stored.reply_seen, 1);
   assert.equal(next.reply_seen, 0);
-  assert.deepEqual(answer.reply, { id: 8, text: "Second" });
+  assert.deepEqual(answer.reply, { id: 8, text: "Second" + CONTACT });
   assert.deepEqual(seenUpdates(env.DB).map((entry) => entry.binds), [[7, APP_A]]);
 
   // The ack runs before the read, so the read cannot return the acknowledged reply again.
@@ -131,7 +132,7 @@ test("bad ack, a string or a negative number: no UPDATE", async () => {
 
     assert.equal(row.reply_seen, 0);
     assert.deepEqual(seenUpdates(env.DB), []);
-    assert.deepEqual(answer.reply, { id: 7, text: "Hello" });
+    assert.deepEqual(answer.reply, { id: 7, text: "Hello" + CONTACT });
   }
 });
 

@@ -509,6 +509,7 @@
     <string name="problem_title">Visszajelzés</string>
     <string name="problem_sub">Visszajelzés küldése a fejlesztőnek</string>
     <string name="problem_intro">Nem kell fiók. Semmi sem megy el, amíg nem koppint a Küldésre.</string>
+    <string name="problem_contact">Hibákhoz és kérdésekhez GitHub issue-t is nyithatsz. Inkább privátban? Írj nekem Discordon.</string>
     <string name="problem_model">Fülhallgató típusa</string>
     <string name="problem_category">Mi a hiba</string>
     <string name="problem_cat_ui">Elrendezés vagy megjelenés</string>
@@ -537,7 +538,8 @@
     <string name="test_sub">Próbálj ki minden funkciót, és küldd el az eredményt</string>
     <string name="test_ask_body">A QuickBuds még nincs megerősítve ezen a fülhallgatón. Egy rövid teszt megmutatja, mi működik. Semmi nem megy el, amíg nem koppintasz a Küldés gombra.</string>
     <string name="test_ask_later">Most nem</string>
-    <string name="test_intro">A Start újracsatlakoztatja a fülhallgatót, magától teszteli az összes funkciót, majd visszaállítja a beállításokat. A fülhallgató a teszt közben újraindulhat, és egy másodpercig sípol, ha nincs a füledben. Ezután küldd el az eredményt. Ha valami nem azt teszi, amit kell, koppints arra a funkcióra, és jelöld meg. Funkció hozzáadásához vagy javításához küldj Bluetooth snoop naplót a HeyMelody vagy a realme Link appból.</string>
+    <string name="test_intro">A Start újracsatlakoztatja a fülhallgatót, magától teszteli az összes funkciót, majd visszaállítja a beállításokat. A fülhallgató a teszt közben újraindulhat. A végén kövesd a képernyőt: tedd be a fülhallgatót, vedd ki, és figyeld, hallasz-e hangot. Ezután küldd el az eredményt. Ha valami nem azt teszi, amit kell, koppints arra a funkcióra, és jelöld meg. Funkció hozzáadásához vagy javításához küldj Bluetooth snoop naplót a HeyMelody vagy a realme Link appból.</string>
+    <string name="test_warning">Ez a teszt még nem tökéletes. Először próbálj ki minden funkciót, aztán nézd meg, helyes-e az eredmény.</string>
     <string name="test_start">Start</string>
     <string name="test_restart">Újrakezdés</string>
     <string name="test_reconnecting">Újracsatlakozás…</string>
@@ -548,10 +550,6 @@
     <string name="test_check_states">Funkciók állapota</string>
     <string name="test_answered">Válaszolt</string>
     <string name="test_no_answer">Nincs válasz</string>
-    <string name="test_section_diff">Diagnózis</string>
-    <string name="test_diff_missing">Kérdeztük, nincs válasz: %1$s</string>
-    <string name="test_diff_extra">Válaszolt, nem kérdeztük: %1$s</string>
-    <string name="test_diff_hidden">Működőnek jelölve, nincs sor: %1$s</string>
     <string name="test_section_features">Funkciók</string>
     <string name="test_try">Kipróbálom</string>
     <string name="test_step_battery">Nyisd meg a kezdőképernyőt, és hasonlítsd össze az akkumulátorszintet a fülhallgatóval.</string>
@@ -576,6 +574,11 @@
     <string name="test_mark_all">Jelölj meg minden funkciót az eredmény elküldéséhez.</string>
     <string name="test_auto_section">Automatikus teszt</string>
     <string name="test_stop">Leállítás</string>
+    <string name="test_put_both">Tedd be mindkét fülhallgatót a füledbe.</string>
+    <string name="test_take_one">Vedd ki az egyik fülhallgatót a füledből.</string>
+    <string name="test_put_case">Tegyél egy fülhallgatót a tokba.</string>
+    <string name="test_take_both">Vedd ki mindkét fülhallgatót a füledből, majd játszd le a hangot. Hangos.</string>
+    <string name="test_heard">Lejátszott hangot a fülhallgató?</string>
     <string name="test_link_lost">Megszakadt a kapcsolat. A beállítások visszaállnak, amikor a fülhallgató újra csatlakozik.</string>
     <string name="test_restoring">Beállítások visszaállítása…</string>
     <string name="test_step_of">%1$d/%2$d · %3$s</string>

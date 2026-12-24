@@ -509,6 +509,7 @@
     <string name="problem_title">Feedback</string>
     <string name="problem_sub">Magpadala ng feedback sa developer</string>
     <string name="problem_intro">Walang kailangang account. Walang ipapadala hangga\'t hindi mo tina-tap ang Ipadala.</string>
+    <string name="problem_contact">Para sa mga bug at tanong, puwede ka ring magbukas ng issue sa GitHub. Gusto mo ng mas pribado? Sulatan ako sa Discord.</string>
     <string name="problem_model">Modelo ng earbuds</string>
     <string name="problem_category">Ano ang mali</string>
     <string name="problem_cat_ui">Layout o itsura</string>
@@ -537,7 +538,8 @@
     <string name="test_sub">Subukan ang bawat feature at ipadala ang resulta</string>
     <string name="test_ask_body">Hindi pa kumpirmado ang QuickBuds sa earbuds na ito. Ipinapakita ng maikling test kung ano ang gumagana. Walang ipapadala hangga\'t hindi mo pinipindot ang Ipadala.</string>
     <string name="test_ask_later">Hindi ngayon</string>
-    <string name="test_intro">Muling ikinokonekta ng Start ang earbuds, sinusubok nito mismo ang bawat feature, at ibinabalik ang iyong settings. Puwedeng mag-restart ang earbuds habang nagte-test, at tutunog ang mga ito nang isang segundo kung wala sa tainga mo. Pagkatapos, ipadala ang resulta. Kung may hindi gumagawa ng dapat nitong gawin, i-tap ang feature na iyon at markahan. Para magdagdag o mag-ayos ng feature, magpadala ng Bluetooth snoop log ng HeyMelody o realme Link.</string>
+    <string name="test_intro">Muling ikinokonekta ng Start ang earbuds, sinusubok nito mismo ang bawat feature, at ibinabalik ang iyong settings. Puwedeng mag-restart ang earbuds habang nagte-test. Sa dulo, sundin ang nasa screen: isuot ang earbuds, alisin ang mga ito, at makinig kung may tunog. Pagkatapos, ipadala ang resulta. Kung may hindi gumagawa ng dapat nitong gawin, i-tap ang feature na iyon at markahan. Para magdagdag o mag-ayos ng feature, magpadala ng Bluetooth snoop log ng HeyMelody o realme Link.</string>
+    <string name="test_warning">Hindi pa perpekto ang test na ito. Subukan mo muna ang bawat feature, saka tingnan kung tama ang resulta.</string>
     <string name="test_start">Simulan</string>
     <string name="test_restart">Simulan ulit</string>
     <string name="test_reconnecting">Muling kumokonekta…</string>
@@ -548,10 +550,6 @@
     <string name="test_check_states">Estado ng feature</string>
     <string name="test_answered">Sumagot</string>
     <string name="test_no_answer">Walang sagot</string>
-    <string name="test_section_diff">Diagnosis</string>
-    <string name="test_diff_missing">Tinanong, walang sagot: %1$s</string>
-    <string name="test_diff_extra">Sumagot, hindi tinanong: %1$s</string>
-    <string name="test_diff_hidden">Minarkahang gumagana, walang hilera: %1$s</string>
     <string name="test_section_features">Mga feature</string>
     <string name="test_try">Subukan ngayon</string>
     <string name="test_step_battery">Buksan ang home screen at ihambing ang antas ng baterya sa earbuds.</string>
@@ -576,6 +574,11 @@
     <string name="test_mark_all">Markahan ang bawat feature para maipadala ang resulta.</string>
     <string name="test_auto_section">Awtomatikong test</string>
     <string name="test_stop">Ihinto</string>
+    <string name="test_put_both">Isuot ang dalawang earbud sa iyong tainga.</string>
+    <string name="test_take_one">Alisin ang isang earbud sa iyong tainga.</string>
+    <string name="test_put_case">Ilagay ang isang earbud sa case.</string>
+    <string name="test_take_both">Alisin ang dalawang earbud sa iyong tainga, saka i-play ang tunog. Malakas ito.</string>
+    <string name="test_heard">Tumunog ba ang earbuds?</string>
     <string name="test_link_lost">Naputol ang koneksyon. Babalik ang iyong settings kapag kumonekta muli ang earbuds.</string>
     <string name="test_restoring">Ibinabalik ang iyong settings…</string>
     <string name="test_step_of">%1$d/%2$d · %3$s</string>

@@ -13,22 +13,28 @@ import org.junit.Test
 /** The rules of the automatic test ([ModelTestAuto]). desktop-tauri/src/modeltest.rs tests the same rules. */
 class ModelTestAutoTest {
 
-    @Test fun theBudsRestartLast() {
+    @Test fun theBudsRestartAfterTheOtherSettingsAndThePersonComesLast() {
         val plan = ModelTestAuto.plan(listOf(
-            Spec("hires", Kind.WRITE, ""), Spec("sw_09", Kind.WRITE, ""), Spec("find", Kind.FIND, ""), Spec("gesture_1_3", Kind.WRITE, ""),
+            Spec("case", Kind.PERSON, ""), Spec("find", Kind.PERSON, ""), Spec("wear_out", Kind.PERSON, ""), Spec("hearing_test", Kind.PERSON, ""), Spec("wear_in", Kind.PERSON, ""),
+            Spec("hires", Kind.WRITE, ""), Spec("sw_09", Kind.WRITE, ""), Spec("gesture_1_3", Kind.WRITE, ""),
             Spec("anc", Kind.WRITE, ""), Spec("battery", Kind.READ, ""), Spec("golden", Kind.WRITE, ""),
         )).map { it.key }
-        assertEquals(listOf("battery", "anc", "gesture_1_3", "golden", "sw_09", "find", "hires"), plan)
+        assertEquals(listOf("battery", "anc", "gesture_1_3", "golden", "sw_09", "hires", "wear_in", "hearing_test", "wear_out", "find", "case"), plan)
     }
 
-    @Test fun theFindToneNeverPlaysInAnEar() {
-        assertEquals("an earbud is in an ear", ModelTestAuto.findBlocked(3, 1, true))
-        assertEquals("an earbud is in an ear", ModelTestAuto.findBlocked(4, 7, true))
-        assertEquals("no wear report", ModelTestAuto.findBlocked(-1, 1, true))
-        // A model with no in-ear sensor always reports "out".
-        assertEquals("these earbuds never reported an ear", ModelTestAuto.findBlocked(1, 1, false))
-        assertNull(ModelTestAuto.findBlocked(1, 1, true))
-        assertNull(ModelTestAuto.findBlocked(4, 4, false))
+    @Test fun theWearReportEndsAStepThatMovesTheBuds() {
+        assertTrue(ModelTestAuto.moved("wear_in", 3, 7))
+        assertTrue(!ModelTestAuto.moved("wear_in", 3, 1))
+        assertTrue(ModelTestAuto.moved("wear_out", 3, 1))
+        assertTrue(!ModelTestAuto.moved("wear_out", 3, -1))
+        assertTrue(ModelTestAuto.moved("case", 4, 3))
+    }
+
+    @Test fun aStepWithThePersonMarksWorks() {
+        val ok = Result(ModelTestAuto.WORKS)
+        assertEquals(ModelTest.WORKS to "", ModelTestAuto.mark("golden", mapOf("golden" to ok, "hearing_test" to ok)))
+        assertEquals(ModelTest.SETTING to "", ModelTestAuto.mark("golden", mapOf("golden" to ok, "hearing_test" to Result(ModelTestAuto.SKIPPED))))
+        assertEquals(ModelTest.BROKEN, ModelTestAuto.mark("find", mapOf("find" to Result(ModelTestAuto.BROKEN, "x")))?.first)
     }
 
     @Test fun theNewValueComesFromTheOptionsAndDiffers() {

@@ -188,6 +188,9 @@ async function ping(req, env) {
   return Response.json({ ok: true, message: "ok", ...(reply && { reply }) });
 }
 
+/** Ends each reply: the app has no way to answer it. */
+const REPLY_CONTACT = "\n\nTo answer, open an issue: github.com/spizganed/QuickBuds/issues\nMore private: Discord, discord.gg/pvsnEf9TrZ";
+
 /**
  * The developer's answer to a report of this install, once: the oldest unread one. The app shows it in a sheet.
  * A failed read never fails the ping. The text is the `reply` column of the report (set with SQL, see the README).
@@ -200,7 +203,7 @@ async function takeReply(env, id, markSeen) {
     ).bind(id).first();
     if (!row) return null;
     if (markSeen) await env.DB.prepare("UPDATE reports SET reply_seen = 1 WHERE id = ?").bind(row.id).run();
-    return { id: row.id, text: String(row.reply).slice(0, 600) };
+    return { id: row.id, text: String(row.reply).slice(0, 600) + REPLY_CONTACT };
   } catch {
     return null;
   }

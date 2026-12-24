@@ -509,6 +509,7 @@
     <string name="problem_title">Comentarios</string>
     <string name="problem_sub">Enviar comentarios al desarrollador</string>
     <string name="problem_intro">No hace falta cuenta. No se envía nada hasta que tocas Enviar.</string>
+    <string name="problem_contact">Para errores y preguntas también puedes abrir una incidencia en GitHub. ¿Prefieres algo más privado? Escríbeme en Discord.</string>
     <string name="problem_model">Modelo de auriculares</string>
     <string name="problem_category">Qué falla</string>
     <string name="problem_cat_ui">Diseño o aspecto</string>
@@ -537,7 +538,8 @@
     <string name="test_sub">Prueba cada función y envía el resultado</string>
     <string name="test_ask_body">QuickBuds aún no está confirmado en estos auriculares. Una prueba corta muestra qué funciona. No se envía nada hasta que toques Enviar.</string>
     <string name="test_ask_later">Ahora no</string>
-    <string name="test_intro">Iniciar vuelve a conectar los auriculares, prueba por sí solo cada función y restaura tus ajustes. Los auriculares pueden reiniciarse durante la prueba y pitan un segundo si no los llevas puestos. Luego envía el resultado. Si algo no hace lo que debe, toca esa función y márcala. Para añadir o corregir una función, envía un registro snoop de Bluetooth de HeyMelody o realme Link.</string>
+    <string name="test_intro">Iniciar vuelve a conectar los auriculares, prueba por sí solo cada función y restaura tus ajustes. Los auriculares pueden reiniciarse durante la prueba. Al final, haz lo que dice la pantalla: ponte los auriculares, quítatelos y escucha si suenan. Luego envía el resultado. Si algo no hace lo que debe, toca esa función y márcala. Para añadir o corregir una función, envía un registro snoop de Bluetooth de HeyMelody o realme Link.</string>
+    <string name="test_warning">Esta prueba aún no es perfecta. Prueba primero cada función y luego mira si el resultado es correcto.</string>
     <string name="test_start">Iniciar</string>
     <string name="test_restart">Empezar de nuevo</string>
     <string name="test_reconnecting">Reconectando…</string>
@@ -548,10 +550,6 @@
     <string name="test_check_states">Estado de las funciones</string>
     <string name="test_answered">Respondió</string>
     <string name="test_no_answer">Sin respuesta</string>
-    <string name="test_section_diff">Diagnóstico</string>
-    <string name="test_diff_missing">Se preguntó, sin respuesta: %1$s</string>
-    <string name="test_diff_extra">Respondió sin que se preguntara: %1$s</string>
-    <string name="test_diff_hidden">Marcado como funciona, sin fila: %1$s</string>
     <string name="test_section_features">Funciones</string>
     <string name="test_try">Probar ahora</string>
     <string name="test_step_battery">Abre la pantalla de inicio y compara el nivel de batería con los auriculares.</string>
@@ -576,6 +574,11 @@
     <string name="test_mark_all">Marca cada función para enviar el resultado.</string>
     <string name="test_auto_section">Prueba automática</string>
     <string name="test_stop">Detener</string>
+    <string name="test_put_both">Ponte los dos auriculares en los oídos.</string>
+    <string name="test_take_one">Quítate un auricular del oído.</string>
+    <string name="test_put_case">Pon un auricular en el estuche.</string>
+    <string name="test_take_both">Quítate los dos auriculares de los oídos y luego reproduce el sonido. Es fuerte.</string>
+    <string name="test_heard">¿Han sonado los auriculares?</string>
     <string name="test_link_lost">Se perdió la conexión. Tus ajustes se restaurarán cuando los auriculares se vuelvan a conectar.</string>
     <string name="test_restoring">Restaurando tus ajustes…</string>
     <string name="test_step_of">%1$d/%2$d · %3$s</string>

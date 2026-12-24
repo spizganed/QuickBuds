@@ -94,7 +94,7 @@ npx wrangler d1 execute quickbuds-reports --remote --command "DELETE FROM report
 
 ## Reply to a report
 
-A report that carries an install ID can get one answer. Write it with SQL, 600 characters at most, plain text:
+A report that carries an install ID can get one answer. Write it with SQL, 600 characters at most, plain text. The Worker adds the GitHub and Discord links at the end:
 
 ```bash
 npx wrangler d1 execute quickbuds-reports --remote --command "UPDATE reports SET reply = 'Text' WHERE id = 42"

@@ -53,14 +53,17 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
     private lateinit var autoCard: LinearLayout
     private lateinit var restoreNote: TextView
     private lateinit var featureCard: LinearLayout
-    private lateinit var diffSection: View
-    private lateinit var diffCard: LinearLayout
     private lateinit var sendNote: TextView
     private lateinit var send: TextView
     private lateinit var runBox: LinearLayout
     private lateinit var runTitle: TextView
     private lateinit var runTime: TextView
     private lateinit var runStop: TextView
+    /** A step with the person: what to do, its button, and Skip. */
+    private lateinit var runPrompt: TextView
+    private lateinit var runButtons: LinearLayout
+    private lateinit var runDo: TextView
+    private lateinit var runSkip: TextView
     private lateinit var runCard: LinearLayout
     private var features = emptyList<ModelTest.Feature>()
     private var state: ModelTest.State? = null
@@ -108,6 +111,7 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
         val root = SettingRowFactory.screen(this)
         root.addView(SettingRowFactory.title(this, R.string.test_title))
         root.addView(note(R.string.test_intro))
+        root.addView(note(R.string.test_warning).apply { setTextColor(p.text) })
 
         start = button(R.string.test_start, false) { begin() }
         root.addView(LinearLayout(this).apply { setPadding(0, dp(12f), 0, 0); addView(start) })
@@ -123,8 +127,18 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
         }
         runTime = TextView(this).apply { setTextColor(p.textSecondary); textSize = 13f; setPadding(0, dp(2f), 0, 0) }
         runStop = button(R.string.test_stop, false) { stopRun() }
+        runPrompt = TextView(this).apply { setTextColor(p.text); textSize = 16f; setPadding(0, dp(12f), 0, 0) }
+        runDo = button(R.string.test_start, true) { run?.act() }
+        runSkip = button(R.string.test_skip, false) { run?.skip() }
+        runButtons = LinearLayout(this).apply {
+            setPadding(0, dp(12f), 0, 0)
+            addView(runDo)
+            addView(runSkip.apply { (layoutParams as LinearLayout.LayoutParams).marginStart = dp(12f) })
+        }
         runCard.addView(runTitle)
         runCard.addView(runTime)
+        runCard.addView(runPrompt)
+        runCard.addView(runButtons)
         runCard.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(12f), 0, 0)
@@ -143,10 +157,6 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
         results.addView(autoCard)
         restoreNote = note(0)
         results.addView(restoreNote)
-        diffSection = SettingRowFactory.sectionLabel(this, R.string.test_section_diff)
-        results.addView(diffSection)
-        diffCard = SettingRowFactory.card(this)
-        results.addView(diffCard)
         results.addView(SettingRowFactory.sectionLabel(this, R.string.test_section_features))
         featureCard = SettingRowFactory.card(this)
         results.addView(featureCard)
@@ -314,10 +324,30 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
     override fun onWearState(left: Int, right: Int, caseSt: Int) {
         wear = intArrayOf(left, right, caseSt)
         // A bud goes into an ear while the find tone plays: the tone stops at once.
-        if (findBlocked() != null) run?.stopTone()
+        if (inEar()) run?.stopTone()
     }
 
-    private fun findBlocked() = ModelTestAuto.findBlocked(wear[0], wear[1], ModelCatalog.wearSensorSeen(this))
+    private fun inEar() = ModelTestAuto.inEar(wear[0]) || ModelTestAuto.inEar(wear[1])
+
+    /** The hearing test of the step in progress, and the profile the buds use. */
+    private var hearing: GoldenTestSheet? = null
+    private var profile = 0
+
+    override fun onGoldenActive(uid: Int, name: String, values: IntArray) {
+        profile = uid
+        // A profile only the buds have is saved: the hearing test replaces it there, and it goes back after.
+        if (GoldenSound.records(this).none { it.uid == uid }) GoldenSound.put(this, GoldenSound.Record(uid, name, values, ByteArray(0), 0))
+    }
+
+    override fun onGoldenActiveScan(uid: Int, data: ByteArray) {
+        val r = GoldenSound.records(this).firstOrNull { it.uid == uid && it.scan.isEmpty() } ?: return
+        GoldenSound.put(this, GoldenSound.Record(r.uid, r.name, r.values, data, r.descId))
+    }
+
+    override fun onGoldenStatus(kind: Int, status: Int) { hearing?.status(kind, status) }
+    override fun onGoldenRefused(status: Int) { hearing?.refused(status) }
+    override fun onEarScan(uid: Int, data: ByteArray) { hearing?.earScan(uid, data) }
+    override fun onGoldenFilter(uid: Int, enhanceType: Int) { hearing?.filter(uid, enhanceType) }
 
     override fun onSettingBusy(key: Int, on: Boolean) {
         (if (on) busyStarted else busyEnded)[key] = SystemClock.elapsedRealtime()
@@ -385,7 +415,7 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
         val spec: Spec, val label: String,
         val read: () -> Any? = { null }, val reads: (() -> Int)? = null, val write: (Any) -> Unit = {},
         val options: List<Any> = emptyList(), val busyKey: Int? = null,
-        val skip: String? = null, val refusedWhy: () -> String? = { null }, val restarts: Boolean = false,
+        val prompt: Int = 0, val skip: String? = null, val refusedWhy: () -> String? = { null }, val restarts: Boolean = false,
         val inner: Probe? = null
     )
 
@@ -409,6 +439,16 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
             out += Probe(Spec(key, Kind.WRITE, english), label, io.read, io.reads, { io.write(it) }, options, busy,
                 refusedWhy = refusedWhy, restarts = restarts)
         }
+        // The person moves the buds, and the wear report shows it.
+        val seen = wear.any { it >= 0 }
+        fun person(key: String, english: String, label: Int, prompt: Int) {
+            out += Probe(Spec(key, Kind.PERSON, english), getString(label), prompt = prompt)
+        }
+        if (seen && ModelTest.FEATURES.first { it.key == "wear" }.shown(c)) {
+            person("wear_in", "Both buds in the ears", R.string.row_wear_title, R.string.test_put_both)
+            if (!ModelCatalog.profile(c).oneButton) person("wear_out", "One bud out", R.string.row_wear_title, R.string.test_take_one)
+            if (!ModelCatalog.profile(c).oneButton) person("case", "A bud in the case", R.string.row_wear_title, R.string.test_put_case)
+        }
         if (Soundcore.active(c)) {
             m.soundcore?.let { soundcoreProbes(it, out, ::write, ::skipped) }
             return out
@@ -417,7 +457,6 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
             read = { firmware ?: Capabilities.firmware(c) })
 
         if (ModelTest.FEATURES.first { it.key == "wear" }.shown(c)) {
-            val seen = wear.any { it >= 0 }
             out += Probe(Spec("wearReport", Kind.READ, "Wear report"), getString(R.string.row_wear_title),
                 read = { true }, skip = if (seen) null else "these earbuds sent none")
         }
@@ -474,9 +513,13 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
                     refusedWhy = { if (wasOn) null else "no hearing profile on the earbuds" })
             }
         }
+        if (RowRules.GOLDEN in rows && Capabilities.supports(c, com.spizganed.quickbuds.protocol.OpoProtocol.CMD_GOLDEN_DETECT)) {
+            person("hearing_test", "Hearing test", R.string.golden_test_title, R.string.golden_prepare)
+            m.golden(com.spizganed.quickbuds.protocol.GoldenOps.readActive())
+        }
         exclusiveProbes(m, rows, out, ::skipped)
         if (ModelTest.FEATURES.first { it.key == "find" }.shown(c))
-            out += Probe(Spec("find", Kind.FIND, "Find my earbuds"), getString(R.string.row_find_title))
+            person("find", "Find my earbuds", R.string.row_find_title, R.string.test_take_both)
         return out
     }
 
@@ -609,9 +652,13 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
         var writeAt = 0L
         /** The buds' reports before the write ([Probe.reads]). */
         var readsBefore = 0
-        /** The find tone plays, and the buds' answer to its start. */
+        /** The find tone plays, and the buds' answer to its start. [asked]: it played, and the person says if it was heard. */
         var tone = false
         var toneStatus: Int? = null
+        var asked = false
+        /** The profile the hearing test made, and the one before it (0: none). */
+        var made = 0
+        var profileBefore = 0
         var change: ModelTestAuto.Outcome? = null
 
         /** The step around the inner one in progress ([Probe.inner]), and how its change went. */
@@ -626,12 +673,12 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
 
         private fun start(probe: Probe) {
             stepAt = SystemClock.elapsedRealtime()
-            target = null; change = null
+            target = null; change = null; asked = false; toneStatus = null
             paintRun()
             if (probe.skip != null) return end(ModelTestAuto.Result(ModelTestAuto.SKIPPED, probe.skip))
             when (probe.spec.kind) {
                 Kind.READ -> end(ModelTestAuto.read(probe.read()))
-                Kind.FIND -> find()
+                Kind.PERSON -> tick()
                 Kind.WRITE -> {
                     val original = snapshot[probe.spec.key]
                         ?: return end(ModelTestAuto.Result(ModelTestAuto.SKIPPED, "no value read"))
@@ -654,17 +701,59 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
             tick()
         }
 
-        /** Plays the buds' locator tone for [TONE_MS], if no bud can be in an ear. */
-        fun find() {
-            val why = findBlocked()
-            if (why != null) return end(ModelTestAuto.Result(ModelTestAuto.SKIPPED, why))
+        /** The step's button: play the sound, take the hearing test, or the person's answer. */
+        fun act() {
+            when (current?.spec?.key) {
+                "find" -> if (asked) end(ModelTestAuto.Result(ModelTestAuto.WORKS)) else play()
+                "hearing_test" -> if (made == 0) hear()
+                // The bud moved, and no report came.
+                "wear_in", "wear_out", "case" -> end(ModelTestAuto.Result(ModelTestAuto.BROKEN, "no value"))
+            }
+        }
+
+        fun skip() {
+            if (current?.spec?.kind != Kind.PERSON) return
+            stopTone()
+            if (asked) end(ModelTestAuto.Result(ModelTestAuto.BROKEN, NOT_HEARD))
+            else if (made == 0) end(ModelTestAuto.Result(ModelTestAuto.SKIPPED, "skipped by the person"))
+        }
+
+        /** Plays the buds' locator tone for [TONE_MS]. It is loud: not with a bud in an ear. */
+        private fun play() {
+            if (tone || inEar()) return
             readsBefore = m.findAnswer.second
-            deadline = SystemClock.elapsedRealtime() + ModelTestAuto.CONFIRM_MS
             tone = true
             toneStatus = null
             m.setFindTone(true)
             main.postDelayed({ stopTone() }, TONE_MS)
-            tick()
+        }
+
+        /** The hearing test itself, as on its own page. Its profile goes on the buds, and the buds must report it. */
+        private fun hear() {
+            val scan = ModelCatalog.profile(this@ModelTestActivity).hearingScan &&
+                Capabilities.supports(this@ModelTestActivity, com.spizganed.quickbuds.protocol.OpoProtocol.CMD_GOLDEN_SCAN_DATA)
+            hearing = GoldenTestSheet(this@ModelTestActivity, scan, { m.golden(*it) }) { r ->
+                ModelTest.keepOriginal(this@ModelTestActivity, "golden", snapshot["golden"] ?: m.featureStates[Feature.GOLDEN_SOUND] ?: 0)
+                profileBefore = profile
+                made = r.uid
+                deadline = SystemClock.elapsedRealtime() + PROFILE_MS
+                applyProfile(r)
+                paintRun()
+            }.also { it.show() }
+        }
+
+        private fun applyProfile(r: GoldenSound.Record) {
+            m.golden(com.spizganed.quickbuds.protocol.GoldenOps.apply(r.uid, r.name, r.values, r.scan, r.descId))
+            main.postDelayed({ m.golden(com.spizganed.quickbuds.protocol.GoldenOps.readActive()) }, PROFILE_READ_MS)
+        }
+
+        /** The person's own profile goes back on the buds; the new one stays in the list. True when there was one. */
+        fun profileBack(): Boolean {
+            if (made == 0 || profileBefore == made) return false
+            made = 0
+            val own = GoldenSound.records(this@ModelTestActivity).firstOrNull { it.uid == profileBefore } ?: return false
+            applyProfile(own)
+            return true
         }
 
         fun stopTone() {
@@ -679,13 +768,25 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
             val probe = current ?: return
             paintTime()
             when (probe.spec.kind) {
-                Kind.FIND -> {
-                    // The first answer is the one to the start; the step ends after the stop went out.
-                    m.findAnswer.let { (status, count) -> if (toneStatus == null && count > readsBefore) toneStatus = status }
-                    if (toneStatus != null && !tone) return end(
-                        if (toneStatus == 0) ModelTestAuto.Result(ModelTestAuto.WORKS) else ModelTestAuto.Result(ModelTestAuto.BROKEN, "change: refused"))
-                    if (SystemClock.elapsedRealtime() >= deadline) return end(ModelTestAuto.Result(ModelTestAuto.BROKEN,
-                        "change: " + ModelTestAuto.outcome(1, 0, 0, refused = false).why))
+                Kind.PERSON -> {
+                    val now = SystemClock.elapsedRealtime()
+                    if (ModelTestAuto.moved(probe.spec.key, wear[0], wear[1])) return end(ModelTestAuto.Result(ModelTestAuto.WORKS))
+                    // The first answer is the one to the start of the tone; the question comes after the stop went out.
+                    m.findAnswer.let { (status, count) -> if (tone && toneStatus == null && count > readsBefore) toneStatus = status }
+                    if (!tone && !asked && toneStatus != null) {
+                        if (toneStatus != 0) return end(ModelTestAuto.Result(ModelTestAuto.BROKEN, "change: refused"))
+                        asked = true
+                        paintRun()
+                    }
+                    if (made != 0 && (profile == made || now >= deadline)) {
+                        val r = if (profile == made) ModelTestAuto.Result(ModelTestAuto.WORKS) else ModelTestAuto.Result(ModelTestAuto.BROKEN, "no value")
+                        // The switch goes on with the profile: the next step waits for that.
+                        val back = profileBack()
+                        made = 0
+                        target = null
+                        main.postDelayed({ if (run === this) end(r) }, if (back) PROFILE_READ_MS else 0)
+                        return
+                    }
                 }
                 Kind.WRITE -> {
                     val want = target ?: return
@@ -783,6 +884,7 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
     private fun linkLost() {
         val r = run ?: return
         r.stopTone()
+        hearing?.close()
         r.skipRest("link lost")
         run = null
         ModelTestRestore.testActive = false
@@ -807,10 +909,15 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
     /** The test ends: its results are saved, and the service's restore ([ModelTestRestore]) takes the buds. */
     private fun endRun(r: Run) {
         r.stopTone()
+        hearing?.close()
+        val back = r.profileBack()
         run = null
         ModelTestRestore.testActive = false
         saveResults(r.results, null)
-        ModelTestRestore.start(this, r.m)
+        // A profile turns its switch on: the restore of the switch comes after it, also when this screen closes.
+        val app = applicationContext
+        if (back) Handler(Looper.getMainLooper()).postDelayed({ ModelTestRestore.start(app, r.m) }, PROFILE_READ_MS)
+        else ModelTestRestore.start(app, r.m)
         paintRestore()
     }
 
@@ -823,6 +930,8 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
             runTitle.setText(R.string.test_restoring)
             runTime.text = ""
             runStop.visibility = View.GONE
+            runPrompt.visibility = View.GONE
+            runButtons.visibility = View.GONE
             setStartEnabled(false)
         } else {
             runBox.visibility = View.GONE
@@ -851,6 +960,20 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
         val r = run ?: return
         val probe = r.current ?: return
         runTitle.text = getString(R.string.test_step_of, r.index + 1, r.steps.size, probe.label)
+        val person = if (probe.spec.kind == Kind.PERSON) View.VISIBLE else View.GONE
+        runPrompt.visibility = person
+        // The hearing test is done: its profile is on its way.
+        runButtons.visibility = if (r.made == 0) person else View.GONE
+        if (person == View.VISIBLE) {
+            runPrompt.setText(if (r.asked) R.string.test_heard else probe.prompt)
+            runDo.setText(when {
+                r.asked -> R.string.test_works
+                probe.spec.key == "find" -> R.string.find_play
+                probe.spec.key == "hearing_test" -> R.string.golden_start
+                else -> R.string.test_broken
+            })
+            runSkip.setText(if (r.asked) R.string.test_broken else R.string.test_skip)
+        }
         paintTime()
     }
 
@@ -883,9 +1006,11 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
     /** A result in the person's language; a broken one says why. */
     private fun resultText(result: String, why: String): String = when (result) {
         ModelTestAuto.WORKS -> getString(R.string.test_works)
-        ModelTestAuto.BROKEN -> getString(R.string.test_broken) + ": " + whyText(why)
+        ModelTestAuto.BROKEN -> broken(why)
         else -> getString(R.string.test_skipped)
     }
+
+    private fun broken(why: String) = getString(R.string.test_broken) + if (why == NOT_HEARD) "" else ": " + whyText(why)
 
     /** The reason of an automatic result in the person's language. A note the person wrote stays as it is. */
     private fun whyText(why: String): String = when {
@@ -937,40 +1062,13 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
                 ModelTest.WORKS -> getString(R.string.test_works)
                 // The battery has no setting: its level came.
                 ModelTest.SETTING -> getString(if (f.key == "battery") R.string.test_answered else R.string.test_setting_works)
-                ModelTest.BROKEN -> getString(R.string.test_broken) + ": " + whyText(s.notes[f.key].orEmpty())
+                ModelTest.BROKEN -> broken(s.notes[f.key].orEmpty())
                 ModelTest.SKIP -> getString(R.string.test_skipped)
                 else -> getString(R.string.test_not_marked)
             }
             SettingRowFactory.addRow(featureCard, row)
         }
-        renderDiff(s)
         paintSend()
-    }
-
-    /** The diagnosis: the three mismatches of [ModelTest.diff]; the section is hidden when there are none. */
-    private fun renderDiff(s: ModelTest.State) {
-        val d = ModelTest.diff(this, s)
-        val lines = listOfNotNull(
-            d.missing.takeIf { it.isNotEmpty() }?.let {
-                getString(R.string.test_diff_missing, it.joinToString(" ") { id -> "0x%02X".format(id) })
-            },
-            d.extra.takeIf { it.isNotEmpty() }?.let {
-                getString(R.string.test_diff_extra, it.joinToString(" ") { id -> "0x%02X".format(id) })
-            },
-            d.hidden.takeIf { it.isNotEmpty() }?.let { keys ->
-                getString(R.string.test_diff_hidden,
-                    ModelTest.FEATURES.filter { it.key in keys }.joinToString(", ") { getString(it.label) })
-            },
-        )
-        diffSection.visibility = if (lines.isEmpty()) View.GONE else View.VISIBLE
-        diffCard.visibility = diffSection.visibility
-        diffCard.removeAllViews()
-        for (line in lines) diffCard.addView(TextView(this).apply {
-            setText(line)
-            setTextColor(p.textSecondary)
-            textSize = 13f
-            setPadding(ThemeRes.dp(context, 16f), ThemeRes.dp(context, 8f), ThemeRes.dp(context, 16f), ThemeRes.dp(context, 8f))
-        })
     }
 
     /** Works / Does not work / Skip; Does not work asks what happened. */
@@ -1085,8 +1183,13 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
         private const val EXTRA_READS_MS = 1500L
         /** How often a step checks the buds' state. */
         private const val TICK_MS = 100L
-        /** How long the find tone plays: long enough for the buds to take it, short because it is loud. */
-        private const val TONE_MS = 1000L
+        /** How long the find tone plays: long enough to hear, short because it is loud. */
+        private const val TONE_MS = 3000L
+        /** The person heard no find tone: the answer itself, so the screen adds no reason. */
+        private const val NOT_HEARD = "the person heard no sound"
+        /** The time the buds need to take a profile, and to report it. */
+        private const val PROFILE_READ_MS = 2500L
+        private const val PROFILE_MS = 8000L
         /** The pause between two steps. */
         private const val STEP_GAP_MS = 400L
         /** A busy mark that ended this long ago with no new value: the buds refused the write. */

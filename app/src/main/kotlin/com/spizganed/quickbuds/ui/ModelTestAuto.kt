@@ -8,8 +8,8 @@ import org.json.JSONObject
  * can call them. The desktop app has the same rules, keys and report format (desktop-tauri/src/modeltest.rs).
  *
  * A write step sets a different value from the model's own option list, waits for the value the buds confirm, then
- * sets the first value again and waits for it. A read step checks that a value arrived. The find step plays the tone
- * for a second and waits for the buds' answer. No step needs the person.
+ * sets the first value again and waits for it. A read step checks that a value arrived. The steps at the end
+ * need the person ([Kind.PERSON]): the earbuds in and out, the hearing test, and the sound of Find my earbuds.
  */
 object ModelTestAuto {
 
@@ -23,7 +23,7 @@ object ModelTestAuto {
     /** The time high-quality audio has: the buds restart, and the link comes back after one or more tries. */
     const val RESTART_CONFIRM_MS = 40_000L
 
-    enum class Kind { READ, WRITE, FIND }
+    enum class Kind { READ, WRITE, PERSON }
 
     /** One step: its key in the report, its kind, and its name in the report. */
     data class Spec(val key: String, val kind: Kind, val english: String)
@@ -64,13 +64,14 @@ object ModelTestAuto {
     }
 
     /**
-     * The order of the steps. High-quality audio comes last, because the buds restart.
+     * The order of the steps. High-quality audio comes last of the automatic ones, because the buds restart. The steps with
+     * the person follow: both buds in, one out, both out, one in the case.
      */
     private val ORDER = listOf(
         "battery", "firmware", "wearReport", "anc", "eq", "bass", "game", "wind", "spatial", "dual",
         "alert", "tap", "gameSoundType", "headMotionType", "gesture", "golden",
     )
-    private val TAIL = listOf("find", "hires")
+    private val TAIL = listOf("hires", "wear_in", "hearing_test", "wear_out", "find", "case")
 
     /** The key of a gesture step names its slot, so the restore finds it: `gesture_<side>_<action>`. */
     const val GESTURE = "gesture_"
@@ -126,35 +127,35 @@ object ModelTestAuto {
         saved.keys.sortedWith(compareBy({ if (it != "hires") 1 else if (saved[it] == 0) 0 else 2 }, { it }))
 
     /**
-     * The mark an automatic result gives a feature of [ModelTest.FEATURES]: [ModelTest.SETTING], never
-     * [ModelTest.WORKS], because no person checked the effect. Null: no step tested it.
+     * The mark an automatic result gives a feature of [ModelTest.FEATURES]: [ModelTest.WORKS] when a step
+     * with the person worked, else [ModelTest.SETTING], because no person checked the effect. Null: no step tested it.
      */
     fun mark(featureKey: String, results: Map<String, Result>): Pair<String, String>? {
         val keys = MARK_KEYS[featureKey] ?: return null
         val rs = results.filterKeys { base(it) in keys }.values.filter { it.result != SKIPPED }
         if (rs.isEmpty()) return null
         val bad = rs.firstOrNull { it.result == BROKEN }
-        return if (bad != null) ModelTest.BROKEN to bad.why else ModelTest.SETTING to ""
+        val seen = keys.any { it in PERSON && results[it]?.result == WORKS }
+        return if (bad != null) ModelTest.BROKEN to bad.why else (if (seen) ModelTest.WORKS else ModelTest.SETTING) to ""
     }
+
+    /** The steps with the person. */
+    private val PERSON = setOf("wear_in", "wear_out", "case", "hearing_test", "find")
 
     /** The automatic steps behind each feature key of [ModelTest.FEATURES]. */
     private val MARK_KEYS = mapOf(
         "battery" to listOf("battery"), "anc" to listOf("anc"), "wind" to listOf("wind"), "game" to listOf("game"),
         "spatial" to listOf("spatial"), "eq" to listOf("eq"), "dual" to listOf("dual"),
-        "wear" to listOf("sw_04", "sc_wearDetection"), "hires" to listOf("hires"), "golden" to listOf("golden"),
+        "wear" to listOf("sw_04", "sc_wearDetection", "wear_in", "wear_out", "case"), "hires" to listOf("hires"), "golden" to listOf("golden", "hearing_test"),
         "gestures" to listOf("gesture"), "find" to listOf("find"),
     )
 
-    /**
-     * Why the find tone must not play, or null when it can. It is loud: a bud in an ear stops it. Some models have no
-     * in-ear sensor and always report "out", so "out" counts only from buds that have reported an ear before ([sensorSeen]).
-     */
-    fun findBlocked(left: Int, right: Int, sensorSeen: Boolean): String? = when {
-        left < 0 || right < 0 -> "no wear report"
-        inEar(left) || inEar(right) -> "an earbud is in an ear"
-        inCase(left) && inCase(right) -> null
-        !sensorSeen -> "these earbuds never reported an ear"
-        else -> null
+    /** A step that moves the buds is done when the wear report shows it. */
+    fun moved(key: String, left: Int, right: Int): Boolean = when (key) {
+        "wear_in" -> inEar(left) && inEar(right)
+        "wear_out" -> (inEar(left) && right >= 0 && !inEar(right)) || (inEar(right) && left >= 0 && !inEar(left))
+        "case" -> inCase(left) || inCase(right)
+        else -> false
     }
 
     /**

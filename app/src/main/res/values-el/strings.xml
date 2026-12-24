@@ -509,6 +509,7 @@
     <string name="problem_title">Σχόλια</string>
     <string name="problem_sub">Στείλε σχόλια στον προγραμματιστή</string>
     <string name="problem_intro">Δεν χρειάζεται λογαριασμός. Τίποτα δεν στέλνεται πριν πατήσετε Αποστολή.</string>
+    <string name="problem_contact">Για σφάλματα και ερωτήσεις μπορείς επίσης να ανοίξεις ένα issue στο GitHub. Το θέλεις πιο ιδιωτικά; Γράψε μου στο Discord.</string>
     <string name="problem_model">Μοντέλο ακουστικών</string>
     <string name="problem_category">Τι δεν πάει καλά</string>
     <string name="problem_cat_ui">Διάταξη ή εμφάνιση</string>
@@ -537,7 +538,8 @@
     <string name="test_sub">Δοκιμάστε κάθε λειτουργία και στείλτε το αποτέλεσμα</string>
     <string name="test_ask_body">Το QuickBuds δεν έχει επιβεβαιωθεί ακόμη σε αυτά τα ακουστικά. Μια σύντομη δοκιμή δείχνει τι λειτουργεί. Τίποτα δεν αποστέλλεται πριν πατήσετε Αποστολή.</string>
     <string name="test_ask_later">Όχι τώρα</string>
-    <string name="test_intro">Η Έναρξη συνδέει ξανά τα ακουστικά, ελέγχει μόνη της κάθε λειτουργία και επαναφέρει τις ρυθμίσεις σου. Τα ακουστικά μπορεί να επανεκκινήσουν στη διάρκεια του ελέγχου και ηχούν για ένα δευτερόλεπτο αν δεν είναι στα αυτιά σου. Μετά στείλε το αποτέλεσμα. Αν κάτι δεν κάνει αυτό που πρέπει, πάτησε τη λειτουργία και σημείωσέ την. Για να προσθέσεις ή να διορθώσεις μια λειτουργία, στείλε ένα Bluetooth snoop log από το HeyMelody ή το realme Link.</string>
+    <string name="test_intro">Η Έναρξη συνδέει ξανά τα ακουστικά, ελέγχει μόνη της κάθε λειτουργία και επαναφέρει τις ρυθμίσεις σου. Τα ακουστικά μπορεί να επανεκκινήσουν στη διάρκεια του ελέγχου. Στο τέλος κάνε ό,τι λέει η οθόνη: βάλε τα ακουστικά, βγάλε τα και άκουσε αν παίζει ήχος. Μετά στείλε το αποτέλεσμα. Αν κάτι δεν κάνει αυτό που πρέπει, πάτησε τη λειτουργία και σημείωσέ την. Για να προσθέσεις ή να διορθώσεις μια λειτουργία, στείλε ένα Bluetooth snoop log από το HeyMelody ή το realme Link.</string>
+    <string name="test_warning">Αυτός ο έλεγχος δεν είναι ακόμα τέλειος. Δοκίμασε πρώτα κάθε λειτουργία και μετά δες αν το αποτέλεσμα είναι σωστό.</string>
     <string name="test_start">Έναρξη</string>
     <string name="test_restart">Ξανά από την αρχή</string>
     <string name="test_reconnecting">Επανασύνδεση…</string>
@@ -548,10 +550,6 @@
     <string name="test_check_states">Κατάσταση λειτουργιών</string>
     <string name="test_answered">Απάντησαν</string>
     <string name="test_no_answer">Χωρίς απάντηση</string>
-    <string name="test_section_diff">Διάγνωση</string>
-    <string name="test_diff_missing">Ζητήθηκε, χωρίς απάντηση: %1$s</string>
-    <string name="test_diff_extra">Απάντηση χωρίς ερώτηση: %1$s</string>
-    <string name="test_diff_hidden">Σημειώθηκε ως λειτουργικό, χωρίς γραμμή: %1$s</string>
     <string name="test_section_features">Λειτουργίες</string>
     <string name="test_try">Δοκιμάστε τώρα</string>
     <string name="test_step_battery">Ανοίξτε την αρχική οθόνη και συγκρίνετε το επίπεδο μπαταρίας με τα ακουστικά.</string>
@@ -576,6 +574,11 @@
     <string name="test_mark_all">Σημειώστε κάθε λειτουργία για να στείλετε το αποτέλεσμα.</string>
     <string name="test_auto_section">Αυτόματος έλεγχος</string>
     <string name="test_stop">Διακοπή</string>
+    <string name="test_put_both">Βάλε και τα δύο ακουστικά στα αυτιά σου.</string>
+    <string name="test_take_one">Βγάλε ένα ακουστικό από το αυτί σου.</string>
+    <string name="test_put_case">Βάλε ένα ακουστικό στη θήκη.</string>
+    <string name="test_take_both">Βγάλε και τα δύο ακουστικά από τα αυτιά σου και μετά παίξε τον ήχο. Είναι δυνατός.</string>
+    <string name="test_heard">Έπαιξαν ήχο τα ακουστικά;</string>
     <string name="test_link_lost">Η σύνδεση χάθηκε. Οι ρυθμίσεις σου επανέρχονται όταν τα ακουστικά συνδεθούν ξανά.</string>
     <string name="test_restoring">Επαναφορά ρυθμίσεων…</string>
     <string name="test_step_of">%1$d/%2$d · %3$s</string>

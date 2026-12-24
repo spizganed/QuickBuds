@@ -102,6 +102,9 @@ class ReportActivity : Activity() {
             SettingRowFactory.addRow(card, SettingRowFactory.build(this, 0, label, 0, sw) { sw.performClick() })
         }
         root.addView(card)
+        root.addView(note(R.string.problem_contact, p.textSecondary))
+        root.addView(link(R.string.about_github, AboutActivity.GITHUB_URL + "/issues"))
+        root.addView(link(R.string.about_discord, AboutActivity.DISCORD_URL))
         root.addView(note(R.string.problem_capture_hint, p.textSecondary))
         root.addView(link(R.string.capture_ask_open, CaptureAsk.ISSUE_URL))
         root.addView(link(R.string.problem_capture_link, CAPTURE_URL))

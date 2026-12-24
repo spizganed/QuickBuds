@@ -509,6 +509,7 @@
     <string name="problem_title">মতামত</string>
     <string name="problem_sub">ডেভেলপারকে মতামত পাঠান</string>
     <string name="problem_intro">কোনো অ্যাকাউন্ট লাগবে না। পাঠান ট্যাপ না করা পর্যন্ত কিছুই পাঠানো হয় না।</string>
+    <string name="problem_contact">বাগ ও প্রশ্নের জন্য GitHub-এ ইস্যুও খুলতে পারেন। আরও ব্যক্তিগতভাবে জানাতে চান? Discord-এ আমাকে লিখুন।</string>
     <string name="problem_model">ইয়ারবাডের মডেল</string>
     <string name="problem_category">কী সমস্যা</string>
     <string name="problem_cat_ui">লেআউট বা চেহারা</string>
@@ -537,7 +538,8 @@
     <string name="test_sub">প্রতিটি ফিচার চেষ্টা করে ফলাফল পাঠান</string>
     <string name="test_ask_body">এই ইয়ারবাডে QuickBuds এখনও নিশ্চিত নয়। একটি ছোট পরীক্ষা দেখায় কী কাজ করে। পাঠান চাপার আগে কিছুই পাঠানো হয় না।</string>
     <string name="test_ask_later">এখন নয়</string>
-    <string name="test_intro">শুরু করুন ইয়ারবাড আবার যুক্ত করে, নিজে থেকে প্রতিটি ফিচার পরীক্ষা করে এবং আপনার সেটিংস ফিরিয়ে দেয়। পরীক্ষার সময় ইয়ারবাড রিস্টার্ট হতে পারে, আর কানে না থাকলে এক সেকেন্ড বিপ করে। তারপর ফলাফল পাঠান। কোনো ফিচার ঠিকমতো কাজ না করলে সেটিতে ট্যাপ করে চিহ্নিত করুন। কোনো ফিচার যোগ বা ঠিক করতে HeyMelody বা realme Link-এর Bluetooth snoop লগ পাঠান।</string>
+    <string name="test_intro">শুরু করুন ইয়ারবাড আবার যুক্ত করে, নিজে থেকে প্রতিটি ফিচার পরীক্ষা করে এবং আপনার সেটিংস ফিরিয়ে দেয়। পরীক্ষার সময় ইয়ারবাড রিস্টার্ট হতে পারে। শেষে স্ক্রিনে যা বলা হয় তা করুন: ইয়ারবাড কানে পরুন, খুলুন এবং শব্দ শুনুন। তারপর ফলাফল পাঠান। কোনো ফিচার ঠিকমতো কাজ না করলে সেটিতে ট্যাপ করে চিহ্নিত করুন। কোনো ফিচার যোগ বা ঠিক করতে HeyMelody বা realme Link-এর Bluetooth snoop লগ পাঠান।</string>
+    <string name="test_warning">এই পরীক্ষা এখনও নিখুঁত নয়। আগে নিজে প্রতিটি ফিচার ব্যবহার করে দেখুন, তারপর ফলাফল ঠিক কি না দেখুন।</string>
     <string name="test_start">শুরু করুন</string>
     <string name="test_restart">আবার শুরু করুন</string>
     <string name="test_reconnecting">আবার সংযুক্ত হচ্ছে…</string>
@@ -548,10 +550,6 @@
     <string name="test_check_states">ফিচারের অবস্থা</string>
     <string name="test_answered">উত্তর দিয়েছে</string>
     <string name="test_no_answer">উত্তর নেই</string>
-    <string name="test_section_diff">রোগ নির্ণয়</string>
-    <string name="test_diff_missing">জিজ্ঞাসা করা হয়েছে, উত্তর নেই: %1$s</string>
-    <string name="test_diff_extra">উত্তর এসেছে, জিজ্ঞাসা করা হয়নি: %1$s</string>
-    <string name="test_diff_hidden">কাজ করে চিহ্নিত, কোনো সারি নেই: %1$s</string>
     <string name="test_section_features">ফিচার</string>
     <string name="test_try">এখনই চেষ্টা করুন</string>
     <string name="test_step_battery">হোম স্ক্রিন খুলুন এবং ব্যাটারির মাত্রা ইয়ারবাডের সাথে মিলিয়ে দেখুন।</string>
@@ -576,6 +574,11 @@
     <string name="test_mark_all">ফলাফল পাঠাতে প্রতিটি ফিচার চিহ্নিত করুন।</string>
     <string name="test_auto_section">স্বয়ংক্রিয় পরীক্ষা</string>
     <string name="test_stop">থামান</string>
+    <string name="test_put_both">দুটি ইয়ারবাডই কানে পরুন।</string>
+    <string name="test_take_one">একটি ইয়ারবাড কান থেকে খুলুন।</string>
+    <string name="test_put_case">একটি ইয়ারবাড কেসে রাখুন।</string>
+    <string name="test_take_both">দুটি ইয়ারবাডই কান থেকে খুলুন, তারপর শব্দটি চালান। এটি জোরে বাজে।</string>
+    <string name="test_heard">ইয়ারবাড কি শব্দ করেছে?</string>
     <string name="test_link_lost">সংযোগ বিচ্ছিন্ন হয়েছে। ইয়ারবাড আবার যুক্ত হলে আপনার সেটিংস ফিরে আসবে।</string>
     <string name="test_restoring">আপনার সেটিংস ফেরানো হচ্ছে…</string>
     <string name="test_step_of">%1$d/%2$d · %3$s</string>

@@ -511,6 +511,7 @@
     <string name="problem_title">Masukan</string>
     <string name="problem_sub">Kirim masukan ke pengembang</string>
     <string name="problem_intro">Tidak perlu akun. Tidak ada yang dikirim sampai Anda mengetuk Kirim.</string>
+    <string name="problem_contact">Untuk bug dan pertanyaan, Anda juga bisa membuka issue di GitHub. Ingin lebih privat? Tulis kepada saya di Discord.</string>
     <string name="problem_model">Model earbud</string>
     <string name="problem_category">Apa yang salah</string>
     <string name="problem_cat_ui">Tata letak atau tampilan</string>
@@ -539,7 +540,8 @@
     <string name="test_sub">Coba setiap fitur dan kirim hasilnya</string>
     <string name="test_ask_body">QuickBuds belum dikonfirmasi pada earbud ini. Tes singkat menunjukkan apa yang berfungsi. Tidak ada yang dikirim sampai Anda mengetuk Kirim.</string>
     <string name="test_ask_later">Jangan sekarang</string>
-    <string name="test_intro">Mulai menyambungkan ulang earbud, menguji sendiri setiap fitur, dan memulihkan pengaturan Anda. Earbud bisa memulai ulang selama pengujian, dan berbunyi satu detik jika tidak ada di telinga Anda. Lalu kirim hasilnya. Jika ada fitur yang tidak bekerja semestinya, ketuk fitur itu dan tandai. Untuk menambah atau memperbaiki fitur, kirim log snoop Bluetooth dari HeyMelody atau realme Link.</string>
+    <string name="test_intro">Mulai menyambungkan ulang earbud, menguji sendiri setiap fitur, dan memulihkan pengaturan Anda. Earbud bisa memulai ulang selama pengujian. Di akhir, ikuti petunjuk di layar: pasang earbud, lepas, dan dengarkan apakah ada suara. Lalu kirim hasilnya. Jika ada fitur yang tidak bekerja semestinya, ketuk fitur itu dan tandai. Untuk menambah atau memperbaiki fitur, kirim log snoop Bluetooth dari HeyMelody atau realme Link.</string>
+    <string name="test_warning">Tes ini belum sempurna. Coba sendiri setiap fitur dulu, lalu lihat apakah hasilnya benar.</string>
     <string name="test_start">Mulai</string>
     <string name="test_restart">Mulai lagi</string>
     <string name="test_reconnecting">Menyambungkan ulang…</string>
@@ -550,10 +552,6 @@
     <string name="test_check_states">Status fitur</string>
     <string name="test_answered">Menjawab</string>
     <string name="test_no_answer">Tidak ada jawaban</string>
-    <string name="test_section_diff">Diagnosis</string>
-    <string name="test_diff_missing">Ditanya, tanpa jawaban: %1$s</string>
-    <string name="test_diff_extra">Menjawab, tidak ditanya: %1$s</string>
-    <string name="test_diff_hidden">Ditandai berfungsi, tanpa baris: %1$s</string>
     <string name="test_section_features">Fitur</string>
     <string name="test_try">Coba sekarang</string>
     <string name="test_step_battery">Buka layar utama dan bandingkan level baterai dengan earbud.</string>
@@ -578,6 +576,11 @@
     <string name="test_mark_all">Tandai setiap fitur untuk mengirim hasilnya.</string>
     <string name="test_auto_section">Tes otomatis</string>
     <string name="test_stop">Hentikan</string>
+    <string name="test_put_both">Pasang kedua earbud di telinga.</string>
+    <string name="test_take_one">Lepas satu earbud dari telinga.</string>
+    <string name="test_put_case">Masukkan satu earbud ke dalam case.</string>
+    <string name="test_take_both">Lepas kedua earbud dari telinga, lalu putar suaranya. Suaranya keras.</string>
+    <string name="test_heard">Apakah earbud mengeluarkan suara?</string>
     <string name="test_link_lost">Koneksi terputus. Pengaturan Anda dipulihkan saat earbud tersambung lagi.</string>
     <string name="test_restoring">Memulihkan pengaturan…</string>
     <string name="test_step_of">%1$d/%2$d · %3$s</string>

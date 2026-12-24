@@ -139,7 +139,7 @@ closes its own link when the phone locks and when a socket fails, and the buds s
 next mode report. On the desktop, `session.rs` keeps the buds that got it in this connect. They leave that set
 when the system reports no link to them. The last mode is saved only from a mode the buds reported.
 
-Test my earbuds saves the settings it changes before its first write. The restore that sets them back belongs to the
+Test my earbuds saves the value of each setting before it changes it, and forgets it when the buds confirm it again. The restore that sets them back belongs to the
 app, not to the test screen: `ModelTestRestore`, started by `BudsService` when a link is ready, and by the screen
 when a test ends. On the desktop, `modeltest.rs` runs it on the link's `Effect::Ready`, after the status reply. A lost link ends the
 restore, and the next link starts it again. An EQ preset that neither the built-in list nor the buds' custom list

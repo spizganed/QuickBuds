@@ -251,6 +251,8 @@ struct Test {
     live: Option<Live>,
     /// Set by Stop; the runner reads and clears it.
     stop: bool,
+    /// The person's click in a step that asks: its button (true) or the second one. The runner reads and clears it.
+    answer: Option<bool>,
     /// Settings wait to go back ([pending_restore]); kept here so a state change reads no file.
     pending: bool,
 }
@@ -258,7 +260,7 @@ struct Test {
 fn test<R>(f: impl FnOnce(&mut Test) -> R) -> R {
     static T: OnceLock<Mutex<Test>> = OnceLock::new();
     f(&mut T.get_or_init(|| Mutex::new(Test { phase: Phase::Idle, run: 0, state: None, busy: false, status: String::new(),
-        live: None, stop: false, pending: !undo().is_empty() }))
+        live: None, stop: false, answer: None, pending: !undo().is_empty() }))
         .lock().unwrap())
 }
 
@@ -434,15 +436,6 @@ pub fn json_state(s: &Snapshot) -> Value {
     let ready = ready(&b);
     test(|t| {
         let body = t.state.as_ref().map(|st| {
-            let d = diff_state(&b, st);
-            let list = |v: &[u8]| v.iter().map(|id| format!("0x{id:02X}")).collect::<Vec<_>>().join(" ");
-            let mut diagnosis = vec![];
-            if !d.missing.is_empty() { diagnosis.push(tr("test_diff_missing").replace("%1$s", &list(&d.missing))); }
-            if !d.extra.is_empty() { diagnosis.push(tr("test_diff_extra").replace("%1$s", &list(&d.extra))); }
-            if !d.hidden.is_empty() {
-                let names: Vec<&str> = FEATURES.iter().filter(|f| d.hidden.contains(&f.0)).map(|f| f.2).collect();
-                diagnosis.push(tr("test_diff_hidden").replace("%1$s", &names.join(", ")));
-            }
             let names: Vec<String> = st.restored.iter().map(|k| st.auto.iter().find(|e| &e.key == k).map_or(k.clone(), |e| e.label.clone())).collect();
             let restore = match &st.restore {
                 None => String::new(),
@@ -454,7 +447,6 @@ pub fn json_state(s: &Snapshot) -> Value {
                 "auto": st.auto.iter().map(|e| json!({ "title": e.label, "sub": format!("{} · {}", result_text(&e.res), clock(e.ms)) })).collect::<Vec<_>>(),
                 "restore": restore,
                 "checks": CHECKS.iter().zip(st.checks).map(|((_, label, _), ok)| json!({ "title": tr(label), "sub": tr(if ok { "test_answered" } else { "test_no_answer" }) })).collect::<Vec<_>>(),
-                "diagnosis": diagnosis,
                 "rows": shown(&b).iter().map(|f| {
                     let mark = st.marks.get(f.0).copied().unwrap_or(0);
                     json!({ "title": tr(f.1), "mark": mark, "note": st.notes.get(f.0).map(|n| why_text(n)).unwrap_or_default(),
@@ -489,6 +481,7 @@ pub fn command(s: &Snapshot, cmd: &Value) -> Option<Vec<Cmd>> {
         }
         "test_send" => send(s),
         "test_stop" => test(|t| t.stop = true),
+        "test_answer" => { let yes = cmd["yes"].as_bool()?; test(|t| t.answer = Some(yes)); }
         _ => return None,
     }
     changed();
@@ -527,8 +520,10 @@ const SKIPPED_S: &str = "skipped";
 const CONFIRM: Duration = Duration::from_secs(4);
 /// The time high-quality audio has: the buds restart, and the link comes back after one or more tries.
 const RESTART_CONFIRM: Duration = Duration::from_secs(40);
-/// How long the find tone plays: long enough for the buds to take it, short because it is loud.
-const TONE: Duration = Duration::from_secs(1);
+/// How long the find tone plays: long enough to hear, short because it is loud.
+const TONE: Duration = Duration::from_secs(3);
+/// The person heard no find tone: the answer itself, so the page adds no reason.
+const NOT_HEARD: &str = "the person heard no sound";
 /// How often a step checks the buds' state.
 const TICK: Duration = Duration::from_millis(100);
 /// The pause between two steps.
@@ -537,7 +532,7 @@ const STEP_GAP: Duration = Duration::from_millis(400);
 const PAINT: Duration = Duration::from_millis(500);
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum Kind { Read, Write, Find }
+enum Kind { Read, Write, Person }
 
 /// One step: its key in the report, its kind, and its name in the report.
 #[derive(Clone, Debug)]
@@ -585,10 +580,13 @@ const SWITCHES: &[(u8, &str, &str, &str)] = &[
 /// The report key of a switch: `sw_` and the id; wind noise has its feature key.
 fn switch_key(id: u8) -> String { if id == 0x1A { "wind".into() } else { format!("sw_{id:02X}") } }
 
-/// The step order. High-quality audio comes last, because the buds restart.
+/// The step order. High-quality audio comes last of the automatic ones, because the buds restart. The steps with the person
+/// follow: both buds in, one out, both out, one in the case. The hearing test is a step on the phone only.
 const ORDER: &[&str] = &["battery", "firmware", "wearReport", "anc", "eq", "bass", "game", "wind", "spatial", "dual",
     "alert", "tap", "gameSoundType", "headMotionType", "gesture", "golden"];
-const TAIL: &[&str] = &["find", "hires"];
+const TAIL: &[&str] = &["hires", "wear_in", "wear_out", "find", "case"];
+/// The steps with the person.
+const PERSON: &[&str] = &["wear_in", "wear_out", "find", "case"];
 
 /// The step kind behind a key: every gesture slot (`gesture_<side>_<action>`) is `gesture`.
 fn base(key: &str) -> &str { if key.starts_with("gesture_") { "gesture" } else { key } }
@@ -648,18 +646,19 @@ fn restore_order(saved: &BTreeMap<String, Value>) -> Vec<String> {
 /// The automatic steps behind each feature key of [FEATURES].
 const MARK_KEYS: &[(&str, &[&str])] = &[
     ("battery", &["battery"]), ("anc", &["anc"]), ("wind", &["wind"]), ("game", &["game"]), ("spatial", &["spatial"]),
-    ("eq", &["eq"]), ("dual", &["dual"]), ("wear", &["sw_04", "sc_wearDetection"]), ("hires", &["hires"]),
+    ("eq", &["eq"]), ("dual", &["dual"]), ("wear", &["sw_04", "sc_wearDetection", "wear_in", "wear_out", "case"]), ("hires", &["hires"]),
     ("golden", &["golden"]), ("gestures", &["gesture"]), ("find", &["find"]),
 ];
 
-/// The mark an automatic result gives a feature, with the note of a broken one: [SETTING], never [WORKS], because no
-/// person checked the effect. None: no step tested it.
+/// The mark an automatic result gives a feature, with the note of a broken one: [WORKS] when a step with the person worked,
+/// else [SETTING], because no person checked the effect. None: no step tested it.
 fn mark_from(feature: &str, results: &[(String, Res)]) -> Option<(i32, String)> {
     let keys = MARK_KEYS.iter().find(|(k, _)| *k == feature)?.1;
     let rs: Vec<&Res> = results.iter().filter(|(k, _)| keys.contains(&base(k))).map(|(_, r)| r)
         .filter(|r| r.result != SKIPPED_S).collect();
     if rs.is_empty() { return None; }
-    Some(match rs.iter().find(|r| r.result == BROKEN_S) { Some(b) => (BROKEN, b.why.clone()), None => (SETTING, String::new()) })
+    let seen = results.iter().any(|(k, r)| keys.contains(&k.as_str()) && PERSON.contains(&k.as_str()) && r.result == WORKS_S);
+    Some(match rs.iter().find(|r| r.result == BROKEN_S) { Some(b) => (BROKEN, b.why.clone()), None => (if seen { WORKS } else { SETTING }, String::new()) })
 }
 
 /// The `auto` object of the JSON line: one `{"result", "why"}` per step, and `restore` with the keys it wrote.
@@ -684,14 +683,15 @@ fn clock(ms: u128) -> String { let s = ms / 1000; format!("{}:{:02}", s / 60, s 
 fn in_ear(w: Option<u8>) -> bool { matches!(w, Some(2 | 3 | 7)) }
 fn in_case(w: Option<u8>) -> bool { matches!(w, Some(0 | 4)) }
 
-/// Why the find tone must not play, or None when it can. It is loud: a bud in an ear stops it. Some models have no in-ear
-/// sensor and always report "out", so "out" counts only from buds that have reported an ear before (`sensor_seen`).
-fn find_blocked(wear: &[Option<u8>; 3], sensor_seen: bool) -> Option<&'static str> {
+/// A step that moves the buds is done when the wear report shows it.
+fn moved(key: &str, wear: &[Option<u8>; 3]) -> bool {
     let (l, r) = (wear[0], wear[1]);
-    if l.is_none() || r.is_none() { Some("no wear report") }
-    else if in_ear(l) || in_ear(r) { Some("an earbud is in an ear") }
-    else if (in_case(l) && in_case(r)) || sensor_seen { None }
-    else { Some("these earbuds never reported an ear") }
+    match key {
+        "wear_in" => in_ear(l) && in_ear(r),
+        "wear_out" => (in_ear(l) && r.is_some() && !in_ear(r)) || (in_ear(r) && l.is_some() && !in_ear(l)),
+        "case" => in_case(l) || in_case(r),
+        _ => false,
+    }
 }
 
 type Read = Box<dyn Fn(&Snapshot) -> Option<Value> + Send + Sync>;
@@ -763,7 +763,11 @@ fn int(v: &Value) -> u8 { v.as_u64().unwrap_or(0) as u8 }
 /// own option list (the phone's `ModelTestActivity.probes`).
 fn probes(s: &Snapshot) -> Vec<Probe> {
     use crate::row_rules as r;
-    if let Some((x, _)) = soundcore() { return soundcore_probes(&x); }
+    if let Some((x, _)) = soundcore() {
+        let mut out = soundcore_probes(&x);
+        if sc::has(&x, "wear") { out.extend(wear_probes(s)); }
+        return out;
+    }
     let rows = row_rules::of(s);
     let row = |k: &str| rows.contains(k);
     let mut out = vec![];
@@ -893,8 +897,16 @@ fn probes(s: &Snapshot) -> Vec<Probe> {
         if row(r::SPATIAL) { out.push(if exclusive && hires_on { Probe::skipped("spatial", "3D audio", tr("row_spatial_title"), "high-quality audio is on") } else { spatial() }); }
         if test_hires { out.push(hires()); }
     }
-    if row(r::FIND) { out.push(Probe::plain("find", Kind::Find, "Find my earbuds", tr("row_find_title"), Box::new(|_| None))); }
+    if row(r::WEAR) { out.extend(wear_probes(s)); }
+    if row(r::FIND) { out.push(Probe::plain("find", Kind::Person, "Find my earbuds", tr("row_find_title"), Box::new(|_| None))); }
     out
+}
+
+/// The person moves the buds, and the wear report shows it. None for buds that sent no wear report of both sides.
+fn wear_probes(s: &Snapshot) -> Vec<Probe> {
+    if s.wear[0].is_none() || s.wear[1].is_none() { return vec![]; }
+    [("wear_in", "Both buds in the ears"), ("wear_out", "One bud out"), ("case", "A bud in the case")]
+        .map(|(key, english)| Probe::plain(key, Kind::Person, english, tr("row_wear_title"), Box::new(|_| None))).into()
 }
 
 /// The steps of Soundcore buds. The driver's copy takes a write at once, so each write asks the buds for their state after it.
@@ -938,18 +950,20 @@ struct Live {
     step_at: Instant,
     started: Instant,
     restoring: bool,
+    /// A step with the person: what to do, and the labels of its button and of the second one (Skip).
+    ask: Option<[String; 3]>,
 }
 
 impl Live {
     fn restoring() -> Self {
-        Live { index: 0, count: 0, name: String::new(), step_at: Instant::now(), started: Instant::now(), restoring: true }
+        Live { index: 0, count: 0, name: String::new(), step_at: Instant::now(), started: Instant::now(), restoring: true, ask: None }
     }
 
     fn json(&self) -> Value {
         if self.restoring || self.count == 0 { return json!({ "title": tr("test_restoring"), "time": "" }); }
         let title = tr("test_step_of").replace("%1$d", &(self.index + 1).to_string()).replace("%2$d", &self.count.to_string()).replace("%3$s", &self.name);
         let time = tr("test_times").replace("%1$s", &clock(self.step_at.elapsed().as_millis())).replace("%2$s", &clock(self.started.elapsed().as_millis()));
-        json!({ "title": title, "time": time })
+        json!({ "title": title, "time": time, "ask": self.ask })
     }
 }
 
@@ -998,19 +1012,58 @@ fn write_once(p: &Probe, value: &Value, before: Option<&Value>) -> Result<(Outco
     }
 }
 
-/// Plays the buds' locator tone for [TONE], if no bud can be in an ear. The stop always goes out.
-fn find_step() -> Result<Res, Abort> {
-    let blocked = |s: &Snapshot| find_blocked(&s.wear, crate::wear_sensor_seen(s));
-    let s = snapshot();
-    if let Some(why) = blocked(&s) { return Ok(Res::new(SKIPPED_S, why)); }
-    let count = s.find_ack.1;
+/// Shows what the person has to do.
+fn ask(prompt: &str, yes: &str, no: &str) {
+    test(|t| { t.answer = None; if let Some(l) = t.live.as_mut() { l.ask = Some([tr(prompt), tr(yes), tr(no)]); } });
+    changed();
+}
+
+/// Waits for the person's click, or until `done`: then None.
+fn answer(done: impl Fn(&Snapshot) -> bool) -> Result<Option<bool>, Abort> {
+    let mut paint = Instant::now();
+    loop {
+        let s = snapshot();
+        if let Some(a) = abort(&s) { return Err(a); }
+        if done(&s) { return Ok(None); }
+        if let Some(yes) = test(|t| t.answer.take()) { return Ok(Some(yes)); }
+        tick(&mut paint);
+    }
+}
+
+/// A step with the person.
+fn person_step(key: &str) -> Result<Res, Abort> {
+    let skipped = || Ok(Res::new(SKIPPED_S, "skipped by the person"));
+    if key != "find" {
+        ask(match key { "wear_in" => "test_put_both", "wear_out" => "test_take_one", _ => "test_put_case" }, "test_broken", "test_skip");
+        return match answer(|s| moved(key, &s.wear))? {
+            None => Ok(Res::new(WORKS_S, "")),
+            // The bud moved, and no report came.
+            Some(true) => Ok(Res::new(BROKEN_S, "no value")),
+            Some(false) => skipped(),
+        };
+    }
+    let ear = |s: &Snapshot| in_ear(s.wear[0]) || in_ear(s.wear[1]);
+    loop {
+        ask("test_take_both", "find_play", "test_skip");
+        if answer(|_| false)? == Some(false) { return skipped(); }
+        // The tone is loud: not with a bud in an ear.
+        if !ear(&snapshot()) { break; }
+    }
+    if play_tone(ear)?.is_some_and(|status| status != 0) { return Ok(Res::new(BROKEN_S, "change: refused")); }
+    ask("test_heard", "test_works", "test_broken");
+    Ok(if answer(|_| false)? == Some(true) { Res::new(WORKS_S, "") } else { Res::new(BROKEN_S, NOT_HEARD) })
+}
+
+/// Plays the buds' locator tone for [TONE] and gives their answer to its start. The stop always goes out.
+fn play_tone(ear: impl Fn(&Snapshot) -> bool) -> Result<Option<u8>, Abort> {
+    let count = snapshot().find_ack.1;
     let mut status = None;
     let mut cut = None;
     let mut paint = Instant::now();
     link(|l| l.send_cmd(Cmd::Find(true)));
     let started = Instant::now();
     // A bud that goes into an ear stops the tone at once.
-    while started.elapsed() < TONE && cut.is_none() && blocked(&snapshot()).is_none() {
+    while started.elapsed() < TONE && cut.is_none() && !ear(&snapshot()) {
         tick(&mut paint);
         let s = snapshot();
         // The first answer is the one to the start.
@@ -1018,12 +1071,7 @@ fn find_step() -> Result<Res, Abort> {
         cut = abort(&s);
     }
     link(|l| l.send_cmd(Cmd::Find(false)));
-    if let Some(a) = cut { return Err(a); }
-    Ok(match status {
-        Some(0) => Res::new(WORKS_S, ""),
-        Some(_) => Res::new(BROKEN_S, "change: refused"),
-        None => Res::new(BROKEN_S, &format!("change: no confirmed reply in {} s", TONE.as_secs())),
-    })
+    match cut { Some(a) => Err(a), None => Ok(status) }
 }
 
 /// One step: its result, or why the run stops.
@@ -1031,7 +1079,7 @@ fn run_step(p: &Probe, model: &str, snap: &BTreeMap<String, Value>, inside: &mut
     if let Some(why) = p.skip { return Ok(Res::new(SKIPPED_S, why)); }
     match p.spec.kind {
         Kind::Read => Ok(read_result((p.read)(&snapshot()).is_some())),
-        Kind::Find => find_step(),
+        Kind::Person => person_step(&p.spec.key),
         Kind::Write => {
             let Some(original) = snap.get(&p.spec.key) else { return Ok(Res::new(SKIPPED_S, "no value read")) };
             let Some(value) = pick(&p.options, Some(original)) else { return Ok(Res::new(SKIPPED_S, "one option only")) };
@@ -1114,7 +1162,7 @@ fn run_auto() {
     for (i, p) in order.iter().enumerate() {
         let step_at = Instant::now();
         test(|t| t.live = Some(Live { index: i, count: order.len(), name: p.label.clone(),
-            step_at, started, restoring: false }));
+            step_at, started, restoring: false, ask: None }));
         changed();
         let mut inside = vec![];
         let done = run_step(p, &model, &snap, &mut inside);
@@ -1243,6 +1291,7 @@ fn save_results(entries: Vec<Entry>, restore: Res, restored: Vec<String>) {
 fn result_text(r: &Res) -> String {
     match r.result {
         WORKS_S => tr("test_works"),
+        BROKEN_S if r.why == NOT_HEARD => tr("test_broken"),
         BROKEN_S => format!("{}: {}", tr("test_broken"), why_text(&r.why)),
         _ => tr("test_skipped"),
     }
@@ -1265,22 +1314,27 @@ mod tests {
     fn spec(k: &str, kind: Kind) -> Spec { Spec { key: k.into(), kind, english: "" } }
 
     #[test]
-    fn the_buds_restart_last() {
-        let p = plan(vec![spec("hires", Kind::Write), spec("sw_09", Kind::Write), spec("find", Kind::Find), spec("gesture_1_3", Kind::Write),
+    fn the_buds_restart_after_the_other_settings_and_the_person_comes_last() {
+        let p = plan(vec![spec("case", Kind::Person), spec("find", Kind::Person), spec("wear_out", Kind::Person), spec("wear_in", Kind::Person),
+            spec("hires", Kind::Write), spec("sw_09", Kind::Write), spec("gesture_1_3", Kind::Write),
             spec("anc", Kind::Write), spec("battery", Kind::Read), spec("golden", Kind::Write)]);
         let keys: Vec<&str> = p.iter().map(|s| s.key.as_str()).collect();
-        assert_eq!(keys, ["battery", "anc", "gesture_1_3", "golden", "sw_09", "find", "hires"]);
+        assert_eq!(keys, ["battery", "anc", "gesture_1_3", "golden", "sw_09", "hires", "wear_in", "wear_out", "find", "case"]);
     }
 
     #[test]
-    fn the_find_tone_never_plays_in_an_ear() {
-        assert_eq!(find_blocked(&[Some(3), Some(1), None], true), Some("an earbud is in an ear"));
-        assert_eq!(find_blocked(&[Some(4), Some(7), None], true), Some("an earbud is in an ear"));
-        assert_eq!(find_blocked(&[None, Some(1), None], true), Some("no wear report"));
-        // A model with no in-ear sensor always reports "out".
-        assert_eq!(find_blocked(&[Some(1), Some(1), None], false), Some("these earbuds never reported an ear"));
-        assert_eq!(find_blocked(&[Some(1), Some(1), None], true), None);
-        assert_eq!(find_blocked(&[Some(4), Some(4), None], false), None);
+    fn the_wear_report_ends_a_step_that_moves_the_buds() {
+        assert!(moved("wear_in", &[Some(3), Some(7), None]));
+        assert!(!moved("wear_in", &[Some(3), Some(1), None]));
+        assert!(moved("wear_out", &[Some(3), Some(1), None]));
+        assert!(!moved("wear_out", &[Some(3), None, None]));
+        assert!(moved("case", &[Some(4), Some(3), None]));
+    }
+
+    #[test]
+    fn a_step_with_the_person_marks_works() {
+        assert_eq!(mark_from("find", &[("find".to_string(), Res::new(WORKS_S, ""))]), Some((WORKS, String::new())));
+        assert_eq!(mark_from("find", &[("find".to_string(), Res::new(BROKEN_S, NOT_HEARD))]).map(|m| m.0), Some(BROKEN));
     }
 
     #[test]
