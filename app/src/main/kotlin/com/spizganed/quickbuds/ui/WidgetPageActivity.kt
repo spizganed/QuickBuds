@@ -10,7 +10,6 @@ import com.spizganed.quickbuds.R
 import com.spizganed.quickbuds.widget.AncWidgetProvider
 import com.spizganed.quickbuds.widget.BatteryOnlyWidgetProvider
 import com.spizganed.quickbuds.widget.BatteryStripWidgetProvider
-import com.spizganed.quickbuds.widget.BatteryWidgetProvider
 import com.spizganed.quickbuds.widget.ControlsWidgetProvider
 import com.spizganed.quickbuds.widget.NoiseCycleActivity
 import com.spizganed.quickbuds.widget.NoiseCycleWidgetProvider
@@ -35,12 +34,12 @@ class WidgetPageActivity : Activity() {
         val manager = getSystemService(AppWidgetManager::class.java)
         // A launcher that cannot pin gets the rows without the Add pill.
         val canPin = manager?.isRequestPinAppWidgetSupported == true
-        fun add(name: Int, provider: Class<*>) = SettingRowFactory.build(this, R.drawable.ic_widgets, name, 0, null,
+        fun add(name: Int, icon: Int, provider: Class<*>) = SettingRowFactory.build(this, icon, name, 0, null,
             value = if (canPin) SettingRowFactory.pillButton(this, R.string.setup_widgets_add) {
                 manager.requestPinAppWidget(ComponentName(this, provider), null, null)
             } else null)
         val card = SettingRowFactory.card(this)
-        PROVIDERS.forEach { (name, provider) -> SettingRowFactory.addRow(card, add(name, provider)) }
+        PROVIDERS.forEach { (name, icon, provider) -> SettingRowFactory.addRow(card, add(name, icon, provider)) }
         SettingRowFactory.addRow(card, SettingRowFactory.build(this, R.drawable.ic_mode_transparency, R.string.settings_tile_title,
             R.string.settings_cycle_sub, SettingRowFactory.buildChevron(this)) { startActivity(Intent(this, NoiseCycleActivity::class.java)) })
         root.addView(card)
@@ -67,13 +66,13 @@ class WidgetPageActivity : Activity() {
     private fun placed(manager: AppWidgetManager?): android.view.View? {
         manager ?: return null
         val card = SettingRowFactory.card(this)
-        for ((_, provider) in PROVIDERS) {
+        for ((_, icon, provider) in PROVIDERS) {
             val ids = manager.getAppWidgetIds(ComponentName(this, provider))
             ids.forEachIndexed { i, id ->
                 val info = manager.getAppWidgetInfo(id) ?: return@forEachIndexed
                 val configure = info.configure ?: return@forEachIndexed
                 val name = info.loadLabel(packageManager) + if (ids.size > 1) " ${i + 1}" else ""
-                val row = SettingRowFactory.build(this, R.drawable.ic_widgets, 0, R.string.widget_placed_sub, SettingRowFactory.buildChevron(this)) {
+                val row = SettingRowFactory.build(this, icon, 0, R.string.widget_placed_sub, SettingRowFactory.buildChevron(this)) {
                     startActivity(Intent().setComponent(configure).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
                 }
                 row.findViewWithTag<android.widget.TextView>(SettingRowFactory.TITLE_TAG)?.text = name
@@ -83,14 +82,14 @@ class WidgetPageActivity : Activity() {
         return card.takeIf { it.childCount > 0 }
     }
 
-    private companion object {
-        val PROVIDERS = listOf(
-            R.string.widget_name to AncWidgetProvider::class.java,
-            R.string.widget_pages_name to BatteryWidgetProvider::class.java,
-            R.string.widget_battery_name to BatteryOnlyWidgetProvider::class.java,
-            R.string.widget_strip_name to BatteryStripWidgetProvider::class.java,
-            R.string.widget_controls_name to ControlsWidgetProvider::class.java,
-            R.string.widget_cycle_name to NoiseCycleWidgetProvider::class.java,
+    companion object {
+        /** Name, icon and provider of each widget, in list order. The setup guide shows the same list. */
+        internal val PROVIDERS = listOf(
+            Triple(R.string.widget_pages_name, R.drawable.ic_widget_combined, AncWidgetProvider::class.java),
+            Triple(R.string.widget_battery_name, R.drawable.ic_widget_battery, BatteryOnlyWidgetProvider::class.java),
+            Triple(R.string.widget_strip_name, R.drawable.ic_widget_rings, BatteryStripWidgetProvider::class.java),
+            Triple(R.string.widget_controls_name, R.drawable.ic_widget_controls, ControlsWidgetProvider::class.java),
+            Triple(R.string.widget_cycle_name, R.drawable.ic_widget_cycle, NoiseCycleWidgetProvider::class.java),
         )
     }
 }

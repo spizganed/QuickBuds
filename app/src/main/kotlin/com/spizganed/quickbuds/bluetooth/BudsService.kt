@@ -70,7 +70,7 @@ class BudsService : Service(), BudsConnectionManager.Listener {
 
     /**
      * The service sleeps while the phone is locked: the RFCOMM link closes and nothing connects until
-     * the user unlocks. Smart auto-pause keeps it awake, because that needs the wear events.
+     * the user unlocks. An option that needs the buds' events on a locked phone keeps it awake ([needsLink]).
      */
     @Volatile private var asleep = false
 
@@ -126,12 +126,18 @@ class BudsService : Service(), BudsConnectionManager.Listener {
 
     private fun screenOff() = !getSystemService(android.os.PowerManager::class.java).isInteractive
 
-    private fun shouldSleep(): Boolean {
-        val locked = getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked || screenOff()
-        return locked && !smartPauseOn()
-    }
+    private fun locked() = getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked || screenOff()
 
-    private fun smartPauseOn() = getSharedPreferences(ThemeRes.PREFS_NAME, MODE_PRIVATE).getBoolean(PREF_SMART_PAUSE, false)
+    private fun shouldSleep() = locked() && !needsLink()
+
+    /**
+     * An option that works on a locked phone is on. Its event comes only over the link: wear (Smart auto-pause, the lost
+     * earbud alert), battery (the low battery warning), the ring request (Find my phone). The two buds switches read as last reported.
+     */
+    private fun needsLink() =
+        getSharedPreferences(ThemeRes.PREFS_NAME, MODE_PRIVATE).getBoolean(PREF_SMART_PAUSE, false) ||
+            LowBatteryAlert.enabled(this) ||
+            Capabilities.featureOn(this, Feature.FIND_PHONE) || Capabilities.featureOn(this, Feature.LOST_REMIND)
 
     /** Last tile/widget tap waiting for the link to come up (e.g. a tap on the lock screen while asleep). */
     private var pendingWidgetCommand: Intent? = null
@@ -162,11 +168,12 @@ class BudsService : Service(), BudsConnectionManager.Listener {
         }
     }
 
-    private fun wake() {
+    private fun wake(why: String = "unlocked") {
         handler.removeCallbacks(lockSleep)
-        if (!asleep) { gameEq.update(); return }
+        // The link stayed up: buds that connected during the lock show their popup now.
+        if (!asleep) { gameEq.update(); maybeShowConnectPopup(); return }
         asleep = false
-        svcLog("[SVC] Wake (unlocked)")
+        svcLog("[SVC] Wake ($why)")
         // Start the poll again only when game EQ is on; the link comes up after this call.
         gameEq.update()
         if (backgroundAllowed(this) || bindCount > 0) forceConnect(false)
@@ -176,7 +183,7 @@ class BudsService : Service(), BudsConnectionManager.Listener {
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
-                Intent.ACTION_SCREEN_OFF -> if (!smartPauseOn()) sleep() else gameEq.stop()
+                Intent.ACTION_SCREEN_OFF -> if (!needsLink()) sleep() else gameEq.stop()
                 Intent.ACTION_USER_PRESENT -> wake()
                 Intent.ACTION_SCREEN_ON -> if (!getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked) wake()
             }
@@ -424,8 +431,8 @@ class BudsService : Service(), BudsConnectionManager.Listener {
             android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE)
         val full = fullNotification()
         val b = Notification.Builder(this, if (full) CHANNEL_FULL_ID else CHANNEL_ID)
-            .setContentTitle("QuickBuds")
-            .setContentText("Maintaining connection to earbuds")
+            .setContentTitle(getString(R.string.app_name))
+            .setContentText(getString(R.string.settings_background_title))
             .setSmallIcon(R.drawable.ic_stat_buds)
             .setContentIntent(open)
             .setOngoing(lockNotification())
@@ -550,15 +557,15 @@ class BudsService : Service(), BudsConnectionManager.Listener {
             enableLights(false)
             enableVibration(false)
             setSound(null, null)
-            description = "Keeps the connection to your earbuds alive"
+            description = getString(R.string.settings_background_sub)
         }
         getSystemService(NotificationManager::class.java).createNotificationChannels(listOf(
-            channel(CHANNEL_ID, "Buds Connection", NotificationManager.IMPORTANCE_MIN),
-            channel(CHANNEL_FULL_ID, "Battery", NotificationManager.IMPORTANCE_LOW)) +
+            channel(CHANNEL_ID, getString(R.string.settings_background_title), NotificationManager.IMPORTANCE_MIN),
+            channel(CHANNEL_FULL_ID, getString(R.string.problem_cat_battery), NotificationManager.IMPORTANCE_LOW)) +
             // Only Android 16 has the live update. It pops up, so it has high importance, with no sound.
             if (android.os.Build.VERSION.SDK_INT < 36) emptyList() else listOf(
-                channel(CHANNEL_LIVE_ID, "Connection popup", NotificationManager.IMPORTANCE_HIGH)
-                    .apply { description = "Battery levels for a few seconds when your earbuds connect" }))
+                channel(CHANNEL_LIVE_ID, getString(R.string.settings_connect_popup_title), NotificationManager.IMPORTANCE_HIGH)
+                    .apply { description = getString(R.string.settings_connect_popup_sub) }))
     }
 
     /** The status bar chip (Android 16+ live update): the setting is on and the system lets the app post promoted notifications. */
@@ -574,11 +581,14 @@ class BudsService : Service(), BudsConnectionManager.Listener {
     /** A noise mode or low latency change (a widget tap, the buds, the app) relabels the notification's buttons. */
     private val stateListener: (WidgetStateStore.State) -> Unit = { handler.post { updateNotification() } }
 
-    /** Settings › Full notification: repost on the other channel at once. */
+    /** Settings › Full notification: repost on the other channel at once. An option of [needsLink] changes the sleep at once. */
     private val prefListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == PREF_FULL_NOTIFICATION || key == PREF_LIVE_CHIP || key == PREF_LOCK_NOTIFICATION) { shownLevels = null; updateNotification() }
         // The notification's buttons changed (Settings › Notifications › Notification buttons).
         else if (key == "notificationButtons" || key == PREF_SHORT_BUTTONS) updateNotification()
+        else if (key == PREF_SMART_PAUSE || key == LowBatteryAlert.PREF_ENABLED) {
+            if (shouldSleep()) scheduleLockSleep() else if (asleep) wake("option on")
+        }
     }
 
     /** Settings › Lock the notification: the user cannot swipe the service notification away (issue 36). */
@@ -641,6 +651,8 @@ class BudsService : Service(), BudsConnectionManager.Listener {
         try { unregisterReceiver(bluetoothStateReceiver) } catch (_: Exception) {}
         getSharedPreferences(ThemeRes.PREFS_NAME, MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(prefListener)
         WidgetStateStore.removeListener(stateListener)
+        // The listener is gone, so the disconnect above never reports here: the widgets would keep the old levels as live.
+        if (WidgetStateStore.read(this).connected) WidgetStateStore.update(this) { it.connected = false }
         super.onDestroy()
     }
 
@@ -658,7 +670,7 @@ class BudsService : Service(), BudsConnectionManager.Listener {
 
     private fun maybeShowConnectPopup() {
         if (connectPopupShown || lidClosed) return
-        if (shouldSleep()) return
+        if (locked()) return
         if (!linkUp()) return
         connectPopupShown = true
         val prefs = getSharedPreferences(ThemeRes.PREFS_NAME, MODE_PRIVATE)
@@ -941,6 +953,8 @@ class BudsService : Service(), BudsConnectionManager.Listener {
 
     override fun onFeatureStates(states: Map<Int, Int>) {
         gameEq.update()
+        // Find my phone or the lost earbud alert went off during the lock ([needsLink]).
+        if (shouldSleep()) scheduleLockSleep()
         // The Quick Settings tiles show more switches than the widget, so they repaint on every answer.
         com.spizganed.quickbuds.widget.LiveTileService.refresh(this)
         val now = WidgetSettings.FEATURE_BUTTONS.values.map { states[it] }

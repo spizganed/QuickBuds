@@ -117,12 +117,9 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
     /**
      * Renders the header connection pill: dot icon, dot colour, label text.
      *
-     * THE TRANSITION IS A CROSS-FADE, and it is done by fading OUT, swapping, then
-     * fading IN — not by swapping and fading in. Text and a vector cannot tween into
-     * each other, so the only honest option is a dip: the pill dims, the new state is
-     * set at the bottom of the dip, and it comes back up. A straight "fade to new"
-     * would show the new word at full opacity for one frame before the fade started,
-     * which is a flicker, not a transition.
+     * THE TRANSITION IS A CROSS-FADE of the dot and the word: they fade OUT, change, then
+     * fade IN. Text and a vector cannot tween into each other. The pill itself stays: when
+     * it faded too, the whole button blinked.
      *
      * The dot takes the accent when connected and the secondary text when not. Glass uses a
      * mint dot. The pill's own background IS themed, so the container still matches the app.
@@ -173,19 +170,18 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         // for a state nobody changed.
         if (first || animatorScale() == 0f) {
             apply()
-            connPill.alpha = 1f
+            connDot.alpha = 1f
+            connText.alpha = 1f
             return
         }
 
         val half = CARD_ANIM_MS / 2
-        connPill.animate()
-            .alpha(0f)
-            .setDuration(half)
-            .withEndAction {
-                apply()
-                connPill.animate().alpha(1f).setDuration(half).start()
-            }
-            .start()
+        connDot.animate().alpha(0f).setDuration(half).start()
+        connText.animate().alpha(0f).setDuration(half).withEndAction {
+            apply()
+            connDot.animate().alpha(1f).setDuration(half).start()
+            connText.animate().alpha(1f).setDuration(half).start()
+        }.start()
     }
 
     /**
@@ -780,7 +776,8 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
             onSegmentTapped = { onAncCircleTapped(ancSegments[it].first) }
         }
         val levels = ancModes.levels.map { m -> WidgetSettings.MODES.first { it.store == m } }
-        levelView = AncSegmentedView(this, levels.map { getString(it.short) }, levels.map { it.icon }).apply {
+        // Text only, lower and inset: the levels belong to the ANC button above them.
+        levelView = AncSegmentedView(this, levels.map { getString(it.short) }).apply {
             visibility = View.GONE
             onSegmentTapped = { i -> selectAnc(ancModes.levels[i]) }
         }
@@ -790,8 +787,9 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
             addView(LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.VERTICAL
                 addView(ancView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-                addView(levelView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-                    .apply { topMargin = ThemeRes.dp(this@MainActivity, 8f) })
+                val dp = { v: Float -> ThemeRes.dp(this@MainActivity, v) }
+                addView(levelView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(40f))
+                    .apply { setMargins(dp(12f), dp(12f), dp(12f), 0) })
             })
         }
     }
@@ -1400,10 +1398,6 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
 
     @SuppressLint("MissingPermission")
     private fun connectDirectly() {
-        if (!isBound) {
-            toast("Service not bound yet.")
-            return
-        }
         val adapter = getSystemService(BluetoothManager::class.java)?.adapter
         if (adapter == null || !adapter.isEnabled) {
             toast("Bluetooth is off.")
@@ -1471,9 +1465,9 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         )
 
         private const val KEY_ANC_LEVEL = "homeAncLevel"
-        /** The level chooser moves as fast as the ANC selector's own motion (AncSegmentedView): 200 ms in, 150 ms out. */
-        private const val LEVELS_OPEN_MS = 200L
-        private const val LEVELS_CLOSE_MS = 150L
+        /** The level chooser opens with the ANC button's own change (AncSegmentedView) and closes faster. */
+        private const val LEVELS_OPEN_MS = 240L
+        private const val LEVELS_CLOSE_MS = 180L
         /** Home screen sound-settings rows: order and hidden set, by row key (Settings › Home layout). */
         const val KEY_ROW_ORDER = "homeRowOrder"
         const val KEY_ROW_HIDDEN = "homeRowHidden"

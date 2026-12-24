@@ -13,7 +13,6 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewTreeObserver
 import android.view.WindowManager
-import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -136,7 +135,7 @@ class ConnectPopup(private val context: Context) {
             Triple(R.drawable.ic_bud_right, R.string.status_right, right)
         )
         val slots = specs.map { (iconRes, labelRes, level) ->
-            val slot = buildSlot(p, nothing, iconRes, context.getString(labelRes), level)
+            val slot = buildSlot(p, iconRes, context.getString(labelRes), level)
             val lp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             batteryRow.addView(slot.column, lp)
             slot
@@ -190,8 +189,8 @@ class ConnectPopup(private val context: Context) {
                     card.animate()
                         .alpha(1f)
                         .translationY(0f)
-                        .setDuration(ENTER_MS)
-                        .setInterpolator(DecelerateInterpolator())
+                        .setDuration(Motion.OPEN_MS)
+                        .setInterpolator(Motion.ENTER)
                         .start()
                     return true
                 }
@@ -226,8 +225,8 @@ class ConnectPopup(private val context: Context) {
         card.animate()
             .alpha(0f)
             .translationY(card.height + dp24)
-            .setDuration(EXIT_MS)
-            .setInterpolator(DecelerateInterpolator())
+            .setDuration(Motion.CLOSE_MS)
+            .setInterpolator(Motion.EXIT)
             .withEndAction {
                 if (rootView === root) removeImmediately()
             }
@@ -236,7 +235,6 @@ class ConnectPopup(private val context: Context) {
 
     private fun buildSlot(
         p: Palette,
-        nothing: Boolean,
         iconRes: Int,
         labelText: String,
         level: Int?
@@ -262,7 +260,7 @@ class ConnectPopup(private val context: Context) {
         iconBox.addView(icon)
         val pct = TextView(context).apply {
             textSize = 21f
-            typeface = if (nothing) ThemeRes.headline(context) else ThemeRes.medium(context)
+            typeface = ThemeRes.headline(context)
             gravity = Gravity.CENTER
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -343,8 +341,6 @@ class ConnectPopup(private val context: Context) {
     }
 
     companion object {
-        private const val ENTER_MS = 280L
-        private const val EXIT_MS = 200L
         private const val AUTO_DISMISS_MS = 6_000L
     }
 }

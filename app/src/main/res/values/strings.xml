@@ -7,7 +7,6 @@
 
     <!-- Widget picker label. Without a label on the provider receiver some launchers
          show a blank or unnamed entry, or fail the entry outright. -->
-    <string name="widget_name" translatable="false">QuickBuds</string>
 
     <!-- Main screen header actions (icon buttons) -->
     <string name="action_dev_tools">Dev tools</string>

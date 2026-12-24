@@ -10,6 +10,7 @@ import android.view.View
 import android.view.Window
 import android.view.WindowManager
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -48,7 +49,7 @@ class BottomSheetDialog(private val activity: Activity) {
      *
      * @param label    already-localised text, so this class never resolves strings
      *                 itself and cannot disagree with its callers.
-     * @param selected draws the tick and the accent label.
+     * @param selected lights the row ([SettingRowFactory.select]), or ticks its box ([checkBoxes]).
      * @param enabled  false renders the row dimmed and untappable.
      */
     data class Item(
@@ -104,6 +105,11 @@ class BottomSheetDialog(private val activity: Activity) {
 
     fun dismissOnSelect(enabled: Boolean) = apply { dismissOnSelect = enabled }
 
+    private var boxes = false
+
+    /** Several rows can be on: each gets a tick box, and a tap leaves the sheet open. Call before [show]. */
+    fun checkBoxes() = apply { boxes = true; dismissOnSelect = false }
+
     /** The confirm button. Does NOT auto-dismiss — the caller calls [close]. */
     fun confirm(label: String, onClick: () -> Unit) = apply {
         confirmText = label
@@ -145,23 +151,23 @@ class BottomSheetDialog(private val activity: Activity) {
         val primary = ThemeRes.color(activity, R.attr.appColorTextPrimary)
         // Glass: Apple's floating sheet, centred text, capsule buttons.
         val glass = ThemeRes.glass(activity) && !ThemeRes.nothing(activity)
-        val blur = glass && ThemeRes.windowBlur(activity)
 
+        // Text and buttons start 24dp from the edge; a selected row's fill reaches 16dp further out on both sides.
         val root = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            background = if (glass) ThemeRes.floatingSheet(activity) else ThemeRes.card(activity, 28f, solid = true, base = ThemeRes.palette(activity).background)
-            if (glass) setPadding(dp(14f), dp(22f), dp(14f), dp(16f)) else setPadding(dp(6f), dp(22f), dp(6f), dp(14f))
+            background = ThemeRes.dialog(activity)
+            setPadding(dp(EDGE), dp(24f), dp(EDGE), dp(20f))
         }
 
         titleText?.let {
-            root.addView(TextView(activity).apply {
+            root.addView(SettingRowFactory.WholeWords(activity).apply {
                 titleView = this
                 setText(it)
                 setTextColor(primary)
-                textSize = if (glass) 17f else 16f
+                textSize = if (ThemeRes.material(activity) && !glass) 22f else 20f
                 typeface = ThemeRes.bold(context)
                 if (glass) gravity = Gravity.CENTER_HORIZONTAL
-                setPadding(dp(14f), 0, dp(14f), dp(4f))
+                setPadding(dp(INNER), 0, dp(INNER), dp(4f))
             })
         }
 
@@ -169,9 +175,9 @@ class BottomSheetDialog(private val activity: Activity) {
         // has a view to write into without rebuilding the sheet.
         val msgView = TextView(activity).apply {
             setTextColor(ThemeRes.color(activity, R.attr.appColorTextSecondary))
-            textSize = if (glass) 14f else 13f
+            textSize = 14f
             if (glass) gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(14f), dp(4f), dp(14f), dp(if (glass) 14f else 8f))
+            setPadding(dp(INNER), dp(4f), dp(INNER), dp(12f))
         }
         messageView = msgView
         renderMessage(msgView)
@@ -209,47 +215,39 @@ class BottomSheetDialog(private val activity: Activity) {
                 textSize = 16f
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { marginStart = dp(14f); marginEnd = dp(14f) }
+                ).apply { marginStart = dp(INNER); marginEnd = dp(INNER) }
             }
             inputField = field
             root.addView(field)
             field.requestFocus()
         }
 
+        // No button at all: a Close button, so the way out is in sight.
+        if (confirmText == null && cancelText == null) cancel(activity.getString(R.string.dialog_close)) { close() }
         // The two buttons sit side by side, Cancel on the left and the main one on the right; one alone fills the row.
         val buttons = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-                .apply { topMargin = dp(10f); marginStart = dp(10f); marginEnd = dp(10f) }
+                .apply { topMargin = dp(16f); marginStart = dp(INNER); marginEnd = dp(INNER) }
         }
-        val buttonH = dp(if (glass) 50f else 46f)
-        cancelText?.let { label ->
-            buttons.addView(TextView(activity).apply {
-                setText(label)
-                textSize = 15f
-                typeface = ThemeRes.bold(context)
-                gravity = Gravity.CENTER
-                setTextColor(primary)
-                background = if (glass) ThemeRes.GlassDrawable(activity, ThemeRes.FULL, flat = true) else ThemeRes.chip(activity, false)
-                layoutParams = LinearLayout.LayoutParams(0, buttonH, 1f).apply { marginEnd = if (confirmText != null) dp(4f) else 0 }
-                setOnClickListener { onCancel?.invoke() }
-            })
+        fun button(label: String, main: Boolean, onClick: () -> Unit) = TextView(activity).apply {
+            setText(label)
+            textSize = 15f
+            typeface = ThemeRes.bold(context)
+            gravity = Gravity.CENTER
+            setTextColor(if (main) ThemeRes.onFill(activity) else primary)
+            background = if (main) ThemeRes.pill(activity, ThemeRes.palette(activity).accent, 18f) else ThemeRes.quietPill(activity, 18f)
+            // A label that wraps makes both buttons taller.
+            minHeight = dp(48f)
+            setPadding(dp(8f), dp(6f), dp(8f), dp(6f))
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { if (buttons.childCount > 0) marginStart = dp(8f) }
+            if (!ThemeRes.nothing(activity)) Motion.press(this)
+            setOnClickListener { onClick() }
+            buttons.addView(this)
         }
-        confirmText?.let { label ->
-            buttons.addView(TextView(activity).apply {
-                confirmView = this
-                setText(label)
-                textSize = 15f
-                typeface = ThemeRes.bold(context)
-                gravity = Gravity.CENTER
-                setTextColor(if (glass) ThemeRes.palette(activity).onAccent else ThemeRes.onFill(activity))
-                // Glass: the prominent capsule is lit glass.
-                background = if (glass) ThemeRes.shape(activity, ThemeRes.palette(activity).accent, null, ThemeRes.FULL) else ThemeRes.chip(activity, true)
-                layoutParams = LinearLayout.LayoutParams(0, buttonH, 1f).apply { marginStart = if (cancelText != null) dp(4f) else 0 }
-                setOnClickListener { onConfirm?.invoke() }
-            })
-        }
-        if (buttons.childCount > 0) root.addView(buttons)
+        cancelText?.let { button(it, main = false) { onCancel?.invoke() } }
+        confirmText?.let { confirmView = button(it, main = true) { onConfirm?.invoke() } }
+        root.addView(buttons)
 
         present(activity, d, root, keyboard = inputInitial != null)
 
@@ -270,10 +268,10 @@ class BottomSheetDialog(private val activity: Activity) {
         }
         // Showing: the message grows open or folds away, it does not pop in and out (that moved the whole dialog).
         if (empty) {
-            if (view.visibility == View.VISIBLE) Motion.slide(view, false)
+            if (Motion.isOpen(view)) Motion.slide(view, false)
         } else {
             view.text = text
-            if (view.visibility != View.VISIBLE) Motion.slide(view, true)
+            if (!Motion.isOpen(view)) Motion.slide(view, true)
         }
     }
 
@@ -292,13 +290,14 @@ class BottomSheetDialog(private val activity: Activity) {
         val row = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            // The gap keeps two selected neighbours (multi-select) from merging into one shape.
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4f) }
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             // A minimum, not a fixed height: a label that wraps at a large font or display size grows the row.
             minimumHeight = dp(52f)
-            setPadding(dp(14f), dp(6f), dp(14f), dp(6f))
+            setPadding(dp(INNER), dp(6f), dp(INNER), dp(6f))
+            if (boxes) addView(SettingRowFactory.checkBox(activity))
             addView(TextView(activity).apply {
-                textSize = 15f
+                textSize = 16f
+                setTextColor(ThemeRes.color(activity, R.attr.appColorTextPrimary))
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             })
         }
@@ -308,11 +307,7 @@ class BottomSheetDialog(private val activity: Activity) {
 
     /** Sets a row's text, click, and selection look. With [animate] a change of selection fades. */
     private fun bindRow(row: LinearLayout, item: Item, animate: Boolean) {
-        val primary = ThemeRes.color(activity, R.attr.appColorTextPrimary)
-        val secondary = ThemeRes.color(activity, R.attr.appColorTextSecondary)
-        val accent = ThemeRes.color(activity, R.attr.appColorAccent)
-        val glassRows = ThemeRes.glass(activity) && !ThemeRes.nothing(activity)
-        val label = row.getChildAt(0) as TextView
+        val label = row.getChildAt(row.childCount - 1) as TextView
         if (label.text.toString() != item.label) label.text = item.label
 
         row.isClickable = item.enabled
@@ -328,35 +323,21 @@ class BottomSheetDialog(private val activity: Activity) {
         // but is not currently allowed.
         row.alpha = if (item.enabled) 1f else 0.4f
 
-        val sel = item.selected
-        val was = row.tag as? Boolean
-        val toColor = if (sel && item.enabled && !glassRows) accent else primary
-        if (was == sel) { label.setTextColor(toColor); return }
-        row.tag = sel
-        val fade = animate && was != null
-        if (!fade) label.setTextColor(toColor)
-        else android.animation.ValueAnimator.ofArgb(label.currentTextColor, toColor).apply {
-            duration = 180
-            addUpdateListener { label.setTextColor(it.animatedValue as Int) }
-            start()
-        }
-        when {
-            // Glass: a selected row is a lit capsule, not an outline.
-            glassRows -> {
-                val lit = ThemeRes.GlassDrawable(activity, ThemeRes.FULL, selected = true, flat = true)
-                val none = android.graphics.drawable.ColorDrawable(0)
-                if (!fade) row.background = if (sel) lit else null
-                else row.background = android.graphics.drawable.TransitionDrawable(if (sel) arrayOf(none, lit) else arrayOf(lit, none)).apply { isCrossFadeEnabled = true; startTransition(180) }
-            }
-            sel -> row.foreground = ThemeRes.selectedBorder(activity, if (item.enabled) accent else secondary)
-            else -> row.foreground = null
-        }
+        if (row.tag == item.selected) return
+        row.tag = item.selected
+        if (boxes) { row.isSelected = item.selected; SettingRowFactory.checkBox(row.getChildAt(0) as ImageView, item.selected) }
+        else SettingRowFactory.select(row, item.selected, animate, inList = false)
     }
 
     companion object {
+        /** The dialog's side padding, and the padding of the text, the rows and the buttons inside it (dp): 24 together. */
+        private const val EDGE = 8f
+        private const val INNER = 16f
+
         /**
          * Shows [root] as a centred dialog window: a rounded card (Glass: a floating Liquid Glass plate with a blurred backdrop
-         * on Android 12+), 24dp from the screen's sides, entering with a quick overshoot. Shared by every dialog in the app.
+         * on Android 12+), 24dp from the screen's sides. The window animation (SheetAnimation) is the only entrance, so the plate and
+         * its content move as one. Shared by every dialog in the app.
          */
         fun present(activity: Activity, d: Dialog, root: View, keyboard: Boolean = false) {
             val dp = { v: Float -> ThemeRes.dp(activity, v) }
@@ -380,38 +361,50 @@ class BottomSheetDialog(private val activity: Activity) {
                     w.setBackgroundBlurRadius(dp(28f))
                 }
                 w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-                w.setDimAmount(0.45f)
+                w.setDimAmount(if (ThemeRes.nothing(activity)) 0.72f else 0.45f)
                 w.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT)
                 w.setGravity(Gravity.CENTER)
-                w.setWindowAnimations(android.R.style.Animation_Dialog)
+                w.setWindowAnimations(R.style.SheetAnimation)
                 @Suppress("DEPRECATION")
                 if (keyboard) w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
             }
             // Glass: the screen behind blurs while the dialog is open (an in-app effect, so it needs no compositor support).
             if (glass && android.os.Build.VERSION.SDK_INT >= 31) {
                 val decor = activity.window.decorView
-                decor.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(dp(10f).toFloat(), dp(10f).toFloat(), Shader.TileMode.CLAMP))
-                blurs[decor] = (blurs[decor] ?: 0) + 1
+                val blurred = blurs.getOrPut(decor) { Blur() }
+                blurred.dialogs++
+                blurTo(decor, blurred, dp(18f).toFloat(), Motion.STANDARD_MS)
                 d.window?.decorView?.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
                     override fun onViewAttachedToWindow(v: View) {}
                     // A dialog over another one: the screen stays blurred until the last one closes.
                     override fun onViewDetachedFromWindow(v: View) {
-                        val n = (blurs[decor] ?: 1) - 1
-                        if (n > 0) blurs[decor] = n else { blurs.remove(decor); decor.setRenderEffect(null) }
+                        if (--blurred.dialogs == 0) blurTo(decor, blurred, 0f, Motion.FAST_MS)
                     }
                 })
             }
-            // Quick, with a spring: the card grows from 92% and settles. Nothing runs when the system removes animations.
-            if (android.provider.Settings.Global.getFloat(activity.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f) {
-                frame.alpha = 0f
-                frame.scaleX = 0.92f; frame.scaleY = 0.92f
-                frame.post { frame.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(260)
-                    .setInterpolator(android.view.animation.OvershootInterpolator(1.6f)).start() }
-            }
         }
 
-        /** Glass dialogs open over each screen (its decor view), so only the last one to close clears the blur. */
-        private val blurs = java.util.WeakHashMap<View, Int>()
+        /** The blur of one screen under its Glass dialogs: how many are open, the radius on screen (px) and its running change. */
+        private class Blur { var dialogs = 0; var radius = 0f; var anim: android.animation.ValueAnimator? = null }
+
+        /** By the screen's decor view. */
+        private val blurs = java.util.WeakHashMap<View, Blur>()
+
+        @android.annotation.TargetApi(31)
+        private fun blurTo(decor: View, blur: Blur, radius: Float, ms: Long) {
+            blur.anim?.cancel()
+            val a = android.animation.ValueAnimator.ofFloat(blur.radius, radius).setDuration(ms)
+            blur.anim = a
+            a.interpolator = Motion.STANDARD
+            a.addUpdateListener {
+                val r = it.animatedValue as Float
+                blur.radius = r
+                decor.setRenderEffect(if (r < 1f) null else android.graphics.RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP))
+                // The animator holds the decor view: let go of it at the end.
+                if (it.animatedFraction == 1f) blur.anim = null
+            }
+            a.start()
+        }
 
         /** Sheets showing now, in every screen. A launch prompt waits while one is open (MainActivity). */
         var open = 0

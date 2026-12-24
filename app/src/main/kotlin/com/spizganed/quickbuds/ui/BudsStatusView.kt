@@ -16,7 +16,7 @@ import kotlin.math.min
 
 /**
  * The home screen's battery tile: left bud, case and right bud, each in a
- * 90dp battery ring, with the percentage and a wear label under it. Drawn in one view, in the
+ * battery ring of up to 90dp, with the percentage and a wear label under it. Drawn in one view, in the
  * same language as [EqCurveView] / [LevelSliderView].
  *
  * Wear, from the buds' status codes (same meaning the widget uses):
@@ -88,16 +88,18 @@ class BudsStatusView(context: Context) : View(context) {
         context.getString(R.string.status_right)
     )
 
+    /** Glass 4dp, Material 8dp with a gap between the arc and the track (the M3 progress ring), QuickBuds 6dp. */
+    private val stroke = dp(if (p.glass && !nothing) 4f else if (ThemeRes.material(context)) 8f else 6f)
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         // Material: the M3 progress track (secondary container).
-        style = Paint.Style.STROKE; strokeWidth = dp(if (p.glass && !nothing) 4f else 6f); color = if (ThemeRes.material(context)) p.tonal else p.outline
+        style = Paint.Style.STROKE; strokeWidth = stroke; strokeCap = Paint.Cap.ROUND; color = if (ThemeRes.material(context)) p.tonal else p.outline
     }
     private val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE; strokeWidth = dp(if (p.glass && !nothing) 4f else 6f); strokeCap = Paint.Cap.ROUND; color = p.accent
+        style = Paint.Style.STROKE; strokeWidth = stroke; strokeCap = Paint.Cap.ROUND; color = p.accent
     }
     private val pctPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textSize = dp(21f); textAlign = Paint.Align.CENTER
-        typeface = if (nothing) ThemeRes.headline(context) else ThemeRes.medium(context)
+        textSize = dp(26f); textAlign = Paint.Align.CENTER
+        typeface = ThemeRes.bold(context)
     }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = dp(13f); textAlign = Paint.Align.CENTER; color = p.textSecondary
@@ -108,12 +110,15 @@ class BudsStatusView(context: Context) : View(context) {
     private val glass = p.glass && !nothing
     private val semibold = ThemeRes.medium(context)
 
-    /** 90dp, shrunk only if three columns cannot fit on a very narrow screen. */
-    private val ringSize get() = min(dp(90f), width / 3f - dp(8f))
+    /** The three columns stand 8dp in from the card's edges. */
+    private val side = dp(8f)
+
+    /** 90dp, smaller on a narrow screen: 12dp stay between two rings, 14dp to the card's edge. */
+    private fun ringSize(width: Int) = min(dp(90f), (width - side * 2) / 3f - dp(12f))
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        // Nothing style: no label line (the glyph's shade shows wear, as on the Nothing widget).
-        setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), dp(if (nothing) 131f else 152f).toInt())
+        val w = MeasureSpec.getSize(widthMeasureSpec)
+        setMeasuredDimension(w, (ringSize(w) + dp(66f)).toInt())
     }
 
     /** A neckband (`oneButton`): one battery and no wear state. The buds still send a left, right and case state. */
@@ -132,14 +137,15 @@ class BudsStatusView(context: Context) : View(context) {
                 s.level = levels[i]
                 s.anim?.cancel()
                 s.anim = ValueAnimator.ofFloat(s.shown, target).apply {
-                    duration = if (target == 0f) 500 else 350
+                    // The first fill takes its time, a small change does not, and a ring empties fastest.
+                    duration = if (target == 0f) 250 else if (s.shown == 0f) 600 else 300
                     interpolator = DecelerateInterpolator()
                     addUpdateListener { s.shown = it.animatedValue as Float; postInvalidateOnAnimation() }
                     start()
                 }
             }
         }
-        // The wear state is read out too: the Nothing style does not draw it.
+        // The wear state is read out too.
         if (neckband) { contentDescription = "$batteryName ${pctText(left)}"; invalidate(); return }
         noWearLabel = !ModelCatalog.wearSensorSeen(context)
         val wear = { st: Int -> if (connected) wearLabel(st)?.let { " $it" } ?: "" else "" }
@@ -175,18 +181,18 @@ class BudsStatusView(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         drawn = true
-        val ring = ringSize
+        val ring = ringSize(width)
         // Top padding keeps the outer glow of the arc inside the view.
         val top = dp(4f)
         val cy = top + ring / 2
-        val colW = width / 3f
+        val colW = (width - side * 2) / 3f
         val scale = ring / dp(104f)
         // Until a bud reports its wear the buds draw dim, so the case does too (it would be the one bright glyph).
         val budsKnown = slots[0].status != -1 || slots[2].status != -1
         slots.forEachIndexed { i, s ->
             // A neckband: one ring in the middle, the left level (report 223).
             if (neckband && i != 0) return@forEachIndexed
-            val cx = if (neckband) width / 2f else colW * i + colW / 2
+            val cx = if (neckband) width / 2f else side + colW * i + colW / 2
             val isCase = i == 1 && budsKnown
             if (nothing) {
                 // One bitmap per animation step (whole percents), so an animation redraws at most 100 of them.
@@ -204,8 +210,12 @@ class BudsStatusView(context: Context) : View(context) {
                 if (glass) {
                     GlassArt.ring(canvas, cx, cy, ring, s.shown, p.accent, p.ink, p.glassLight, conn)
                 } else {
-                    canvas.drawOval(arcBox, trackPaint)
-                    if (s.shown > 0f) canvas.drawArc(arcBox, -90f, 360f * s.shown, false, arcPaint)
+                    val sweep = 360f * s.shown
+                    // Material: 6dp free at both ends of the arc, round caps included. The gap grows with the arc from 0.
+                    val gap = if (ThemeRes.material(context)) min(sweep, Math.toDegrees(((stroke + dp(6f)) / r).toDouble()).toFloat()) else 0f
+                    if (gap == 0f) canvas.drawOval(arcBox, trackPaint)
+                    else if (sweep + gap * 2 < 360f) canvas.drawArc(arcBox, sweep - 90f + gap, 360f - sweep - gap * 2, false, trackPaint)
+                    if (s.shown > 0f) canvas.drawArc(arcBox, -90f, sweep, false, arcPaint)
                 }
 
                 // Glyph: fit the glyph box, keeping the SVG's own ratio. Glass: the design's smaller glyph (bud 31x42 in a 90 ring).
@@ -224,9 +234,8 @@ class BudsStatusView(context: Context) : View(context) {
             }
 
             pctPaint.color = p.text
-            canvas.drawText(pctFor(s), cx, top + ring + dp(30f), pctPaint)
+            canvas.drawText(pctFor(s), cx, top + ring + dp(33f), pctPaint)
 
-            if (nothing) return@forEachIndexed
             val wear = if (neckband || i == 1 || !connected) null else wearLabel(s.status)
             val label = wear ?: if (neckband) batteryName else names[i]
             val inEar = wear != null && ModelTestAuto.inEar(s.status)
@@ -237,7 +246,7 @@ class BudsStatusView(context: Context) : View(context) {
             val room = colW - dp(6f)
             val w = labelPaint.measureText(label)
             if (w > room) labelPaint.textSize = dp(13f) * room / w
-            canvas.drawText(label, cx, top + ring + dp(51f), labelPaint)
+            canvas.drawText(label, cx, top + ring + dp(54f), labelPaint)
         }
     }
 

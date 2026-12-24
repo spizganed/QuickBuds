@@ -1,6 +1,6 @@
 package com.spizganed.quickbuds.widget
 
-import android.app.PendingIntent
+import android.app.ActivityManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -10,12 +10,12 @@ import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import com.spizganed.quickbuds.R
+import com.spizganed.quickbuds.bluetooth.BudsService
 import com.spizganed.quickbuds.bluetooth.TouchLock
 import com.spizganed.quickbuds.bluetooth.WidgetActions
 import com.spizganed.quickbuds.protocol.Feature
 import com.spizganed.quickbuds.protocol.RowRules
 import com.spizganed.quickbuds.ui.GestureModel
-import com.spizganed.quickbuds.ui.MainActivity
 import com.spizganed.quickbuds.ui.Rows
 import com.spizganed.quickbuds.ui.ThemeRes
 
@@ -48,10 +48,24 @@ abstract class LiveTileService : TrackedTileService() {
 
     protected fun connected() = WidgetStateStore.read(this).connected
 
+    /** The tile while [appClosed]: it can be tapped, says "Open QuickBuds", and the tap opens the app. */
+    protected fun paintClosed(tile: Tile) {
+        tile.state = Tile.STATE_INACTIVE
+        if (Build.VERSION.SDK_INT >= 29) tile.subtitle = getString(R.string.widget_open_app)
+    }
+
     protected fun send(intent: Intent) = sendBroadcast(intent.setClass(this, WidgetActionReceiver::class.java))
 
     companion object {
         private fun settings(c: Context) = c.getSharedPreferences(ThemeRes.PREFS_NAME, Context.MODE_PRIVATE)
+
+        /** Background service off and the app closed: no service takes a tile's command. The system lists the app's own services here. */
+        fun appClosed(c: Context): Boolean {
+            if (BudsService.backgroundAllowed(c)) return false
+            @Suppress("DEPRECATION")
+            val running = c.getSystemService(ActivityManager::class.java).getRunningServices(Int.MAX_VALUE)
+            return running.none { it.service.className == BudsService::class.java.name }
+        }
 
         /** Asks the system to repaint the tiles that are not listening now. */
         fun refresh(c: Context) {
@@ -79,10 +93,13 @@ class NoiseTileService : LiveTileService() {
             else -> Tile.STATE_INACTIVE
         }
         if (Build.VERSION.SDK_INT >= 29) tile.subtitle = if (usable) getString(current.name) else null
+        if (appClosed(this) && WidgetSettings.available(this, "cycle")) paintClosed(tile)
     }
 
     override fun onClick() {
-        if (!connected() || !WidgetSettings.available(this, "cycle")) return
+        if (!WidgetSettings.available(this, "cycle")) return
+        if (appClosed(this)) return openApp()
+        if (!connected()) return
         val current = WidgetSettings.modeOf(this, WidgetStateStore.read(this).shownAnc)
         send(Intent(WidgetActions.ACTION_ANC_SELECT)
             .putExtra(WidgetActions.EXTRA_ANC_TARGET, WidgetSettings.cycleNext(this, current))
@@ -109,10 +126,13 @@ abstract class SwitchTileService(private val label: Int, private val icon: Int) 
             tile.subtitle = if (tile.state == Tile.STATE_UNAVAILABLE) null
                 else getString(if (tile.state == Tile.STATE_ACTIVE) R.string.tile_on else R.string.tile_off)
         }
+        if (appClosed(this) && available()) paintClosed(tile)
     }
 
     override fun onClick() {
-        if (connected() && available()) send(tap())
+        if (!available()) return
+        if (appClosed(this)) return openApp()
+        if (connected()) send(tap())
     }
 }
 
@@ -157,13 +177,5 @@ class OpenAppTileService : TrackedTileService() {
         tile.updateTile()
     }
 
-    override fun onClick() {
-        val intent = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (Build.VERSION.SDK_INT >= 34) {
-            startActivityAndCollapse(PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE))
-        } else {
-            @Suppress("DEPRECATION", "StartActivityAndCollapseDeprecated")
-            startActivityAndCollapse(intent)
-        }
-    }
+    override fun onClick() = openApp()
 }

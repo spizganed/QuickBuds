@@ -35,8 +35,6 @@ import com.spizganed.quickbuds.R
 import com.spizganed.quickbuds.bluetooth.BudsDevice
 import com.spizganed.quickbuds.bluetooth.BudsService
 import com.spizganed.quickbuds.protocol.ModelCatalog
-import com.spizganed.quickbuds.widget.AncWidgetProvider
-import com.spizganed.quickbuds.widget.BatteryWidgetProvider
 
 /**
  * Runs one activity start. Returns the refusal, or null when Android accepted the start.
@@ -411,7 +409,9 @@ class SetupActivity : Activity() {
     private fun background() {
         heading(R.string.setup_bg_title, R.string.setup_bg_body)
         body.addView(SettingRowFactory.card(this).apply {
-            addView(switchRow(R.drawable.ic_power, R.string.settings_background_title, R.string.settings_background_sub, BudsService.PREF_BACKGROUND, true))
+            addView(switchRow(R.drawable.ic_power, R.string.settings_background_title, R.string.settings_background_sub, BudsService.PREF_BACKGROUND, true) {
+                com.spizganed.quickbuds.widget.QuickBudsWidget.refreshAll(this@SetupActivity)
+            })
             val ok = batteryExempt()
             addView(SettingRowFactory.build(this@SetupActivity, R.drawable.ic_battery, R.string.setup_battery_title, R.string.setup_battery_sub, null,
                 value = pillButton(if (ok) R.string.setup_allowed else R.string.setup_allow, if (ok) null else ({ requestBatteryExemption() }))))
@@ -432,15 +432,10 @@ class SetupActivity : Activity() {
         heading(R.string.setup_widgets_title, R.string.setup_widgets_body)
         val manager = getSystemService(AppWidgetManager::class.java)
         val canPin = manager.isRequestPinAppWidgetSupported
-        fun row(name: Int, provider: Class<*>) = SettingRowFactory.build(this, R.drawable.ic_battery, name, 0, null,
+        fun row(name: Int, icon: Int, provider: Class<*>) = SettingRowFactory.build(this, icon, name, 0, null,
             value = if (canPin) pillButton(R.string.setup_widgets_add) { manager.requestPinAppWidget(ComponentName(this, provider), null, null) } else null)
         body.addView(SettingRowFactory.card(this).apply {
-            addView(row(R.string.widget_name, AncWidgetProvider::class.java))
-            addView(row(R.string.widget_pages_name, BatteryWidgetProvider::class.java))
-            addView(row(R.string.widget_battery_name, com.spizganed.quickbuds.widget.BatteryOnlyWidgetProvider::class.java))
-            addView(row(R.string.widget_strip_name, com.spizganed.quickbuds.widget.BatteryStripWidgetProvider::class.java))
-            addView(row(R.string.widget_controls_name, com.spizganed.quickbuds.widget.ControlsWidgetProvider::class.java))
-            addView(row(R.string.widget_cycle_name, com.spizganed.quickbuds.widget.NoiseCycleWidgetProvider::class.java))
+            WidgetPageActivity.PROVIDERS.forEach { (name, icon, provider) -> addView(row(name, icon, provider)) }
         })
     }
 

@@ -87,10 +87,14 @@ class ColorPickerView(
             }
             setOnFocusChangeListener { v, focused -> if (!focused) apply(v as TextView) }
         })
-        bottom.addView(View(context), LayoutParams(0, 1, 1f))
-        swatches(bottom, listOf(R.color.swatch_red, R.color.swatch_orange, R.color.swatch_green,
+        // The field and the five swatches side by side need 286dp: a narrower card has the swatches in a row of their own.
+        val narrow = context.resources.configuration.screenWidthDp < 360
+        val quick = if (narrow) LinearLayout(context).apply { setPadding(0, dp(10f), 0, 0) } else bottom
+        if (!narrow) bottom.addView(View(context), LayoutParams(0, 1, 1f))
+        swatches(quick, listOf(R.color.swatch_red, R.color.swatch_orange, R.color.swatch_green,
             R.color.swatch_blue, R.color.swatch_purple).map { context.getColor(it) }, initial)
         addView(bottom)
+        if (narrow) addView(quick)
 
         val recent = recent(context)
         if (recent.isNotEmpty()) addView(LinearLayout(context).apply {
@@ -114,7 +118,7 @@ class ColorPickerView(
             // The outline keeps a swatch in the card's own colour visible.
             row.addView(Swatch(context, c, if (on) p.text else p.outline, if (on) 2f else 1f).apply {
                 contentDescription = hex(c)
-                (layoutParams as LayoutParams).apply { if (k > 0) marginStart = dp(8f) }
+                (layoutParams as LayoutParams).apply { if (k > 0) marginStart = dp(6f) }
                 setOnClickListener { commit(c, it) }
             })
         }

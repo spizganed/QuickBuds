@@ -92,7 +92,7 @@
         <!-- No starting window: a long press on a Quick Settings tile showed a dark card for a moment. -->
         <item name="android:windowDisablePreview">true</item>
     </style>
-    <!-- Window animation for the bottom sheets (BottomSheetDialog, the EQ editor). -->
+    <!-- Window animation for every dialog (BottomSheetDialog.present). -->
     <style name="SheetAnimation">
         <item name="android:windowEnterAnimation">@anim/sheet_in</item>
         <item name="android:windowExitAnimation">@anim/sheet_out</item>

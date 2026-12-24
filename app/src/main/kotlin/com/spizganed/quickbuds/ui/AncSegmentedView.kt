@@ -7,11 +7,13 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.graphics.Rect
 import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.provider.Settings
@@ -105,7 +107,7 @@ internal fun selectionTravels(tapped: Boolean, from: Int, to: Int): Boolean =
     tapped && from >= 0 && to >= 0 && from != to
 
 /**
- * Noise-control switcher. Material uses 52dp circles and a tonal fill that fades in place.
+ * Noise-control switcher and choice group. Material changes the shape and the fill of the chosen one in place.
  * QuickBuds uses one card, hairline dividers and a 2dp accent outline. A tap moves the QuickBuds
  * outline; a buds report fades it in place. Glass and Pixel art keep their own look.
  *
@@ -114,7 +116,7 @@ internal fun selectionTravels(tapped: Boolean, from: Int, to: Int): Boolean =
  */
 class AncSegmentedView(
     context: Context,
-    labels: List<String>,
+    private val labels: List<String>,
     iconRes: List<Int> = emptyList()
 ) : View(context) {
 
@@ -150,9 +152,15 @@ class AncSegmentedView(
             val last = labels.size - 1
             val target = v.toFloat().coerceIn(0f, last.toFloat())
             anim = ValueAnimator.ofFloat(0f, 1f).apply {
-                duration = 380
-                // The pill overshoots its target a little and settles: quick, with a spring.
-                interpolator = android.view.animation.OvershootInterpolator(1.1f)
+                if (nothing) {
+                    // Pixel art: a few whole steps, a smooth slide looks wrong on the dot grid.
+                    duration = 200
+                    interpolator = android.animation.TimeInterpolator { Math.round(materialEase(it) * 7) / 7f }
+                } else {
+                    // The pill overshoots its target a little and settles: quick, with a spring.
+                    duration = 320
+                    interpolator = android.view.animation.OvershootInterpolator(0.8f)
+                }
                 addUpdateListener {
                     pos = segmentPosition(start, target, it.animatedValue as Float, last)
                     postInvalidateOnAnimation()
@@ -214,18 +222,18 @@ class AncSegmentedView(
         context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f
     ) != 0f
 
-    /** Material: the old fill fades out while the new fill fades in. The label colour takes 150 ms. */
+    /** Material: the old fill and shape go while the new ones come. The label colour takes 150 ms. */
     private fun animateMaterial(to: Int) {
         // A second tap continues from the mixes on screen: do not reset them to the old target.
         val fillStart = fillMixes.copyOf()
         val colorStart = colorMixes.copyOf()
         if (width == 0 || !animationsEnabled()) { settleMaterial(to); return }
         fillAnim = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 200
+            duration = 250
             interpolator = LinearInterpolator()
             addUpdateListener {
-                val elapsed = it.animatedFraction * 200f
-                val fill = materialEase(elapsed / 200f)
+                val elapsed = it.animatedFraction * 250f
+                val fill = materialEase(elapsed / 250f)
                 val color = materialEase((elapsed / 150f).coerceAtMost(1f))
                 fadeMixes(fillStart, to, fill).copyInto(fillMixes)
                 fadeMixes(colorStart, to, color).copyInto(colorMixes)
@@ -347,8 +355,9 @@ class AncSegmentedView(
     private fun dp(v: Float) = ThemeRes.dp(context, v).toFloat()
 
     private val p = ThemeRes.palette(context)
-    private val labels = labels.toMutableList()
-    private val icons: MutableList<Drawable> = iconRes.map { ThemeRes.depth(context, context.getDrawable(it)!!.mutate()) }.toMutableList()
+    private val icons: List<Drawable> = iconRes.map { ThemeRes.depth(context, context.getDrawable(it)!!.mutate()) }
+    /** Glass: the icon on the lit pill is flat. The depth's shadow and fade looked blurred there. */
+    private val flatIcons: List<Drawable> = if (ThemeRes.glass(context)) iconRes.map { context.getDrawable(it)!!.mutate() } else emptyList()
     private val fillMixes = FloatArray(labels.size)
     private val colorMixes = FloatArray(labels.size)
 
@@ -440,25 +449,16 @@ class AncSegmentedView(
      * 28dp, each dot fell on fractional pixels and smeared.
      */
     private val dotPitch = Math.round(dp(1.15f)).coerceAtLeast(2).toFloat()
-    private val dots: MutableList<Bitmap?> =
-        if (ThemeRes.nothing(context)) iconRes.map { QuickBudsWidget.modeIcon(WIDGET_ICON[it] ?: it, dotPitch) }.toMutableList() else mutableListOf()
+    private val dots: List<Bitmap?> =
+        if (ThemeRes.nothing(context)) iconRes.map { QuickBudsWidget.modeIcon(WIDGET_ICON[it] ?: it, dotPitch) } else emptyList()
 
-    /** Changes segment [i]'s label and icon (the home ANC segment shows the current level, as the widget's button). */
-    fun setSegment(i: Int, label: String, iconRes: Int) {
-        if (i !in labels.indices) return
-        labels[i] = label
-        if (i in icons.indices) icons[i] = ThemeRes.depth(context, context.getDrawable(iconRes)!!.mutate())
-        if (i in dots.indices) dots[i] = QuickBudsWidget.modeIcon(WIDGET_ICON[iconRes] ?: iconRes, dotPitch)
-        notifySegmentChanged(i)
-        invalidate()
-    }
     private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (ThemeRes.material(context)) p.container else p.card }
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeWidth = dp(1f); color = p.outline
     }
-    private val pillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p.accent }
+    private val pillPaint = Paint().apply { color = Palette.withAlpha(p.accent, 0.4f) }
     private val quickBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeWidth = dp(2f); color = p.accent
     }
@@ -468,16 +468,27 @@ class AncSegmentedView(
     }
     private val clipPath = android.graphics.Path()
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textSize = dp(if (iconRes.isEmpty()) 14f else 11.5f); textAlign = Paint.Align.CENTER
+        textAlign = Paint.Align.CENTER
         typeface = ThemeRes.medium(context)
     }
+    private val labelSize = dp(if (iconRes.isEmpty()) 14f else 12f)
     private val box = RectF()
     private val capBounds = android.graphics.Rect()
 
+    /** Sets one label size for the row: [labelSize], or smaller so that the widest label fits [room]. */
+    private fun fitLabels(room: Float) {
+        textPaint.textSize = labelSize
+        val widest = labels.maxOfOrNull { textPaint.measureText(it) } ?: 0f
+        if (widest > room) textPaint.textSize = labelSize * room / widest
+        textPaint.getTextBounds("H", 0, 1, capBounds)
+    }
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         // Nothing: taller, for the bigger unscaled dot icons.
-        if (material) { setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), dp(if (icons.isEmpty()) 44f else if (iconOnly) 56f else 72f).toInt()); return }
-        setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), dp(if (icons.isEmpty()) 48f else if (dots.isNotEmpty()) 72f else 62f).toInt())
+        val h = if (material) (if (icons.isEmpty()) 44f else if (iconOnly) 56f else 72f)
+            else if (icons.isEmpty()) 48f else if (dots.isNotEmpty()) 72f else 62f
+        // The parent's exact height counts: the level row is lower, and a fold ([Motion.slide]) animates it.
+        setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), resolveSize(dp(h).toInt(), heightMeasureSpec))
     }
 
     private val nothing = ThemeRes.nothing(context)
@@ -486,9 +497,9 @@ class AncSegmentedView(
     private val iconOnly = icons.isNotEmpty() && labels.all { it.isEmpty() }
 
     /**
-     * Material style. With icons: round 52dp buttons with the label under each (the noise control).
-     * Text only: equal 12dp tiles with a 4dp gap (a choice group). The selected fill uses `tonal`
-     * and the label uses `text`; both fade between options instead of sliding.
+     * Material style. With icons: 52dp circles with the label under each (the noise control); the selected one
+     * becomes a wider 16dp rounded box in the accent. Text only: equal 12dp tiles with a 4dp gap (a choice group);
+     * the selected one becomes a `tonal` pill. Shape and colours change in place, nothing slides.
      */
     private val material = ThemeRes.material(context)
 
@@ -505,7 +516,7 @@ class AncSegmentedView(
         val segW = (width - inset * 2) / n
         plate.setBounds(0, 0, width, height)
         plate.draw(canvas)
-        textPaint.getTextBounds("H", 0, 1, capBounds)
+        fitLabels(segW - dp(12f))
         // The shared clamp in segmentPosition keeps the pill on the plate while it springs.
         val shown = if (appear <= 0.01f && !hasSelection(selected)) -1f else pos
         val a = appear.coerceIn(0f, 1f)
@@ -517,7 +528,13 @@ class AncSegmentedView(
             val grow = 0.88f + 0.12f * appear
             box.inset(box.width() * (1f - grow) / 2f, box.height() * (1f - grow) / 2f)
             litPaint.shader = null; litPaint.style = Paint.Style.FILL
-            litPaint.color = Palette.withAlpha(p.accent, 0.95f * a)
+            litPaint.color = Palette.withAlpha(p.accent, 0.85f * a)
+            canvas.drawRoundRect(box, rad, rad, litPaint)
+            // The light on the pill's top edge.
+            litPaint.style = Paint.Style.STROKE; litPaint.strokeWidth = dp(1f)
+            litPaint.color = Color.WHITE
+            litPaint.shader = LinearGradient(0f, box.top, 0f, box.centerY(), Palette.withAlpha(Color.WHITE, 0.6f * a), 0x00FFFFFF, Shader.TileMode.CLAMP)
+            box.inset(dp(0.5f), dp(0.5f))
             canvas.drawRoundRect(box, rad, rad, litPaint)
         }
         if (iconOnly) {
@@ -525,7 +542,7 @@ class AncSegmentedView(
             for (i in 0 until n) {
                 val on = if (shown < 0f) 0f else (1f - kotlin.math.abs(shown - i)).coerceIn(0f, 1f) * a
                 val cx = inset + segW * i + segW / 2
-                icons.getOrNull(i)?.run {
+                (if (on > 0.5f) flatIcons else icons).getOrNull(i)?.run {
                     setTint(Palette.blend(p.textSecondary, p.onAccent, on))
                     val h = dp(30f)
                     val w = if (intrinsicHeight > 0) h * intrinsicWidth / intrinsicHeight else h
@@ -543,7 +560,7 @@ class AncSegmentedView(
             val on = if (shown < 0f) 0f else (1f - kotlin.math.abs(shown - i)).coerceIn(0f, 1f) * a
             val cx = inset + segW * i + segW / 2
             val tint = Palette.blend(p.textSecondary, p.onAccent, on)
-            icons.getOrNull(i)?.run {
+            (if (on > 0.5f) flatIcons else icons).getOrNull(i)?.run {
                 setTint(tint)
                 setBounds((cx - iconS).toInt(), iconTop.toInt(), (cx + iconS).toInt(), (iconTop + iconS * 2).toInt())
                 draw(canvas)
@@ -559,39 +576,37 @@ class AncSegmentedView(
         val gap = dp(4f)
         val segW = (width - gap * (n - 1)) / n
         val idle = Palette.blend(p.container, p.text, 0.08f)
-        textPaint.getTextBounds("H", 0, 1, capBounds)
+        val textOnly = icons.isEmpty()
+        fitLabels(if (textOnly) segW - dp(12f) else segW)
         for (i in 0 until n) {
             val fill = fillMixes[i].coerceIn(0f, 1f)
             val color = colorMixes[i].coerceIn(0f, 1f)
             val left = i * (segW + gap)
             val cx = left + segW / 2
-            trackPaint.color = Palette.blend(if (icons.isEmpty()) p.container else idle, p.tonal, fill)
-            if (icons.isEmpty()) {
-                box.set(left, 0f, left + segW, height.toFloat())
-                canvas.drawRoundRect(box, dp(12f), dp(12f), trackPaint)
-                if (i == pressIndex && pressLevel > 0f) {
-                    pressPaint.color = Palette.withAlpha(p.text, 0.12f * pressLevel)
-                    canvas.drawRoundRect(box, dp(12f), dp(12f), pressPaint)
-                }
-                textPaint.color = Palette.blend(p.textSecondary, p.text, color)
-                canvas.drawText(labels[i], cx, height / 2f + capBounds.height() / 2f, textPaint)
-                continue
+            val h = if (textOnly) height.toFloat() else dp(52f)
+            val radius: Float
+            if (textOnly) {
+                box.set(left, 0f, left + segW, h)
+                radius = dp(12f) + (h / 2 - dp(12f)) * fill
+            } else {
+                val half = minOf(dp(26f) + dp(6f) * fill, segW / 2)
+                box.set(cx - half, 0f, cx + half, h)
+                radius = dp(26f) - dp(10f) * fill
             }
-            val r = dp(26f)
-            canvas.drawCircle(cx, r, r, trackPaint)
+            trackPaint.color = Palette.blend(idle, if (textOnly) p.tonal else p.accent, fill)
+            canvas.drawRoundRect(box, radius, radius, trackPaint)
             if (i == pressIndex && pressLevel > 0f) {
                 pressPaint.color = Palette.withAlpha(p.text, 0.12f * pressLevel)
-                canvas.drawCircle(cx, r, r, pressPaint)
+                canvas.drawRoundRect(box, radius, radius, pressPaint)
             }
-            val tint = Palette.blend(p.textSecondary, p.text, color)
             icons.getOrNull(i)?.run {
-                setTint(tint)
+                setTint(Palette.blend(p.textSecondary, p.onAccent, color))
                 val s = dp(12f).toInt()
-                setBounds((cx - s).toInt(), (r - s).toInt(), (cx + s).toInt(), (r + s).toInt())
+                setBounds((cx - s).toInt(), (h / 2 - s).toInt(), (cx + s).toInt(), (h / 2 + s).toInt())
                 draw(canvas)
             }
-            textPaint.color = tint
-            canvas.drawText(labels[i], cx, r * 2 + dp(6f) + capBounds.height(), textPaint)
+            textPaint.color = Palette.blend(p.textSecondary, p.text, color)
+            canvas.drawText(labels[i], cx, if (textOnly) (h + capBounds.height()) / 2 else h + dp(6f) + capBounds.height(), textPaint)
         }
     }
 
@@ -637,7 +652,7 @@ class AncSegmentedView(
             if (outlineTo in 0 until n) drawQuickOutline(canvas, outlineTo.toFloat(), outlineMix)
         }
 
-        textPaint.getTextBounds("H", 0, 1, capBounds)
+        fitLabels(segW - dp(16f))
         val capH = capBounds.height().toFloat()
         val textOnly = icons.isEmpty()
         val iconSize = dp(22f)
@@ -669,7 +684,7 @@ class AncSegmentedView(
         canvas.drawRoundRect(box, dp(20f), dp(20f), quickBorderPaint)
     }
 
-    /** Pixel art: the dotted outline with one cell of dots selected. */
+    /** Pixel art: the dotted outline, and the selected segment filled with every second dot. */
     private fun track(canvas: Canvas) {
         val h = height.toFloat()
         // The outline as the shape in its colour with the track a cell inside, and a radius a little under
@@ -681,16 +696,21 @@ class AncSegmentedView(
         canvas.drawRoundRect(box, rad, rad, strokePaint.apply { style = Paint.Style.FILL })
         box.inset(pitch, pitch)
         canvas.drawRoundRect(box, rad - pitch, rad - pitch, trackPaint)
-        // The selected segment: an accent outline a cell wide, the track inside (not a fill).
-        // Centred in the snapped track on a whole-cell gap, and concentric with its corners.
+        // The selected segment: a dither, every second cell in the faded accent, so the label over it stays readable.
+        // On a whole-cell gap in the snapped track, and concentric with its corners.
         if (hasSelection(selected)) {
             val inset = (dp(4f) / pitch).toInt().coerceAtLeast(1) * pitch
             val segW = (width - inset * 2) / labels.size
             box.set(inset + segW * pos, inset, inset + segW * (pos + 1), trackH - inset)
-            val pr = minOf(rad - inset, box.height() / 2 * 0.85f)
-            canvas.drawRoundRect(box, pr, pr, pillPaint)
-            box.inset(pitch, pitch)
-            canvas.drawRoundRect(box, pr - pitch, pr - pitch, trackPaint)
+            val pr = minOf(rad - inset, box.height() / 2 * 0.85f).coerceAtLeast(0f)
+            clipPath.reset()
+            clipPath.addRoundRect(box, pr, pr, android.graphics.Path.Direction.CW)
+            canvas.save()
+            canvas.clipPath(clipPath)
+            for (y in (box.top / pitch).toInt() until (box.bottom / pitch).toInt())
+                for (x in (box.left / pitch).toInt() until (box.right / pitch).toInt())
+                    if ((x + y) % 2 == 0) canvas.drawRect(x * pitch, y * pitch, (x + 1) * pitch, (y + 1) * pitch, pillPaint)
+            canvas.restore()
         }
     }
 
@@ -708,14 +728,14 @@ class AncSegmentedView(
         // Icon, gap and the label's cap height as one block, centred in the height, so the space above the
         // icon and below the label are equal.
         val iconH = dots.firstOrNull { it != null }?.height?.toFloat() ?: iconSize
-        textPaint.getTextBounds("H", 0, 1, capBounds)
+        fitLabels(segW - dp(12f))
         val capH = capBounds.height().toFloat()
         val iconTop = Math.round((h - (iconH + dp(5f) + capH)) / 2).toFloat()
         val baseline = if (icons.isEmpty()) h / 2 + capH / 2 else iconTop + iconH + dp(5f) + capH
         labels.forEachIndexed { i, label ->
             // The segment under the moving fill brightens as the fill arrives.
             val closeness = if (!hasSelection(selected)) 0f else (1f - kotlin.math.abs(pos - i)).coerceIn(0f, 1f)
-            val c = Palette.blend(p.textSecondary, if (nothing) p.accent else p.onAccent, closeness)
+            val c = Palette.blend(p.textSecondary, p.text, closeness)
             val cx = inset + segW * i + segW / 2
             val dot = dots.getOrNull(i)
             if (dot != null) {

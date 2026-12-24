@@ -62,13 +62,17 @@ data class Palette(
         return if (contrast(light, accent) >= 3.0 || contrast(light, accent) >= contrast(dark, accent)) light else dark
     }
 
+    /** Glass: the label on an accent fill: white when it reads (3:1), else the deep ink, or near-black on a grey accent (the ink's blue looked like a mistake there). */
+    private fun glassOnAccent(a: Int): Int {
+        if (contrast(Color.WHITE, a) >= 3.0) return Color.WHITE
+        val hsv = FloatArray(3).also { Color.colorToHSV(a, it) }
+        return if (hsv[1] < 0.1f) 0xFF1A1A1A.toInt() else 0xFF14152B.toInt()
+    }
+
     /**
      * Toggle track: outline, lightened a little on dark themes (mockup #2E2E30 -> #3A3A3C). On a
      * light theme the outline is too faint to hold a white thumb, so it is darkened toward text.
      */
-    /** Glass: the label on an accent fill: white when it reads (3:1), else the deep ink. */
-    private fun glassOnAccent(a: Int) = if (contrast(Color.WHITE, a) >= 3.0) Color.WHITE else 0xFF14152B.toInt()
-
     val track get() = if (isLight) blend(outline, text, 0.14f) else blend(outline, text, 0.06f)
 
     /** Toggle thumb when off: text on dark themes; the card colour on light ones (a near-black

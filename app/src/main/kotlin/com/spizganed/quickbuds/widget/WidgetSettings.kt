@@ -172,8 +172,8 @@ object WidgetSettings {
      */
     fun palette(c: Context): com.spizganed.quickbuds.ui.Palette {
         val app = ThemeRes.palette(c)
-        // Glass: a widget sits on the launcher, not on the gradient, so its box is a solid deep tone and the surfaces stay translucent whites.
-        // The box is a near-opaque plate in the glass's own tone: deep blue-black (OLED Black: neutral black) or pale; the preset's accent and
+        // Glass: a widget sits on the launcher, not on the gradient, so its colours are mixed with a deep tone and the surfaces stay translucent whites
+        // (the plate itself is see-through, QuickBudsWidget.glassPlate). The tone is the glass's own: deep blue-black (OLED Black: neutral black) or pale; the preset's accent and
         // its light or dark choice come through, as in the app.
         if (app.glass) {
             val box = if (app.glassLight) 0xF2F4F6FF.toInt() else if (app.id == com.spizganed.quickbuds.ui.PaletteStore.DARK) 0xF2262836.toInt() else 0xF20D0E1A.toInt()

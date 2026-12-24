@@ -50,8 +50,12 @@ class HearingRadarView(context: Context) : View(context) {
     private val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = if (nothing) 0f else dp(1f)
-        // Glass: a light grid on the glass surface, as the design.
-        color = if (glass) Palette.withAlpha(ink, 0.5f) else ThemeRes.color(context, R.attr.appColorOutline)
+        // Glass: a light grid on the glass surface, as the design. The outline colour is lost on a tonal card.
+        color = when {
+            glass -> Palette.withAlpha(ink, 0.5f)
+            nothing -> ThemeRes.color(context, R.attr.appColorOutline)
+            else -> Palette.withAlpha(secondary, 0.35f)
+        }
     }
     /**
      * Dots draw without antialiasing, so a diagonal stroke thinner than a cell skips cells. A hairline (0)
@@ -74,15 +78,19 @@ class HearingRadarView(context: Context) : View(context) {
     private val chartH get() = height - dp(LEGEND_DP)
     private val cx get() = width / 2f
     private val cy get() = chartH / 2f
-    private val radius get() = minOf(width.toFloat(), chartH) / 2f - dp(30f)
+    private val axisLabels = GoldenSound.AXES.map { f -> if (f >= 1000) "${f / 1000.0}".removeSuffix(".0") + " kHz" else "$f Hz" }
+    /** The left and right labels stand beside the rim: on a narrow screen the chart shrinks to leave them room. */
+    private val radius get() = minOf(chartH / 2f - dp(30f), width / 2f - dp(LABEL_GAP_DP) - axisLabels.maxOf { labelPaint.measureText(it) })
     private val legend = context.getString(R.string.golden_boost)
     /** The legend's swatch: a short line left of the text, centred together under the chart. */
     private val swatchW get() = dp(16f)
     private val legendX get() = (width - swatchW - dp(6f) - labelPaint.measureText(legend)) / 2
     private val legendY get() = height - dp(LEGEND_DP) / 2
 
+    private fun angle(i: Int) = -2 * Math.PI / 3 + i * 2 * Math.PI / GoldenSound.AXES.size
+
     private fun point(i: Int, r: Float): Pair<Float, Float> {
-        val a = -2 * Math.PI / 3 + i * 2 * Math.PI / GoldenSound.AXES.size
+        val a = angle(i)
         return (cx + Math.cos(a) * radius * r / 10).toFloat() to (cy + Math.sin(a) * radius * r / 10).toFloat()
     }
 
@@ -93,10 +101,11 @@ class HearingRadarView(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         if (nothing) DotArt.draw(context, canvas, width, height) { shapes(it) } else shapes(canvas)
-        GoldenSound.AXES.forEachIndexed { i, f ->
-            val (x, y) = point(i, 12.2f)
-            val label = if (f >= 1000) "${f / 1000.0}".removeSuffix(".0") + " kHz" else "$f Hz"
-            canvas.drawText(label, x, y + labelPaint.textSize / 3, labelPaint)
+        axisLabels.forEachIndexed { i, label ->
+            val a = angle(i)
+            val x = cx + Math.cos(a) * (radius + dp(LABEL_GAP_DP) + labelPaint.measureText(label) / 2)
+            val y = cy + Math.sin(a) * (radius + dp(22f))
+            canvas.drawText(label, x.toFloat(), y.toFloat() + labelPaint.textSize / 3, labelPaint)
         }
         labelPaint.textAlign = Paint.Align.LEFT
         canvas.drawText(legend, legendX + swatchW + dp(6f), legendY + labelPaint.textSize / 3, labelPaint)
@@ -145,5 +154,5 @@ class HearingRadarView(context: Context) : View(context) {
         canvas.drawPath(profile, shapePaint)
     }
 
-    private companion object { const val LEGEND_DP = 24f }
+    private companion object { const val LEGEND_DP = 24f; const val LABEL_GAP_DP = 6f }
 }

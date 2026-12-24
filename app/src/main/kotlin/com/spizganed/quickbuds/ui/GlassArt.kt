@@ -51,7 +51,7 @@ object GlassArt {
 
         /**
          * The glyph centred on ([cx], [cy]), [w] by [h] px, in [tint]: a soft shadow below, a lit top that fades to a dimmer
-         * bottom, and a thin highlight along the top edge.
+         * bottom, and a thin highlight along the top edge. On dark glass a dark [tint] sits on a lit pill: there it is flat.
          */
         fun draw(c: Canvas, cx: Float, cy: Float, w: Float, h: Float, tint: Int, unit: Float, light: Boolean) {
             val iw = w.toInt().coerceAtLeast(1); val ih = h.toInt().coerceAtLeast(1)
@@ -68,17 +68,18 @@ object GlassArt {
             }
             val x = cx - iw / 2f; val y = cy - ih / 2f
             val a = (tint ushr 24) / 255f
-            val sp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(((if (light) 70 else 150) * a).toInt(), 0, 0, 0) }
+            val lit = if (light) 1f else Palette.luminance(tint).toFloat()
+            val sp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(((if (light) 70 else 150) * a * lit).toInt(), 0, 0, 0) }
             c.drawBitmap(shadow!!, x + off[0], y + off[1] + 3.2f * unit, sp)
             val body = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 val top = if (budZone > 0f) (tint and 0x00FFFFFF) or (((tint ushr 24) * 0.8f).toInt() shl 24) else tint
-                shader = LinearGradient(0f, y, 0f, y + ih, top, (tint and 0x00FFFFFF) or (((tint ushr 24) * 0.42f).toInt() shl 24), Shader.TileMode.CLAMP)
+                shader = LinearGradient(0f, y, 0f, y + ih, top, (tint and 0x00FFFFFF) or (((tint ushr 24) * (1f - 0.58f * lit)).toInt() shl 24), Shader.TileMode.CLAMP)
             }
             c.drawBitmap(mask!!, x, y, body)
             if (!light) {
                 // The highlight: white along the top edge only, through the glyph's own shape.
                 val hi = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    shader = LinearGradient(0f, y, 0f, y + ih * (if (budZone > 0f) budZone else 0.4f), (0x66FFFFFF.toInt() and 0x00FFFFFF) or ((((if (budZone > 0f) 0x44 else 0x66) * a).toInt()) shl 24), 0, Shader.TileMode.CLAMP)
+                    shader = LinearGradient(0f, y, 0f, y + ih * (if (budZone > 0f) budZone else 0.4f), (0x66FFFFFF.toInt() and 0x00FFFFFF) or ((((if (budZone > 0f) 0x44 else 0x66) * a * lit).toInt()) shl 24), 0, Shader.TileMode.CLAMP)
                 }
                 c.drawBitmap(mask!!, x, y, hi)
             }

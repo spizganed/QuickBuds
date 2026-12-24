@@ -168,7 +168,10 @@ has is never sent.
    (T300) have no wear query and report wear only on a change.
 6. A link that drops without our request reconnects with growing delays (8 tries; a new connect or a link that lived 30 s resets the count). The service parks when the link is idle.
    A locked screen puts the service to sleep: it closes the link and keeps the last levels. The unlock reconnects.
-   Why: a held link costs battery. Smart pause keeps the link up. Sleep, wake and park go to the report log.
+   Why: a held link costs battery. Four options need the buds' events on a locked phone, so each one keeps the link up:
+   Smart auto-pause, Find my phone, the low battery warning and the lost earbud alert (`BudsService.needsLink`).
+   Find my phone and the lost earbud alert are switches on the buds: the service reads their last reported state.
+   Sleep, wake and park go to the report log.
 
 The desktop link thread (`desktop-tauri/src/session.rs`) runs the core's driver, which has the same sequence and the same rules.
 

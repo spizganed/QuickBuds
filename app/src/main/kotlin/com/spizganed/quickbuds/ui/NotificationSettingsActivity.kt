@@ -59,6 +59,8 @@ class NotificationSettingsActivity : Activity() {
             if (on) {
                 // The service is still bound by the open main screen, so nothing needs restarting.
                 prefs.edit().putBoolean(key, true).apply()
+                // A widget tap opens the app while the service is off, so the widgets take the new tap action.
+                com.spizganed.quickbuds.widget.QuickBudsWidget.refreshAll(this)
                 return@setOnCheckedChangeListener
             }
             reverting = true
@@ -70,6 +72,7 @@ class NotificationSettingsActivity : Activity() {
                 getString(R.string.settings_background_warn_action)
             ) {
                 prefs.edit().putBoolean(key, false).apply()
+                com.spizganed.quickbuds.widget.QuickBudsWidget.refreshAll(this)
                 reverting = true
                 sw.isChecked = false
                 reverting = false

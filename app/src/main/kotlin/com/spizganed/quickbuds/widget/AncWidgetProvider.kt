@@ -34,14 +34,13 @@ import com.spizganed.quickbuds.ui.ThemeRes
  * The home-screen widgets. One provider per size, so each
  * has its own picker entry and cell size, and the old class names keep placed widgets alive:
  *
- *  - [BatteryWidgetProvider]     2x2, battery and controls pages
  *  - [BatteryOnlyWidgetProvider] 2x2, battery page only
  *  - [BatteryStripWidgetProvider] 3x1, battery strip, resizes to a column
  *  - [ControlsWidgetProvider]    2x2, controls page only
  *  - [AncWidgetProvider]         4x2, three battery panels in a row, and controls
  *
- * Every widget is resizable: [fit] picks a [Shape] for the size, the 2x2 and 4x2 pages or a sized layout that shows
- * battery and controls at once. A widget with a controls page has a setup screen ([WidgetSetupActivity]) for its buttons.
+ * Every widget is resizable: [fit] picks a [Shape] for the size, the pages or a one-row or one-column layout that
+ * shows battery and controls at once. A widget with a controls page has a setup screen ([WidgetSetupActivity]) for its buttons.
  *
  * Drawn in the ACTIVE palette at update time: white shapes tinted with ImageView.setColorFilter
  * (every API level) and ring bitmaps drawn here. Disconnected, every size shows only the main
@@ -65,30 +64,28 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
     }
 
     /**
-     * A widget's arrangement at its current size ([fit]). PAGES_S and PAGES_M are the 2x2 and 4x2 pages: battery and
-     * controls are two pages on the two-page widgets. The others show both at once and are sized at runtime.
-     * [caseBar]: the case as a bar under the two bud panels, else a third panel.
+     * A widget's arrangement at its current size ([fit]). The PAGES shapes: battery and controls are two pages on the
+     * two-page widgets. S: three rings in a triangle, buttons in a 2x2 grid. M: both in one row. W: rings in a row,
+     * buttons in a grid. The others show both at once.
      */
-    enum class Shape(private val classic: Int, private val nothing: Int, private val material: Int, val paged: Boolean = false, val caseBar: Boolean = false) {
-        PAGES_S(R.layout.widget_pages, R.layout.widget_pages_n, R.layout.widget_pages_md, paged = true, caseBar = true),
+    enum class Shape(private val classic: Int, private val nothing: Int, private val material: Int, val paged: Boolean = false) {
+        PAGES_S(R.layout.widget_pages, R.layout.widget_pages_n, R.layout.widget_pages_md, paged = true),
         PAGES_M(R.layout.widget_pages_m, R.layout.widget_pages_m_n, R.layout.widget_pages_m_md, paged = true),
+        PAGES_W(R.layout.widget_pages_w, R.layout.widget_pages_w_n, R.layout.widget_pages_w_md, paged = true),
         STRIP(R.layout.widget_strip, R.layout.widget_strip_n, R.layout.widget_strip_md),
         COLUMN(R.layout.widget_column, R.layout.widget_column_n, R.layout.widget_column_md),
-        TALL(R.layout.widget_tall, R.layout.widget_tall_n, R.layout.widget_tall_md, caseBar = true),
-        TALL_M1(R.layout.widget_tall_m1, R.layout.widget_tall_m1_n, R.layout.widget_tall_m1_md),
-        TALL_M2(R.layout.widget_tall_m2, R.layout.widget_tall_m2_n, R.layout.widget_tall_m2_md),
-        LIST(R.layout.widget_list, R.layout.widget_list_n, R.layout.widget_list_md),
-        STACK(R.layout.widget_stack, R.layout.widget_stack_n, R.layout.widget_stack_md);
+        LIST(R.layout.widget_list, R.layout.widget_list_n, R.layout.widget_list_md);
 
         /** The layout for the chosen style ([WidgetSettings.nothingStyle], [WidgetSettings.materialStyle]). */
         fun layout(c: Context) = if (WidgetSettings.nothingStyle(c)) nothing else if (WidgetSettings.materialStyle(c)) material else classic
     }
 
     /**
-     * [shape] at the widget's size. Sizes in dp: [ring] and [font] (the number) for the sized shapes; [tiles] control
-     * tiles shown, each [tileW] x [tileH]; [units] battery panels shown (0, 2 buds, or 3 with the case).
+     * [shape] at the widget's size. Sizes in dp: [ring] and [font] (the number; 0: the layout's own size); [tiles] control
+     * tiles shown, each [tileW] x [tileH]; [units] battery panels shown (0, 2 buds, or 3 with the case). [bare]: rings
+     * only, no number and no panel. [vPad]: the controls page's extra space above and below, which caps the tile height.
      */
-    class Fit(val shape: Shape, val ring: Float = 0f, val font: Float = 0f, val tiles: Int = 4, val units: Int = 3, val tileW: Float = 0f, val tileH: Float = 99f, val bare: Boolean = false)
+    class Fit(val shape: Shape, val ring: Float = 0f, val font: Float = 0f, val tiles: Int = 4, val units: Int = 3, val tileW: Float = 0f, val tileH: Float = 99f, val bare: Boolean = false, val vPad: Float = 0f)
 
     override fun onUpdate(context: Context, mgr: AppWidgetManager, ids: IntArray) {
         for (id in ids) update(context, mgr, id, kind, force = true)
@@ -115,7 +112,6 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
         }
 
         private val providers = listOf(
-            BatteryWidgetProvider::class.java to Kind.BATTERY,
             BatteryOnlyWidgetProvider::class.java to Kind.BATTERY_ONLY,
             BatteryStripWidgetProvider::class.java to Kind.BATTERY_RINGS,
             ControlsWidgetProvider::class.java to Kind.CONTROLS,
@@ -218,14 +214,14 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
                     val st = WidgetStateStore.read(context)
                     // The Connect chip shows only while disconnected. A connect from the kept sleep state (unlock) must not resend every tick: each resend flashes.
                     val chipLoad = if (st.connected) "" else "$connecting $connectTick"
-                    val sig = listOf(kind, fit.shape, fit.ring, fit.tiles, fit.units, st, WidgetSettings.palette(context).tokens.toList(),
+                    val sig = listOf(kind, fit.shape, fit.ring, fit.tiles, fit.units, fit.vPad, st, WidgetSettings.palette(context).tokens.toList(),
                         context.getSharedPreferences(ThemeRes.PREFS_NAME, Context.MODE_PRIVATE).all.toSortedMap().toString(),
                         chipLoad, awaitLevels).joinToString("|")
                     if (!force && lastSig[id] == sig) return
                     lastSig[id] = sig
                 } else lastSig.remove(id)
                 if (sweepPartial && sweepK >= 0f && fit.shape.paged) {
-                    // A sweep frame changes only the rings, the numbers, the case bar and the page's dimming: a partial update is much lighter.
+                    // A sweep frame changes only the rings, the numbers and the page's dimming: a partial update is much lighter.
                     val state = WidgetStateStore.read(context)
                     val shown = if (state.connected) state else sweepState ?: state
                     val pv = RemoteViews(context.packageName, fit.shape.layout(context))
@@ -282,8 +278,13 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             val other = if (page == Kind.BATTERY) Kind.CONTROLS else Kind.BATTERY
             val swap = if (live && !list && provider.page == null) other else null
             v.setOnClickPendingIntent(R.id.w_root, swap?.let { receiverPI(context, WidgetActions.ACTION_OPEN_APP, id, swap = it) }
-                ?: if (!list && WidgetSettings.tapOpens(context, id)) openAppPI(context) else null)
-            // The two-page widgets' dots: the shown page in the accent.
+                ?: if (!BudsService.backgroundAllowed(context) || (!list && WidgetSettings.tapOpens(context, id))) openAppPI(context) else null)
+            // The two-page widgets' dots, in their own strip under the pages: the shown page is a pill in the accent.
+            val strip = if (provider.page == null) ThemeRes.dp(context, DOTS_DP) else 0
+            v.setViewPadding(R.id.w_slide0, 0, 0, 0, strip)
+            v.setViewPadding(R.id.w_slide1, 0, 0, 0, strip)
+            v.setImageViewResource(R.id.w_dot0, if (page == Kind.BATTERY) R.drawable.widget_dot_on else R.drawable.widget_dot)
+            v.setImageViewResource(R.id.w_dot1, if (page == Kind.CONTROLS) R.drawable.widget_dot_on else R.drawable.widget_dot)
             v.setViewVisibility(R.id.w_dots, if (live && provider.page == null) View.VISIBLE else View.GONE)
             v.setInt(R.id.w_dot0, "setColorFilter", if (page == Kind.BATTERY) p.accent else dim(p))
             v.setInt(R.id.w_dot1, "setColorFilter", if (page == Kind.CONTROLS) p.accent else dim(p))
@@ -351,30 +352,28 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             return v to child
         }
 
+        /** The page dots' strip in dp: the pages end this much higher ([build]). With the page padding, the dots get a gap on both sides. */
+        private const val DOTS_DP = 8f
+
         /**
-         * The shape and sizes for widget [id] at its size (portrait: min width, max height). Mirrors the widget mockup:
-         * one row high is a STRIP, one cell wide a COLUMN, and a wide battery-only widget at 3 rows is a STACK;
-         * every other size keeps the 2x2 or 4x2 pages. Tiles fill the space the battery leaves, in setup order.
-         * Falls back to the provider's own size when the host gives none.
+         * The shape and sizes for widget [id] at its size (portrait: min width, max height).
+         * One row high is a STRIP, one cell wide a COLUMN or a LIST; every other size has the pages.
+         * Tiles fill the space the battery leaves, in setup order.
+         * Falls back to about the provider's own size when the host gives none.
          */
         fun fit(c: Context, kind: Kind, id: Int): Fit {
             val o = AppWidgetManager.getInstance(c).getAppWidgetOptions(id)
-            val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).toFloat()
-            val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).toFloat()
+            val w = (o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).takeIf { it > 0 } ?: if (kind == Kind.COMBINED) 340 else 160).toFloat()
+            val h = (o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).takeIf { it > 0 } ?: 160).toFloat()
             val g = geo(c)
-            // The 2x2 and 4x2 pages; their tile size is only for the label choice ([controls]).
-            fun pages(wide: Boolean): Fit {
-                val pad = if (WidgetSettings.materialStyle(c)) 4f else 8f
-                val tw = if (wide) (w - 2 * g.side - 3 * g.gap) / 4 - 2 * pad else (w - 2 * g.side - g.gap) / 2 - 2 * pad
-                return Fit(if (wide) Shape.PAGES_M else Shape.PAGES_S, tileW = tw)
-            }
-            if (w <= 0 || h <= 0) return pages(kind == Kind.COMBINED)
+            val material = WidgetSettings.materialStyle(c)
+            val neck = ModelCatalog.profile(c).oneButton
             val battery = kind != Kind.CONTROLS
             val rings = kind == Kind.BATTERY_RINGS
             val controls = kind != Kind.BATTERY_ONLY && !rings
             val keys = if (controls) WidgetSettings.buttons(c, id).size.coerceAtLeast(1) else 0
             // Mirrors scripts/widget-layouts.py: PP the panel padding, GAP between panels and tiles.
-            val pp = if (WidgetSettings.materialStyle(c)) 2f else if (WidgetSettings.nothingStyle(c)) 4f else 6f
+            val pp = if (material) 2f else if (WidgetSettings.nothingStyle(c)) 4f else 6f
             val gap = 5f
             val iw = w - 2 * g.side
             val ih = h - 2 * g.vert
@@ -383,15 +382,17 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             fun unitH(d: Float) = d + 2f + num(d) * 1.3f + 2 * pp
             // The largest ring whose panel fits [avail] high.
             fun byH(avail: Float): Float { var d = avail; while (d > 16f && unitH(d) > avail) d -= 1f; return d }
-            // The shaped sizes start below the 2x2's own minimum (110dp), so the pages keep their size.
-            // Battery strip widget: only the three rings and their glyphs, as large as the size allows. No number, no panel.
-            if (rings && (h < 110f || w < 110f)) {
+            // Rings widget: only the three rings and their glyphs, in the arrangement with the largest ring. No number, no panel.
+            if (rings) {
                 val pad = 2f
-                val row = h < 110f
-                val d = if (row) minOf((w - 2 * pad - gap * 2) / 3 - 2 * pp, h - 2 * pad - 2 * pp)
-                        else minOf(w - 2 * pad - 2 * pp, (h - 2 * pad - gap * 2) / 3 - 2 * pp)
-                return Fit(if (row) Shape.STRIP else Shape.COLUMN, d.coerceAtLeast(16f), 0f, 0, 3, bare = true)
+                val row = minOf((w - 2 * pad - gap * 2) / 3, h - 2 * pad)
+                val col = if (w < 110f) minOf(w - 2 * pad, (h - 2 * pad - gap * 2) / 3) else 0f
+                // A neckband has one ring.
+                val tri = if (neck) minOf(iw, ih) else minOf((iw - gap) / 2, (ih - gap) / 2)
+                val shape = if (tri >= maxOf(row, col)) Shape.PAGES_S else if (col > row) Shape.COLUMN else Shape.STRIP
+                return Fit(shape, (maxOf(row, col, tri) - 2 * pp).coerceIn(16f, 120f), 0f, 0, 3, bare = true)
             }
+            // The one-row and one-column shapes start below the 2x2's own minimum (110dp), so the pages keep their size.
             if (h < 110f) {
                 if (!battery) return Fit(Shape.STRIP, tiles = keys, units = 0, tileW = (iw - gap * (keys - 1)) / keys, tileH = ih)
                 // Units and tiles share the row equally. Up to 4 tiles, while each is 44dp or wider and the
@@ -403,20 +404,35 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             }
             if (w < 110f) {
                 if (!battery) return Fit(Shape.COLUMN, tiles = keys, units = 0, tileW = iw, tileH = (ih - gap * (keys - 1)) / keys)
-                // The case needs about 3 rows.
-                val k = if (h >= 250f) 3 else 2
+                // With tiles, the case needs about 3 rows.
+                val k = if (!controls || h >= 250f) 3 else 2
                 fun slot(n: Int) = (ih - gap * (k + n - 1)) / (k + n)
                 fun ring(n: Int) = minOf(iw - 2 * pp, byH(slot(n)), 56f)
+                if (!controls) {
+                    // The number beside the ring, where that gives a larger ring than the number under it (the 1x2).
+                    val font = 14f
+                    val number = pctPaint(c, font).measureText(pctLabel(c, 100)) / c.resources.displayMetrics.density
+                    val across = minOf(iw - 2 * pp - 8f - number, slot(0) - 2 * pp, 56f)
+                    if (across > ring(0)) return Fit(Shape.LIST, across, font, 0)
+                }
                 val n = (keys downTo 0).first { it == 0 || (slot(it) >= 44f && ring(it) >= ring(0) - 8f) }
                 return Fit(Shape.COLUMN, ring(n), num(ring(n)), n, k, iw, slot(n))
             }
-            // Battery only, 3 rows and wide: both buds on top, the case below.
-            if (!controls && w >= 250f && h >= 250f) {
-                val d = minOf((iw - gap) / 2 - 2 * pp, byH((ih - gap) / 2), 120f)
-                return Fit(Shape.STACK, d, num(d), 0)
-            }
-            // Every other size keeps the pages: battery, then the modes on a double tap. 4x2 and wider lay them out wide.
-            return pages(w >= 250f)
+            // Battery, then the buttons on a double tap (a one-page widget has only its own). The two-page widgets keep a strip for the dots.
+            val ph = ih - if (kind.page == null) DOTS_DP else 0f
+            // One button fills the page. A row needs a wide and low widget; the 3x2's buttons get a grid when two rows fit.
+            val shape = if (w < 250f || h >= 250f || (!battery && keys == 1)) Shape.PAGES_S
+                else if (w < 340f && ph >= 140f) Shape.PAGES_W else Shape.PAGES_M
+            val cols = keys.coerceIn(1, if (shape == Shape.PAGES_M) 4 else 2)
+            val rows = if (shape == Shape.PAGES_M || keys <= 2) 1 else 2
+            val tileH = (ph - (rows - 1) * g.gap) / rows
+            val cap = if (keys == 1) tileH else if (w < 250f) maxOf(96f, h * 0.3f) else 132f
+            val vPad = if (shape == Shape.PAGES_S) ((tileH - cap) * rows / 2).coerceAtLeast(0f) else 0f
+            // Three equal rings in a triangle: both buds on top, the case below. A neckband has one ring.
+            val ring = if (shape != Shape.PAGES_S) rowRing(c, w, h - (ih - ph))
+                else (if (neck) minOf(iw - 2 * pp, byH(ph)) else minOf((iw - gap) / 2 - 2 * pp, byH((ph - gap) / 2))).coerceIn(16f, 120f)
+            return Fit(shape, ring, if (shape == Shape.PAGES_S) num(ring) else 0f,
+                tileW = (iw - (cols - 1) * g.gap) / cols - 2 * (if (material) 4f else 8f), tileH = tileH - 2 * vPad / rows, vPad = vPad)
         }
 
         /** The widget box: Nothing's own widgets' radius in the Nothing style, else per size. */
@@ -437,8 +453,9 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
 
         /**
          * Glass: the widget's plate at its real size (so the corners stay round), about 0.7 of the screen's pixels to keep the
-         * RemoteViews bitmap small: a nearly opaque base (a widget has no backdrop blur, so a see-through plate would show the wallpaper sharp), the app's background colours as soft blobs (tinted by the accent for the Accent
-         * background), a diagonal sheen and a hairline rim. A launcher gives no blur behind a widget, so the wallpaper shows through.
+         * RemoteViews bitmap small: a 60% base, so the wallpaper shows through (sharp: a launcher gives no blur behind a widget),
+         * the app's background colours as soft blobs (tinted by the accent for the Accent background), a diagonal sheen and
+         * a hairline rim. The blobs and the sheen colour the base and keep its alpha (SRC_ATOP).
          */
         private fun glassPlate(c: Context, p: Palette, id: Int): Bitmap {
             val o = AppWidgetManager.getInstance(c).getAppWidgetOptions(id)
@@ -454,8 +471,9 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             cv.save(); cv.clipPath(clip)
             val light = p.glassLight
             val oled = p.id == com.spizganed.quickbuds.ui.PaletteStore.OLED
-            val base = if (light) 0xF4F7F8FF.toInt() else if (oled) 0xF2060609.toInt() else 0xF22A2D3B.toInt()
+            val base = if (light) 0x99F7F8FF.toInt() else if (oled) 0x99060609.toInt() else 0x992A2D3B.toInt()
             cv.drawColor(base)
+            val atop = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_ATOP)
             val bg = ThemeRes.glassBg(c)
             val blobs = bg.blobs ?: if (bg == ThemeRes.GlassBg.ACCENT) intArrayOf(p.accent, Palette.blend(p.accent, 0xFF4A6DFF.toInt(), 0.5f), Palette.blend(p.accent, 0xFFFF9D6B.toInt(), 0.5f), Palette.blend(p.accent, Color.WHITE, 0.35f)) else null
             if (blobs != null) {
@@ -464,12 +482,14 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
                 val r = maxOf(w, h) * 0.8f
                 for (i in 0..3) {
                     val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        xfermode = atop
                         shader = android.graphics.RadialGradient(at[i][0] * w, at[i][1] * h, r, Palette.withAlpha(blobs[i], alpha[i]), Palette.withAlpha(blobs[i], 0f), android.graphics.Shader.TileMode.CLAMP)
                     }
                     cv.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
                 }
             }
             val sheen = Paint().apply {
+                xfermode = atop
                 shader = android.graphics.LinearGradient(0f, 0f, w * 0.8f, h * 0.8f, if (light) 0x55FFFFFF else 0x22FFFFFF, 0, android.graphics.Shader.TileMode.CLAMP)
             }
             cv.drawRect(0f, 0f, w.toFloat(), h.toFloat(), sheen)
@@ -479,10 +499,10 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             return bmp
         }
 
-        /** A battery panel or the case row's panel. Material draws none (one background). */
+        /** A battery panel. Material draws none (one background). */
         private fun panelBg(c: Context, v: RemoteViews, id: Int, p: Palette) {
             if (p.glass) {
-                // Glass: the battery panels and the case row melt into the plate; the bar draws its own capsule.
+                // Glass: the battery panels melt into the plate.
                 return v.setImageViewResource(id, android.R.color.transparent)
             }
             if (WidgetSettings.materialStyle(c)) return v.setImageViewResource(id, android.R.color.transparent)
@@ -549,8 +569,8 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             v.setInt(b.stroke, "setColorFilter", if (selected) p.accent else if (n) Palette.blend(boxColor(p), p.text, 0.2f) else p.outline)
         }
 
-        /** Paints [b] with [icon] and [text]: selected on-accent (Classic fill) or accent (Nothing outline), else secondary. */
-        private fun content(context: Context, v: RemoteViews, b: Btn, p: Palette, selected: Boolean, icon: Int, text: CharSequence?, iconDp: Float, pitch: Float = DOT_DP, textSp: Float? = null) {
+        /** Paints [b] with [icon] and [text]: selected on-accent (Classic fill) or accent (Nothing outline), else secondary. Returns the text colour. */
+        private fun content(context: Context, v: RemoteViews, b: Btn, p: Palette, selected: Boolean, icon: Int, text: CharSequence?, iconDp: Float, pitch: Float = DOT_DP, textSp: Float? = null): Int {
             val fg = if (!selected) p.textSecondary else if (WidgetSettings.nothingStyle(context)) p.accent
                 else if (p.glass) p.onAccent else if (WidgetSettings.materialStyle(context)) p.text else p.onAccent
             if (p.glass) {
@@ -572,6 +592,7 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
                 v.setViewVisibility(b.label, View.VISIBLE)
                 setText(context, v, b.label, text, fg, sizeDp = textSp)
             }
+            return fg
         }
 
         /**
@@ -635,102 +656,43 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
 
         /** [ghost]: disconnected. The empty rings are softened and the texts hide, so the Connect chip reads on top. */
         private fun battery(context: Context, v: RemoteViews, p: Palette, state: WidgetStateStore.State, fit: Fit, id: Int, k: Float, ghost: Boolean = false) {
-            val paged = fit.shape.paged
-            val ringDp = if (paged) ringDp(context, fit.shape, id) else fit.ring
+            // The sized shapes set the ring's and the number's size; the row pages keep the layout's number size.
+            val sized = fit.bare || fit.font > 0f
             // k < 1: rings drawn to k of their level and the glyphs part-way to their ghost colour.
             val levels = intArrayOf(state.leftBattery, state.caseBattery, state.rightBattery).map { if (it < 0) -1 else Math.round(it * k) }.toIntArray()
             // A neckband (`oneButton`): one panel with the neckband glyph and the left level; no wear state (report 223).
             val neck = ModelCatalog.profile(context).oneButton
             val statuses = if (neck) intArrayOf(-1, -1, -1) else intArrayOf(state.leftStatus, -1, state.rightStatus)
             val names = intArrayOf(if (neck) R.string.problem_cat_battery else R.string.status_left, R.string.status_case, R.string.status_right)
-            // 2x2 and TALL show the case as a bar under the two bud panels; the others have a case panel.
-            val caseBar = fit.shape.caseBar
             // The sized shapes show 3 units, 2 (the buds, no case) or none (controls only).
-            val shown = if (neck) listOf(0).filter { paged || fit.units > 0 }
-                else (if (caseBar) listOf(0, 2) else listOf(0, 1, 2)).filter { paged || fit.units == 3 || (fit.units == 2 && it != 1) }
-            if (fit.bare) { val pd = ThemeRes.dp(context, 2f); v.setViewPadding(R.id.w_content, pd, pd, pd, pd) }
+            val shown = if (neck) listOf(0).filter { fit.units > 0 }
+                else listOf(0, 1, 2).filter { fit.units == 3 || (fit.units == 2 && it != 1) }
+            if (fit.bare && !fit.shape.paged) { val pd = ThemeRes.dp(context, 2f); v.setViewPadding(R.id.w_content, pd, pd, pd, pd) }
             // Always set: a partial update keeps a panel that a neckband hid.
-            for (slot in 0..2) if (!caseBar || slot != 1) v.setViewVisibility(PANEL_ROOTS[slot], if (slot in shown) View.VISIBLE else View.GONE)
-            if (caseBar) v.setViewVisibility(R.id.w_bar, if (neck) View.GONE else View.VISIBLE)
+            for (slot in 0..2) v.setViewVisibility(PANEL_ROOTS[slot], if (slot in shown) View.VISIBLE else View.GONE)
             for (slot in shown) {
                 val (bgId, ringId, pct, label, strokeId) = PANELS[slot].toList()
                 if (fit.bare) { v.setViewVisibility(bgId, View.GONE); v.setViewVisibility(strokeId, View.GONE) }
                 else { panelBg(context, v, bgId, p); panelOutline(context, v, strokeId, p) }
-                v.setImageViewBitmap(ringId, ring(context, p, levels[slot], if (neck) SLOT_NECK else slot, statuses[slot], ringDp, k).let { if (ghost && GHOST_BLUR) soften(context, it) else it })
-                // 2x2 neckband: the one panel is the full width, and a square ring that wide is taller than the widget.
-                if (fit.shape == Shape.PAGES_S) v.setInt(ringId, "setMaxHeight", if (neck) neckRingMaxPx(context, id) else Int.MAX_VALUE)
-                pctText(context, v, pct, p, levels[slot], if (paged) null else fit.font)
+                v.setImageViewBitmap(ringId, ring(context, p, levels[slot], if (neck) SLOT_NECK else slot, statuses[slot], fit.ring, k).let { if (ghost && GHOST_BLUR) soften(context, it) else it })
+                pctText(context, v, pct, p, levels[slot], if (sized) fit.font else null)
                 v.setViewVisibility(pct, if (fit.bare) View.GONE else if (ghost) View.INVISIBLE else View.VISIBLE)
                 val inEar = statuses[slot] == 3 || statuses[slot] == 7
                 val text = if (slot == 1 || neck) context.getString(names[slot]) else wearLabel(context, statuses[slot]) ?: context.getString(names[slot])
                 // Nothing, Material and the sized shapes: no wear text, the glyph's shade says it ([nothingTint]) and the ring's content description reads it.
-                val noLabel = WidgetSettings.nothingStyle(context) || WidgetSettings.materialStyle(context) || !paged
+                val noLabel = WidgetSettings.nothingStyle(context) || WidgetSettings.materialStyle(context) || sized
                 v.setViewVisibility(label, if (noLabel) View.GONE else if (ghost) View.INVISIBLE else View.VISIBLE)
                 v.setContentDescription(ringId, if (slot == 1 || neck) text else context.getString(names[slot]) + ", " + text)
                 if (!noLabel) setText(context, v, label, if (inEar) semibold(text) else text, if (inEar) p.text else p.textSecondary)
             }
-            if (caseBar && !neck) {
-                panelBg(context, v, R.id.w_bar_bg, p)
-                panelOutline(context, v, R.id.w_bar_stroke, p)
-                // The case icon takes all the height the rings leave ([caseRowDp]); TALL's case row is 32dp. Nothing: at the
-                // rings' dot pitch, so the big icon keeps the app's case details (lid cut, LED).
-                val caseDp = if (paged) caseRowDp(context, id) else 32f - 2 * geo(context).row
-                if (ghost && GHOST_BLUR) {
-                    // Disconnected: the case glyph is blurred like the rings, in every style.
-                    val hpx = ThemeRes.dp(context, caseDp).coerceAtLeast(1)
-                    val wpx = Math.round(hpx * 496f / 400f)
-                    val gb = Bitmap.createBitmap(wpx, hpx, Bitmap.Config.ARGB_8888)
-                    context.getDrawable(R.drawable.ic_case)!!.mutate().apply {
-                        setTint(glyphTint(context, p, 1, -1, k)); setBounds(0, 0, wpx, hpx); draw(Canvas(gb))
-                    }
-                    v.setImageViewBitmap(R.id.w_case_icon, soften(context, gb))
-                    v.setInt(R.id.w_case_icon, "setColorFilter", 0)
-                } else if (p.glass) {
-                    val hpx = ThemeRes.dp(context, caseDp).coerceAtLeast(1)
-                    val wpx = Math.round(hpx * 496f / 400f)
-                    val gb = Bitmap.createBitmap(wpx + 12, hpx + 12, Bitmap.Config.ARGB_8888)
-                    GlassArt.Glyph(context.getDrawable(R.drawable.ic_case)!!.mutate())
-                        .draw(Canvas(gb), gb.width / 2f, gb.height / 2f - 2f, wpx.toFloat(), hpx.toFloat(), glyphTint(context, p, 1, -1, k), hpx / 42f, p.glassLight)
-                    v.setImageViewBitmap(R.id.w_case_icon, gb)
-                    v.setInt(R.id.w_case_icon, "setColorFilter", 0)
-                } else {
-                    icon(context, v, R.id.w_case_icon, R.drawable.ic_case, caseDp, if (paged) ringCellDp(context, id) else fit.ring / RING_CELLS)
-                }
-                // A colour filter keeps its alpha as a lightening of the glyph, so the fading ghost colour is laid on the panel first.
-                if (!p.glass && !(ghost && GHOST_BLUR)) v.setInt(R.id.w_case_icon, "setColorFilter",
-                    androidx.core.graphics.ColorUtils.compositeColors(glyphTint(context, p, 1, -1, k), p.card))
-                v.setImageViewBitmap(R.id.w_case_bar, bar(context, p, levels[1], id, caseDp).let { if (ghost && GHOST_BLUR) soften(context, it) else it })
-                // The level is drawn into the bar ([bar]); the bar reads it out.
-                v.setViewVisibility(R.id.w_pct_case, View.GONE)
-                v.setContentDescription(R.id.w_case_bar, context.getString(R.string.status_case) + ", " + pctLabel(context, levels[1]))
-            }
         }
 
-        /**
-         * 2x2 neckband: the ring's height cap. The widget height (portrait: max height, landscape: min height) less the
-         * page padding (14dp), the panel padding (7dp), the level text (25.4dp), the wear label (13.8dp, only where
-         * shown) and a 4dp margin.
-         */
-        private fun neckRingMaxPx(context: Context, id: Int): Int {
-            val land = context.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-            val h = AppWidgetManager.getInstance(context).getAppWidgetOptions(id)
-                .getInt(if (land) AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT else AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
-            if (h <= 0) return ThemeRes.dp(context, 72f)
-            val label = if (WidgetSettings.nothingStyle(context) || WidgetSettings.materialStyle(context)) 0f else 13.8f
-            return ThemeRes.dp(context, (h - 14f - 7f - 25.4f - label - 4f).coerceAtLeast(24f))
-        }
-
-        private fun ringDp(context: Context, shape: Shape, id: Int): Float {
-            // Drawn large enough; the layout shrinks it to the panel's width.
-            if (shape == Shape.PAGES_S) return 96f
-            val o = AppWidgetManager.getInstance(context).getAppWidgetOptions(id)
-            val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
-            val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
-            if (w <= 0 || h <= 0) return 56f
+        /** The ring's size in dp on the pages with three panels in a row (4x2, 3x2), for a widget [w] x [h] dp. */
+        private fun rowRing(context: Context, w: Float, h: Float): Float {
             if (WidgetSettings.nothingStyle(context)) {
                 // Mirrors scripts/widget-layouts.py: widget inset 3 (7 top and bottom), gaps 4, panel paddings 3 outside /
-                // 1 inside and 3 top and bottom, percentage margin 5: the rings 6dp from the sides and apart, as on the 2x2.
-                val pct = pctPaint(context, false).fontMetrics.let { it.descent - it.ascent } / context.resources.displayMetrics.density
+                // 1 inside and 3 top and bottom, percentage margin 5: the rings 6dp from the sides and apart.
+                val pct = pctPaint(context, 20f).fontMetrics.let { it.descent - it.ascent } / context.resources.displayMetrics.density
                 return minOf(h - 20f - 5f - pct, (w - 6f - 8f) / 3 - 4f).coerceIn(28f, 160f)
             }
             // Page padding 12 across, 20 down; panel padding 8; texts: percentage + label lines.
@@ -794,7 +756,8 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
          * The controls page: up to four buttons, as widget [id]'s setup screen picked them ([WidgetSettings.buttons]).
          * ANC opens the level picker (the mode list with [WidgetSettings.ancPicker]) and shows the current level's
          * icon, Medium's while not in ANC; T, A and Off select their mode, or Off when lit; LL toggles low latency;
-         * a feature button toggles its `0x0403` switch. A button the buds do not have stays as an empty cell.
+         * a feature button toggles its `0x0403` switch. A button the buds do not have stays as an empty cell; a slot
+         * with no button picked is gone and the others take its space, so one button (Noise cycle) fills the page.
          * Everything set both ways, see [build].
          */
         private fun controls(context: Context, v: RemoteViews, p: Palette, state: WidgetStateStore.State, fit: Fit, id: Int, swap: Kind?) {
@@ -804,7 +767,7 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             fun mode(key: String) = WidgetSettings.MODES.first { it.key == key }
             /** First letters of the words, capitals: "Low latency" -> "LL" (translated names too). */
             fun initials(res: Int) = context.getString(res).split(' ').filter { it.isNotEmpty() }.joinToString("") { it.take(1) }.uppercase()
-            /** [label] the short label (initials), [full] the whole name ([labelMode] picks one). */
+            /** [label] the short label (initials), [full] the whole name ([tileLabels] picks one). */
             class Q(val lit: Boolean, val icon: Int, val label: String, val desc: String, val pi: PendingIntent, val full: String = desc)
             fun quick(target: String) = receiverPI(context, WidgetActions.ACTION_QUICK, id, target, swap)
             fun q(key: String): Q = when (key) {
@@ -837,41 +800,70 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             val shown = if (fit.shape.paged) QUICK.size else fit.tiles
             val rows = Rows.of(context)
             val qs = QUICK.indices.map { i -> keys.getOrNull(i)?.takeIf { i < shown && WidgetSettings.available(context, it, rows) }?.let { q(it) } }
-            val mode = qs.filterNotNull().let { l -> labelMode(context, l.map { it.full }, l.map { it.label }, fit) }
+            // One button fills the page: a larger icon, the name, and the ANC level under it.
+            val single = fit.shape.paged && keys.size == 1
+            val level = if (single && (keys[0] == "cycle" || keys[0] == "anc") && inAnc && current.name != current.short) context.getString(current.short) else null
+            val (labels, labelDp) = qs.filterNotNull().let { l ->
+                tileLabels(context, l.map { if (level != null) context.getString(R.string.anc_seg_anc) else it.full }, l.map { it.label }, fit)
+            }
+            if (fit.shape.paged) {
+                val pad = ThemeRes.dp(context, fit.vPad)
+                v.setViewPadding(R.id.w_page1, 0, pad, 0, pad)
+                v.setViewVisibility(R.id.w_row1, if (keys.size > 2) View.VISIBLE else View.GONE)
+                v.setViewVisibility(R.id.w_q0_sub, if (level != null && labels != null) View.VISIBLE else View.GONE)
+                if (WidgetSettings.nothingStyle(context)) {
+                    // The dot icon takes the free height: keep it and its label together in the middle of a tall button.
+                    val side = ThemeRes.dp(context, 8f)
+                    val top = if (single) ThemeRes.dp(context, maxOf(8f, (fit.tileH - 140f) / 2)) else side
+                    v.setViewPadding(R.id.w_q0_in, side, top, side, top)
+                } else if (android.os.Build.VERSION.SDK_INT >= 31) {
+                    // Older Android keeps the layout's size.
+                    val dp = if (single) 48f else if (WidgetSettings.materialStyle(context)) 36f else 30f
+                    v.setViewLayoutWidth(R.id.w_q0_icon, dp, android.util.TypedValue.COMPLEX_UNIT_DIP)
+                    v.setViewLayoutHeight(R.id.w_q0_icon, dp, android.util.TypedValue.COMPLEX_UNIT_DIP)
+                }
+            }
+            var next = 0
             QUICK.forEachIndexed { i, b ->
                 val q = qs[i]
-                v.setViewVisibility(b.root, if (q != null) View.VISIBLE else if (i < shown) View.INVISIBLE else View.GONE)
+                v.setViewVisibility(b.root, if (q != null) View.VISIBLE else if (i < shown && i < keys.size) View.INVISIBLE else View.GONE)
                 if (q == null) return@forEachIndexed
                 paint(context, v, b, p, q.lit)
                 // Nothing: the bolt on 25 rows keeps its 2-dot lines close to the mode icons' weight; mode icons have their own grid.
-                content(context, v, b, p, q.lit, q.icon, when (mode) { 0 -> q.full; 1 -> q.label; else -> null }, 25f, 1f)
+                val fg = content(context, v, b, p, q.lit, q.icon, labels?.get(next++), if (single) 36f else 25f, 1f, labelDp)
+                if (level != null) setText(context, v, R.id.w_q0_sub, level, fg, sizeDp = 13f)
                 v.setContentDescription(b.root, q.desc)
                 v.setOnClickPendingIntent(b.root, q.pi)
             }
         }
 
         /**
-         * The tile labels, one choice for the whole widget so they match: 0 the full names when every one fits its tile,
-         * 1 the short labels (initials, as before), -1 none (a tile under 40dp high, or not even the short ones fit).
-         * Measured in the label's own font, so it holds in every language.
+         * The tile labels, one choice for the whole widget so they match, and their size in dp (null: the layout's own):
+         * the [full] names at the largest size that fits every tile, else the [short] labels (initials), else none (a tile
+         * under 40dp high, or not even the short ones fit). Measured in the label's own font, so it holds in every language.
          */
-        private fun labelMode(context: Context, full: List<String>, short: List<String>, fit: Fit): Int {
-            if (fit.tileH < 40f) return -1
-            // The label's font and size as the layouts set them: 17sp (Material) or 15sp on the pages, 12sp on the sized shapes.
-            val sp = if (!fit.shape.paged) 12f else if (WidgetSettings.materialStyle(context)) 17f else 15f
+        private fun tileLabels(context: Context, full: List<String>, short: List<String>, fit: Fit): Pair<List<String>?, Float?> {
+            if (fit.tileH < 40f) return null to null
+            // The sized shapes' layouts set 12sp.
+            val sizes = if (!fit.shape.paged) listOf(12f) else listOf(if (WidgetSettings.materialStyle(context)) 17f else 15f, 14f, 12f, 11f)
             val paint = Paint().apply {
                 typeface = if (WidgetSettings.materialStyle(context)) materialFont(context, false)
                     else if (WidgetSettings.nothingStyle(context)) ThemeRes.dotFont(context)
                     else android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
-                textSize = sp * context.resources.displayMetrics.density
             }
             // The tile's padding and a margin.
             val room = (fit.tileW * 0.9f - 4f) * context.resources.displayMetrics.density
-            return listOf(full, short).indexOfFirst { names -> names.all { paint.measureText(it) <= room } }
+            fun fits(names: List<String>, dp: Float): Boolean {
+                paint.textSize = dp * context.resources.displayMetrics.density
+                return names.all { paint.measureText(it) <= room }
+            }
+            val size = sizes.firstOrNull { fits(full, it) }
+            val names = if (size != null) full else short.takeIf { fits(it, sizes[0]) }
+            return names to (size ?: sizes[0]).takeIf { fit.shape.paged }
         }
 
         /**
-         * The ANC button's level picker ([controls]): 2x2 when a 2x2 / 3x3 widget has <= 4 levels, 3x2 otherwise.
+         * The ANC button's level picker ([controls]): 2x2 for <= 4 levels, 3x2 for more and on the 4x2.
          * No Off: the lit level turns ANC off.
          */
         private fun grid(context: Context, v: RemoteViews, p: Palette, state: WidgetStateStore.State, fit: Fit, id: Int) {
@@ -879,7 +871,7 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             val current = WidgetSettings.modeOf(context, state.shownAnc)
             // STRIP and COLUMN: every level in one row or column (widget_grid_row / _col), no empty cells.
             val line = fit.shape == Shape.STRIP || fit.shape == Shape.COLUMN
-            val twoCols = !line && (fit.shape == Shape.PAGES_S || fit.shape == Shape.TALL) && modes.size <= 4
+            val twoCols = !line && fit.shape != Shape.PAGES_M && modes.size <= 4
             // Nothing: a one-letter label (L, M, H, S), since the ANC levels' fine rings blur at dot resolution.
             val letters = WidgetSettings.nothingStyle(context)
             val slots = if (twoCols) listOf(0, 1, 3, 4) else (0..5).toList()
@@ -1313,7 +1305,7 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             else -> Palette.blend(boxColor(p), p.accent, 0.6f)
         }
 
-        /** Unlit dots (a ring's or the case bar's empty part): halfway to the secondary text, the outline was too faint. */
+        /** Unlit dots (a ring's empty part): halfway to the secondary text, the outline was too faint. */
         private fun dim(p: Palette) = Palette.blend(boxColor(p), p.textSecondary, 0.5f)
 
         /**
@@ -1329,12 +1321,6 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             // dash becomes a clean dot instead of noise from dashes straddling cells.
             val cols = Math.round(rows * d.intrinsicWidth.toFloat() / d.intrinsicHeight).coerceAtLeast(1)
             v.setImageViewBitmap(id, when (res) {
-                // Cuts to keep (the lid, the LED): sample cell centres.
-                // The LED always empties one dot ([clearLed]).
-                R.drawable.ic_case -> matrix(cols, rows, 8f, 128, Color.WHITE, true) { c, w ->
-                    d.setTint(Color.WHITE); d.setBounds(0, 0, c.width, c.height); d.draw(c)
-                    clearLed(c, d.bounds, w / cols)
-                }
                 R.drawable.ic_mode_transparency -> dots(d, cols, rows, 8, min = 220, centre = true)
                 // Plain shapes: whole-cell coverage keeps thin diagonals (the bolt's tips).
                 else -> dots(d, cols, rows, 8, min = 90)
@@ -1393,194 +1379,19 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             return out
         }
 
-        /** Glass: the case level as a capsule like the app's ring track: faint with a hairline rim, the accent fill, the number in the ink. */
-        private fun glassBar(context: Context, p: Palette, level: Int, w: Int, h: Int): Bitmap {
-            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-            val c = Canvas(bmp)
-            val d = context.resources.displayMetrics.density
-            val box = RectF(d, d, w - d, h - d)
-            val rad = (h - 2 * d) / 2f
-            val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-            paint.color = if (p.glassLight) 0x1A14152B else 0x14FFFFFF
-            c.drawRoundRect(box, rad, rad, paint)
-            val fillW = if (level in 1..100) box.left + box.width() * level / 100f else 0f
-            if (fillW > 0f) {
-                c.save(); c.clipRect(0f, 0f, maxOf(fillW, h / 2f), h.toFloat())
-                paint.color = p.accent
-                c.drawRoundRect(box, rad, rad, paint)
-                c.restore()
-            }
-            paint.style = Paint.Style.STROKE; paint.strokeWidth = d
-            paint.color = if (p.glassLight) 0x2614152B else 0x2EFFFFFF
-            c.drawRoundRect(box, rad, rad, paint)
-            val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
-                textSize = h * 0.52f; textAlign = Paint.Align.CENTER; color = p.text
-            }
-            val y = h / 2f - (text.fontMetrics.ascent + text.fontMetrics.descent) / 2
-            val label = pctLabel(context, level)
-            c.save(); c.clipRect(maxOf(fillW, 0f), 0f, w.toFloat(), h.toFloat()); c.drawText(label, w / 2f, y, text); c.restore()
-            text.color = p.onAccent
-            c.save(); c.clipRect(0f, 0f, fillW, h.toFloat()); c.drawText(label, w / 2f, y, text); c.restore()
-            return bmp
-        }
-
-        private fun bar(context: Context, p: Palette, level: Int, id: Int, caseDp: Float): Bitmap {
-            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (p.glass) Palette.withAlpha(p.ink, 0.14f) else p.outline }
-            if (WidgetSettings.nothingStyle(context)) {
-                // 7 rows at that pitch, as many as fill 70% of the case icon's height, the percentage inside.
-                val pitch = DOT_DP * 20f / 22f * 7 / 5 * context.resources.displayMetrics.density
-                // 70% of the case icon's height (as tall as the icon was too big); odd, so the 7-row
-                // digits sit exactly in the middle.
-                val rows = ((ThemeRes.dp(context, caseDp * 0.7f) / pitch).toInt() - 1 or 1).coerceAtLeast(9)
-                val cols = (ThemeRes.dp(context, barDp(context, id, caseDp)) / pitch).toInt().coerceAtLeast(rows + 1)
-                val bmp = Bitmap.createBitmap(Math.round(cols * pitch), Math.round(rows * pitch), Bitmap.Config.ARGB_8888)
-                val c = Canvas(bmp)
-                // The percentage is part of the matrix: 5x7 digits in inverted dots. Centred; a label
-                // wider than the bar is left out.
-                val label = pctLabel(context, level).mapNotNull { GLYPHS[it] }
-                val tw = label.size * 6 - 1
-                val a = (cols - tw) / 2                        // first text column
-                val b = (rows - 7) / 2                         // first text row
-                fun text(x: Int, y: Int): Boolean {
-                    if (tw > cols - 2 || x < a || x >= a + tw || y < b || y >= b + 7 || (x - a) % 6 == 5) return false
-                    return label[(x - a) / 6][y - b][(x - a) % 6] == '1'
-                }
-                val lit = if (level in 1..100) maxOf(1, Math.round(cols * level / 100f)) else 0
-                for (x in 0 until cols) for (y in 0 until rows) {
-                    // Rounded corners, radius a third of the height (the old pill ends, a curve of
-                    // r + 0.4, stepped like an octagon once the bar grew): drop the cells whose centre lies outside.
-                    val r = rows / 3f
-                    val dx = r - minOf(x, cols - 1 - x) - 0.5f
-                    val dy = r - minOf(y, rows - 1 - y) - 0.5f
-                    if (dx > 0 && dy > 0 && dx * dx + dy * dy > (r - 0.3f) * (r - 0.3f)) continue
-                    // The digits in `text`, like the buds' percentages (they were inverted dots).
-                    paint.color = if (text(x, y)) p.text else if (x < lit) p.accent else dim(p)
-                    c.drawCircle((x + 0.5f) * pitch, (y + 0.5f) * pitch, pitch * 0.42f, paint)
-                }
-                return bmp
-            }
-            if (p.glass) return glassBar(context, p, level, ThemeRes.dp(context, barDp(context, id, caseDp)).coerceAtLeast(1), ThemeRes.dp(context, caseDp * 0.7f).coerceAtLeast(1))
-            // Classic (the Nothing layout's ideas, smooth): as wide as its slot, the number knocked out.
-            val w = ThemeRes.dp(context, barDp(context, id, caseDp)).coerceAtLeast(1)
-            val h = ThemeRes.dp(context, caseDp * 0.7f).coerceAtLeast(1)
-            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-            val c = Canvas(bmp)
-            val box = RectF(0f, 0f, w.toFloat(), h.toFloat())
-            c.drawRoundRect(box, h / 3f, h / 3f, paint)
-            if (level in 1..100) {
-                paint.color = p.accent
-                c.save()
-                c.clipRect(0f, 0f, w * level / 100f, h.toFloat())
-                c.drawRoundRect(box, h / 3f, h / 3f, paint)
-                c.restore()
-            }
-            val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                typeface = if (WidgetSettings.materialStyle(context)) materialFont(context, true)
-                    else android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
-                textSize = h * 0.6f
-                textAlign = Paint.Align.CENTER
-                color = p.text
-            }
-            val fm = text.fontMetrics
-            val y = h / 2f - (fm.ascent + fm.descent) / 2
-            // Two passes, so each part of the label reads on what is under it: on-accent over the fill, text over the rest.
-            val fillW = if (level in 1..100) w * level / 100f else 0f
-            c.save(); c.clipRect(fillW, 0f, w.toFloat(), h.toFloat())
-            c.drawText(pctLabel(context, level), w / 2f, y, text)
-            c.restore()
-            c.save(); c.clipRect(0f, 0f, fillW, h.toFloat())
-            text.color = p.onAccent
-            c.drawText(pctLabel(context, level), w / 2f, y, text)
-            c.restore()
-            return bmp
-        }
-
-        /**
-         * The 2x2 battery page's spacing in dp, per style. Mirrors scripts/widget-layouts.py `GEO`; keep them equal.
-         * [side] / [vert] the page padding, [gap] between boxes, ring panel paddings [top], [outer] (widget side),
-         * [inner] (the other ring's side) and [bottom], [row] the case row's padding, [pm] the percentage's top margin.
-         */
-        private class Geo(val side: Float, val vert: Float, val gap: Float, val top: Float, val outer: Float, val inner: Float, val bottom: Float, val row: Float, val pm: Float)
-        private val GEO_NOTHING = Geo(3f, 7f, 4f, 3f, 3f, 1f, 4f, 3f, 5f)
-        private val GEO_CLASSIC = Geo(6f, 8f, 6f, 4f, 7f, 7f, 3f, 4f, 2f)
-        private val GEO_MATERIAL = Geo(5f, 8f, 4f, 3f, 3f, 1f, 3f, 3f, 3f)
+        /** The pages' spacing in dp, per style. Mirrors scripts/widget-layouts.py `GEO`; keep them equal. */
+        private class Geo(val side: Float, val vert: Float, val gap: Float)
+        private val GEO_NOTHING = Geo(3f, 7f, 4f)
+        private val GEO_CLASSIC = Geo(6f, 8f, 6f)
+        private val GEO_MATERIAL = Geo(5f, 8f, 4f)
         private fun geo(c: Context) = if (WidgetSettings.nothingStyle(c)) GEO_NOTHING else if (WidgetSettings.materialStyle(c)) GEO_MATERIAL else GEO_CLASSIC
 
-        /** The height of a battery text as the layout draws it ([pctPaint]), in dp. */
-        private fun textDp(context: Context, paint: Paint) = paint.fontMetrics.let { it.descent - it.ascent } / context.resources.displayMetrics.density
-
-        /** 2x2: a battery ring's size in dp, as wide as its panel. */
-        private fun ringWidthDp(context: Context, w: Int): Float {
-            val g = geo(context)
-            return (w - 2 * g.side - g.gap) / 2 - g.outer - g.inner
+        /** A percentage's font at [sizeDp], for measuring. */
+        private fun pctPaint(context: Context, sizeDp: Float) = Paint().apply {
+            typeface = if (WidgetSettings.materialStyle(context)) materialFont(context, true)
+                else android.graphics.Typeface.create(if (WidgetSettings.nothingStyle(context)) ThemeRes.dotFont(context) else android.graphics.Typeface.SANS_SERIF, android.graphics.Typeface.BOLD)
+            textSize = sizeDp * context.resources.displayMetrics.density
         }
-
-        /**
-         * The case bar's slot width in dp: the widget's width less everything else in the row (page and row
-         * paddings, the case icon and its margin). The level sits inside the bar.
-         * Falls back to 60dp when the host gives no size.
-         */
-        private fun barDp(context: Context, id: Int, caseDp: Float): Float {
-            val w = AppWidgetManager.getInstance(context).getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
-            if (w <= 0) return 60f
-            val g = geo(context)
-            return (w - 2 * g.side - 2 * g.row - caseDp * 496f / 400f - 6f - 2f).coerceAtLeast(20f)
-        }
-
-        /**
-         * 2x2: the case row's content height in dp, all the height the rings leave (only
-         * paddings between them): page padding, ring panel (paddings, ring, percentage with its margin, Classic's
-         * wear label), gap, case row padding ([Geo]). Falls back to 30dp when the host gives no size.
-         */
-        private fun caseRowDp(context: Context, id: Int): Float {
-            val o = AppWidgetManager.getInstance(context).getAppWidgetOptions(id)
-            val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
-            val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
-            if (w <= 0 || h <= 0) return 30f
-            val g = geo(context)
-            val ring = ringWidthDp(context, w)
-            val pct = textDp(context, pctPaint(context, true))
-            val label = if (WidgetSettings.nothingStyle(context) || WidgetSettings.materialStyle(context)) 0f else textDp(context, Paint().apply {
-                typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
-                textSize = 11.5f * context.resources.displayMetrics.scaledDensity
-            })
-            return (h - 2 * g.vert - (g.top + ring + g.pm + pct + label + g.bottom) - g.gap - 2 * g.row).coerceIn(20f, 120f)
-        }
-
-        /** Nothing, 2x2: the battery rings' dot pitch in dp ([RING_CELLS] across the ring). */
-        private fun ringCellDp(context: Context, id: Int): Float {
-            val w = AppWidgetManager.getInstance(context).getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
-            if (w <= 0) return DOT_DP
-            return ringWidthDp(context, w) / RING_CELLS
-        }
-
-        /**
-         * A percentage as the layout draws it: dot style Doto bold 17sp on the 2x2 20sp on
-         * the 4x2; Classic sans-serif bold 16sp on the 2x2; Material 21sp on the 2x2, 24sp on the 4x2.
-         */
-        private fun pctPaint(context: Context, square: Boolean) = Paint().apply {
-            val nothing = WidgetSettings.nothingStyle(context)
-            val material = WidgetSettings.materialStyle(context)
-            typeface = if (material) materialFont(context, true)
-                else android.graphics.Typeface.create(if (nothing) com.spizganed.quickbuds.ui.ThemeRes.dotFont(context) else android.graphics.Typeface.SANS_SERIF, android.graphics.Typeface.BOLD)
-            textSize = (if (square) (if (nothing) 17f else if (material) 21f else 16f) else if (material) 24f else 20f) * context.resources.displayMetrics.scaledDensity
-        }
-
-        /** 5x7 dot digits for the case bar's percentage ([bar]), rows top to bottom: Doto's own digits, sampled from its 5x7 grid. */
-        private val GLYPHS = mapOf(
-            '0' to listOf("00100", "01010", "10001", "10001", "10001", "01010", "00100"),
-            '1' to listOf("00100", "01100", "10100", "00100", "00100", "00100", "11111"),
-            '2' to listOf("01110", "10001", "00001", "00110", "01000", "10000", "11111"),
-            '3' to listOf("11111", "00001", "00010", "00110", "00001", "10001", "01110"),
-            '4' to listOf("00010", "00110", "01010", "10010", "11111", "00010", "00010"),
-            '5' to listOf("11111", "10000", "10110", "11001", "00001", "10001", "01110"),
-            '6' to listOf("00110", "01000", "10000", "10110", "11001", "10001", "01110"),
-            '7' to listOf("11111", "00001", "00010", "00010", "00100", "01000", "01000"),
-            '8' to listOf("01110", "10001", "10001", "01110", "10001", "10001", "01110"),
-            '9' to listOf("01110", "10001", "10011", "01101", "00001", "00010", "01100"),
-            '—' to listOf("00000", "00000", "00000", "11111", "00000", "00000", "00000")
-        )
 
         /** The level as the widgets show it: "57%" (Classic), just the number (Nothing), or a dash. */
         private fun pctLabel(context: Context, level: Int) =
@@ -1606,9 +1417,11 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
 
         /**
          * A tap for [WidgetActionReceiver]. The data URI makes each (widget, action, target) its own
-         * PendingIntent. [swap] is the 2x2 page to switch to ([WidgetActions.EXTRA_PAGE]).
+         * PendingIntent. [swap] is the page to switch to ([WidgetActions.EXTRA_PAGE]). Background service off: no service
+         * takes the tap when the app is closed, so it opens the app (an activity intent; a receiver may not start one).
          */
         private fun receiverPI(context: Context, action: String, id: Int, target: String? = null, swap: Kind? = null, feature: Int = -1): PendingIntent {
+            if (!BudsService.backgroundAllowed(context)) return openAppPI(context)
             val intent = Intent(context, WidgetActionReceiver::class.java).apply {
                 this.action = action
                 data = Uri.parse("quickbuds-widget://$id/$action/${target.orEmpty()}")
@@ -1631,9 +1444,6 @@ class AncWidgetProvider : QuickBudsWidget(Kind.COMBINED) {
     }
 }
 
-/** 2x2, battery and controls pages. */
-class BatteryWidgetProvider : QuickBudsWidget(Kind.BATTERY)
-
 /** 2x2, battery page only. */
 class BatteryOnlyWidgetProvider : QuickBudsWidget(Kind.BATTERY_ONLY)
 
@@ -1643,7 +1453,7 @@ class BatteryStripWidgetProvider : QuickBudsWidget(Kind.BATTERY_RINGS)
 /** 2x2, controls page only. */
 class ControlsWidgetProvider : QuickBudsWidget(Kind.CONTROLS)
 
-/** 1x1, the Noise cycle button only. Its button list is fixed. */
+/** 1x1, the Noise cycle button only; it fills every size. Its button list is fixed. */
 class NoiseCycleWidgetProvider : QuickBudsWidget(Kind.CONTROLS) {
     override fun onUpdate(context: Context, mgr: AppWidgetManager, ids: IntArray) {
         for (id in ids) WidgetSettings.setButtons(context, id, listOf("cycle"))

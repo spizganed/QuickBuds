@@ -15,7 +15,8 @@ import com.spizganed.quickbuds.ui.ThemeRes
 
 /**
  * A long press on the Noise control tile: a sheet with every noise mode the buds have, in the Noise cycle order.
- * A pick sends the mode, as the widget does. With no buds connected, and for the other tiles, the long press
+ * A pick sends the mode, as the widget does. With no buds connected or the app closed
+ * without the background service, and for the other tiles, the long press
  * opens QuickBuds.
  */
 class NoisePickActivity : Activity() {
@@ -34,7 +35,7 @@ class NoisePickActivity : Activity() {
         @Suppress("DEPRECATION")
         val tile = intent.getParcelableExtra<ComponentName>(Intent.EXTRA_COMPONENT_NAME)
         if (tile?.className != NoiseTileService::class.java.name ||
-            !WidgetStateStore.read(this).connected || !WidgetSettings.available(this, "cycle")) {
+            LiveTileService.appClosed(this) || !WidgetStateStore.read(this).connected || !WidgetSettings.available(this, "cycle")) {
             startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             finish()
             return

@@ -241,6 +241,20 @@ object DotArt {
         }
     }
 
+    /** Every second cell of a [w] x [h] px rounded box as a dot in [color]: the fill of a selection. Text over it stays readable. */
+    fun dither(context: Context, w: Int, h: Int, radiusDp: Float, color: Int): Bitmap {
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val pitch = pitchPx(context)
+        val r = ThemeRes.dp(context, radiusDp).toFloat()
+        knobPaint.color = Color.BLACK
+        draw(context, Canvas(out), w, h, color = color) { c ->
+            c.clipPath(android.graphics.Path().apply { addRoundRect(0f, 0f, w.toFloat(), h.toFloat(), r, r, android.graphics.Path.Direction.CW) })
+            for (y in 0 until (h / pitch).toInt()) for (x in y % 2 until (w / pitch).toInt() step 2)
+                c.drawRect(x * pitch, y * pitch, (x + 1) * pitch, (y + 1) * pitch, knobPaint)
+        }
+        return out
+    }
+
     /**
      * An icon drawn from a rule instead of sampled from a vector, so every dot is the same and every shape is
      * symmetric (the tap dots were uneven and not round). [lit] says whether cell (x, y) of the

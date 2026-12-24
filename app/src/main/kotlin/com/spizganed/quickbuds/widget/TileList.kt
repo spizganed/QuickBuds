@@ -1,12 +1,16 @@
 package com.spizganed.quickbuds.widget
 
 import android.app.Activity
+import android.app.PendingIntent
 import android.app.StatusBarManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.graphics.drawable.Icon
+import android.os.Build
 import android.service.quicksettings.TileService
 import com.spizganed.quickbuds.R
+import com.spizganed.quickbuds.ui.MainActivity
 
 /**
  * The QuickBuds Quick Settings tiles, for Setup and Settings › Widgets. Android 13+ adds a tile with a system
@@ -50,4 +54,14 @@ abstract class TrackedTileService : TileService() {
     override fun onTileAdded() = TileList.setAdded(this, javaClass, true)
     override fun onTileRemoved() = TileList.setAdded(this, javaClass, false)
     override fun onStartListening() = TileList.setAdded(this, javaClass, true)
+
+    protected fun openApp() {
+        val intent = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (Build.VERSION.SDK_INT >= 34) {
+            startActivityAndCollapse(PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE))
+        } else {
+            @Suppress("DEPRECATION", "StartActivityAndCollapseDeprecated")
+            startActivityAndCollapse(intent)
+        }
+    }
 }

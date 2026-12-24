@@ -376,7 +376,7 @@ class EqActivity : Activity(), BudsConnectionManager.Listener {
                 }
             }
             c.setSelected(current == id, animate)
-            if (current == id) selectedRow = c.card
+            if (current == id) selectedRow = c.row
         }
 
         // Custom: rows no longer listed fold away, listed ones update in place, new ones grow in before any
@@ -397,7 +397,7 @@ class EqActivity : Activity(), BudsConnectionManager.Listener {
             c.onClick = { motion.onUserAction(); manager?.selectCustomEq(p); render() }
             c.setName(p.name)
             c.setSelected(current == p.id, animate)
-            if (current == p.id) selectedRow = c.card
+            if (current == p.id) selectedRow = c.row
         }
         // A preset just sent to create shows at once, dimmed, until the buds' re-read brings the real one (about a second).
         waitingChoices.keys.filter { it !in waiting }.forEach { n -> waitingChoices.remove(n)?.let { fold(it, animate) } }

@@ -53,50 +53,60 @@
             android:src="@drawable/ic_model_list"
             android:contentDescription="@string/model_title" />
 
+        <!-- Takes what the buttons leave: on a narrow screen the pill's word is cut, never the last button. -->
         <LinearLayout
-            android:id="@+id/connPill"
-            android:layout_width="wrap_content"
-            android:layout_height="@dimen/header_icon_button"
-            android:orientation="horizontal"
-            android:gravity="center"
-            android:minWidth="128dp"
-            android:clickable="true"
-            android:focusable="true"
-            android:paddingStart="16dp"
-            android:paddingEnd="18dp"
-            android:layout_marginEnd="8dp">
-
-            <ImageView
-                android:id="@+id/connDot"
-                android:layout_width="18dp"
-                android:layout_height="18dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_status_dot_empty"
-                android:contentDescription="@string/conn_status_desc" />
-
-            <TextView
-                android:id="@+id/connText"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:textSize="14sp"
-                android:fontFamily="sans-serif-medium"
-                android:text="@string/conn_off"
-                android:textColor="?attr/appColorTextSecondary" />
-        </LinearLayout>
-
-        <!-- Empty on the main screen (a spacer); Home layout puts its title here. -->
-        <TextView
-            android:id="@+id/headerTitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:singleLine="true"
-            android:ellipsize="end"
             android:layout_marginEnd="8dp"
-            android:textSize="@dimen/header_title_size"
-            android:textStyle="bold"
-            android:textColor="?attr/appColorTextPrimary" />
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <LinearLayout
+                android:id="@+id/connPill"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/header_icon_button"
+                android:orientation="horizontal"
+                android:gravity="center"
+                android:minWidth="128dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:paddingStart="16dp"
+                android:paddingEnd="18dp">
+
+                <ImageView
+                    android:id="@+id/connDot"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_status_dot_empty"
+                    android:contentDescription="@string/conn_status_desc" />
+
+                <TextView
+                    android:id="@+id/connText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:singleLine="true"
+                    android:ellipsize="end"
+                    android:textSize="14sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="@string/conn_off"
+                    android:textColor="?attr/appColorTextSecondary" />
+            </LinearLayout>
+
+            <!-- Empty on the main screen (a spacer); Home layout puts its title here. -->
+            <TextView
+                android:id="@+id/headerTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:singleLine="true"
+                android:ellipsize="end"
+                android:textSize="@dimen/header_title_size"
+                android:textStyle="bold"
+                android:textColor="?attr/appColorTextPrimary" />
+        </LinearLayout>
 
         <ImageButton
             android:id="@+id/btnDevTools"
@@ -118,12 +128,12 @@
             android:contentDescription="@string/action_settings" />
     </LinearLayout>
 
-    <ScrollView
+    <!-- The gap under the header is in the content, so the cards fade out under the header with no hard edge. -->
+    <com.spizganed.quickbuds.ui.FadingScrollView
         android:id="@+id/mainScroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:layout_marginTop="12dp"
         android:fillViewport="true"
         android:scrollbars="none">
 
@@ -131,11 +141,12 @@
             android:id="@+id/tiles"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:paddingTop="12dp"
             android:orientation="vertical">
 
             <include layout="@layout/tile_battery" />
             <include layout="@layout/tile_noise" />
             <include layout="@layout/tile_settings" />
         </LinearLayout>
-    </ScrollView>
+    </com.spizganed.quickbuds.ui.FadingScrollView>
 </LinearLayout>

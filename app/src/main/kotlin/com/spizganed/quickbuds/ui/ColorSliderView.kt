@@ -13,7 +13,7 @@ import android.view.View
 /**
  * One HSV channel of the colour picker (hue, saturation or brightness). The track shows what that
  * channel does to the current colour; the thumb is filled with the current colour. [onChange]
- * fires while dragging (live preview), [onRelease] on finger lift (the save), like the EQ curve.
+ * fires while dragging (live preview), [onRelease] on finger lift (the save). [SliderTouch] tells a drag from a scroll.
  */
 class ColorSliderView(context: Context, private val channel: Int) : View(context) {
 
@@ -73,13 +73,21 @@ class ColorSliderView(context: Context, private val channel: Int) : View(context
         c.drawCircle(x, cy, dp(15f), ring)
     }
 
+    private val touch = SliderTouch(this)
+    private var dragging = false
+    /** The value when the drag began: a cancelled drag goes back to it. */
+    private var start = 0f
+
     override fun onTouchEvent(e: MotionEvent): Boolean {
         val v = ((e.x - dp(16f)) / usable * max).coerceIn(0f, max)
-        when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN -> { parent?.requestDisallowInterceptTouchEvent(true); set(v); onChange?.invoke(v) }
-            MotionEvent.ACTION_MOVE -> { set(v); onChange?.invoke(v) }
-            MotionEvent.ACTION_UP -> { set(v); onRelease?.invoke(v); performClick() }
-            MotionEvent.ACTION_CANCEL -> onRelease?.invoke(hsv[channel])
+        when (touch.read(e)) {
+            SliderTouch.Step.DRAG -> {
+                if (!dragging) { dragging = true; start = hsv[channel] }
+                set(v); onChange?.invoke(v)
+            }
+            SliderTouch.Step.RELEASE, SliderTouch.Step.TAP -> { dragging = false; set(v); onChange?.invoke(v); onRelease?.invoke(v); performClick() }
+            SliderTouch.Step.CANCEL -> { dragging = false; set(start); onChange?.invoke(start) }
+            SliderTouch.Step.NONE -> {}
         }
         return true
     }

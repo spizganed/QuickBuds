@@ -7,14 +7,53 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.animation.DecelerateInterpolator
 import com.spizganed.quickbuds.R
+import kotlin.math.abs
 import kotlin.math.roundToInt
+
+/**
+ * One finger on a horizontal slider in a scrolling page. The first move past the touch slop decides: sideways is a
+ * drag and the slider keeps it; up or down belongs to the page, and that touch changes nothing. A tap acts on release.
+ */
+internal class SliderTouch(private val view: View) {
+    enum class Step { NONE, DRAG, RELEASE, TAP, CANCEL }
+    private enum class State { IDLE, PENDING, DRAGGING }
+
+    private val slop = ViewConfiguration.get(view.context).scaledTouchSlop
+    private var state = State.IDLE
+    private var downX = 0f
+    private var downY = 0f
+
+    fun read(e: MotionEvent): Step {
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> { downX = e.x; downY = e.y; state = State.PENDING }
+            MotionEvent.ACTION_MOVE -> {
+                val dx = abs(e.x - downX)
+                val dy = abs(e.y - downY)
+                if (state == State.PENDING && maxOf(dx, dy) > slop) {
+                    state = if (dx > dy) State.DRAGGING else State.IDLE
+                    if (state == State.DRAGGING) view.parent?.requestDisallowInterceptTouchEvent(true)
+                }
+                if (state == State.DRAGGING) return Step.DRAG
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                val last = state
+                state = State.IDLE
+                val up = e.actionMasked == MotionEvent.ACTION_UP
+                if (last == State.DRAGGING) return if (up) Step.RELEASE else Step.CANCEL
+                if (last == State.PENDING && up) return Step.TAP
+            }
+        }
+        return Step.NONE
+    }
+}
 
 /**
  * A stepped horizontal slider in [EqCurveView]'s visual language: accent track fill, a ringed
  * knob and the value above the knob. Like the curve, the knob follows
- * the finger continuously and glides onto the nearest step on release; [onRelease] fires once.
+ * the finger continuously and glides onto the nearest step on release; [onRelease] fires once. [SliderTouch] tells a drag from a scroll.
  */
 class LevelSliderView(
     context: Context,
@@ -83,7 +122,9 @@ class LevelSliderView(
     private fun x(v: Float) = left + (v - min) * (right - left) / (max - min)
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), dp(if (showValue) (if (material) 68f else 58f) else 44f).toInt())
+        // The parent's exact height counts: a fold ([Motion.slide]) animates it.
+        val h = dp(if (showValue) (if (material) 68f else 58f) else 44f).toInt() + paddingBottom
+        setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), resolveSize(h, heightMeasureSpec))
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -150,30 +191,46 @@ class LevelSliderView(
         canvas.drawPath(path, barPaint)
     }
 
+    private val touch = SliderTouch(this)
+    /** The value when the drag began: a cancelled drag goes back to it. */
+    private var start = min
+
     override fun onTouchEvent(e: MotionEvent): Boolean {
         if (!isEnabled) return false
-        when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                settle?.cancel()
-                dragging = true
-                // Inside a ScrollView: a sideways drag must not be taken over as a scroll.
-                parent?.requestDisallowInterceptTouchEvent(true)
+        when (touch.read(e)) {
+            SliderTouch.Step.DRAG -> {
+                if (!dragging) { settle?.cancel(); start = value; dragging = true }
                 follow(e.x)
             }
-            MotionEvent.ACTION_MOVE -> if (dragging) follow(e.x)
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (dragging) {
+            SliderTouch.Step.RELEASE -> {
                 dragging = false
                 glide(120)
-                if (e.actionMasked == MotionEvent.ACTION_UP) { onRelease?.invoke(value); Haptics.commit(this) }
+                onRelease?.invoke(value); Haptics.commit(this)
             }
+            SliderTouch.Step.TAP -> {
+                move(at(e.x).roundToInt())
+                onRelease?.invoke(value); Haptics.commit(this)
+            }
+            SliderTouch.Step.CANCEL -> {
+                dragging = false
+                move(start)
+                glide(240)
+            }
+            SliderTouch.Step.NONE -> {}
         }
         return true
     }
 
+    private fun at(px: Float) = (min + (px - left) * (max - min) / (right - left)).coerceIn(min.toFloat(), max.toFloat())
+
+    private fun move(step: Int) {
+        if (step != value) { value = step; onChange?.invoke(step) }
+    }
+
     private fun follow(px: Float) {
-        pos = (min + (px - left) * (max - min) / (right - left)).coerceIn(min.toFloat(), max.toFloat())
+        pos = at(px)
         val step = pos.roundToInt()
-        if (step != value) { value = step; onChange?.invoke(step); Haptics.step(this) }
+        if (step != value) { move(step); Haptics.step(this) }
         postInvalidateOnAnimation()
     }
 

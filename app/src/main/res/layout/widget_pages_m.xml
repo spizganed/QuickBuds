@@ -52,9 +52,10 @@
 <FrameLayout android:id="@+id/w_q0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:stateListAnimator="@animator/widget_press">
 <ImageView android:id="@+id/w_q0_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_panel" android:scaleType="fitXY" android:importantForAccessibility="no" />
 <ImageView android:id="@+id/w_q0_stroke" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_panel_stroke" android:scaleType="fitXY" android:importantForAccessibility="no" />
-<LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="8dp">
+<LinearLayout android:id="@+id/w_q0_in" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="8dp">
 <ImageView android:id="@+id/w_q0_icon" android:layout_width="30dp" android:layout_height="30dp" android:scaleType="fitCenter" android:importantForAccessibility="no" />
 <TextView android:id="@+id/w_q0_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:textSize="15sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:ellipsize="end" android:gravity="center" android:layout_marginTop="4dp" />
+<TextView android:id="@+id/w_q0_sub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:textSize="13sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:ellipsize="end" android:gravity="center" android:layout_marginTop="2dp" android:visibility="gone" />
 </LinearLayout>
 </FrameLayout>
 <FrameLayout android:id="@+id/w_q1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="6dp" android:stateListAnimator="@animator/widget_press">
@@ -85,9 +86,9 @@
 </LinearLayout>
 </FrameLayout>
 </ViewFlipper>
-<LinearLayout android:id="@+id/w_dots" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top|center_horizontal" android:layout_marginTop="2dp" android:orientation="horizontal" android:visibility="gone">
-<ImageView android:id="@+id/w_dot0" android:layout_width="4dp" android:layout_height="4dp" android:src="@drawable/ic_status_dot_filled" android:importantForAccessibility="no" />
-<ImageView android:id="@+id/w_dot1" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginStart="3dp" android:src="@drawable/ic_status_dot_filled" android:importantForAccessibility="no" />
+<LinearLayout android:id="@+id/w_dots" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="bottom|center_horizontal" android:layout_marginBottom="6dp" android:orientation="horizontal" android:visibility="gone">
+<ImageView android:id="@+id/w_dot0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/widget_dot" android:importantForAccessibility="no" />
+<ImageView android:id="@+id/w_dot1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="4dp" android:src="@drawable/widget_dot" android:importantForAccessibility="no" />
 </LinearLayout>
 </FrameLayout>
 <FrameLayout android:id="@+id/w_page2" android:layout_width="match_parent" android:layout_height="match_parent" android:paddingTop="8dp" android:paddingBottom="8dp" android:paddingStart="6dp" android:paddingEnd="6dp">

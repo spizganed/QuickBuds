@@ -10,6 +10,7 @@ import android.graphics.PathMeasure
 import android.graphics.Shader
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import com.spizganed.quickbuds.R
 import com.spizganed.quickbuds.protocol.EqCodec
 import kotlin.math.abs
@@ -18,7 +19,10 @@ import kotlin.math.roundToInt
 /**
  * The custom-preset band editor, drawn the way HeyMelody draws it: one point per band on a
  * shared ±6 dB scale, joined by a smooth curve with a fill under it. Drag a point up or down;
- * gains snap to whole dB and [onRelease] fires once when the finger lifts (one write per gesture).
+ * gains snap to whole dB and [onRelease] fires once when the finger lifts, if the gain changed.
+ *
+ * Only a touch that starts on a point drags it. Any other move belongs to the page, so a scroll changes
+ * nothing; a tap off the points sets the nearest band on release.
  */
 class EqCurveView(context: Context) : View(context) {
 
@@ -97,7 +101,7 @@ class EqCurveView(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         if (gains.isEmpty()) return
-        if (pos.size != gains.size) pos = FloatArray(gains.size) { gains[it].toFloat() }
+        syncPos()
 
         for (g in intArrayOf(EqCodec.GAIN_MAX, 0, EqCodec.GAIN_MIN)) {
             val label = if (g > 0) "+$g dB" else "$g dB"
@@ -198,33 +202,74 @@ class EqCurveView(context: Context) : View(context) {
         }
     }
 
+    /** How far from a point's centre a touch still takes it. */
+    private val reach = dp(24f)
+    private val slop = ViewConfiguration.get(context).scaledTouchSlop
+    /** Finger to point when it was taken: the point keeps it, so a touch alone never moves it. */
+    private var grab = 0f
+    private var startGain = 0
+    private var tapping = false
+    private var downX = 0f
+    private var downY = 0f
+
     override fun onTouchEvent(e: MotionEvent): Boolean {
         if (gains.isEmpty()) return false
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                settle?.end()
-                active = gains.indices.minByOrNull { abs(x(it) - e.x) } ?: return false
-                // The sheet sits in a dialog; keep a vertical drag from being taken as a scroll.
-                parent?.requestDisallowInterceptTouchEvent(true)
-                follow(e.y)
+                syncPos()
+                val band = nearest(e.x)
+                downX = e.x; downY = e.y
+                if (abs(x(band) - e.x) <= reach && abs(y(pos[band]) - e.y) <= reach) {
+                    settle?.end()
+                    active = band
+                    startGain = gains[band]
+                    grab = y(pos[band]) - e.y
+                    // The point is held: an up or down move is its drag, not a scroll.
+                    parent?.requestDisallowInterceptTouchEvent(true)
+                    invalidate()
+                } else tapping = e.y in top..bottom
             }
-            MotionEvent.ACTION_MOVE -> if (active >= 0) follow(e.y)
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (active >= 0) {
+            MotionEvent.ACTION_MOVE ->
+                if (active >= 0) follow(e.y + grab)
+                else if (maxOf(abs(e.x - downX), abs(e.y - downY)) > slop) tapping = false
+            MotionEvent.ACTION_UP -> if (active >= 0) {
                 val band = active
                 active = -1
                 glideTo(band)
-                if (e.actionMasked == MotionEvent.ACTION_UP) { onRelease?.invoke(band, gains[band]); Haptics.commit(this) }
+                if (gains[band] != startGain) commit(band)
+            } else if (tapping) {
+                tapping = false
+                val band = nearest(e.x)
+                val gain = gainAt(e.y).roundToInt()
+                if (gain != gains[band]) { gains[band] = gain; glideTo(band); commit(band) }
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                tapping = false
+                if (active >= 0) {
+                    val band = active
+                    active = -1
+                    gains[band] = startGain
+                    glideTo(band)
+                }
             }
         }
         return true
     }
 
+    private fun nearest(px: Float) = gains.indices.minByOrNull { abs(x(it) - px) } ?: 0
+
+    private fun commit(band: Int) { onRelease?.invoke(band, gains[band]); Haptics.commit(this) }
+
+    private fun syncPos() { if (pos.size != gains.size) pos = FloatArray(gains.size) { gains[it].toFloat() } }
+
+    private fun gainAt(py: Float): Float {
+        val span = (bottom - top) / (EqCodec.GAIN_MAX - EqCodec.GAIN_MIN)
+        return (EqCodec.GAIN_MAX - (py - top) / span).coerceIn(EqCodec.GAIN_MIN.toFloat(), EqCodec.GAIN_MAX.toFloat())
+    }
+
     /** Point follows the finger continuously; the stored gain is the nearest whole dB. */
     private fun follow(py: Float) {
-        val span = (bottom - top) / (EqCodec.GAIN_MAX - EqCodec.GAIN_MIN)
-        val g = (EqCodec.GAIN_MAX - (py - top) / span)
-            .coerceIn(EqCodec.GAIN_MIN.toFloat(), EqCodec.GAIN_MAX.toFloat())
-        if (pos.size != gains.size) pos = FloatArray(gains.size) { gains[it].toFloat() }
+        val g = gainAt(py)
         pos[active] = g
         val snapped = g.roundToInt()
         if (snapped != gains[active]) Haptics.step(this)
@@ -233,6 +278,7 @@ class EqCurveView(context: Context) : View(context) {
     }
 
     private fun glideTo(band: Int) {
+        settle?.end()
         val from = pos[band]
         val to = gains[band].toFloat()
         settle = ValueAnimator.ofFloat(from, to).apply {
