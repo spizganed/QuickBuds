@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.view.MotionEvent
 import android.view.View
+import android.view.animation.DecelerateInterpolator
 import com.spizganed.quickbuds.R
 import kotlin.math.roundToInt
 
@@ -27,11 +28,16 @@ class LevelSliderView(
     /** False = no number over the knob (HeyMelody's alert-volume bar), and a shorter view. */
     var showValue = true
 
-    /** The step value. Setting it from code while the user is not dragging moves the knob. */
+    /** The step value. Setting it from code while the user is not dragging glides the knob there, or places it when hidden. */
     var value: Int = min
         set(v) {
-            field = v.coerceIn(min, max)
-            if (!dragging) { pos = field.toFloat(); invalidate() }
+            val step = v.coerceIn(min, max)
+            val changed = step != field
+            field = step
+            if (dragging) return
+            // A repeated read of the same value leaves a running glide alone.
+            if (!isShown || width == 0) { settle?.cancel(); pos = step.toFloat(); invalidate() }
+            else if (changed) glide(240)
         }
 
     var dragging = false
@@ -83,7 +89,8 @@ class LevelSliderView(
     override fun onDraw(canvas: Canvas) {
         // Nothing style: the same drawing as dots (DotArt); the value stays text.
         if (nothing) DotArt.draw(context, canvas, width, height) { shapes(it) } else shapes(canvas)
-        if (showValue) canvas.drawText(if (value > 0 && min < 0) "+$value" else "$value", x(pos), trackY - dp(if (material) 26f else 18f), valuePaint)
+        val shown = pos.roundToInt()
+        if (showValue) canvas.drawText(if (shown > 0 && min < 0) "+$shown" else "$shown", x(pos), trackY - dp(if (material) 26f else 18f), valuePaint)
     }
 
     private fun shapes(canvas: Canvas) {
@@ -156,7 +163,7 @@ class LevelSliderView(
             MotionEvent.ACTION_MOVE -> if (dragging) follow(e.x)
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (dragging) {
                 dragging = false
-                glide()
+                glide(120)
                 if (e.actionMasked == MotionEvent.ACTION_UP) { onRelease?.invoke(value); Haptics.commit(this) }
             }
         }
@@ -170,9 +177,11 @@ class LevelSliderView(
         postInvalidateOnAnimation()
     }
 
-    private fun glide() {
+    private fun glide(ms: Long) {
+        settle?.cancel()
         settle = ValueAnimator.ofFloat(pos, value.toFloat()).apply {
-            duration = 120
+            duration = ms
+            interpolator = DecelerateInterpolator()
             addUpdateListener { pos = it.animatedValue as Float; postInvalidateOnAnimation() }
             start()
         }
