@@ -230,7 +230,7 @@ fn run(rx: Receiver<Ui>, emit: Emit) {
 
 /// Runs the driver's effects that need no link, and shows the state when it changed.
 fn effects(emit: &Emit, driver: &mut dyn BudsDriver, addr: u64, outs: Vec<Effect>) {
-    let mut changed = false;
+    let (mut changed, mut ready) = (false, false);
     for e in outs {
         match e {
             Effect::Send(_) => {}
@@ -242,13 +242,15 @@ fn effects(emit: &Emit, driver: &mut dyn BudsDriver, addr: u64, outs: Vec<Effect
             // Buds that named their model are remembered, renamed or not.
             Effect::Ready => {
                 if driver.common().model_id.is_some() { remember(addr) }
-                crate::modeltest::link_ready();
+                ready = true;
             }
             // The desktop has no ringer: the driver's NOTE line is the record.
             Effect::FindPhone(_) | Effect::LidClose | Effect::CaseUnknown | Effect::Fallen | Effect::Gesture { .. } | Effect::Silent => {}
         }
     }
     if changed { let (snap, own) = state_of(driver); emit(snap, own); }
+    // After the state: the restore reads the model from it.
+    if ready { crate::modeltest::link_ready(); }
 }
 
 struct Conn<'a> {

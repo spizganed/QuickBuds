@@ -14,9 +14,9 @@ import org.json.JSONObject
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
- * Sets back the settings a Test my earbuds run changed ([ModelTest.saveRestore]). [com.spizganed.quickbuds.bluetooth.BudsService] owns it: it starts
+ * Sets back the settings a Test my earbuds run changed ([ModelTest.keepOriginal]). [com.spizganed.quickbuds.bluetooth.BudsService] owns it: it starts
  * when a test ends and when a link is ready while saved values wait. So a closed screen or a stopped app does not
- * leave the settings changed. A lost link ends it; the next ready link starts it again. Main thread only.
+ * leave the settings changed. A lost link ends it (not while high-quality audio restarts the buds); the next ready link starts it again. Main thread only.
  */
 object ModelTestRestore {
 
@@ -39,6 +39,8 @@ object ModelTestRestore {
     private val main = Handler(Looper.getMainLooper())
     /** Changes on each start and end, so the checks of an ended restore stop. */
     private var generation = 0
+    /** High-quality audio goes back: the buds restart, and the restore waits for the link. */
+    private var restarting = false
 
     /** The read and the write of the test setting [key]; null for a key with no write. */
     fun io(c: Context, m: BudsConnectionManager, key: String): Io? {
@@ -109,44 +111,62 @@ object ModelTestRestore {
     }
 
     /**
-     * Writes each saved value that differs now, one at a time, and waits for the buds to confirm it. The result
-     * goes in the test's state; the saved values go when all confirm.
+     * Writes each saved value, one at a time, and waits for the buds to confirm it. The value now does not count: a write
+     * of the test can still be on its way. The result goes in the test's state; a confirmed value is no longer saved.
      */
     fun start(c: Context, m: BudsConnectionManager) {
         if (running || testActive || !m.isConnected()) return
-        val snapshot = ModelTest.pendingRestore(c) ?: return
         val app = c.applicationContext
+        val saved = ModelTest.pendingRestore(app)
+        if (saved.isEmpty()) {
+            // The test set everything back itself.
+            if (ModelTest.load(app)?.let { it.auto.isNotEmpty() && it.restore == null } == true) finish(app, ModelTestAuto.Result(ModelTestAuto.WORKS), emptyList())
+            return
+        }
+        ModelTest.countRestore(app)
         val gen = ++generation
         setRunning(true)
-        val io = snapshot.keys.associateWith { io(app, m, it) }
-        val todo = ModelTestAuto.differs(snapshot, io.mapValues { it.value?.read?.invoke() }).filter { io[it] != null }
+        val todo = ModelTestAuto.restoreOrder(saved)
         val restored = mutableListOf<String>()
         val failed = mutableListOf<String>()
 
         fun step(i: Int) {
             if (gen != generation) return
+            restarting = false
             if (i > todo.lastIndex) {
                 val result = if (failed.isEmpty()) ModelTestAuto.Result(ModelTestAuto.WORKS)
                     else ModelTestAuto.Result(ModelTestAuto.BROKEN, "not confirmed: " + failed.joinToString(" "))
-                if (failed.isEmpty()) ModelTest.clearRestore(app)
                 finish(app, result, restored + failed)
                 return
             }
             val key = todo[i]
-            val one = io.getValue(key)!!
-            val want = snapshot.getValue(key)
-            val until = SystemClock.elapsedRealtime() + ModelTestAuto.CONFIRM_MS
+            val one = io(app, m, key) ?: run { ModelTest.originalBack(app, key); return step(i + 1) }
+            val want = saved.getValue(key)
+            restarting = key == "hires"
+            val until = SystemClock.elapsedRealtime() + if (restarting) ModelTestAuto.RESTART_CONFIRM_MS else ModelTestAuto.CONFIRM_MS
             val reads = one.reads?.invoke()
             var sent = false
             fun check() {
                 if (gen != generation) return
-                if (!sent) {
+                // The sync engine drops a write to a setting it still writes.
+                val settled = m.isConnected() && !m.settingBusy
+                if (!sent && settled) {
                     sent = one.write(want)
-                    if (sent) PacketLogger.log("MODEL TEST: restore $key to $want")
+                    if (sent) {
+                        PacketLogger.log("MODEL TEST: restore $key to $want")
+                        main.postDelayed({ check() }, TICK_MS)
+                        return
+                    }
                 }
                 when {
-                    sent && one.read() == want && (reads == null || one.reads.invoke() > reads) -> { restored += key; step(i + 1) }
+                    sent && settled && one.read() == want && (reads == null || one.reads.invoke() > reads) -> {
+                        restored += key
+                        ModelTest.originalBack(app, key)
+                        // After a restart the link still reads the buds' state.
+                        if (restarting) main.postDelayed({ step(i + 1) }, AFTER_RESTART_MS) else step(i + 1)
+                    }
                     SystemClock.elapsedRealtime() >= until -> {
+                        if (!m.isConnected()) { restarting = false; return linkLost(app) }
                         if (!sent) PacketLogger.log("MODEL TEST: restore $key to $want not sent")
                         failed += key; step(i + 1)
                     }
@@ -160,7 +180,7 @@ object ModelTestRestore {
 
     /** The link dropped: the restore ends, and the saved values wait for the next ready link. */
     fun linkLost(c: Context) {
-        if (!running) return
+        if (!running || restarting) return
         generation++
         PacketLogger.log("MODEL TEST: restore cut off, the link is lost")
         finish(c.applicationContext, ModelTestAuto.Result(ModelTestAuto.BROKEN, "link lost, waits for the link"), emptyList())
@@ -183,6 +203,8 @@ object ModelTestRestore {
 
     /** The buds need a moment to take a write before they report it. */
     private const val SOUNDCORE_READ_MS = 400L
+    /** The time the link needs to read the buds after a restart. */
+    private const val AFTER_RESTART_MS = 6000L
     /** The time between two checks of a confirmed value. */
     private const val TICK_MS = 100L
 }

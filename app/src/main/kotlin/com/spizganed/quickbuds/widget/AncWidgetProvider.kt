@@ -1242,8 +1242,16 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
         /** One picture takes a frame of a 60 Hz screen, and the first one a little longer. */
         private const val SWEEP_MS = SWEEP_FRAMES * 17L + 80L
         private const val SWEEP_STEP_MS = 15L
-        /** The pictures' size limit in px: three rings' frames stay well under the system's limit for one update. */
-        private const val SWEEP_MAX_PX = 160
+        /**
+         * The pictures' size limit in px. The system takes 6 bytes per screen pixel in one update; three rings' frames get
+         * three quarters of that.
+         */
+        private fun sweepMaxPx(c: Context): Int {
+            val size = android.graphics.Point()
+            @Suppress("DEPRECATION")
+            (c.getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager).defaultDisplay.getRealSize(size)
+            return minOf(160, kotlin.math.sqrt(6.0 * size.x * size.y * 0.75 / (SWEEP_FRAMES * 3 * 4)).toInt())
+        }
         /**
          * Connect: the rings fill from 0 to their level and the glyphs take their colour. Disconnect: the reverse, from
          * [last] (the levels before the link dropped). One update carries all the pictures and the launcher plays them by itself
@@ -1325,7 +1333,8 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             val dots = WidgetSettings.nothingStyle(c)
             val px = ThemeRes.dp(c, sizeDp).coerceAtLeast(1)
             // The dot grid needs its own size; the others scale up on screen.
-            val scale = if (dots || px <= SWEEP_MAX_PX) 1f else SWEEP_MAX_PX / px.toFloat()
+            val max = sweepMaxPx(c)
+            val scale = if (dots || px <= max) 1f else max / px.toFloat()
             val steps = if (dots) 8 else SWEEP_FRAMES
             val made = HashMap<Int, Bitmap>()
             return List(SWEEP_FRAMES) { i ->

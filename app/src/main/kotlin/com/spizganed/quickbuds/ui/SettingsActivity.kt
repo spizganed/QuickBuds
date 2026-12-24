@@ -75,7 +75,7 @@ class SettingsActivity : Activity() {
             this, R.drawable.ic_popup, R.string.settings_connect_popup_title,
             R.string.settings_connect_popup_sub, connectPopupSw
         ) { connectPopupSw.performClick() }
-        section(R.string.problem_cat_connection, backgroundRow(this), connectPopupRow)
+        section(R.string.problem_cat_connection, backgroundRow(this).also { background = it }, connectPopupRow)
         section(R.string.anc_section,
             ancConnectRow,
             toggle(R.drawable.ic_anc, R.string.settings_anc_pick_title, R.string.settings_anc_pick_sub, KEY_ANC_PICK_FIRST, false),
@@ -142,6 +142,7 @@ class SettingsActivity : Activity() {
     private var languageSubtitle: android.widget.TextView? = null
     private var ancConnectSubtitle: android.widget.TextView? = null
     private var connectPopupSwitch: Switch? = null
+    private var background: LinearLayout? = null
     private var pendingConnectPopup = false
     private var revertingConnectPopup = false
 
@@ -156,6 +157,9 @@ class SettingsActivity : Activity() {
             ?: getString(R.string.language_system)
         languageSubtitle?.text = SettingRowFactory.described(getString(R.string.language_row_desc), language)
         paintAncOnConnect()
+        // The setup guide has the same switch.
+        @Suppress("UNCHECKED_CAST")
+        (background?.tag as? () -> Unit)?.invoke()
         val canDraw = canPopup()
         if (pendingConnectPopup) {
             pendingConnectPopup = false
@@ -219,6 +223,7 @@ class SettingsActivity : Activity() {
          * "Stay connected in background", also in the setup guide. Turning it off asks first (the widget and the automatic reconnect
          * need the service); Cancel puts the switch back without saving.
          */
+        /** Its tag shows the saved value again. */
         fun backgroundRow(a: Activity): LinearLayout {
             val prefs = a.getSharedPreferences(ThemeRes.PREFS_NAME, Context.MODE_PRIVATE)
             val key = BudsService.PREF_BACKGROUND
@@ -250,7 +255,9 @@ class SettingsActivity : Activity() {
             }
             return SettingRowFactory.build(
                 a, R.drawable.ic_power, R.string.settings_background_title, R.string.settings_background_sub, sw
-            ) { sw.performClick() }
+            ) { sw.performClick() }.apply {
+                tag = { reverting = true; sw.isChecked = prefs.getBoolean(key, true); reverting = false }
+            }
         }
 
         const val KEY_HAPTICS = "haptics"

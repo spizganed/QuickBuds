@@ -277,26 +277,45 @@ object ModelTest {
     /** Model ids the launch prompt has asked about, comma-separated. It asks once per model. */
     private const val KEY_ASKED = "modelTestAsked"
     /**
-     * The settings the automatic test changes, as they were before it: `{"model", "values"}`. Kept until the restore
-     * confirms, so a test cut off by a lost link or a closed screen sets them back on the next open.
+     * The settings a test changed and the buds have not confirmed back yet, by model: `{"<model>": {"values": {..}, "tries": n}}`.
+     * A test cut off by a lost link or a closed screen sets them back on the next link.
      */
-    private const val KEY_RESTORE = "modelTestRestore"
+    private const val KEY_UNDO = "modelTestUndo"
+    /** After this many restores that did not confirm, the values go: they must not undo the person's later changes forever. */
+    private const val UNDO_TRIES = 5
 
-    fun saveRestore(c: Context, values: Map<String, Any>) {
+    private fun undo(c: Context) = runCatching { JSONObject(prefs(c).getString(KEY_UNDO, null) ?: "{}") }.getOrDefault(JSONObject())
+
+    /** Changes the saved values and the tries of the current model; no values left removes the entry. */
+    private fun editUndo(c: Context, change: (values: JSONObject, entry: JSONObject) -> Unit) {
         val model = ModelCatalog.reportModel(c)?.first ?: return
-        prefs(c).edit().putString(KEY_RESTORE, JSONObject().put("model", model).put("values", JSONObject(values)).toString()).apply()
+        val all = undo(c)
+        val entry = all.optJSONObject(model) ?: JSONObject().put("values", JSONObject())
+        val values = entry.getJSONObject("values")
+        change(values, entry)
+        if (values.length() == 0) all.remove(model) else all.put(model, entry)
+        prefs(c).edit().putString(KEY_UNDO, all.toString()).apply()
     }
 
-    /** The values to set back for the current model, or null when no test left any. */
-    fun pendingRestore(c: Context): Map<String, Any>? {
-        val model = ModelCatalog.reportModel(c)?.first ?: return null
-        val j = runCatching { JSONObject(prefs(c).getString(KEY_RESTORE, null) ?: return null) }.getOrNull() ?: return null
-        if (j.optString("model") != model) return null
-        val v = j.optJSONObject("values") ?: return null
+    /** Before the test changes [key]: keeps its first value. A value still waiting from an earlier test is the person's own and stays. */
+    fun keepOriginal(c: Context, key: String, value: Any) = editUndo(c) { v, e -> if (!v.has(key)) v.put(key, value); e.remove("tries") }
+
+    /** The buds have the first value of [key] again. */
+    fun originalBack(c: Context, key: String) = editUndo(c) { v, _ -> v.remove(key) }
+
+    /** A restore starts: counts it, and drops the values after [UNDO_TRIES]. */
+    fun countRestore(c: Context) = editUndo(c) { v, e ->
+        val tries = e.optInt("tries") + 1
+        e.put("tries", tries)
+        if (tries > UNDO_TRIES) v.keys().asSequence().toList().forEach { v.remove(it) }
+    }
+
+    /** The values to set back for the current model; empty when no test left any. */
+    fun pendingRestore(c: Context): Map<String, Any> {
+        val model = ModelCatalog.reportModel(c)?.first ?: return emptyMap()
+        val v = undo(c).optJSONObject(model)?.optJSONObject("values") ?: return emptyMap()
         return v.keys().asSequence().associateWith { v.get(it) }
     }
-
-    fun clearRestore(c: Context) = prefs(c).edit().remove(KEY_RESTORE).apply()
 
     fun shown(c: Context): List<Feature> = FEATURES.filter { it.shown(c) }
 

@@ -274,12 +274,16 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
     private fun setStartEnabled(on: Boolean) {
         start.isEnabled = on
         start.alpha = if (on) 1f else 0.4f
+        // Off while a test or its restore runs. Nobody touches the phone then, and a screen that goes off closes the link.
+        start.keepScreenOn = !on
     }
 
     override fun onConnected(connected: Boolean) {
         if (!connected) {
             // High-quality audio restarts the buds: that step waits for the link to come back.
             if (run != null && run?.current?.restarts != true) linkLost()
+            // The link dropped before the test began: with no link every step would fail.
+            else if (running && "connected" in answered) fail()
             return
         }
         if (!running || "connected" in answered) return
@@ -344,6 +348,8 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
     }
 
     private fun fail() {
+        // The timers of this start must not act on the next one.
+        main.removeCallbacksAndMessages(null)
         running = false
         ModelTestRestore.testActive = false
         setStartEnabled(true)
@@ -631,6 +637,7 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
                         ?: return end(ModelTestAuto.Result(ModelTestAuto.SKIPPED, "no value read"))
                     val value = ModelTestAuto.pick(probe.options, original)
                         ?: return end(ModelTestAuto.Result(ModelTestAuto.SKIPPED, "one option only"))
+                    ModelTest.keepOriginal(this@ModelTestActivity, probe.spec.key, original)
                     send(probe, value, original)
                 }
             }
@@ -694,6 +701,8 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
                         // A value the buds did not report is only the core's own copy: it does not count.
                         val outcome = ModelTestAuto.outcome(want, before, if (reported) value else null, refused && value != want)
                         val first = change
+                        // The first value is on the buds again, or never left them. After no answer a write can still land: the restore writes it again.
+                        if (if (first == null) refused && value == snapshot[probe.spec.key] else outcome.ok) ModelTest.originalBack(this@ModelTestActivity, probe.spec.key)
                         if (first == null) {
                             change = outcome
                             val why = if (refused && !outcome.ok) probe.refusedWhy() else null
@@ -752,9 +761,8 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
         val all = probes(m)
         val read = all.flatMap { listOfNotNull(it, it.inner) }.filter { it.spec.kind == Kind.WRITE }.mapNotNull { pr -> pr.read()?.let { pr.spec.key to it } }.toMap()
         // A test cut off before its restore left the person's own values: they win over the values read now.
-        val snapshot = read + ModelTest.pendingRestore(this).orEmpty().filterKeys { it in read }
+        val snapshot = read + ModelTest.pendingRestore(this).filterKeys { it in read }
         PacketLogger.log("MODEL TEST: snapshot ${snapshot.entries.joinToString { "${it.key}=${it.value}" }}")
-        ModelTest.saveRestore(this, snapshot)
         val order = ModelTestAuto.plan(all.map { it.spec }).map { s -> all.first { it.spec.key == s.key } }
         // Assign the run before its first step: the step paints from `run`.
         val r = Run(m, order, snapshot)

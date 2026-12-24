@@ -62,10 +62,9 @@ class ModelTestAutoTest {
         assertEquals(Result(ModelTestAuto.BROKEN, "no value"), ModelTestAuto.read(null))
     }
 
-    @Test fun theRestoreWritesOnlyWhatDiffers() {
-        val snap = mapOf<String, Any>("anc" to "Off", "eq" to 1, "sw_09" to 0)
-        assertEquals(listOf("eq"), ModelTestAuto.differs(snap, mapOf("anc" to "Off", "eq" to 2, "sw_09" to 0)))
-        assertEquals(listOf("sw_09"), ModelTestAuto.differs(snap, mapOf("anc" to "Off", "eq" to 1)))
+    @Test fun highQualityAudioGoesBackFirstWhenOffAndLastWhenOn() {
+        assertEquals(listOf("hires", "anc", "spatial"), ModelTestAuto.restoreOrder(mapOf("spatial" to 1, "hires" to 0, "anc" to "Off")))
+        assertEquals(listOf("anc", "spatial", "hires"), ModelTestAuto.restoreOrder(mapOf("hires" to 1, "spatial" to 0, "anc" to "Off")))
     }
 
     @Test fun anAutomaticResultNeverSaysWorks() {

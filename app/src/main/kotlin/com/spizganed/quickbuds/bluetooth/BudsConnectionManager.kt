@@ -1508,6 +1508,9 @@ class BudsConnectionManager(private val context: Context) {
         if (calls.isNotEmpty()) handler.post { listeners.forEach { l -> calls.forEach { it(l) } } }
     }
 
+    /** The sync engine still writes a setting. */
+    val settingBusy: Boolean get() = (rustLast?.optJSONArray("busy")?.length() ?: 0) > 0
+
     /** The last Soundcore state on this link, or null on an OPPO link. */
     val soundcore: org.json.JSONObject? get() = rustLast?.optJSONObject("sc")
         ?.takeIf { it.length() > 0 && linkBrand == Brand.SOUNDCORE }

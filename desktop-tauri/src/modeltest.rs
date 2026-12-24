@@ -76,7 +76,7 @@ const ROW_KEY: &[(&str, &str)] = &[
 /// are the ones the pages use ([FEATURES]), so the app has one rule set.
 fn rows(s: &Snapshot) -> BTreeSet<&'static str> {
     let mut out = BTreeSet::from(["earbuds"]);
-    out.extend(shown(s).iter().filter_map(|f| ROW_KEY.iter().find(|(k, _)| *k == f.0).map(|(_, row)| *row)));
+    out.extend(shown(&Buds::live(s)).iter().filter_map(|f| ROW_KEY.iter().find(|(k, _)| *k == f.0).map(|(_, row)| *row)));
     out
 }
 
@@ -193,24 +193,41 @@ fn unknown_rx() -> BTreeSet<u16> {
 /// The state of the Soundcore buds on the link, and how many whole states they sent. None on an OPPO link.
 fn soundcore() -> Option<(Value, u64)> { link(|l| l.soundcore()).flatten() }
 
-fn shown(s: &Snapshot) -> Vec<&'static Feature> {
-    match soundcore() {
-        Some((x, _)) => FEATURES.iter().filter(|f| sc::has(&x, f.0)).collect(),
-        None => FEATURES.iter().filter(|f| (f.3)(s)).collect(),
+/// The buds a test page or report is about: their state, and the Soundcore driver's state on such buds.
+#[derive(Clone)]
+struct Buds { s: Snapshot, sc: Option<Value> }
+
+impl Buds {
+    fn live(s: &Snapshot) -> Self { Buds { s: s.clone(), sc: soundcore().map(|x| x.0) } }
+
+    /// The buds on the link, or with no link the tested ones as last seen: a restart or the case ends no test.
+    fn of(s: &Snapshot) -> Self {
+        let live = Buds::live(s);
+        let on = s.status == Status::On && model(&live).is_some();
+        test(|t| t.state.as_ref().filter(|_| !on).map(|st| st.buds.clone())).unwrap_or(live)
+    }
+}
+
+fn shown(b: &Buds) -> Vec<&'static Feature> {
+    match &b.sc {
+        Some(x) => FEATURES.iter().filter(|f| sc::has(x, f.0)).collect(),
+        None => FEATURES.iter().filter(|f| (f.3)(&b.s)).collect(),
     }
 }
 
 /// (id, name) of the buds' model.
-fn model(s: &Snapshot) -> Option<(String, String)> {
+fn model(b: &Buds) -> Option<(String, String)> {
     let of = |v: &Value, id: &str| Some((v[id].as_str()?.to_string(), v["name"].as_str()?.to_string()));
-    match soundcore() { Some((x, _)) => of(&x, "model"), None => of(s.model?, "id") }
+    match &b.sc { Some(x) => of(x, "model"), None => of(b.s.model?, "id") }
 }
 
-fn model_id(s: &Snapshot) -> Option<String> { model(s).map(|m| m.0) }
+fn model_id(s: &Snapshot) -> Option<String> { model(&Buds::live(s)).map(|m| m.0) }
 
 /// The test in progress for one model: kept while the person tries features on other pages.
 struct State {
     model: String,
+    /// The buds as last seen on the link.
+    buds: Buds,
     checks: [bool; 3],
     marks: HashMap<&'static str, i32>,
     notes: HashMap<&'static str, String>,
@@ -241,7 +258,7 @@ struct Test {
 fn test<R>(f: impl FnOnce(&mut Test) -> R) -> R {
     static T: OnceLock<Mutex<Test>> = OnceLock::new();
     f(&mut T.get_or_init(|| Mutex::new(Test { phase: Phase::Idle, run: 0, state: None, busy: false, status: String::new(),
-        live: None, stop: false, pending: !crate::load_settings()["test_restore"].is_null() }))
+        live: None, stop: false, pending: !undo().is_empty() }))
         .lock().unwrap())
 }
 
@@ -269,7 +286,7 @@ fn start(s: &Snapshot) {
     if test(|t| t.phase != Phase::Idle || t.live.is_some()) { return; }
     let run = test(|t| { t.run += 1; t.run });
     LOG.lock().unwrap().clear();
-    let name = model(s).map_or("unknown model".into(), |m| m.1);
+    let name = model(&Buds::of(s)).map_or("unknown model".into(), |m| m.1);
     crate::session::log("NOTE", Vec::new(), Some(format!("MODEL TEST: start, {name}")));
     test(|t| { t.state = None; t.busy = true; t.status = tr("test_reconnecting"); });
     if s.status == Status::Off {
@@ -327,7 +344,7 @@ fn finish() {
     let checks = [s.battery.iter().any(Option::is_some), sc || s.caps.read(), sc || !s.features.is_empty()];
     crate::session::log("NOTE", Vec::new(), Some(format!("MODEL TEST: check battery={} features={} states={}", checks[0], checks[1], checks[2])));
     test(|t| {
-        t.state = Some(State { model, checks, marks: HashMap::new(), notes: HashMap::new(), auto: vec![], restore: None, restored: vec![] });
+        t.state = Some(State { model, buds: Buds::live(&s), checks, marks: HashMap::new(), notes: HashMap::new(), auto: vec![], restore: None, restored: vec![] });
         t.busy = false;
         t.status.clear();
         t.live = Some(Live::restoring());
@@ -338,8 +355,8 @@ fn finish() {
 }
 
 /// Every feature shown has a mark, and every "does not work" has a note.
-fn complete(s: &Snapshot, st: &State) -> bool {
-    shown(s).iter().all(|f| match st.marks.get(f.0) {
+fn complete(b: &Buds, st: &State) -> bool {
+    shown(b).iter().all(|f| match st.marks.get(f.0) {
         None | Some(0) => false,
         Some(&BROKEN) => st.notes.get(f.0).is_some_and(|n| !n.is_empty()),
         _ => true,
@@ -347,15 +364,16 @@ fn complete(s: &Snapshot, st: &State) -> bool {
 }
 
 /// Send needs the automatic test ended, every feature marked, and a log with frames from the buds.
-fn ready(s: &Snapshot) -> bool {
-    test(|t| t.live.is_none() && t.state.as_ref().is_some_and(|st| complete(s, st))) && LOG.lock().unwrap().iter().any(|l| l.dir == "RX")
+fn ready(b: &Buds) -> bool {
+    test(|t| t.live.is_none() && t.state.as_ref().is_some_and(|st| complete(b, st))) && LOG.lock().unwrap().iter().any(|l| l.dir == "RX")
 }
 
 /// [diff] from the state of the test in progress: the ids this app asks ([status_query]), the last status reply,
 /// the rows shown, and the marks.
-fn diff_state(s: &Snapshot, st: &State) -> Diff {
+fn diff_state(b: &Buds, st: &State) -> Diff {
     // Soundcore buds have no ask list: nothing to compare.
-    if soundcore().is_some() { return Diff { missing: vec![], extra: vec![], hidden: vec![] }; }
+    if b.sc.is_some() { return Diff { missing: vec![], extra: vec![], hidden: vec![] }; }
+    let s = &b.s;
     let mut asked = status_query(s.model);
     // The count comes first.
     if !asked.is_empty() { asked.remove(0); }
@@ -363,17 +381,18 @@ fn diff_state(s: &Snapshot, st: &State) -> Diff {
     diff(&asked, reply, &rows(s), &st.marks)
 }
 
-fn json_line(s: &Snapshot, st: &State) -> String {
-    let keys: Vec<&'static str> = shown(s).iter().map(|f| f.0).collect();
-    let (model_id, name) = model(s).unwrap_or((String::new(), "unknown model".into()));
+fn json_line(b: &Buds, st: &State) -> String {
+    let s = &b.s;
+    let keys: Vec<&'static str> = shown(b).iter().map(|f| f.0).collect();
+    let (model_id, name) = model(b).unwrap_or((String::new(), "unknown model".into()));
     // The product id is the one of the last OPPO buds.
-    let id = if soundcore().is_some() { model_id } else { crate::load_settings()["product_id"].as_str().unwrap_or_default().to_string() };
+    let id = if b.sc.is_some() { model_id } else { crate::load_settings()["product_id"].as_str().unwrap_or_default().to_string() };
     let auto = st.restore.as_ref().map(|r| auto_json(&st.auto.iter().map(|e| (e.key.clone(), e.res.clone())).collect::<Vec<_>>(), r, &st.restored));
     json_line_from(&id, &name, s.firmware.as_deref().unwrap_or(""), s.caps.0.as_deref(), &s.features, &keys, &rows(s), &st.marks, &unknown_rx(), auto)
 }
 
 /// The report's description, in English for the developer: the check, the diagnosis, then one line per feature.
-fn description(s: &Snapshot, st: &State) -> String {
+fn description(b: &Buds, st: &State) -> String {
     let check: Vec<String> = CHECKS.iter().zip(st.checks)
         .map(|((_, _, name), ok)| format!("{name} {}", if ok { "answered" } else { "no answer" })).collect();
     let mut lines = vec![
@@ -381,9 +400,9 @@ fn description(s: &Snapshot, st: &State) -> String {
         format!("Automatic check: {}", check.join(", ")),
     ];
     if let Some(r) = &st.restore { lines.push(auto_line(&st.auto, r)); }
-    let diagnosis = diff_state(s, st);
+    let diagnosis = diff_state(b, st);
     if !diagnosis.empty() { lines.push(format!("Diagnosis: {}", diagnosis.text())); }
-    for f in shown(s) {
+    for f in shown(b) {
         lines.push(match st.marks.get(f.0) {
             Some(&WORKS) => format!("{}: works", f.2),
             Some(&SETTING) => format!("{}: setting works, no person checked the effect", f.2),
@@ -395,20 +414,27 @@ fn description(s: &Snapshot, st: &State) -> String {
 }
 
 fn draft(s: &Snapshot) -> Option<crate::report::Draft> {
-    let model = model(s)?.1;
-    let description = test(|t| t.state.as_ref().map(|st| description(s, st)))?;
-    Some(crate::report::Draft { model, categories: vec!["Test"], description, log: Some(crate::report::log_text(s)), crash: false })
+    let b = Buds::of(s);
+    let model = model(&b)?.1;
+    let description = test(|t| t.state.as_ref().map(|st| description(&b, st)))?;
+    Some(crate::report::Draft { model, categories: vec!["Test"], description, log: Some(crate::report::log_text(&b.s)), crash: false })
 }
 
 /// The page: the automatic check, the feature rows with their marks, the diagnosis, and what blocks Send.
 pub fn json_state(s: &Snapshot) -> Value {
-    let id = model_id(s);
-    // A state for another model is dropped.
-    test(|t| if t.state.as_ref().is_some_and(|st| Some(&st.model) != id.as_ref()) { t.state = None; });
-    let ready = ready(s);
+    // The state follows the tested buds on the link. Other buds on the link drop it.
+    if s.status == Status::On {
+        let live = Buds::live(s);
+        if let Some((id, _)) = model(&live) {
+            test(|t| if t.state.as_ref().is_some_and(|st| st.model != id) { t.state = None; }
+                else if let Some(st) = t.state.as_mut() { st.buds = live; });
+        }
+    }
+    let b = Buds::of(s);
+    let ready = ready(&b);
     test(|t| {
         let body = t.state.as_ref().map(|st| {
-            let d = diff_state(s, st);
+            let d = diff_state(&b, st);
             let list = |v: &[u8]| v.iter().map(|id| format!("0x{id:02X}")).collect::<Vec<_>>().join(" ");
             let mut diagnosis = vec![];
             if !d.missing.is_empty() { diagnosis.push(tr("test_diff_missing").replace("%1$s", &list(&d.missing))); }
@@ -429,7 +455,7 @@ pub fn json_state(s: &Snapshot) -> Value {
                 "restore": restore,
                 "checks": CHECKS.iter().zip(st.checks).map(|((_, label, _), ok)| json!({ "title": tr(label), "sub": tr(if ok { "test_answered" } else { "test_no_answer" }) })).collect::<Vec<_>>(),
                 "diagnosis": diagnosis,
-                "rows": shown(s).iter().map(|f| {
+                "rows": shown(&b).iter().map(|f| {
                     let mark = st.marks.get(f.0).copied().unwrap_or(0);
                     json!({ "title": tr(f.1), "mark": mark, "note": st.notes.get(f.0).map(|n| why_text(n)).unwrap_or_default(),
                         "sub": tr(match mark { WORKS => "test_works",
@@ -446,7 +472,7 @@ pub fn json_state(s: &Snapshot) -> Value {
 
 /// The page's commands. None = not a test command.
 pub fn command(s: &Snapshot, cmd: &Value) -> Option<Vec<Cmd>> {
-    let feature = || shown(s).get(cmd["i"].as_u64().unwrap_or(u64::MAX) as usize).copied();
+    let feature = || shown(&Buds::of(s)).get(cmd["i"].as_u64().unwrap_or(u64::MAX) as usize).copied();
     match cmd["t"].as_str()? {
         "test_open" => {}
         "test_start" => start(s),
@@ -473,9 +499,10 @@ pub fn command(s: &Snapshot, cmd: &Value) -> Option<Vec<Cmd>> {
 pub fn preview(s: &Snapshot) -> Option<String> { draft(s).map(|d| crate::report::preview(&d)) }
 
 fn send(s: &Snapshot) {
-    if !ready(s) { return; }
+    let b = Buds::of(s);
+    if !ready(&b) { return; }
     // The machine-readable line goes in first, so the log this report sends carries it.
-    test(|t| if let Some(st) = t.state.as_ref() { crate::session::log("NOTE", Vec::new(), Some(json_line(s, st))); });
+    test(|t| if let Some(st) = t.state.as_ref() { crate::session::log("NOTE", Vec::new(), Some(json_line(&b, st))); });
     let Some(d) = draft(s) else { return };
     test(|t| { t.busy = true; t.status = tr("problem_sending"); });
     std::thread::spawn(move || {
@@ -610,9 +637,12 @@ fn result(change: &Outcome, restore: Option<&Outcome>) -> Res {
 /// A read step works when a value arrived.
 fn read_result(present: bool) -> Res { if present { Res::new(WORKS_S, "") } else { Res::new(BROKEN_S, "no value") } }
 
-/// The keys whose value now differs from the snapshot: the final restore writes them again.
-fn differs(snapshot: &BTreeMap<String, Value>, now: &HashMap<String, Option<Value>>) -> Vec<String> {
-    snapshot.iter().filter(|(k, v)| now.get(*k).and_then(|n| n.as_ref()) != Some(*v)).map(|(k, _)| k.clone()).collect()
+/// The order of the restore. High-quality audio and 3D audio exclude each other: the one that goes off comes before the one
+/// that goes on. High-quality audio restarts the buds, so it is first or last.
+fn restore_order(saved: &BTreeMap<String, Value>) -> Vec<String> {
+    let mut keys: Vec<String> = saved.keys().cloned().collect();
+    keys.sort_by_key(|k| if k != "hires" { 1 } else if saved[k] == 0 { 0 } else { 2 });
+    keys
 }
 
 /// The automatic steps behind each feature key of [FEATURES].
@@ -851,8 +881,7 @@ fn probes(s: &Snapshot) -> Vec<Probe> {
             ..Probe::plain("spatial", Kind::Write, "3D audio", tr("row_spatial_title"), Box::new(|s| s.spatial_type.map(Value::from)))
         }
     } else { feature("spatial", "3D audio", tr("row_spatial_title"), FEATURE_SPATIAL) };
-    let hires = || Probe { restarts: true, write: oppo(|_, v| vec![Cmd::Hires { on: int(v) == 1, drop_spatial: false }]),
-        ..feature("hires", "High-quality audio", tr("row_hires_title"), FEATURE_HIRES) };
+    let hires = || Probe { restarts: true, ..feature("hires", "High-quality audio", tr("row_hires_title"), FEATURE_HIRES) };
     let hires_why = if crate::home_logic::codec_picker(s) { Some("it follows the codec picker") }
         // Buds with a codec list take the switch only while the computer plays LDAC or LHDC.
         else if crate::home_logic::hires_locked(s) { Some("the computer plays no LDAC or LHDC") } else { None };
@@ -956,7 +985,7 @@ fn write_once(p: &Probe, value: &Value, before: Option<&Value>) -> Result<(Outco
         let v = (p.read)(&s);
         let reported = p.reads.is_none_or(|f| Some(f(&s)) != reads0);
         let late = Instant::now() >= until;
-        let refused = refusals(&s, p) != refused0 || (late && p.reads.is_some() && reported && v.as_ref() == before);
+        let refused = refusals(&s, p) > refused0 || (late && p.reads.is_some() && reported && v.as_ref() == before);
         // The value can show before the sync engine ends the write (a read-confirmed key), and the engine drops a
         // write to a busy key: the next write waits for the end.
         let settled = p.busy.is_none_or(|k| !s.busy.contains(&k));
@@ -998,7 +1027,7 @@ fn find_step() -> Result<Res, Abort> {
 }
 
 /// One step: its result, or why the run stops.
-fn run_step(p: &Probe, snap: &BTreeMap<String, Value>, inside: &mut Vec<Entry>) -> Result<Res, Abort> {
+fn run_step(p: &Probe, model: &str, snap: &BTreeMap<String, Value>, inside: &mut Vec<Entry>) -> Result<Res, Abort> {
     if let Some(why) = p.skip { return Ok(Res::new(SKIPPED_S, why)); }
     match p.spec.kind {
         Kind::Read => Ok(read_result((p.read)(&snapshot()).is_some())),
@@ -1006,7 +1035,10 @@ fn run_step(p: &Probe, snap: &BTreeMap<String, Value>, inside: &mut Vec<Entry>) 
         Kind::Write => {
             let Some(original) = snap.get(&p.spec.key) else { return Ok(Res::new(SKIPPED_S, "no value read")) };
             let Some(value) = pick(&p.options, Some(original)) else { return Ok(Res::new(SKIPPED_S, "one option only")) };
+            keep_original(model, &p.spec.key, original);
             let (change, now) = write_once(p, &value, Some(original))?;
+            // Refused: the first value never left the buds. After no answer a write can still land: the restore writes it again.
+            if change.why == "refused" && now.as_ref() == Some(original) { original_back(model, &p.spec.key); }
             if let Some(why) = (p.refused_why)(&snapshot()).filter(|_| change.why == "refused") { return Ok(Res::new(SKIPPED_S, why)); }
             // The first value goes back even after a failed change: a wrong value can have stuck.
             if !change.ok && now.as_ref() == Some(original) {
@@ -1016,35 +1048,51 @@ fn run_step(p: &Probe, snap: &BTreeMap<String, Value>, inside: &mut Vec<Entry>) 
             if p.restarts { std::thread::sleep(HANDSHAKE); }
             if let Some(q) = &p.inner {
                 let step_at = Instant::now();
-                let res = if change.ok { run_step(q, snap, inside)? } else { Res::new(SKIPPED_S, "the other setting did not turn off") };
+                let res = if change.ok { run_step(q, model, snap, inside)? } else { Res::new(SKIPPED_S, "the other setting did not turn off") };
                 crate::session::log("NOTE", Vec::new(), Some(format!("MODEL TEST: auto {} {} {}", q.spec.key, res.result, res.why).trim_end().to_string()));
                 inside.push(Entry { key: q.spec.key.clone(), english: q.spec.english, label: q.label.clone(), res, ms: step_at.elapsed().as_millis() });
                 if q.restarts { std::thread::sleep(HANDSHAKE); }
             }
             let (restore, _) = write_once(p, original, now.as_ref())?;
+            if restore.ok { original_back(model, &p.spec.key); }
             Ok(result(&change, Some(&restore)))
         }
     }
 }
 
-/// The values to set back for the current model, from a test cut off earlier (`settings.json` "test_restore").
-fn pending_restore() -> Option<BTreeMap<String, Value>> {
-    let model = model_id(&snapshot())?;
-    let saved = crate::load_settings()["test_restore"].clone();
-    if saved["model"].as_str() != Some(&model) { return None; }
-    saved["values"].as_object().map(|o| o.iter().map(|(k, v)| (k.clone(), v.clone())).collect())
+/// After this many restores that did not confirm, the values go: they must not undo the person's later changes forever.
+const UNDO_TRIES: u64 = 5;
+
+/// The settings a test changed and the buds have not confirmed back yet, by model (`settings.json` "test_undo"):
+/// `{"<model>": {"values": {..}, "tries": n}}`.
+fn undo() -> serde_json::Map<String, Value> { crate::load_settings()["test_undo"].as_object().cloned().unwrap_or_default() }
+
+/// The values to set back for the current model; empty when no test left any.
+fn pending_restore() -> BTreeMap<String, Value> {
+    model_id(&snapshot()).and_then(|m| undo().get(&m)?["values"].as_object().cloned()).into_iter().flatten().collect()
 }
 
-fn save_restore(values: &BTreeMap<String, Value>) {
-    let Some(model) = model_id(&snapshot()) else { return };
-    crate::save_setting("test_restore", json!({ "model": model, "values": values }));
-    test(|t| t.pending = true);
+/// Changes the saved values and the tries of `model`; no values left removes the entry.
+fn edit_undo(model: &str, change: impl FnOnce(&mut serde_json::Map<String, Value>, &mut u64)) {
+    let mut all = undo();
+    let old = all.remove(model).unwrap_or_default();
+    let mut values = old["values"].as_object().cloned().unwrap_or_default();
+    let mut tries = old["tries"].as_u64().unwrap_or(0);
+    change(&mut values, &mut tries);
+    if !values.is_empty() { all.insert(model.into(), json!({ "values": values, "tries": tries })); }
+    let pending = !all.is_empty();
+    crate::save_setting("test_undo", all.into());
+    test(|t| t.pending = pending);
 }
 
-fn clear_restore() {
-    crate::save_setting("test_restore", Value::Null);
-    test(|t| t.pending = false);
+/// Before the test changes `key`: keeps its first value. A value still waiting from an earlier test is the person's own
+/// and stays.
+fn keep_original(model: &str, key: &str, value: &Value) {
+    edit_undo(model, |v, tries| { v.entry(key).or_insert_with(|| value.clone()); *tries = 0; });
 }
+
+/// The buds have the first value of `key` again.
+fn original_back(model: &str, key: &str) { edit_undo(model, |v, _| { v.remove(key); }); }
 
 /// The automatic test: the snapshot, each step, then the restore.
 fn run_auto() {
@@ -1054,10 +1102,10 @@ fn run_auto() {
         .filter_map(|p| (p.read)(&s).map(|v| (p.spec.key.clone(), v))).collect();
     // A test cut off before its restore left the person's own values: they win over the values read now.
     let mut snap = read.clone();
-    for (k, v) in pending_restore().unwrap_or_default() { if read.contains_key(&k) { snap.insert(k, v); } }
+    for (k, v) in pending_restore() { if read.contains_key(&k) { snap.insert(k, v); } }
     crate::session::log("NOTE", Vec::new(), Some(format!("MODEL TEST: snapshot {}",
         snap.iter().map(|(k, v)| format!("{k}={}", show(v))).collect::<Vec<_>>().join(", "))));
-    save_restore(&snap);
+    let model = model_id(&s).unwrap_or_default();
     let order: Vec<&Probe> = plan(all.iter().map(|p| p.spec.clone()).collect()).iter()
         .filter_map(|sp| all.iter().find(|p| p.spec.key == sp.key)).collect();
     let started = Instant::now();
@@ -1069,7 +1117,7 @@ fn run_auto() {
             step_at, started, restoring: false }));
         changed();
         let mut inside = vec![];
-        let done = run_step(p, &snap, &mut inside);
+        let done = run_step(p, &model, &snap, &mut inside);
         entries.append(&mut inside);
         match done {
             Ok(res) => {
@@ -1098,12 +1146,12 @@ fn run_auto() {
         changed();
         return;
     }
-    restore_all(&all, &snap, entries);
+    restore_all(&all, &model, entries);
 }
 
 /// A test cut off earlier: its saved values go back, with the steps these buds have now.
 fn resume_restore() {
-    let Some(snap) = pending_restore() else { test(|t| t.live = None); changed(); return };
+    if pending_restore().is_empty() { test(|t| t.live = None); changed(); return; }
     // The rows, and with them the steps, come from the status reply: wait for it.
     let until = Instant::now() + CONFIRM;
     let mut paint = Instant::now();
@@ -1114,45 +1162,57 @@ fn resume_restore() {
         tick(&mut paint);
     };
     let done = test(|t| t.state.as_ref().map(|st| st.auto.clone()).unwrap_or_default());
-    restore_all(&probes(&s), &snap, done);
+    restore_all(&probes(&s), &model_id(&s).unwrap_or_default(), done);
 }
 
-/// Writes each saved value that differs now, one at a time, and waits for each to confirm.
-fn restore_all(all: &[Probe], snap: &BTreeMap<String, Value>, entries: Vec<Entry>) {
+/// Writes each saved value, one at a time, and waits for each to confirm. The value now does not count: a write of the test
+/// can still be on its way.
+fn restore_all(all: &[Probe], model: &str, entries: Vec<Entry>) {
     test(|t| { t.live = Some(Live::restoring()); t.stop = false; });
     changed();
-    let s = snapshot();
-    let writes: Vec<&Probe> = all.iter().flat_map(Probe::each).filter(|p| p.spec.kind == Kind::Write).collect();
-    let now: HashMap<String, Option<Value>> = writes.iter().map(|p| (p.spec.key.clone(), (p.read)(&s))).collect();
+    let saved = pending_restore();
+    edit_undo(model, |v, tries| { *tries += 1; if *tries > UNDO_TRIES { v.clear(); } });
+    let writes: Vec<&Probe> = all.iter().flat_map(Probe::each).filter(|p| p.spec.kind == Kind::Write && p.skip.is_none()).collect();
     let mut restored = vec![];
     let mut failed = vec![];
-    for key in differs(snap, &now) {
+    for key in restore_order(&saved) {
         // A setting with no step on these buds now is not restored: its saved value stays for the next link.
         let Some(p) = writes.iter().find(|p| p.spec.key == key) else { failed.push(key.clone()); continue };
-        let want = &snap[&key];
-        crate::session::log("NOTE", Vec::new(), Some(format!("MODEL TEST: restore {key} to {}", show(want))));
-        let s = snapshot();
-        let reads0 = p.reads.map(|f| f(&s));
-        link(|l| for c in (p.write)(&s, want) { l.send_cmd(c); });
-        let until = Instant::now() + CONFIRM;
+        let want = &saved[&key];
+        let mut reads0 = None;
+        let mut sent = false;
+        let until = Instant::now() + if p.restarts { RESTART_CONFIRM } else { CONFIRM };
         let mut paint = Instant::now();
         loop {
-            tick(&mut paint);
             let s = snapshot();
-            // A lost link ends the restore: nothing goes to a dead link, and the next link restores.
-            if s.status != Status::On {
+            let linked = s.status == Status::On;
+            let late = Instant::now() >= until;
+            // A lost link ends the restore: nothing goes to a dead link, and the next link restores. High-quality audio
+            // restarts the buds: that one waits for the link.
+            if !linked && (!p.restarts || late) {
                 crate::session::log("NOTE", Vec::new(), Some("MODEL TEST: restore cut off, the link is lost".into()));
                 save_results(entries, Res::new(BROKEN_S, "link lost, waits for the link"), vec![]);
                 test(|t| t.live = None);
                 changed();
                 return;
             }
-            if (p.read)(&s).as_ref() == Some(want) && p.reads.is_none_or(|f| Some(f(&s)) != reads0) { restored.push(key.clone()); break; }
-            if Instant::now() >= until { failed.push(key.clone()); break; }
+            // The sync engine drops a write to a setting it still writes.
+            let settled = linked && s.busy.is_empty();
+            if !sent && settled {
+                crate::session::log("NOTE", Vec::new(), Some(format!("MODEL TEST: restore {key} to {}", show(want))));
+                reads0 = p.reads.map(|f| f(&s));
+                link(|l| for c in (p.write)(&s, want) { l.send_cmd(c); });
+                sent = true;
+            } else if sent && settled && (p.read)(&s).as_ref() == Some(want) && p.reads.is_none_or(|f| Some(f(&s)) != reads0) {
+                original_back(model, &key);
+                restored.push(key.clone());
+                if p.restarts { std::thread::sleep(HANDSHAKE); }
+                break;
+            } else if late { failed.push(key.clone()); break; }
+            tick(&mut paint);
         }
     }
     let res = if failed.is_empty() { Res::new(WORKS_S, "") } else { Res::new(BROKEN_S, &format!("not confirmed: {}", failed.join(" "))) };
-    if failed.is_empty() { clear_restore(); }
     crate::session::log("NOTE", Vec::new(), Some(format!("MODEL TEST: restore {} {} {}", res.result, restored.join(" "), res.why).trim_end().to_string()));
     restored.extend(failed);
     save_results(entries, res, restored);
@@ -1163,8 +1223,7 @@ fn restore_all(all: &[Probe], snap: &BTreeMap<String, Value>, entries: Vec<Entry
 /// The results into the test's state; each feature without a mark of the person gets the result's mark, or
 /// [SKIP] when no step tested it.
 fn save_results(entries: Vec<Entry>, restore: Res, restored: Vec<String>) {
-    let s = snapshot();
-    let keys: Vec<&'static str> = shown(&s).iter().map(|f| f.0).collect();
+    let keys: Vec<&'static str> = shown(&Buds::of(&snapshot())).iter().map(|f| f.0).collect();
     test(|t| {
         let Some(st) = t.state.as_mut() else { return };
         let results: Vec<(String, Res)> = entries.iter().map(|e| (e.key.clone(), e.res.clone())).collect();
@@ -1266,10 +1325,10 @@ mod tests {
     }
 
     #[test]
-    fn the_restore_writes_only_what_differs() {
-        let snap: BTreeMap<String, Value> = [("anc".to_string(), json!("Off")), ("eq".to_string(), json!(1)), ("sw_09".to_string(), json!(0))].into();
-        let now: HashMap<String, Option<Value>> = [("anc".to_string(), Some(json!("Off"))), ("eq".to_string(), Some(json!(2))), ("sw_09".to_string(), None)].into();
-        assert_eq!(differs(&snap, &now), ["eq", "sw_09"]);
+    fn high_quality_audio_goes_back_first_when_off_and_last_when_on() {
+        let saved = |hires: i64| BTreeMap::from([("anc".to_string(), json!("Off")), ("hires".to_string(), json!(hires)), ("spatial".to_string(), json!(1 - hires))]);
+        assert_eq!(restore_order(&saved(0)), ["hires", "anc", "spatial"]);
+        assert_eq!(restore_order(&saved(1)), ["anc", "spatial", "hires"]);
     }
 
     #[test]

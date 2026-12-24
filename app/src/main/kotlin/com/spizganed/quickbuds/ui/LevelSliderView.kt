@@ -48,6 +48,8 @@ internal class SliderTouch(private val view: View) {
         }
         return Step.NONE
     }
+
+    fun reset() { state = State.IDLE }
 }
 
 /**
@@ -203,14 +205,24 @@ class LevelSliderView(
                 move(at(e.x).roundToInt())
                 onRelease?.invoke(value); Haptics.commit(this)
             }
-            SliderTouch.Step.CANCEL -> {
-                dragging = false
-                move(start)
-                glide(240)
-            }
+            SliderTouch.Step.CANCEL -> cancel()
             SliderTouch.Step.NONE -> {}
         }
         return true
+    }
+
+    private fun cancel() {
+        dragging = false
+        move(start)
+        glide(240)
+    }
+
+    /** A slider that goes off under the finger gets no more touch events: its drag ends here. */
+    override fun setEnabled(enabled: Boolean) {
+        super.setEnabled(enabled)
+        if (enabled) return
+        touch.reset()
+        if (dragging) cancel()
     }
 
     private fun at(px: Float) = (min + (px - left) * (max - min) / (right - left)).coerceIn(min.toFloat(), max.toFloat())

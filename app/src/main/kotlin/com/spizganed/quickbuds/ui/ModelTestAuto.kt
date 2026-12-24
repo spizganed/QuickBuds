@@ -118,9 +118,12 @@ object ModelTestAuto {
     /** A read step works when a value arrived. */
     fun read(value: Any?): Result = if (value != null) Result(WORKS) else Result(BROKEN, "no value")
 
-    /** The keys whose value now differs from the snapshot: the final restore writes them again. */
-    fun differs(snapshot: Map<String, Any>, now: Map<String, Any?>): List<String> =
-        snapshot.keys.filter { now[it] != snapshot[it] }
+    /**
+     * The order of the restore. High-quality audio and 3D audio exclude each other: the one that goes off comes before the
+     * one that goes on. High-quality audio restarts the buds, so it is first or last.
+     */
+    fun restoreOrder(saved: Map<String, Any>): List<String> =
+        saved.keys.sortedWith(compareBy({ if (it != "hires") 1 else if (saved[it] == 0) 0 else 2 }, { it }))
 
     /**
      * The mark an automatic result gives a feature of [ModelTest.FEATURES]: [ModelTest.SETTING], never
