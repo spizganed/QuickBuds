@@ -664,6 +664,11 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
         /** The step around the inner one in progress ([Probe.inner]), and how its change went. */
         var outer: Pair<Probe, ModelTestAuto.Outcome>? = null
 
+        /** The one check loop: a button can end a step between two checks, and the old loop must not run on into the next step. */
+        private val ticker = Runnable { tick() }
+        /** The step in progress has its result: a second one (a double tap) does not count. */
+        private var ended = false
+
         val current: Probe? get() = outer?.first?.inner ?: steps.getOrNull(index)
 
         fun next() {
@@ -673,6 +678,7 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
 
         private fun start(probe: Probe) {
             stepAt = SystemClock.elapsedRealtime()
+            ended = false
             target = null; change = null; asked = false; toneStatus = null
             paintRun()
             if (probe.skip != null) return end(ModelTestAuto.Result(ModelTestAuto.SKIPPED, probe.skip))
@@ -691,6 +697,7 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
         }
 
         fun send(probe: Probe, value: Any, from: Any?) {
+            ended = false
             target = value
             before = from
             writeAt = SystemClock.elapsedRealtime()
@@ -764,7 +771,8 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
 
         /** Checks the step in progress, then again after [TICK_MS]. */
         fun tick() {
-            if (run !== this) return
+            main.removeCallbacks(ticker)
+            if (run !== this || ended) return
             val probe = current ?: return
             paintTime()
             when (probe.spec.kind) {
@@ -821,7 +829,7 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
                 }
                 Kind.READ -> return
             }
-            main.postDelayed({ tick() }, TICK_MS)
+            main.postDelayed(ticker, TICK_MS)
         }
 
         /** Runs [next] after [probe]'s change. After a restart the link still reads the buds' state: the next write waits for its end. */
@@ -832,6 +840,8 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
 
         fun end(r: ModelTestAuto.Result) {
             val probe = current ?: return
+            if (ended) return
+            ended = true
             // Its setting did not go off, so the step inside it had no chance.
             probe.inner?.let { i -> if (results.none { it.key == i.spec.key })
                 results += ModelTest.AutoEntry(i.spec.key, i.spec.english, i.label, ModelTestAuto.SKIPPED, "${probe.spec.english} did not turn off", 0) }
