@@ -1,153 +1,80 @@
+// The quick panel in a native NSPopover under the menu bar icon. It also opens over a full-screen app (report 385).
+// The panel's web view lives in its hidden Tauri window and moves into the popover while that is open.
+// Built without ARC. Main thread only.
 #import <AppKit/AppKit.h>
 #include <stdbool.h>
-#include <stdint.h>
 
-@interface QBMacTrayHandler : NSObject <NSPopoverDelegate> {
+@interface QBPopover : NSObject <NSPopoverDelegate> {
 @public
-    NSStatusItem *statusItem;
     NSPopover *popover;
-    NSWindow *backingWindow;
-    NSView *attachedView;
-    void (*onClick)(void);
+    NSView *web;   // Retained while the popover is open.
+    NSView *home;  // The window's content view, retained while the popover is open.
     void (*onClose)(void);
 }
 @end
 
-static QBMacTrayHandler *s_handler = nil;
+static QBPopover *s_panel = nil;
 
-@implementation QBMacTrayHandler
-- (instancetype)initWithIcon:(const uint8_t *)bytes len:(size_t)len click:(void (*)(void))click close:(void (*)(void))close {
-    if ((self = [super init])) {
-        onClick = click;
-        onClose = close;
-        NSData *data = [NSData dataWithBytes:bytes length:len];
-        NSImage *img = [[NSImage alloc] initWithData:data];
-        [img setSize:NSMakeSize(18.0, 18.0)];
-        [img setTemplate:YES];
-
-        statusItem = [[[NSStatusBar systemStatusBar] statusItemWithLength:NSVariableStatusItemLength] retain];
-        statusItem.button.image = img;
-        statusItem.button.toolTip = @"QuickBuds";
-        statusItem.button.target = self;
-        statusItem.button.action = @selector(handleClick:);
-        [img release];
-    }
-    return self;
-}
-
-- (void)handleClick:(id)sender {
-    if (popover && [popover isShown]) {
-        [popover performClose:sender];
-        return;
-    }
-    if (onClick) onClick();
-}
-
+@implementation QBPopover
 - (void)popoverDidClose:(NSNotification *)notification {
-    NSPopover *closedPopover = (NSPopover *)notification.object;
-    if (closedPopover != popover) return;
-
-    if (backingWindow && attachedView) {
-        NSView *container = [backingWindow contentView];
-        if (container) {
-            attachedView.frame = container.bounds;
-            attachedView.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
-            [container addSubview:attachedView];
-        }
-    }
-    popover.contentViewController = nil;
+    // The web view goes home, so nothing of the window stays referenced while the panel is closed.
+    web.frame = home.bounds;
+    [home addSubview:web];
+    [web release];
+    web = nil;
+    [home release];
+    home = nil;
     popover.delegate = nil;
-    [popover release];
+    [popover autorelease];
     popover = nil;
-    if (onClose) onClose();
-}
-
-- (void)dealloc {
-    [attachedView release];
-    if (popover) {
-        popover.delegate = nil;
-        [popover release];
-    }
-    if (statusItem) {
-        [[NSStatusBar systemStatusBar] removeStatusItem:statusItem];
-        [statusItem release];
-    }
-    [super dealloc];
+    onClose();
 }
 @end
 
-void qb_macos_tray_init(const uint8_t *icon_bytes, size_t icon_len, void (*on_click)(void), void (*on_close)(void)) {
-    if (s_handler) return;
-    s_handler = [[QBMacTrayHandler alloc] initWithIcon:icon_bytes len:icon_len click:on_click close:on_close];
-}
-
-bool qb_macos_popover_is_shown(void) {
-    return s_handler && s_handler->popover && [s_handler->popover isShown];
-}
-
-void qb_macos_popover_show(void *ns_win_ptr, double width, double height) {
-    if (!s_handler || !ns_win_ptr) return;
-    NSWindow *win = (NSWindow *)ns_win_ptr;
-    if (s_handler->popover && [s_handler->popover isShown]) {
-        s_handler->popover.contentSize = NSMakeSize(width, height);
-        return;
+/// Opens the popover under the icon. False: the icon or the web view is missing.
+bool qb_popover_show(void *status_item, void *ns_window, double width, double height, void (*on_close)(void)) {
+    if (!s_panel) s_panel = [[QBPopover alloc] init];
+    if (s_panel->popover) return true;
+    NSStatusBarButton *button = ((NSStatusItem *)status_item).button;
+    NSView *home = ((NSWindow *)ns_window).contentView;
+    NSView *web = nil;
+    for (NSView *v in home.subviews) {
+        if ([v isKindOfClass:NSClassFromString(@"WKWebView")]) web = v;
     }
-    NSStatusBarButton *btn = s_handler->statusItem.button;
-    if (!btn) return;
+    if (!button || !web) return false;
 
-    if (s_handler->backingWindow && s_handler->backingWindow != win) {
-        [s_handler->attachedView release];
-        s_handler->attachedView = nil;
-        s_handler->backingWindow = nil;
-    }
-
-    NSView *view = s_handler->attachedView;
-    if (!view) {
-        NSView *container = [win contentView];
-        view = container.subviews.firstObject;
-    }
-    if (!view) return;
-    [win orderOut:nil];
-
-    view.hidden = NO;
-    view.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+    s_panel->onClose = on_close;
+    s_panel->web = [web retain];
+    s_panel->home = [home retain];
+    NSRect frame = NSMakeRect(0, 0, width, height);
     NSViewController *vc = [[NSViewController alloc] init];
-    vc.view = view;
+    vc.view = [[[NSView alloc] initWithFrame:frame] autorelease];
+    web.frame = frame;
+    web.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+    [vc.view addSubview:web];
 
-    [s_handler->attachedView release];
-    s_handler->attachedView = [view retain];
-    s_handler->backingWindow = win;
-
-    if (s_handler->popover) {
-        s_handler->popover.delegate = nil;
-        [s_handler->popover release];
-    }
-    NSPopover *pop = [[NSPopover alloc] init];
-    pop.behavior = NSPopoverBehaviorTransient;
-    pop.animates = YES;
-    pop.delegate = s_handler;
-    pop.contentViewController = vc;
-    pop.contentSize = NSMakeSize(width, height);
-    s_handler->popover = pop;
+    NSPopover *p = [[NSPopover alloc] init];
+    p.behavior = NSPopoverBehaviorTransient;
+    p.delegate = s_panel;
+    p.contentViewController = vc;
+    p.contentSize = frame.size;
     [vc release];
-
-    [pop showRelativeToRect:btn.bounds ofView:btn preferredEdge:NSRectEdgeMinY];
+    s_panel->popover = p;
     [NSApp activateIgnoringOtherApps:YES];
+    [p showRelativeToRect:button.bounds ofView:button preferredEdge:NSRectEdgeMinY];
+    [web.window makeFirstResponder:web];
+    return true;
 }
 
-void qb_macos_popover_forget_window(void *ns_win_ptr) {
-    if (!s_handler || !ns_win_ptr || s_handler->backingWindow != (NSWindow *)ns_win_ptr) return;
-    [s_handler->attachedView release];
-    s_handler->attachedView = nil;
-    s_handler->backingWindow = nil;
+bool qb_popover_shown(void) { return s_panel && s_panel->popover; }
+
+void qb_popover_resize(double width, double height) {
+    if (qb_popover_shown()) s_panel->popover.contentSize = NSMakeSize(width, height);
 }
 
-void qb_macos_popover_resize(double width, double height) {
-    if (!s_handler || !s_handler->popover || ![s_handler->popover isShown]) return;
-    s_handler->popover.contentSize = NSMakeSize(width, height);
-}
-
-void qb_macos_popover_close(void) {
-    if (!s_handler || !s_handler->popover || ![s_handler->popover isShown]) return;
-    [s_handler->popover performClose:nil];
+/// True: the popover was open and closes now; `on_close` runs when it is gone.
+bool qb_popover_close(void) {
+    if (!qb_popover_shown()) return false;
+    [s_panel->popover close];
+    return true;
 }

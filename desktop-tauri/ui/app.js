@@ -472,7 +472,7 @@ function buildWindow(){
       <div class="row" id="qsRow" hidden>${ic('tray')}<div class="txt"><div class="t">${$t('qs_card_title')} ${$t('experimental_tag')}</div><div class="s">${$t('qs_card_sub')}</div></div>${sw('qs')}</div>
       <div class="row" id="qsStyleRow" hidden>${ic('tray')}<div class="txt"><div class="t">${$t('qs_native_title')}</div><div class="s">${$t('qs_native_sub')}</div></div>${sw('qsWin')}</div>
       ${swRow('tray',$t('settings_connect_popup_title')+' '+$t('experimental_tag'),$t('settings_connect_popup_sub'),'popup')}
-      <div class="row">${ic('tray')}<div class="txt"><div class="t">${$t('panel_corner_title')}</div><div class="s">${$t('panel_corner_sub')}</div></div><button class="sel press pick" data-act="cornerdlg" id="cornerBtn" style="width:200px">${$t('panel_corner_auto')}</button></div>
+      <div class="row" id="cornerRow">${ic('tray')}<div class="txt"><div class="t">${$t('panel_corner_title')}</div><div class="s">${$t('panel_corner_sub')}</div></div><button class="sel press pick" data-act="cornerdlg" id="cornerBtn" style="width:200px">${$t('panel_corner_auto')}</button></div>
       <div class="row">${ic('connectMode')}<div class="txt"><div class="t">${$t('settings_anc_connect_title','Noise control on connect')}</div><div class="s">${$t('settings_anc_connect_sub','Choose what mode to apply when earbuds connect')}</div></div><button class="sel press pick" data-act="ancconndlg" id="ancConnBtn" style="width:200px">${$t('anc_connect_keep',"Keep earbuds' mode")}</button></div>
       ${swRow('anc',$t('settings_anc_pick_title'),$t('settings_anc_pick_sub'),'ancPick')}
       ${swRow('battery',$t('settings_clear_battery_title'),$t('settings_clear_battery_sub'),'hide')}
@@ -1627,8 +1627,6 @@ if(window.__TAURI__){
 (window.__READY||Promise.resolve()).then(()=>{
 if(document.documentElement.classList.contains('native')&&window.__TAURI__){
   const w=window.__TAURI__.window.getCurrentWindow();
-  if(/Macintosh|Mac OS X/.test(navigator.userAgent))document.documentElement.classList.add('macos');
-  if(/Windows/.test(navigator.userAgent))document.documentElement.classList.add('winos');
   const root=document.documentElement;
   const isMac=/Macintosh|Mac OS X/.test(navigator.userAgent);
   if(isMac)root.classList.add('macos');
