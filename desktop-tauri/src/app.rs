@@ -14,7 +14,8 @@ pub const LANGUAGES: &[&str] = &[
 
 /// The settings the page may write, with the type each one holds.
 const KEYS: &[&str] = &["anc_pick_first", "usage_ping", "clear_battery", "dev_tools_button", "update_auto", "update_beta", "connect_popup", "qs_native"];
-const STR_KEYS: &[&str] = &["anc_on_connect"];
+/// `style`: the UI keeps the style itself; this copy is for the header of a report (`report.rs`).
+const STR_KEYS: &[&str] = &["anc_on_connect", "style"];
 
 /// The release the last update check found.
 static FOUND: Mutex<Option<Release>> = Mutex::new(None);

@@ -4,6 +4,7 @@ import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.os.Build
 import android.provider.Settings
+import com.spizganed.quickbuds.bluetooth.BudsService
 import com.spizganed.quickbuds.bluetooth.PacketLogger
 import com.spizganed.quickbuds.protocol.Capabilities
 import com.spizganed.quickbuds.protocol.ModelCatalog
@@ -24,10 +25,16 @@ object ProblemReport {
     /** One report. [categories] are [CATEGORIES] values; [log] is null when the person turned it off. */
     class Report(val model: String, val categories: List<String>, val description: String, val log: String?, val crash: Boolean)
 
+    /** [ThemeRes.style] by index, with the names the desktop app uses. */
+    private val STYLES = listOf("quickbuds", "pixel", "material", "glass")
+
     /** The Category options, in the Worker's own words (it drops any other value, report-worker/src/index.js). */
     val CATEGORIES = listOf("UI", "Lag", "Connection", "Feature not working", "Battery", "Other")
 
-    /** The log's first line: phone, Android, QuickBuds, buds model and firmware. Exported logs start with it too. */
+    /**
+     * The log's first line: phone, Android, QuickBuds, buds model and firmware. The second: the settings that explain a
+     * report (the background service, report 388, and the app style). Exported logs start with them too.
+     */
     fun header(c: Context): String {
         val p = c.getSharedPreferences(ThemeRes.PREFS_NAME, Context.MODE_PRIVATE)
         val model = ModelCatalog.reportModel(c)?.second ?: p.getString(ModelCatalog.KEY_DEVICE_NAME, null) ?: "unknown buds"
@@ -37,7 +44,8 @@ object ProblemReport {
         val fw = sc?.optJSONArray("firmware")?.let { a -> (0 until a.length()).joinToString("/") { a.getString(it) } }
             ?: Capabilities.firmware(c) ?: "?"
         return "QuickBuds ${UpdateChecker.installed(c)} | ${Build.MANUFACTURER} ${Build.MODEL} | " +
-            "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) | $model ($id) firmware $fw"
+            "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) | $model ($id) firmware $fw\n" +
+            "Settings: background service ${if (BudsService.backgroundAllowed(c)) "on" else "off"} | style ${STYLES[ThemeRes.style(c)]}"
     }
 
     /**

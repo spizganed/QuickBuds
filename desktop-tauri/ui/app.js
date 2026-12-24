@@ -175,6 +175,8 @@ function apply(){
   document.getElementById('desk').style.background=WALLS[typeof S.wall==='number'?S.wall:0].css;
   sync(p);
   if(S.style==='pixel'&&lastStyle!=='pixel')requestAnimationFrame(()=>pixelize(document));
+  // Rust writes the style in the header of a report.
+  if(window.__TAURI__&&S.style!==lastStyle)window.__TAURI__.core.invoke('set_setting',{key:'style',value:S.style});
   lastStyle=S.style;save();
 }
 

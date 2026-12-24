@@ -9,11 +9,12 @@ const WORKER: &str = "https://quickbuds-report.spizganed.workers.dev/report";
 /// The Category options, in the Worker's own words; it drops any other value (report-worker/src/index.js).
 pub const CATEGORIES: [&str; 6] = ["UI", "Lag", "Connection", "Feature not working", "Battery", "Other"];
 
-/// The first line of a sent or exported log: app, computer, system, buds model and firmware.
+/// The first line of a sent or exported log: app, computer, system, buds model and firmware. The second: the app style.
 pub fn header(s: &Snapshot) -> String {
     let model = s.model.and_then(|m| m["name"].as_str()).unwrap_or(if s.name.is_empty() { "unknown buds" } else { s.name.as_str() });
     let id = s.model.and_then(|m| m["id"].as_str()).unwrap_or("?");
-    format!("{} | {model} ({id}) firmware {}", app_header(), s.firmware.as_deref().unwrap_or("?"))
+    format!("{} | {model} ({id}) firmware {}\nSettings: style {}", app_header(), s.firmware.as_deref().unwrap_or("?"),
+        crate::load_settings()["style"].as_str().unwrap_or("?"))
 }
 
 /// App, computer and system: the first line of `log.txt` (`crash.rs`), before any buds are known.
