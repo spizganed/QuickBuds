@@ -374,13 +374,16 @@ pub const EQ_DELETE: u8 = 0x03;
 
 pub const EQ_GAIN: i32 = 6;
 
+/// The gain range of a new preset, [`Preset::tag`].
+pub const EQ_RANGE: [u8; 2] = [(-EQ_GAIN) as i8 as u8, EQ_GAIN as u8];
+
 /// HeyMelody's bands where the model gives none (`customEqBands`).
 pub const EQ_DEFAULT_FREQS: [u16; 6] = [62, 250, 1000, 4000, 8000, 16000];
 
 impl Preset {
     pub fn new(name: &str, freqs: Vec<u16>) -> Preset {
         let gains = vec![0; freqs.len()];
-        Preset { id: 0, name: name.into(), freqs, gains, selected: false, tag: [(-EQ_GAIN) as i8 as u8, EQ_GAIN as u8] }
+        Preset { id: 0, name: name.into(), freqs, gains, selected: false, tag: EQ_RANGE }
     }
 
     /// `0x0418` payload: `<action> <tag> <id> <nameLen> <name> <bandCount> [freq u16 LE, gain s8]...`

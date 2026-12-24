@@ -959,7 +959,7 @@ push 0x0508 FB 05 <level> <band>              one band changed
 - The T310 does not answer `0x0124`. It answers `0x012C` with all three bands: `00 03 FB 05 03 01 FB 05 FD 02 FB 05 02 03` is low +3, medium -3, high +2 `[CAPTURE]`. Bitmap bit 54 gates `0x012C` in realme Link; the T310 sets it. The app reads it after each EQ read.
 - A built-in preset write (`0x0406`) changes the three bands. Bass Boost on the T310 set +3, -2, +2 `[CAPTURE]`.
 
-- A preset in the list: `<selected> <min> <max> <id> <nameLen> <name> <bands> <bands...>` `[VENDOR]`. `FA 06` is gain -6..+6. `FB 05` is -5..+5. The tag bytes are `FA 06` in every frame seen `[VENDOR]`.
+- A preset in the list: `<selected> <min> <max> <id> <nameLen> <name> <bands> <bands...>` `[VENDOR]`. `FA 06` is gain -6..+6. `FB 05` is -5..+5. The tag bytes are `FA 06` in every vendor frame seen `[VENDOR]`. Our Android app created presets with `00 00` from 6.4.0-beta.1 to 6.6.6-beta.1: realme Buds Air 5 keep `00 00`, and its bands still change the sound (report 389). A new preset gets `FA 06`, and a save corrects an old one.
 - `0x0418` actions:
   - `01` create. Send id `00`. The buds assign it and return it in the reply.
   - `02` save and select. Send the whole preset, every time, also on every drag step and every rename.

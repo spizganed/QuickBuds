@@ -261,6 +261,19 @@ fn an_anc_write_shows_only_what_the_buds_report() {
     assert!(sent(&d.on_bytes(end + 6, 0, &build_packet(0x8404, 5, &[0]))).is_empty());
 }
 
+/// A preset the Android app created with the range 0 to 0 (report 389) gets the real range at its next select or edit.
+#[test]
+fn a_saved_preset_with_no_gain_range_gets_one() {
+    use buds_core::types::{Preset, EQ_RANGE};
+    let mut d = Driver::new(Settings { model_manual: Some("065414".into()), ..Default::default() });
+    let end = init(&mut d);
+    let p = Preset { tag: [0, 0], id: 4, ..Preset::new("A", vec![62]) };
+    let mut frames: Vec<Vec<u8>> = Vec::new();
+    for e in d.command(end + 1, Cmd::EqSave(p)) { if let Effect::Send(f) = e { frames.push(f); } }
+    let f = frames.iter().find(|f| cmd_of(f) == 0x0418).expect("a save");
+    assert_eq!(f[9..13], [0x02, EQ_RANGE[0], EQ_RANGE[1], 4]);
+}
+
 /// A noise pick shows as pending until the buds report it. The read-back can still have the old mode (Buds Z2, report 387).
 #[test]
 fn an_anc_pick_stays_pending_until_the_buds_report_it() {

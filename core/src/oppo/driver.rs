@@ -1101,7 +1101,12 @@ impl Driver {
             }
             // The writes below change no state: the read-back after each one (or the buds' push) sets it.
             Cmd::EqBuiltIn(id) => self.eq_write(Step::Write(cmd::eq_select(id), Pending::Eq(id))),
-            Cmd::EqSave(p) => { let f = (CMD_SAVE_CUSTOM_EQ, p.encode(EQ_SAVE)); self.eq_write(Step::Write(f, Pending::EqSave(p))) }
+            Cmd::EqSave(mut p) => {
+                // The Android app created presets with the range 0 to 0 up to 6.6.6-beta.1 (report 389), and the buds keep it.
+                if p.tag == [0, 0] { p.tag = EQ_RANGE; }
+                let f = (CMD_SAVE_CUSTOM_EQ, p.encode(EQ_SAVE));
+                self.eq_write(Step::Write(f, Pending::EqSave(p)))
+            }
             // No value waits: the buds assign and renumber ids.
             Cmd::EqCreate(p) => self.eq_write(tx((CMD_SAVE_CUSTOM_EQ, p.encode(EQ_CREATE)))),
             Cmd::EqDelete(p) => self.eq_write(tx((CMD_SAVE_CUSTOM_EQ, p.encode(EQ_DELETE)))),

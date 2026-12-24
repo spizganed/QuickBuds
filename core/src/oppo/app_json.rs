@@ -9,9 +9,9 @@ use crate::cmd;
 use crate::driver::{unhex, Brand, BudsDriver, Effect};
 use crate::model::{Common, Wear};
 use crate::oppo::driver::{Cmd, Driver, EqSaved, Status};
-use crate::types::Preset;
+use crate::types::{Preset, EQ_RANGE};
 
-/// One preset as JSON: `id`, `name`, `freqs`, `gains`, `selected`, `tag`.
+/// One preset as JSON: `id`, `name`, `freqs`, `gains`, `selected`, `tag`. A new preset has no `tag`: it gets [`EQ_RANGE`].
 fn preset(p: &Value) -> Preset {
     let nums = |x: &Value| x.as_array().map(|a| a.iter().filter_map(Value::as_i64).collect::<Vec<_>>()).unwrap_or_default();
     let tag = nums(&p["tag"]);
@@ -21,7 +21,7 @@ fn preset(p: &Value) -> Preset {
         freqs: nums(&p["freqs"]).into_iter().map(|f| f as u16).collect(),
         gains: nums(&p["gains"]).into_iter().map(|g| g as i8).collect(),
         selected: p["selected"].as_bool().unwrap_or(false),
-        tag: [tag.first().copied().unwrap_or(0) as u8, tag.get(1).copied().unwrap_or(0) as u8],
+        tag: if let [min, max] = tag[..] { [min as u8, max as u8] } else { EQ_RANGE },
     }
 }
 
@@ -225,6 +225,14 @@ mod tests {
         assert!(ok(r#"{"c":"eqSave","preset":{"id":1,"name":"A","freqs":[100],"gains":[2],"tag":[250,6]}}"#));
         assert!(!ok(r#"{"c":"anc"}"#));
         assert!(!ok(r#"{"c":"nope"}"#));
+    }
+
+    #[test]
+    fn a_new_preset_gets_the_gain_range() {
+        // The Android create command has no `tag`; the frame is the one realme Link sends (Air 5 capture).
+        let v = serde_json::json!({ "c": "eqCreate", "preset": { "id": 0, "name": "Custom1", "freqs": [62], "gains": [0] } });
+        let Some(Cmd::EqCreate(p)) = command(&v) else { panic!("no create") };
+        assert_eq!(p.encode(crate::types::EQ_CREATE)[..5], [0x01, 0xFA, 0x06, 0x00, 0x07]);
     }
 
     fn golden(ops: &str) -> Vec<(u16, Vec<u8>)> {
