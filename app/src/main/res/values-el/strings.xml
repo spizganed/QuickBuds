@@ -594,7 +594,7 @@
     <string name="welcome_body">Λίγα βήματα ρυθμίζουν το QuickBuds. Κάθε επιλογή αλλάζει αργότερα στις Ρυθμίσεις.</string>
     <string name="welcome_done">Τέλος</string>
     <string name="setup_perm_title">Άδειες</string>
-    <string name="setup_perm_body">Το QuickBuds χρειάζεται Bluetooth για να μιλά με τα ακουστικά σου. Το Android απαιτεί ειδοποίηση για την υπηρεσία παρασκηνίου, γι’ αυτό επίτρεψε και τις Ειδοποιήσεις.</string>
+    <string name="setup_perm_body">Το QuickBuds χρειάζεται Bluetooth για να μιλά με τα ακουστικά σου. Το Android απαιτεί ειδοποίηση για τη σύνδεση στο παρασκήνιο, γι’ αυτό επίτρεψε και τις Ειδοποιήσεις.</string>
     <string name="setup_perm_bt">Bluetooth</string>
     <string name="setup_perm_notif">Ειδοποιήσεις</string>
     <string name="setup_allow">Να επιτραπεί</string>
@@ -615,7 +615,7 @@
     <string name="setup_earbuds_unknown">Δεν υπάρχει ακόμη στη λίστα. Μπορείς να τα δοκιμάσεις.</string>
     <string name="setup_earbuds_need_bt">Επίτρεψε το Bluetooth στην προηγούμενη σελίδα για να δεις τα ακουστικά σου.</string>
     <string name="setup_battery_title">Βελτιστοποίηση μπαταρίας</string>
-    <string name="setup_battery_sub">Αφήνει την υπηρεσία παρασκηνίου να τρέχει</string>
+    <string name="setup_battery_sub">Κρατά τα ακουστικά συνδεδεμένα στο παρασκήνιο</string>
     <string name="setup_widgets_title">Widget</string>
     <string name="setup_widgets_body">Βάλε το QuickBuds στην αρχική οθόνη. Αν ένα κουμπί δεν κάνει τίποτα, πάτα παρατεταμένα την αρχική οθόνη και άνοιξε τα Widget.</string>
     <string name="setup_widgets_add">Προσθήκη</string>

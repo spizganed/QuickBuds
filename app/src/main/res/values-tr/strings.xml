@@ -594,7 +594,7 @@
     <string name="welcome_body">Birkaç adım QuickBuds’ı kurar. Her seçimi sonra Ayarlar’dan değiştirebilirsin.</string>
     <string name="welcome_done">Tamam</string>
     <string name="setup_perm_title">İzinler</string>
-    <string name="setup_perm_body">QuickBuds’ın kulaklıklarınla konuşması için Bluetooth gerekir. Android arka plan hizmeti için bildirim zorunlu tutar, o yüzden Bildirimlere de izin ver.</string>
+    <string name="setup_perm_body">QuickBuds’ın kulaklıklarınla konuşması için Bluetooth gerekir. Android arka plan bağlantısı için bildirim zorunlu tutar, o yüzden Bildirimlere de izin ver.</string>
     <string name="setup_perm_bt">Bluetooth</string>
     <string name="setup_perm_notif">Bildirimler</string>
     <string name="setup_allow">İzin ver</string>
@@ -615,7 +615,7 @@
     <string name="setup_earbuds_unknown">Henüz listede yok. Yine de deneyebilirsin.</string>
     <string name="setup_earbuds_need_bt">Kulaklıklarını görmek için önceki sayfada Bluetooth’a izin ver.</string>
     <string name="setup_battery_title">Pil optimizasyonu</string>
-    <string name="setup_battery_sub">Arka plan hizmetinin çalışmaya devam etmesini sağlar</string>
+    <string name="setup_battery_sub">Kulaklıkları arka planda bağlı tutar</string>
     <string name="setup_widgets_title">Widget’lar</string>
     <string name="setup_widgets_body">QuickBuds’ı ana ekrana koy. Bir düğme bir şey yapmıyorsa ana ekrana uzun bas ve Widget’ları aç.</string>
     <string name="setup_widgets_add">Ekle</string>

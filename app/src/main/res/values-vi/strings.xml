@@ -596,7 +596,7 @@
     <string name="welcome_body">Vài bước sẽ thiết lập QuickBuds. Bạn có thể đổi mọi lựa chọn sau trong Cài đặt.</string>
     <string name="welcome_done">Xong</string>
     <string name="setup_perm_title">Quyền</string>
-    <string name="setup_perm_body">QuickBuds cần Bluetooth để trò chuyện với tai nghe của bạn. Android yêu cầu thông báo cho dịch vụ nền, vì vậy hãy cho phép cả Thông báo.</string>
+    <string name="setup_perm_body">QuickBuds cần Bluetooth để trò chuyện với tai nghe của bạn. Android yêu cầu thông báo cho kết nối trong nền, vì vậy hãy cho phép cả Thông báo.</string>
     <string name="setup_perm_bt">Bluetooth</string>
     <string name="setup_perm_notif">Thông báo</string>
     <string name="setup_allow">Cho phép</string>
@@ -617,7 +617,7 @@
     <string name="setup_earbuds_unknown">Chưa có trong danh sách. Bạn vẫn có thể thử.</string>
     <string name="setup_earbuds_need_bt">Hãy cho phép Bluetooth ở trang trước để thấy tai nghe của bạn.</string>
     <string name="setup_battery_title">Tối ưu hóa pin</string>
-    <string name="setup_battery_sub">Cho phép dịch vụ nền tiếp tục chạy</string>
+    <string name="setup_battery_sub">Giữ tai nghe kết nối trong nền</string>
     <string name="setup_widgets_title">Tiện ích</string>
     <string name="setup_widgets_body">Đặt QuickBuds lên màn hình chính. Nếu nút không phản hồi, hãy nhấn giữ màn hình chính và mở Tiện ích.</string>
     <string name="setup_widgets_add">Thêm</string>

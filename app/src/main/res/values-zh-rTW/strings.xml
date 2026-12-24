@@ -596,7 +596,7 @@
     <string name="welcome_body">幾個步驟就能設定好 QuickBuds。每個選擇之後都可以在設定中變更。</string>
     <string name="welcome_done">完成</string>
     <string name="setup_perm_title">權限</string>
-    <string name="setup_perm_body">QuickBuds 需要藍牙才能與耳機通訊。Android 要求背景服務顯示通知，因此也請允許通知。</string>
+    <string name="setup_perm_body">QuickBuds 需要藍牙才能與耳機通訊。Android 要求背景連線顯示通知，因此也請允許通知。</string>
     <string name="setup_perm_bt">藍牙</string>
     <string name="setup_perm_notif">通知</string>
     <string name="setup_allow">允許</string>
@@ -617,7 +617,7 @@
     <string name="setup_earbuds_unknown">尚未在清單中。仍然可以嘗試。</string>
     <string name="setup_earbuds_need_bt">請在上一頁允許藍牙，才能看到你的耳機。</string>
     <string name="setup_battery_title">電池最佳化</string>
-    <string name="setup_battery_sub">讓背景服務持續執行</string>
+    <string name="setup_battery_sub">讓耳機在背景保持連線</string>
     <string name="setup_widgets_title">小工具</string>
     <string name="setup_widgets_body">把 QuickBuds 放到主畫面。如果按鈕沒反應，請長按主畫面並開啟小工具。</string>
     <string name="setup_widgets_add">新增</string>

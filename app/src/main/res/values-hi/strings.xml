@@ -596,7 +596,7 @@
     <string name="welcome_body">कुछ चरणों में QuickBuds सेट हो जाता है। हर विकल्प बाद में सेटिंग में बदला जा सकता है।</string>
     <string name="welcome_done">हो गया</string>
     <string name="setup_perm_title">अनुमतियाँ</string>
-    <string name="setup_perm_body">QuickBuds को आपके इयरबड्स से बात करने के लिए ब्लूटूथ चाहिए। Android बैकग्राउंड सेवा के लिए नोटिफ़िकेशन ज़रूरी मानता है, इसलिए नोटिफ़िकेशन भी अनुमति दें।</string>
+    <string name="setup_perm_body">QuickBuds को आपके इयरबड्स से बात करने के लिए ब्लूटूथ चाहिए। Android बैकग्राउंड कनेक्शन के लिए नोटिफ़िकेशन ज़रूरी मानता है, इसलिए नोटिफ़िकेशन भी अनुमति दें।</string>
     <string name="setup_perm_bt">ब्लूटूथ</string>
     <string name="setup_perm_notif">सूचनाएँ</string>
     <string name="setup_allow">अनुमति दें</string>
@@ -617,7 +617,7 @@
     <string name="setup_earbuds_unknown">अभी सूची में नहीं है। फिर भी आज़मा सकते हैं।</string>
     <string name="setup_earbuds_need_bt">अपने इयरबड्स देखने के लिए पिछले पेज पर ब्लूटूथ की अनुमति दें।</string>
     <string name="setup_battery_title">बैटरी ऑप्टिमाइज़ेशन</string>
-    <string name="setup_battery_sub">बैकग्राउंड सेवा को चलने देता है</string>
+    <string name="setup_battery_sub">बैकग्राउंड में ईयरबड को जुड़ा रखता है</string>
     <string name="setup_widgets_title">विजेट</string>
     <string name="setup_widgets_body">QuickBuds को होम स्क्रीन पर रखें। कोई बटन कुछ न करे तो होम स्क्रीन को देर तक दबाएँ और विजेट खोलें।</string>
     <string name="setup_widgets_add">जोड़ें</string>

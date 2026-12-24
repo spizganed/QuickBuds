@@ -594,7 +594,7 @@
     <string name="welcome_body">Câțiva pași configurează QuickBuds. Poți schimba fiecare alegere mai târziu în Setări.</string>
     <string name="welcome_done">Gata</string>
     <string name="setup_perm_title">Permisiuni</string>
-    <string name="setup_perm_body">QuickBuds are nevoie de Bluetooth ca să comunice cu căștile tale. Android cere o notificare pentru serviciul din fundal, așa că permite și Notificările.</string>
+    <string name="setup_perm_body">QuickBuds are nevoie de Bluetooth ca să comunice cu căștile tale. Android cere o notificare pentru conexiunea din fundal, așa că permite și Notificările.</string>
     <string name="setup_perm_bt">Bluetooth</string>
     <string name="setup_perm_notif">Notificări</string>
     <string name="setup_allow">Permite</string>
@@ -615,7 +615,7 @@
     <string name="setup_earbuds_unknown">Nu e încă în listă. Poți încerca oricum.</string>
     <string name="setup_earbuds_need_bt">Permite Bluetooth pe pagina anterioară ca să vezi căștile.</string>
     <string name="setup_battery_title">Optimizarea bateriei</string>
-    <string name="setup_battery_sub">Lasă serviciul din fundal să ruleze în continuare</string>
+    <string name="setup_battery_sub">Ține căștile conectate în fundal</string>
     <string name="setup_widgets_title">Widgeturi</string>
     <string name="setup_widgets_body">Pune QuickBuds pe ecranul principal. Dacă un buton nu face nimic, ține apăsat pe ecranul principal și deschide Widgeturi.</string>
     <string name="setup_widgets_add">Adaugă</string>

@@ -594,7 +594,7 @@
     <string name="welcome_body">Beberapa langkah menyediakan QuickBuds. Setiap pilihan boleh diubah kemudian dalam Tetapan.</string>
     <string name="welcome_done">Selesai</string>
     <string name="setup_perm_title">Kebenaran</string>
-    <string name="setup_perm_body">QuickBuds memerlukan Bluetooth untuk berhubung dengan fon telinga anda. Android mewajibkan pemberitahuan untuk perkhidmatan latar belakang, jadi benarkan juga Pemberitahuan.</string>
+    <string name="setup_perm_body">QuickBuds memerlukan Bluetooth untuk berhubung dengan fon telinga anda. Android mewajibkan pemberitahuan untuk sambungan di latar belakang, jadi benarkan juga Pemberitahuan.</string>
     <string name="setup_perm_bt">Bluetooth</string>
     <string name="setup_perm_notif">Pemberitahuan</string>
     <string name="setup_allow">Benarkan</string>
@@ -615,7 +615,7 @@
     <string name="setup_earbuds_unknown">Belum ada dalam senarai. Anda masih boleh mencubanya.</string>
     <string name="setup_earbuds_need_bt">Benarkan Bluetooth pada halaman sebelumnya untuk melihat fon telinga anda.</string>
     <string name="setup_battery_title">Pengoptimuman bateri</string>
-    <string name="setup_battery_sub">Membiarkan perkhidmatan latar belakang terus berjalan</string>
+    <string name="setup_battery_sub">Memastikan earbud kekal bersambung di latar belakang</string>
     <string name="setup_widgets_title">Widget</string>
     <string name="setup_widgets_body">Letakkan QuickBuds pada skrin utama. Jika butang tidak berfungsi, tekan lama skrin utama dan buka Widget.</string>
     <string name="setup_widgets_add">Tambah</string>

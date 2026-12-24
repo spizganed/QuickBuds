@@ -594,7 +594,7 @@
     <string name="welcome_body">몇 단계로 QuickBuds를 설정합니다. 모든 선택은 나중에 설정에서 바꿀 수 있습니다.</string>
     <string name="welcome_done">완료</string>
     <string name="setup_perm_title">권한</string>
-    <string name="setup_perm_body">QuickBuds는 이어버드와 통신하려면 Bluetooth가 필요합니다. Android는 백그라운드 서비스에 알림을 요구하므로 알림도 허용하세요.</string>
+    <string name="setup_perm_body">QuickBuds는 이어버드와 통신하려면 Bluetooth가 필요합니다. Android는 백그라운드 연결에 알림을 요구하므로 알림도 허용하세요.</string>
     <string name="setup_perm_bt">블루투스</string>
     <string name="setup_perm_notif">알림</string>
     <string name="setup_allow">허용</string>
@@ -615,7 +615,7 @@
     <string name="setup_earbuds_unknown">아직 목록에 없습니다. 그래도 시도해 볼 수 있습니다.</string>
     <string name="setup_earbuds_need_bt">이어버드를 보려면 이전 페이지에서 Bluetooth를 허용하세요.</string>
     <string name="setup_battery_title">배터리 최적화</string>
-    <string name="setup_battery_sub">백그라운드 서비스가 계속 실행되게 합니다</string>
+    <string name="setup_battery_sub">백그라운드에서도 이어버드 연결을 유지합니다</string>
     <string name="setup_widgets_title">위젯</string>
     <string name="setup_widgets_body">QuickBuds를 홈 화면에 놓으세요. 버튼이 반응하지 않으면 홈 화면을 길게 눌러 위젯을 여세요.</string>
     <string name="setup_widgets_add">추가</string>

@@ -594,7 +594,7 @@
     <string name="welcome_body">Ilang hakbang lang para i-set up ang QuickBuds. Mababago mo ang bawat pagpili sa Settings.</string>
     <string name="welcome_done">Tapos</string>
     <string name="setup_perm_title">Mga pahintulot</string>
-    <string name="setup_perm_body">Kailangan ng QuickBuds ang Bluetooth para makausap ang iyong earbuds. Nangangailangan ang Android ng notification para sa background service, kaya payagan din ang Notifications.</string>
+    <string name="setup_perm_body">Kailangan ng QuickBuds ang Bluetooth para makausap ang iyong earbuds. Nangangailangan ang Android ng notification para sa koneksyon sa background, kaya payagan din ang Notifications.</string>
     <string name="setup_perm_bt">Bluetooth</string>
     <string name="setup_perm_notif">Mga notification</string>
     <string name="setup_allow">Payagan</string>
@@ -615,7 +615,7 @@
     <string name="setup_earbuds_unknown">Wala pa sa listahan. Maaari mo pa rin itong subukan.</string>
     <string name="setup_earbuds_need_bt">Payagan ang Bluetooth sa nakaraang pahina para makita ang iyong earbuds.</string>
     <string name="setup_battery_title">Battery optimization</string>
-    <string name="setup_battery_sub">Hinahayaan ang background service na magpatuloy</string>
+    <string name="setup_battery_sub">Pinananatiling konektado ang earbuds sa background</string>
     <string name="setup_widgets_title">Mga widget</string>
     <string name="setup_widgets_body">Ilagay ang QuickBuds sa home screen. Kung walang ginagawa ang isang button, pindutin nang matagal ang home screen at buksan ang Widgets.</string>
     <string name="setup_widgets_add">Idagdag</string>

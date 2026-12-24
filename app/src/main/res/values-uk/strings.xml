@@ -594,7 +594,7 @@
     <string name="welcome_body">Кілька кроків налаштують QuickBuds. Будь-який вибір можна потім змінити в налаштуваннях.</string>
     <string name="welcome_done">Готово</string>
     <string name="setup_perm_title">Дозволи</string>
-    <string name="setup_perm_body">QuickBuds потрібен Bluetooth, щоб спілкуватися з навушниками. Android вимагає сповіщення для фонової служби, тож дозвольте й сповіщення.</string>
+    <string name="setup_perm_body">QuickBuds потрібен Bluetooth, щоб спілкуватися з навушниками. Android вимагає сповіщення для зв’язку у фоні, тож дозвольте й сповіщення.</string>
     <string name="setup_perm_bt">Bluetooth</string>
     <string name="setup_perm_notif">Сповіщення</string>
     <string name="setup_allow">Дозволити</string>
@@ -615,7 +615,7 @@
     <string name="setup_earbuds_unknown">Ще немає в списку. Усе одно можна спробувати.</string>
     <string name="setup_earbuds_need_bt">Дозвольте Bluetooth на попередній сторінці, щоб побачити навушники.</string>
     <string name="setup_battery_title">Оптимізація батареї</string>
-    <string name="setup_battery_sub">Дозволяє фоновій службі працювати далі</string>
+    <string name="setup_battery_sub">Зберігає зв’язок із навушниками у фоні</string>
     <string name="setup_widgets_title">Віджети</string>
     <string name="setup_widgets_body">Додайте QuickBuds на головний екран. Якщо кнопка не працює, утримуйте головний екран і відкрийте «Віджети».</string>
     <string name="setup_widgets_add">Додати</string>

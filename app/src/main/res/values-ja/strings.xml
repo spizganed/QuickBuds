@@ -594,7 +594,7 @@
     <string name="welcome_body">数ステップで QuickBuds を設定します。選択はあとで設定から変えられます。</string>
     <string name="welcome_done">完了</string>
     <string name="setup_perm_title">権限</string>
-    <string name="setup_perm_body">QuickBuds はイヤホンと通信するために Bluetooth が必要です。Android ではバックグラウンドサービスに通知が必須なので、通知も許可してください。</string>
+    <string name="setup_perm_body">QuickBuds はイヤホンと通信するために Bluetooth が必要です。Android ではバックグラウンド接続に通知が必須なので、通知も許可してください。</string>
     <string name="setup_perm_bt">Bluetooth</string>
     <string name="setup_perm_notif">通知</string>
     <string name="setup_allow">許可</string>
@@ -615,7 +615,7 @@
     <string name="setup_earbuds_unknown">まだリストにありません。試すことはできます。</string>
     <string name="setup_earbuds_need_bt">イヤホンを表示するには、前のページで Bluetooth を許可してください。</string>
     <string name="setup_battery_title">電池の最適化</string>
-    <string name="setup_battery_sub">バックグラウンドサービスを動かし続けます</string>
+    <string name="setup_battery_sub">バックグラウンドでもイヤホンの接続を保ちます</string>
     <string name="setup_widgets_title">ウィジェット</string>
     <string name="setup_widgets_body">QuickBuds をホーム画面に置きます。ボタンが反応しないときは、ホーム画面を長押ししてウィジェットを開いてください。</string>
     <string name="setup_widgets_add">追加</string>

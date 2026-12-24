@@ -594,7 +594,7 @@
     <string name="welcome_body">Een paar stappen stellen QuickBuds in. Je kunt elke keuze later wijzigen in Instellingen.</string>
     <string name="welcome_done">Klaar</string>
     <string name="setup_perm_title">Machtigingen</string>
-    <string name="setup_perm_body">QuickBuds heeft Bluetooth nodig om met je oordopjes te praten. Android eist een melding voor de achtergrondservice, dus sta ook Meldingen toe.</string>
+    <string name="setup_perm_body">QuickBuds heeft Bluetooth nodig om met je oordopjes te praten. Android eist een melding voor de verbinding op de achtergrond, dus sta ook Meldingen toe.</string>
     <string name="setup_perm_bt">Bluetooth</string>
     <string name="setup_perm_notif">Meldingen</string>
     <string name="setup_allow">Toestaan</string>
@@ -615,7 +615,7 @@
     <string name="setup_earbuds_unknown">Nog niet in de lijst. Je kunt ze toch proberen.</string>
     <string name="setup_earbuds_need_bt">Sta Bluetooth toe op de vorige pagina om je oordopjes te zien.</string>
     <string name="setup_battery_title">Batterijoptimalisatie</string>
-    <string name="setup_battery_sub">Laat de achtergrondservice doorlopen</string>
+    <string name="setup_battery_sub">Houdt de oordopjes op de achtergrond verbonden</string>
     <string name="setup_widgets_title">Widgets</string>
     <string name="setup_widgets_body">Zet QuickBuds op je startscherm. Doet een knop niets, houd dan het startscherm ingedrukt en open Widgets.</string>
     <string name="setup_widgets_add">Toevoegen</string>

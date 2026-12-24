@@ -594,7 +594,7 @@
     <string name="welcome_body">কয়েকটি ধাপে QuickBuds সেট আপ হয়। প্রতিটি পছন্দ পরে সেটিংসে বদলানো যায়।</string>
     <string name="welcome_done">শেষ</string>
     <string name="setup_perm_title">অনুমতি</string>
-    <string name="setup_perm_body">QuickBuds-এর ইয়ারবাডের সঙ্গে কথা বলতে ব্লুটুথ লাগে। ব্যাকগ্রাউন্ড সার্ভিসের জন্য অ্যান্ড্রয়েডে নোটিফিকেশন বাধ্যতামূলক, তাই নোটিফিকেশনও চালু করুন।</string>
+    <string name="setup_perm_body">QuickBuds-এর ইয়ারবাডের সঙ্গে কথা বলতে ব্লুটুথ লাগে। ব্যাকগ্রাউন্ড সংযোগের জন্য অ্যান্ড্রয়েডে নোটিফিকেশন বাধ্যতামূলক, তাই নোটিফিকেশনও চালু করুন।</string>
     <string name="setup_perm_bt">ব্লুটুথ</string>
     <string name="setup_perm_notif">বিজ্ঞপ্তি</string>
     <string name="setup_allow">অনুমতি দিন</string>
@@ -615,7 +615,7 @@
     <string name="setup_earbuds_unknown">এখনও তালিকায় নেই। তবু চেষ্টা করতে পারেন।</string>
     <string name="setup_earbuds_need_bt">আপনার ইয়ারবাড দেখতে আগের পাতায় ব্লুটুথ অনুমতি দিন।</string>
     <string name="setup_battery_title">ব্যাটারি অপ্টিমাইজেশন</string>
-    <string name="setup_battery_sub">ব্যাকগ্রাউন্ড সার্ভিসকে চলতে দেয়</string>
+    <string name="setup_battery_sub">ব্যাকগ্রাউন্ডে ইয়ারবাড সংযুক্ত রাখে</string>
     <string name="setup_widgets_title">উইজেট</string>
     <string name="setup_widgets_body">QuickBuds হোম স্ক্রিনে রাখুন। কোনো বোতাম কাজ না করলে হোম স্ক্রিনে দীর্ঘক্ষণ চেপে উইজেট খুলুন।</string>
     <string name="setup_widgets_add">যোগ করুন</string>

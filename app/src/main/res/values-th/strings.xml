@@ -596,7 +596,7 @@
     <string name="welcome_body">ไม่กี่ขั้นตอนก็ตั้งค่า QuickBuds ได้ คุณเปลี่ยนทุกตัวเลือกได้ภายหลังในการตั้งค่า</string>
     <string name="welcome_done">เสร็จสิ้น</string>
     <string name="setup_perm_title">สิทธิ์</string>
-    <string name="setup_perm_body">QuickBuds ต้องใช้ Bluetooth เพื่อคุยกับหูฟังของคุณ Android บังคับให้บริการเบื้องหลังมีการแจ้งเตือน โปรดอนุญาตการแจ้งเตือนด้วย</string>
+    <string name="setup_perm_body">QuickBuds ต้องใช้ Bluetooth เพื่อคุยกับหูฟังของคุณ Android บังคับให้การเชื่อมต่อเบื้องหลังมีการแจ้งเตือน โปรดอนุญาตการแจ้งเตือนด้วย</string>
     <string name="setup_perm_bt">บลูทูธ</string>
     <string name="setup_perm_notif">การแจ้งเตือน</string>
     <string name="setup_allow">อนุญาต</string>
@@ -617,7 +617,7 @@
     <string name="setup_earbuds_unknown">ยังไม่มีในรายการ แต่ยังลองใช้ได้</string>
     <string name="setup_earbuds_need_bt">อนุญาต Bluetooth ในหน้าก่อนหน้าเพื่อดูหูฟังของคุณ</string>
     <string name="setup_battery_title">การเพิ่มประสิทธิภาพแบตเตอรี่</string>
-    <string name="setup_battery_sub">ให้บริการเบื้องหลังทำงานต่อไป</string>
+    <string name="setup_battery_sub">เชื่อมต่อหูฟังไว้ในเบื้องหลัง</string>
     <string name="setup_widgets_title">วิดเจ็ต</string>
     <string name="setup_widgets_body">วาง QuickBuds บนหน้าจอหลัก หากปุ่มไม่ทำงาน ให้กดหน้าจอหลักค้างแล้วเปิดวิดเจ็ต</string>
     <string name="setup_widgets_add">เพิ่ม</string>

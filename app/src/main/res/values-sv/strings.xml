@@ -594,7 +594,7 @@
     <string name="welcome_body">Några steg ställer in QuickBuds. Du kan ändra varje val senare i Inställningar.</string>
     <string name="welcome_done">Klar</string>
     <string name="setup_perm_title">Behörigheter</string>
-    <string name="setup_perm_body">QuickBuds behöver Bluetooth för att prata med dina hörlurar. Android kräver en avisering för bakgrundstjänsten, så tillåt även Aviseringar.</string>
+    <string name="setup_perm_body">QuickBuds behöver Bluetooth för att prata med dina hörlurar. Android kräver en avisering för anslutningen i bakgrunden, så tillåt även Aviseringar.</string>
     <string name="setup_perm_bt">Bluetooth</string>
     <string name="setup_perm_notif">Aviseringar</string>
     <string name="setup_allow">Tillåt</string>
@@ -615,7 +615,7 @@
     <string name="setup_earbuds_unknown">Finns inte i listan än. Du kan ändå prova.</string>
     <string name="setup_earbuds_need_bt">Tillåt Bluetooth på föregående sida för att se dina hörlurar.</string>
     <string name="setup_battery_title">Batterioptimering</string>
-    <string name="setup_battery_sub">Låter bakgrundstjänsten fortsätta köra</string>
+    <string name="setup_battery_sub">Håller hörlurarna anslutna i bakgrunden</string>
     <string name="setup_widgets_title">Widgetar</string>
     <string name="setup_widgets_body">Lägg QuickBuds på startskärmen. Om en knapp inte gör något, håll in startskärmen och öppna Widgetar.</string>
     <string name="setup_widgets_add">Lägg till</string>

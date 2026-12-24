@@ -594,7 +594,7 @@
     <string name="welcome_body">Néhány lépésben beállítható a QuickBuds. Minden döntést később módosíthatsz a Beállításokban.</string>
     <string name="welcome_done">Kész</string>
     <string name="setup_perm_title">Engedélyek</string>
-    <string name="setup_perm_body">A QuickBudsnak Bluetooth kell a fülhallgatóval való beszélgetéshez. Az Android értesítést követel a háttérszolgáltatáshoz, ezért az Értesítéseket is engedélyezd.</string>
+    <string name="setup_perm_body">A QuickBudsnak Bluetooth kell a fülhallgatóval való beszélgetéshez. Az Android értesítést követel a háttérben futó kapcsolathoz, ezért az Értesítéseket is engedélyezd.</string>
     <string name="setup_perm_bt">Bluetooth</string>
     <string name="setup_perm_notif">Értesítések</string>
     <string name="setup_allow">Engedélyez</string>
@@ -615,7 +615,7 @@
     <string name="setup_earbuds_unknown">Még nincs a listában. Kipróbálhatod így is.</string>
     <string name="setup_earbuds_need_bt">Engedélyezd a Bluetoothot az előző oldalon, hogy lásd a fülhallgatódat.</string>
     <string name="setup_battery_title">Akkumulátor-optimalizálás</string>
-    <string name="setup_battery_sub">Engedi, hogy a háttérszolgáltatás tovább fusson</string>
+    <string name="setup_battery_sub">A háttérben is csatlakoztatva tartja a fülhallgatót</string>
     <string name="setup_widgets_title">Widgetek</string>
     <string name="setup_widgets_body">Tedd a QuickBudsot a kezdőképernyőre. Ha egy gomb nem csinál semmit, nyomd hosszan a kezdőképernyőt, és nyisd meg a Widgeteket.</string>
     <string name="setup_widgets_add">Hozzáadás</string>

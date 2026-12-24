@@ -594,7 +594,7 @@
     <string name="welcome_body">Quelques étapes configurent QuickBuds. Vous pouvez modifier chaque choix plus tard dans les Réglages.</string>
     <string name="welcome_done">Terminé</string>
     <string name="setup_perm_title">Autorisations</string>
-    <string name="setup_perm_body">QuickBuds a besoin du Bluetooth pour parler à vos écouteurs. Android exige une notification pour le service en arrière-plan, alors autorisez aussi les Notifications.</string>
+    <string name="setup_perm_body">QuickBuds a besoin du Bluetooth pour parler à vos écouteurs. Android exige une notification pour la connexion en arrière-plan, alors autorisez aussi les Notifications.</string>
     <string name="setup_perm_bt">Bluetooth</string>
     <string name="setup_perm_notif">Notifications</string>
     <string name="setup_allow">Autoriser</string>
@@ -615,7 +615,7 @@
     <string name="setup_earbuds_unknown">Pas encore dans la liste. Vous pouvez quand même essayer.</string>
     <string name="setup_earbuds_need_bt">Autorisez le Bluetooth à la page précédente pour voir vos écouteurs.</string>
     <string name="setup_battery_title">Optimisation de la batterie</string>
-    <string name="setup_battery_sub">Laisse le service en arrière-plan continuer à tourner</string>
+    <string name="setup_battery_sub">Garde les écouteurs connectés en arrière-plan</string>
     <string name="setup_widgets_title">Widgets</string>
     <string name="setup_widgets_body">Placez QuickBuds sur votre écran d’accueil. Si un bouton ne fait rien, appuyez longuement sur l’écran d’accueil et ouvrez Widgets.</string>
     <string name="setup_widgets_add">Ajouter</string>
