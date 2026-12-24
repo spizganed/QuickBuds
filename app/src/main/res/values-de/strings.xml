@@ -672,6 +672,9 @@
     <string name="tile_hold_hint">Halte die Kachel %1$s gedrückt, um einen Modus aus einer Liste zu wählen.</string>
     <string name="settings_cycle_sub">Die Modi, die ein Tipp auf Kachel oder Widget durchschaltet</string>
     <string name="settings_tile_title">Modi beim Durchschalten</string>
+    <string name="eq_cycle_title">Presets der Equalizer-Kachel</string>
+    <string name="eq_cycle_sub">Die Presets, durch die die Schnelleinstellungs-Kachel schaltet</string>
+    <string name="eq_cycle_intro">Wähle mindestens 2 Presets. Ein Tipp auf die Equalizer-Kachel springt zum nächsten, in dieser Reihenfolge. Halte die Kachel gedrückt, um ein Preset aus einer Liste zu wählen.</string>
     <string name="widget_cycle_name">Geräuschmodus</string>
     <string name="support_kofi_title">Gefällt dir QuickBuds?</string>
     <string name="support_kofi_body">QuickBuds ist kostenlos und wird von einer Person gebaut. Wenn es dir hilft, hält ein kleines Trinkgeld auf Ko-fi das Projekt am Laufen.</string>

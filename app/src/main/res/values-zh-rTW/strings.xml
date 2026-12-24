@@ -674,6 +674,9 @@
     <string name="tile_hold_hint">長按「%1$s」圖塊，可從清單中選擇任一模式。</string>
     <string name="settings_cycle_sub">點按圖塊或小工具時依序切換的模式</string>
     <string name="settings_tile_title">降噪切換的模式</string>
+    <string name="eq_cycle_title">等化器圖塊預設</string>
+    <string name="eq_cycle_sub">快速設定圖塊依序切換的預設</string>
+    <string name="eq_cycle_intro">至少選擇 2 個預設。點按等化器圖塊會依此順序切換到下一個。長按圖塊可從清單中選擇任何預設。</string>
     <string name="widget_cycle_name">降噪切換</string>
     <string name="support_kofi_title">喜歡 QuickBuds 嗎？</string>
     <string name="support_kofi_body">QuickBuds 免費，由一個人開發。如果它對你有幫助，在 Ko-fi 上的小額贊助能讓它繼續下去。</string>

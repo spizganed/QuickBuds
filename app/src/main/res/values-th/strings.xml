@@ -674,6 +674,9 @@
     <string name="tile_hold_hint">กดค้างที่ไทล์ %1$s เพื่อเลือกโหมดจากรายการ</string>
     <string name="settings_cycle_sub">โหมดที่สลับไปเมื่อแตะไทล์หรือวิดเจ็ต</string>
     <string name="settings_tile_title">โหมดในการสลับเสียง</string>
+    <string name="eq_cycle_title">พรีเซ็ตของไทล์อีควอไลเซอร์</string>
+    <string name="eq_cycle_sub">พรีเซ็ตที่ไทล์การตั้งค่าด่วนสลับไปมา</string>
+    <string name="eq_cycle_intro">เลือกอย่างน้อย 2 พรีเซ็ต แตะไทล์อีควอไลเซอร์เพื่อไปยังพรีเซ็ตถัดไปตามลำดับนี้ แตะไทล์ค้างไว้เพื่อเลือกพรีเซ็ตใดก็ได้จากรายการ</string>
     <string name="widget_cycle_name">สลับโหมดเสียง</string>
     <string name="support_kofi_title">ชอบ QuickBuds ไหม?</string>
     <string name="support_kofi_body">QuickBuds ใช้ฟรีและสร้างโดยคนเพียงคนเดียว หากแอปช่วยคุณได้ ทิปเล็ก ๆ บน Ko-fi ช่วยให้โปรเจกต์เดินต่อไปได้</string>

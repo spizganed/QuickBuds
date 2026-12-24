@@ -672,6 +672,9 @@
     <string name="tile_hold_hint">Tieni premuto il riquadro %1$s per scegliere una modalità da un elenco.</string>
     <string name="settings_cycle_sub">Le modalità che un tocco sul riquadro o sul widget scorre</string>
     <string name="settings_tile_title">Modalità del ciclo rumore</string>
+    <string name="eq_cycle_title">Preset del riquadro Equalizzatore</string>
+    <string name="eq_cycle_sub">I preset che il riquadro Impostazioni rapide scorre</string>
+    <string name="eq_cycle_intro">Scegli almeno 2 preset. Un tocco sul riquadro Equalizzatore passa al successivo, in questo ordine. Tieni premuto il riquadro per scegliere un preset da un elenco.</string>
     <string name="widget_cycle_name">Ciclo rumore</string>
     <string name="support_kofi_title">Ti piace QuickBuds?</string>
     <string name="support_kofi_body">QuickBuds è gratuito e lo fa una sola persona. Se ti aiuta, una piccola mancia su Ko-fi lo tiene in vita.</string>

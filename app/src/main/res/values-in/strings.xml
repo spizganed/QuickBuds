@@ -674,6 +674,9 @@
     <string name="tile_hold_hint">Tahan ubin %1$s untuk memilih mode dari daftar.</string>
     <string name="settings_cycle_sub">Mode yang dilalui saat ubin atau widget diketuk</string>
     <string name="settings_tile_title">Mode siklus kebisingan</string>
+    <string name="eq_cycle_title">Preset kotak Equalizer</string>
+    <string name="eq_cycle_sub">Preset yang dilalui kotak Setelan Cepat</string>
+    <string name="eq_cycle_intro">Pilih minimal 2 preset. Ketukan pada kotak Equalizer berpindah ke preset berikutnya, sesuai urutan ini. Tahan kotak untuk memilih preset apa pun dari daftar.</string>
     <string name="widget_cycle_name">Siklus kebisingan</string>
     <string name="support_kofi_title">Suka QuickBuds?</string>
     <string name="support_kofi_body">QuickBuds gratis dan dibuat oleh satu orang. Jika membantu Anda, tip kecil di Ko-fi membuatnya terus berjalan.</string>

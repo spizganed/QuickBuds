@@ -674,6 +674,9 @@
     <string name="tile_hold_hint">Nhấn giữ ô %1$s để chọn chế độ từ danh sách.</string>
     <string name="settings_cycle_sub">Các chế độ lần lượt đổi khi chạm vào ô hoặc tiện ích</string>
     <string name="settings_tile_title">Chế độ chuyển ồn</string>
+    <string name="eq_cycle_title">Thiết lập sẵn của ô Bộ chỉnh âm</string>
+    <string name="eq_cycle_sub">Các thiết lập sẵn mà ô Cài đặt nhanh lần lượt chuyển qua</string>
+    <string name="eq_cycle_intro">Chọn ít nhất 2 thiết lập sẵn. Chạm vào ô Bộ chỉnh âm để chuyển sang thiết lập tiếp theo, theo thứ tự này. Giữ ô để chọn bất kỳ thiết lập nào từ danh sách.</string>
     <string name="widget_cycle_name">Chuyển chế độ ồn</string>
     <string name="support_kofi_title">Bạn thích QuickBuds?</string>
     <string name="support_kofi_body">QuickBuds miễn phí và do một người làm ra. Nếu ứng dụng giúp ích cho bạn, một khoản tip nhỏ trên Ko-fi giúp dự án tiếp tục.</string>

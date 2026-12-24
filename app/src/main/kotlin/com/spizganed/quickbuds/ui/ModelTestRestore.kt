@@ -9,7 +9,6 @@ import com.spizganed.quickbuds.bluetooth.PacketLogger
 import com.spizganed.quickbuds.protocol.Capabilities
 import com.spizganed.quickbuds.protocol.Feature
 import com.spizganed.quickbuds.protocol.KeyFunctionParser
-import com.spizganed.quickbuds.protocol.ModelCatalog
 import com.spizganed.quickbuds.protocol.Soundcore
 import org.json.JSONObject
 import java.util.concurrent.CopyOnWriteArrayList
@@ -53,19 +52,7 @@ object ModelTestRestore {
         fun int(read: () -> Int?, set: (Int) -> Unit) = Io(read) { v -> set(v as Int); true }
         return when (key) {
             "anc" -> Io({ m.ancMode }) { v -> m.sendAnc(v as String); true }
-            "eq" -> Io({ m.eqCurrent }) { v ->
-                val id = v as Int
-                val slots = ModelTestAuto.eqSlots(ModelCatalog.current(c)?.json, Capabilities.firmware(c))
-                // A built-in preset by its id, the person's own preset as it is. An id in neither list is never
-                // sent: the custom list is not read yet, or the preset is gone.
-                val custom = m.eqCustom.firstOrNull { it.id == id }
-                when {
-                    id in slots -> m.selectBuiltInEq(id)
-                    custom != null -> m.selectCustomEq(custom)
-                    else -> return@Io false
-                }
-                true
-            }
+            "eq" -> Io({ m.eqCurrent }) { v -> com.spizganed.quickbuds.widget.EqPresets.select(c, m, v as Int) }
             "bass" -> int({ m.bassWaveLevel }) { m.setBassWaveLevel(it) }
             "game" -> switch(Capabilities.gameModeId(c))
             "spatial" -> if (MainActivity.spatialByType(c)) int({ m.spatialType }) { m.setSpatialType(it) }

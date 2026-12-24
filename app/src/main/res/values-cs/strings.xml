@@ -672,6 +672,9 @@
     <string name="tile_hold_hint">Podržením dlaždice %1$s vyberete libovolný režim ze seznamu.</string>
     <string name="settings_cycle_sub">Režimy, které se střídají po klepnutí na dlaždici nebo widget</string>
     <string name="settings_tile_title">Režimy cyklu hluku</string>
+    <string name="eq_cycle_title">Předvolby dlaždice ekvalizéru</string>
+    <string name="eq_cycle_sub">Předvolby, které dlaždice Rychlého nastavení prochází</string>
+    <string name="eq_cycle_intro">Vyberte aspoň 2 předvolby. Klepnutí na dlaždici ekvalizéru přejde na další, v tomto pořadí. Podržením dlaždice vyberete libovolnou předvolbu ze seznamu.</string>
     <string name="widget_cycle_name">Cyklus hluku</string>
     <string name="support_kofi_title">Líbí se vám QuickBuds?</string>
     <string name="support_kofi_body">QuickBuds je zdarma a vytvořil ho jeden člověk. Pokud vám pomáhá, malý příspěvek na Ko-fi pomůže projektu přežít.</string>

@@ -372,13 +372,15 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
     /**
      * One step on these buds: how to read the value and set it ([ModelTestRestore.Io]), and the values the model offers.
      * [skip]: why the step does not run now. [refusedWhy]: a refusal that says nothing about the feature, with its reason.
-     * [restarts]: the write restarts the buds.
+     * [restarts]: the write restarts the buds. [inner]: a step that runs while this one has its setting off, because the
+     * two exclude each other (3D audio and high-quality audio).
      */
     private class Probe(
         val spec: Spec, val label: String,
         val read: () -> Any? = { null }, val reads: (() -> Int)? = null, val write: (Any) -> Unit = {},
         val options: List<Any> = emptyList(), val busyKey: Int? = null,
-        val skip: String? = null, val refusedWhy: () -> String? = { null }, val restarts: Boolean = false
+        val skip: String? = null, val refusedWhy: () -> String? = { null }, val restarts: Boolean = false,
+        val inner: Probe? = null
     )
 
     /**
@@ -431,17 +433,6 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
             write("bass", "Bass boost level", getString(R.string.eq_basswave), (-5..5).toList())
         if (RowRules.GAME in rows) switch(Capabilities.gameModeId(c), "game", "Low latency", getString(R.string.row_game_title))
         if (RowRules.WIND in rows) switch(Feature.WIND_NOISE, "wind", "Wind noise reduction", getString(R.string.row_wind_noise_title))
-        // 3D audio and high-quality audio exclude each other on most models: with Hi-Res on, 3D audio on would
-        // turn it off, and the restore would not turn it on again. The phone's own 3D audio is no buds write.
-        val hiresFree = MainActivity.spatialSwitchOnly(c) || states()[Feature.HIRES_CODEC] != 1
-        if (RowRules.SPATIAL in rows && !hiresFree) skipped("spatial", "3D audio", R.string.row_spatial_title, "high-quality audio is on")
-        else if (RowRules.SPATIAL in rows && MainActivity.phoneSpatial(c)) skipped("spatial", "3D audio", R.string.row_spatial_title, "the phone makes it")
-        else if (RowRules.SPATIAL in rows) {
-            if (MainActivity.spatialByType(c)) {
-                val types = if (MainActivity.spatialHeadTracking(c)) listOf<Any>(0, 1, 2) else listOf<Any>(0, 1)
-                write("spatial", "3D audio", getString(R.string.row_spatial_title), types)
-            } else switch(Feature.SPATIAL_SOUND, "spatial", "3D audio", getString(R.string.row_spatial_title))
-        }
         // Dual connection off drops another connected device, and the restore does not bring it back.
         if (RowRules.DUAL in rows && m.devices.any { it.connected && !it.thisPhone })
             skipped("dual", "Dual connection", R.string.row_dual_title, "another device is connected")
@@ -477,28 +468,54 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
                     refusedWhy = { if (wasOn) null else "no hearing profile on the earbuds" })
             }
         }
-        if (RowRules.HIRES in rows) {
-            val why = hiresBlocked(m)
-            if (why != null) skipped("hires", "High-quality audio", R.string.row_hires_title, why)
-            else write("hires", "High-quality audio", getString(R.string.row_hires_title), listOf(0, 1), Feature.HIRES_CODEC, restarts = true)
-        }
+        exclusiveProbes(m, rows, out, ::skipped)
         if (ModelTest.FEATURES.first { it.key == "find" }.shown(c))
             out += Probe(Spec("find", Kind.FIND, "Find my earbuds"), getString(R.string.row_find_title))
         return out
     }
 
     /**
-     * Why the test leaves high-quality audio alone, or null. Buds with a codec list take the switch only while the
-     * phone plays LDAC or LHDC (codecs 3, 7, 8). 3D audio excludes it on most models.
+     * 3D audio and high-quality audio. They exclude each other on most models: then the step of the one that is on turns
+     * it off, the other one runs inside it, and the first one comes back. The phone's own 3D audio is no buds write.
      */
-    private fun hiresBlocked(m: BudsConnectionManager): String? {
-        val spatialOn = (m.spatialType ?: 0) != 0 || m.featureStates[Feature.SPATIAL_SOUND] == 1 ||
-            MainActivity.phoneSpatial(this) && com.spizganed.quickbuds.bluetooth.PhoneSpatial.isOn(this)
-        return when {
+    private fun exclusiveProbes(m: BudsConnectionManager, rows: Set<String>, out: MutableList<Probe>, skipped: (String, String, Int, String) -> Unit) {
+        val states = m.featureStates
+        val phoneSpatial = MainActivity.phoneSpatial(this)
+        val exclusive = !MainActivity.spatialSwitchOnly(this)
+        val byType = MainActivity.spatialByType(this)
+        val hiresOn = states[Feature.HIRES_CODEC] == 1
+        val spatialOn = if (phoneSpatial) com.spizganed.quickbuds.bluetooth.PhoneSpatial.isOn(this)
+            else if (byType) (m.spatialType ?: 0) != 0 else states[Feature.SPATIAL_SOUND] == 1
+
+        fun probe(key: String, english: String, label: Int, options: List<Any>, busy: Int?, restarts: Boolean, inner: Probe?): Probe {
+            val io = ModelTestRestore.io(this, m, key)!!
+            return Probe(Spec(key, Kind.WRITE, english), getString(label), io.read, io.reads, { io.write(it) }, options, busy, restarts = restarts, inner = inner)
+        }
+        fun spatial(inner: Probe? = null) = probe("spatial", "3D audio", R.string.row_spatial_title,
+            if (byType && MainActivity.spatialHeadTracking(this)) listOf(0, 1, 2) else listOf(0, 1), if (byType) null else Feature.SPATIAL_SOUND, false, inner)
+        fun hires(inner: Probe? = null) = probe("hires", "High-quality audio", R.string.row_hires_title, listOf(0, 1), Feature.HIRES_CODEC, true, inner)
+
+        val spatialWhy = if (RowRules.SPATIAL in rows && phoneSpatial) "the phone makes it" else null
+        val hiresWhy = when {
+            RowRules.HIRES !in rows -> null
             MainActivity.codecPicker(this) -> "it follows the codec picker"
+            // Buds with a codec list take the switch only while the phone plays LDAC or LHDC (codecs 3, 7, 8).
             m.codecs.isNotEmpty() && ModelCatalog.hiresBestCodec(this, m.codecs) != null && m.codec !in setOf(3, 7, 8) -> "the phone plays no LDAC or LHDC"
-            spatialOn && !MainActivity.spatialSwitchOnly(this) -> "3D audio is on"
+            phoneSpatial && spatialOn && exclusive -> "3D audio is on"
             else -> null
+        }
+        val testSpatial = RowRules.SPATIAL in rows && spatialWhy == null
+        val testHires = RowRules.HIRES in rows && hiresWhy == null
+        if (spatialWhy != null) skipped("spatial", "3D audio", R.string.row_spatial_title, spatialWhy)
+        if (hiresWhy != null) skipped("hires", "High-quality audio", R.string.row_hires_title, hiresWhy)
+        when {
+            testSpatial && testHires && exclusive && hiresOn -> out += hires(spatial())
+            testSpatial && testHires && exclusive && spatialOn -> out += spatial(hires())
+            else -> {
+                if (testSpatial && exclusive && hiresOn) skipped("spatial", "3D audio", R.string.row_spatial_title, "high-quality audio is on")
+                else if (testSpatial) out += spatial()
+                if (testHires) out += hires()
+            }
         }
     }
 
@@ -586,11 +603,17 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
         var toneStatus: Int? = null
         var change: ModelTestAuto.Outcome? = null
 
-        val current: Probe? get() = steps.getOrNull(index)
+        /** The step around the inner one in progress ([Probe.inner]), and how its change went. */
+        var outer: Pair<Probe, ModelTestAuto.Outcome>? = null
+
+        val current: Probe? get() = outer?.first?.inner ?: steps.getOrNull(index)
 
         fun next() {
             index++
-            val probe = current ?: return finishRun()
+            start(current ?: return finishRun())
+        }
+
+        private fun start(probe: Probe) {
             stepAt = SystemClock.elapsedRealtime()
             target = null; change = null
             paintRun()
@@ -673,9 +696,10 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
                             // The first value goes back even after a failed change: a wrong value can have stuck.
                             val original = snapshot.getValue(probe.spec.key)
                             if (!outcome.ok && value == original) return end(ModelTestAuto.result(outcome, ModelTestAuto.Outcome(true)))
-                            // After a restart the link still reads the buds' state: the next write waits for its end.
-                            if (probe.restarts) { target = null; main.postDelayed({ if (run === this && current === probe) send(probe, original, value) }, HANDSHAKE_MS); return }
-                            return send(probe, original, value)
+                            val inner = probe.inner
+                            return settled(probe) {
+                                if (inner != null && outcome.ok) { outer = probe to outcome; start(inner) } else send(probe, original, value)
+                            }
                         }
                         return end(ModelTestAuto.result(first, outcome))
                     }
@@ -685,20 +709,33 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
             main.postDelayed({ tick() }, TICK_MS)
         }
 
+        /** Runs [next] after [probe]'s change. After a restart the link still reads the buds' state: the next write waits for its end. */
+        private fun settled(probe: Probe, next: () -> Unit) {
+            target = null
+            main.postDelayed({ if (run === this) next() }, if (probe.restarts) HANDSHAKE_MS else STEP_GAP_MS)
+        }
+
         fun end(r: ModelTestAuto.Result) {
             val probe = current ?: return
+            // Its setting did not go off, so the step inside it had no chance.
+            probe.inner?.let { i -> if (results.none { it.key == i.spec.key })
+                results += ModelTest.AutoEntry(i.spec.key, i.spec.english, i.label, ModelTestAuto.SKIPPED, "${probe.spec.english} did not turn off", 0) }
             val ms = SystemClock.elapsedRealtime() - stepAt
             results += ModelTest.AutoEntry(probe.spec.key, probe.spec.english, probe.label, r.result, r.why, ms)
             PacketLogger.log("MODEL TEST: auto ${probe.spec.key} ${r.result}${if (r.why.isEmpty()) "" else " (${r.why})"}")
             paintResults(results)
-            // The buds need a moment between two writes.
-            main.postDelayed({ if (run === this) next() }, STEP_GAP_MS)
+            val (around, changed) = outer ?: return main.postDelayed({ if (run === this) next() }, STEP_GAP_MS).let {}
+            // The step inside is done: the setting around it goes back on.
+            settled(probe) {
+                outer = null
+                change = changed
+                send(around, snapshot.getValue(around.spec.key), around.read())
+            }
         }
 
         /** The steps not run get `skipped` with [why]. */
         fun skipRest(why: String) {
-            for (i in (index.coerceAtLeast(0))..steps.lastIndex) {
-                val s = steps[i]
+            for (s in steps.drop(index.coerceAtLeast(0)).flatMap { listOfNotNull(it, it.inner) }) {
                 if (results.none { it.key == s.spec.key })
                     results += ModelTest.AutoEntry(s.spec.key, s.spec.english, s.label, ModelTestAuto.SKIPPED, why, 0)
             }
@@ -708,7 +745,7 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
     private fun startRun() {
         val m = manager ?: return fail()
         val all = probes(m)
-        val read = all.filter { it.spec.kind == Kind.WRITE }.mapNotNull { pr -> pr.read()?.let { pr.spec.key to it } }.toMap()
+        val read = all.flatMap { listOfNotNull(it, it.inner) }.filter { it.spec.kind == Kind.WRITE }.mapNotNull { pr -> pr.read()?.let { pr.spec.key to it } }.toMap()
         // A test cut off before its restore left the person's own values: they win over the values read now.
         val snapshot = read + ModelTest.pendingRestore(this).orEmpty().filterKeys { it in read }
         PacketLogger.log("MODEL TEST: snapshot ${snapshot.entries.joinToString { "${it.key}=${it.value}" }}")

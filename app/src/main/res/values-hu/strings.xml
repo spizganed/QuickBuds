@@ -672,6 +672,9 @@
     <string name="tile_hold_hint">Tartsa nyomva a(z) %1$s csempét, és válasszon módot egy listából.</string>
     <string name="settings_cycle_sub">A csempére vagy widgetre koppintva sorra váltott módok</string>
     <string name="settings_tile_title">Zajmódváltás módjai</string>
+    <string name="eq_cycle_title">A Hangszínszabályzó csempe beállításai</string>
+    <string name="eq_cycle_sub">A beállítások, amelyek között a Gyorsbeállítások csempe vált</string>
+    <string name="eq_cycle_intro">Válassz legalább 2 beállítást. A Hangszínszabályzó csempére koppintva a következőre vált, ebben a sorrendben. Tartsd nyomva a csempét, ha listából választanál.</string>
     <string name="widget_cycle_name">Zajmód váltás</string>
     <string name="support_kofi_title">Tetszik a QuickBuds?</string>
     <string name="support_kofi_body">A QuickBuds ingyenes, és egy ember készíti. Ha segít, egy kis borravaló a Ko-fi-n életben tartja.</string>

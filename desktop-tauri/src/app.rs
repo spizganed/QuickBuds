@@ -250,7 +250,8 @@ pub async fn update_install(app: AppHandle) -> Value {
     let sent = move |done: u64, total: u64| { let _ = a2.emit("update_progress", json!({ "done": done, "total": total })); };
     match tauri::async_runtime::spawn_blocking(move || { let res = update::install(&r, &sent); (res, r) }).await {
         Ok((Ok(()), _)) => { app.exit(0); json!({}) }
-        Ok((Err(e), r)) => { *FOUND.lock().unwrap() = Some(r); json!({ "error": e }) }
+        // macOS can refuse the swap: the page still has the DMG.
+        Ok((Err(e), r)) => { if cfg!(target_os = "macos") { update::open_page(); } *FOUND.lock().unwrap() = Some(r); json!({ "error": e }) }
         Err(e) => json!({ "error": e.to_string() }),
     }
 }

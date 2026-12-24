@@ -672,6 +672,9 @@
     <string name="tile_hold_hint">%1$s のタイルを長押しすると、一覧からモードを選べます。</string>
     <string name="settings_cycle_sub">タイルやウィジェットをタップすると順に切り替わるモード</string>
     <string name="settings_tile_title">ノイズ切替のモード</string>
+    <string name="eq_cycle_title">イコライザータイルのプリセット</string>
+    <string name="eq_cycle_sub">クイック設定タイルで切り替えるプリセット</string>
+    <string name="eq_cycle_intro">2つ以上のプリセットを選んでください。イコライザーのタイルをタップすると、この順で次のプリセットに切り替わります。タイルを長押しすると、一覧から選べます。</string>
     <string name="widget_cycle_name">ノイズ切替</string>
     <string name="support_kofi_title">QuickBuds を気に入っていただけましたか？</string>
     <string name="support_kofi_body">QuickBuds は無料で、一人で作られています。お役に立てたなら、Ko-fi への小さな支援が開発の力になります。</string>

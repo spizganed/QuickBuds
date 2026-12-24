@@ -672,6 +672,9 @@
     <string name="tile_hold_hint">Κρατήστε πατημένο το πλακίδιο %1$s για να επιλέξετε λειτουργία από λίστα.</string>
     <string name="settings_cycle_sub">Οι λειτουργίες που εναλλάσσει ένα πάτημα στο πλακίδιο ή στο widget</string>
     <string name="settings_tile_title">Λειτουργίες εναλλαγής θορύβου</string>
+    <string name="eq_cycle_title">Προεπιλογές πλακιδίου ισοσταθμιστή</string>
+    <string name="eq_cycle_sub">Οι προεπιλογές που αλλάζει το πλακίδιο Γρήγορων ρυθμίσεων</string>
+    <string name="eq_cycle_intro">Διάλεξε τουλάχιστον 2 προεπιλογές. Ένα πάτημα στο πλακίδιο ισοσταθμιστή πηγαίνει στην επόμενη, με αυτή τη σειρά. Κράτα πατημένο το πλακίδιο για να διαλέξεις οποιαδήποτε από λίστα.</string>
     <string name="widget_cycle_name">Εναλλαγή θορύβου</string>
     <string name="support_kofi_title">Σας αρέσει το QuickBuds;</string>
     <string name="support_kofi_body">Το QuickBuds είναι δωρεάν και το φτιάχνει ένας άνθρωπος. Αν σας βοηθά, ένα μικρό φιλοδώρημα στο Ko-fi το κρατά ζωντανό.</string>

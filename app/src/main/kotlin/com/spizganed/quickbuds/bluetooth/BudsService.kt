@@ -404,6 +404,7 @@ class BudsService : Service(), BudsConnectionManager.Listener {
             // Dual connection needs its 0x0413 follow-up, so it takes the app's own path.
             "FEATURE" -> if (feature == Feature.DUAL_DEVICE) manager?.setDualDevice(featureOn)
                 else if (feature >= 0) manager?.setFeature(feature, featureOn)
+            "EQ" -> manager?.let { com.spizganed.quickbuds.widget.EqPresets.select(this, it, intent.getIntExtra(EXTRA_WIDGET_EQ, -1)) }
             "TOUCH_LOCK" -> manager?.setTouchLock(!TouchLock.isOn(this))
             else -> statusLog("<< UNKNOWN widget action: '$widgetAction'")
         }
@@ -1045,6 +1046,8 @@ class BudsService : Service(), BudsConnectionManager.Listener {
         /** FEATURE: the `0x0403` switch id and the value to write. */
         const val EXTRA_WIDGET_FEATURE = "widget_feature"
         const val EXTRA_WIDGET_FEATURE_ON = "widget_feature_on"
+        /** The preset id of an "EQ" action. */
+        const val EXTRA_WIDGET_EQ = "widget_eq"
 
         /** Earbud controls: change one gesture binding. See GestureActivity.writeToBuds(). */
         const val ACTION_SET_GESTURE = "com.spizganed.quickbuds.SET_GESTURE"

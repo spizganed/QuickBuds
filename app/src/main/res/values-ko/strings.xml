@@ -672,6 +672,9 @@
     <string name="tile_hold_hint">%1$s 타일을 길게 누르면 목록에서 모드를 고를 수 있습니다.</string>
     <string name="settings_cycle_sub">타일이나 위젯을 탭할 때 차례로 바뀌는 모드</string>
     <string name="settings_tile_title">노이즈 전환 모드</string>
+    <string name="eq_cycle_title">이퀄라이저 타일 프리셋</string>
+    <string name="eq_cycle_sub">빠른 설정 타일이 차례로 바꾸는 프리셋</string>
+    <string name="eq_cycle_intro">프리셋을 2개 이상 고르세요. 이퀄라이저 타일을 탭하면 이 순서로 다음 프리셋으로 바뀝니다. 타일을 길게 누르면 목록에서 고를 수 있습니다.</string>
     <string name="widget_cycle_name">노이즈 전환</string>
     <string name="support_kofi_title">QuickBuds가 마음에 드시나요?</string>
     <string name="support_kofi_body">QuickBuds는 무료이며 한 사람이 만들고 있습니다. 도움이 되었다면 Ko-fi의 작은 후원이 개발을 이어 가는 힘이 됩니다.</string>

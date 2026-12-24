@@ -574,10 +574,6 @@ fn main() {
                     std::thread::sleep(std::time::Duration::from_secs(6 * 3600));
                 }
             });
-            // macOS: no Dock icon (an accessory app); the app lives in the menu bar.
-            #[cfg(target_os = "macos")]
-            app.set_activation_policy(tauri::ActivationPolicy::Accessory);
-
             // Windows and macOS: a left click opens the panel, a double click opens the app, a right click shows the menu. Linux has `tray.rs`.
             #[cfg(any(windows, target_os = "macos"))]
             {
@@ -631,6 +627,10 @@ fn main() {
         })
         .build(tauri::generate_context!())
         .expect("build QuickBuds");
+    // macOS: no Dock icon (an accessory app); the app lives in the menu bar. Before the start: in `setup` the app has already
+    // started as a Dock app, and the icon can stay (report 390). `LSUIElement` in Info.plist covers the time before this.
+    #[cfg(target_os = "macos")]
+    let app = { let mut app = app; app.set_activation_policy(tauri::ActivationPolicy::Accessory); app };
     app.run(|app, e| {
         match e {
             // Closing the last window leaves the app in the tray; the Quit item exits with a code.

@@ -2,6 +2,7 @@
 //! `curl` and `tar` do the work (both ship with Windows 10+ and practically every Linux), so no HTTP or
 //! archive crate. An AppImage swaps the AppImage file itself (`$APPIMAGE`), as it is the whole app. A binary in a
 //! folder we cannot write (a package, `/usr/bin`) is never touched: the release page is offered instead.
+//! macOS: the app bundle from the DMG takes the place of the running one ([install_bundle]).
 
 use serde_json::Value;
 use std::path::{Path, PathBuf};
@@ -104,11 +105,21 @@ fn exe() -> Option<PathBuf> { appimage().or_else(|| std::env::current_exe().ok()
 
 fn old(exe: &Path) -> PathBuf { exe.with_extension("old") }
 
-/// Whether [install] can replace the running binary: its folder is writable. On Linux only an AppImage updates itself.
+/// macOS: the app bundle of the binary `QuickBuds.app/Contents/MacOS/quickbuds`, when it can be replaced. None in the
+/// mounted DMG, and in the read-only copy macOS starts a downloaded app from until it is moved (App Translocation).
+fn bundle_of(exe: &Path) -> Option<PathBuf> {
+    let b = exe.ancestors().nth(3)?;
+    let path = b.to_string_lossy();
+    (b.extension()? == "app" && !path.starts_with("/Volumes/") && !path.contains("/AppTranslocation/")).then(|| b.to_path_buf())
+}
+
+/// What an update replaces: the app bundle on macOS, else the running binary.
+fn target() -> Option<PathBuf> { if cfg!(target_os = "macos") { bundle_of(&exe()?) } else { exe() } }
+
+/// Whether [install] can replace the running app: its folder is writable. On Linux only an AppImage updates itself.
 pub fn can_install() -> bool {
-    if cfg!(target_os = "macos") { return false; }
-    if !cfg!(windows) && appimage().is_none() { return false; }
-    let Some(dir) = exe().and_then(|e| e.parent().map(Path::to_path_buf)) else { return false };
+    if cfg!(target_os = "linux") && appimage().is_none() { return false; }
+    let Some(dir) = target().and_then(|e| e.parent().map(Path::to_path_buf)) else { return false };
     let probe = dir.join(".quickbuds-write-test");
     let ok = std::fs::write(&probe, b"").is_ok();
     let _ = std::fs::remove_file(probe);
@@ -117,8 +128,8 @@ pub fn can_install() -> bool {
 
 /// Leftovers of the last update; run on start.
 pub fn clean_up() {
-    if let Some(e) = exe() {
-        let _ = std::fs::remove_file(old(&e));
+    if let Some(e) = target() {
+        let _ = if cfg!(target_os = "macos") { std::fs::remove_dir_all(old(&e)) } else { std::fs::remove_file(old(&e)) };
         if let Some(dir) = e.parent() { let _ = std::fs::remove_dir_all(dir.join(".quickbuds-update")); }
     }
 }
@@ -223,7 +234,8 @@ fn download(url: &str, path: &Path, progress: &dyn Fn(u64, u64)) -> Result<(), S
 /// Downloads `r`, swaps the binary (a running one can be renamed on both systems) and starts the new one.
 /// The caller quits right after. The download must match the release's `SHA256SUMS`.
 pub fn install(r: &Release, progress: &dyn Fn(u64, u64)) -> Result<(), String> {
-    let exe = exe().ok_or("cannot find the running binary")?;
+    let exe = target().ok_or("cannot find the running binary")?;
+    if cfg!(target_os = "macos") { return install_bundle(r, &exe, progress); }
     let dir = exe.parent().ok_or("no folder")?;
     let sums_url = r.sums.as_deref().ok_or("This release has no SHA256SUMS file. Update stopped.")?;
     let sums = String::from_utf8_lossy(&curl(&[sums_url])?).into_owned();
@@ -268,6 +280,39 @@ pub fn install(r: &Release, progress: &dyn Fn(u64, u64)) -> Result<(), String> {
     std::os::unix::process::CommandExt::process_group(&mut start, 0);
     start.spawn().map_err(|e| e.to_string())?;
     Ok(())
+}
+
+/// macOS: downloads the DMG, checks it, copies the app out of it beside `bundle`, and swaps the two bundles. The old one
+/// stays as `QuickBuds.old` until the next start. macOS can refuse the swap (App Management): the old app then stays.
+fn install_bundle(r: &Release, bundle: &Path, progress: &dyn Fn(u64, u64)) -> Result<(), String> {
+    let run = |cmd: &str, args: &[&std::ffi::OsStr]| -> Result<(), String> {
+        let out = quiet(cmd).args(args).output().map_err(|e| format!("{cmd}: {e}"))?;
+        if out.status.success() { Ok(()) } else { Err(format!("{cmd}: {}", String::from_utf8_lossy(&out.stderr).trim())) }
+    };
+    let sums_url = r.sums.as_deref().ok_or("This release has no SHA256SUMS file. Update stopped.")?;
+    let sums = String::from_utf8_lossy(&curl(&[sums_url])?).into_owned();
+    // Beside the app: a rename works only inside one volume.
+    let tmp = bundle.parent().ok_or("no folder")?.join(".quickbuds-update");
+    let _ = std::fs::remove_dir_all(&tmp);
+    let volume = tmp.join("volume");
+    std::fs::create_dir_all(&volume).map_err(|e| e.to_string())?;
+    let dmg = tmp.join("QuickBuds.dmg");
+    download(&r.url, &dmg, progress)?;
+    verify(&dmg, &r.url, &sums)?;
+    let new = tmp.join("QuickBuds.app");
+    run("hdiutil", &["attach".as_ref(), "-nobrowse".as_ref(), "-readonly".as_ref(), "-mountpoint".as_ref(), volume.as_os_str(), dmg.as_os_str()])?;
+    let copied = run("ditto", &[volume.join("QuickBuds.app").as_os_str(), new.as_os_str()]);
+    let _ = run("hdiutil", &["detach".as_ref(), "-force".as_ref(), volume.as_os_str()]);
+    copied?;
+    run("codesign", &["--verify".as_ref(), "--deep".as_ref(), new.as_os_str()])?;
+    let _ = std::fs::remove_dir_all(old(bundle));
+    std::fs::rename(bundle, old(bundle)).map_err(|e| e.to_string())?;
+    if let Err(e) = std::fs::rename(&new, bundle) {
+        let _ = std::fs::rename(old(bundle), bundle);
+        return Err(e.to_string());
+    }
+    // `-n`: the old copy still runs for a moment. The new one waits for the single-instance port (main.rs).
+    run("open", &["-n".as_ref(), bundle.as_os_str(), "--args".as_ref(), "--after-update".as_ref()])
 }
 
 /// Opens the release page in the browser.
@@ -426,5 +471,48 @@ mod install_tests {
         assert_eq!(std::fs::read(&current).unwrap(), before, "a bad download replaced the file");
         std::env::remove_var("APPIMAGE");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The macOS update with stand-ins for the Mac tools: the bundle is replaced, the old one kept, the new one opened.
+    #[test]
+    fn swaps_the_mac_bundle_and_opens_it() {
+        let dir = std::env::temp_dir().join(format!("qb-mac-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let (tools, bundle) = (dir.join("bin"), dir.join("Applications/QuickBuds.app"));
+        std::fs::create_dir_all(&tools).unwrap();
+        std::fs::create_dir_all(&bundle).unwrap();
+        std::fs::write(bundle.join("version"), "old").unwrap();
+        let tool = |name: &str, script: &str| {
+            let f = tools.join(name);
+            std::fs::write(&f, format!("#!/bin/sh\n{script}\n")).unwrap();
+            std::fs::set_permissions(&f, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+        };
+        // `hdiutil attach` puts an app into the mount point; the link to /Applications is in the real DMG too.
+        tool("hdiutil", "[ \"$1\" = attach ] && mkdir \"$5/QuickBuds.app\" && echo new > \"$5/QuickBuds.app/version\" && ln -s / \"$5/Applications\"; [ \"$1\" = detach ] && rm -r \"$3\"; exit 0");
+        tool("ditto", "cp -R \"$1\" \"$2\"");
+        tool("codesign", "[ -f \"$3/version\" ]");
+        tool("open", &format!("printf '%s' \"$*\" > {}", dir.join("opened").display()));
+        // In front of PATH: Linux has an `open` of its own. No other test uses these names.
+        std::env::set_var("PATH", format!("{}:{}", tools.display(), std::env::var("PATH").unwrap()));
+        let name = "QuickBuds9.9.9-macos.dmg";
+        let base = serve(vec![(name, b"dmg".to_vec()), ("SHA256SUMS", format!("{}  {name}\n", hex(&sha256(b"dmg"))).into_bytes())]);
+        let r = |sums: &str| Release { version: "9.9.9".into(), url: format!("{base}/{name}"), sums: Some(sums.into()), notes: String::new() };
+        // No checksum file: nothing changes.
+        assert!(install_bundle(&r(&format!("{base}/missing")), &bundle, &|_, _| {}).is_err());
+        assert_eq!(std::fs::read_to_string(bundle.join("version")).unwrap(), "old");
+        install_bundle(&r(&format!("{base}/SHA256SUMS")), &bundle, &|_, _| {}).unwrap();
+        assert_eq!(std::fs::read_to_string(bundle.join("version")).unwrap().trim(), "new");
+        assert_eq!(std::fs::read_to_string(dir.join("Applications/QuickBuds.old/version")).unwrap(), "old");
+        assert_eq!(std::fs::read_to_string(dir.join("opened")).unwrap().trim(), format!("-n {} --args --after-update", bundle.display()));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_bundle_is_replaced_only_where_it_is_installed() {
+        let b = |p: &str| bundle_of(Path::new(p));
+        assert_eq!(b("/Applications/QuickBuds.app/Contents/MacOS/quickbuds"), Some("/Applications/QuickBuds.app".into()));
+        assert_eq!(b("/Volumes/QuickBuds/QuickBuds.app/Contents/MacOS/quickbuds"), None);
+        assert_eq!(b("/private/var/folders/x/AppTranslocation/1-2/d/QuickBuds.app/Contents/MacOS/quickbuds"), None);
+        assert_eq!(b("/Users/me/quickbuds"), None);
     }
 }

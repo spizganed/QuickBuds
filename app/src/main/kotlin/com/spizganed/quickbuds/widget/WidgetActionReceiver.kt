@@ -34,6 +34,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
         var sendAncMode: String = state.ancMode
         var sendGameMode: Boolean = state.gameMode
         val feature = intent.getIntExtra(WidgetActions.EXTRA_FEATURE, -1)
+        val eq = intent.getIntExtra(WidgetActions.EXTRA_EQ, -1)
         // The tap flips what the buds last reported; their 0x810D answer repaints the button.
         val featureOn = !WidgetSettings.featureOn(context, feature)
 
@@ -76,6 +77,10 @@ class WidgetActionReceiver : BroadcastReceiver() {
                 if (feature < 0) return
                 shortAction = "FEATURE"
             }
+            WidgetActions.ACTION_EQ_SELECT -> {
+                if (eq < 0) return
+                shortAction = "EQ"
+            }
             WidgetActions.ACTION_TOUCH_LOCK -> shortAction = "TOUCH_LOCK"
             else -> {
                 Log.d("BudsWidget", "[RX] Unknown action, ignoring")
@@ -94,6 +99,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
             putExtra(BudsService.EXTRA_WIDGET_GAME_MODE, sendGameMode)
             putExtra(BudsService.EXTRA_WIDGET_FEATURE, feature)
             putExtra(BudsService.EXTRA_WIDGET_FEATURE_ON, featureOn)
+            putExtra(BudsService.EXTRA_WIDGET_EQ, eq)
         }
         // One path per tap: a running service gets both the broadcast and the start intent, and each sends the command.
         // Background service off: only a running service (the app is open) takes the broadcast.
@@ -107,6 +113,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
                 putExtra(BudsService.EXTRA_WIDGET_GAME_MODE, sendGameMode)
                 putExtra(BudsService.EXTRA_WIDGET_FEATURE, feature)
                 putExtra(BudsService.EXTRA_WIDGET_FEATURE_ON, featureOn)
+                putExtra(BudsService.EXTRA_WIDGET_EQ, eq)
             }
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
                 context.startForegroundService(serviceIntent)

@@ -672,6 +672,9 @@
     <string name="tile_hold_hint">তালিকা থেকে যেকোনো নয়েজ মোড বাছতে %1$s টাইলটি চেপে ধরুন।</string>
     <string name="settings_cycle_sub">টাইল বা উইজেটে চাপ দিলে যে মোডগুলো পালাক্রমে আসে</string>
     <string name="settings_tile_title">নয়েজ চক্রের মোড</string>
+    <string name="eq_cycle_title">ইকুয়ালাইজার টাইলের প্রিসেট</string>
+    <string name="eq_cycle_sub">কুইক সেটিংস টাইল যে প্রিসেটগুলো বদলায়</string>
+    <string name="eq_cycle_intro">অন্তত ২টি প্রিসেট বাছুন। ইকুয়ালাইজার টাইলে ট্যাপ করলে এই ক্রমে পরের প্রিসেটে যায়। তালিকা থেকে যেকোনো প্রিসেট বাছতে টাইলটি ধরে রাখুন।</string>
     <string name="widget_cycle_name">নয়েজ চক্র</string>
     <string name="support_kofi_title">QuickBuds ভালো লাগছে?</string>
     <string name="support_kofi_body">QuickBuds বিনামূল্যে এবং একজন মানুষ এটি বানিয়েছেন। কাজে লাগলে Ko-fi-তে ছোট একটি টিপ এটি চালু রাখতে সাহায্য করে।</string>

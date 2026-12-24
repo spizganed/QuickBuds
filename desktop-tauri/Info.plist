@@ -6,6 +6,8 @@
 	<string>QuickBuds connects to your paired earbuds over Bluetooth to show battery levels and control noise cancellation, EQ, and device settings.</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>12.0</string>
+	<key>LSUIElement</key>
+	<true/>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 </dict>

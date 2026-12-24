@@ -672,6 +672,9 @@
     <string name="tile_hold_hint">Håll in rutan %1$s för att välja ett läge i en lista.</string>
     <string name="settings_cycle_sub">Lägena som ett tryck på rutan eller widgeten går igenom</string>
     <string name="settings_tile_title">Lägen i brusväxlingen</string>
+    <string name="eq_cycle_title">Förval för equalizerrutan</string>
+    <string name="eq_cycle_sub">Förvalen som rutan i Snabbinställningar växlar mellan</string>
+    <string name="eq_cycle_intro">Välj minst 2 förval. Ett tryck på equalizerrutan går till nästa, i den här ordningen. Håll ned rutan för att välja ett förval ur en lista.</string>
     <string name="widget_cycle_name">Brusväxling</string>
     <string name="support_kofi_title">Gillar du QuickBuds?</string>
     <string name="support_kofi_body">QuickBuds är gratis och görs av en person. Om det hjälper dig håller en liten klapp på Ko-fi det vid liv.</string>

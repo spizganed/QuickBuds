@@ -499,6 +499,9 @@
     <string name="tile_hold_hint">Hold the %1$s tile to pick any noise mode from a list.</string>
     <string name="settings_cycle_sub">The modes a tap on the tile or widget goes through</string>
     <string name="settings_tile_title">Noise cycle modes</string>
+    <string name="eq_cycle_title">Equalizer tile presets</string>
+    <string name="eq_cycle_sub">The presets the Quick Settings tile steps through</string>
+    <string name="eq_cycle_intro">Pick at least 2 presets. A tap on the Equalizer tile moves to the next one, in this order. Hold the tile to pick any preset from a list.</string>
     <string name="widget_cycle_name">Noise cycle</string>
     <string name="widget_tap_opens_title">Tap opens QuickBuds</string>
     <string name="widget_tap_opens_sub">A tap on the widget opens the app</string>

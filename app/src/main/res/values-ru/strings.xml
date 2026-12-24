@@ -672,6 +672,9 @@
     <string name="tile_hold_hint">Удерживайте плитку «%1$s», чтобы выбрать режим из списка.</string>
     <string name="settings_cycle_sub">Режимы, которые по очереди включает нажатие на плитку или виджет</string>
     <string name="settings_tile_title">Режимы переключения шума</string>
+    <string name="eq_cycle_title">Пресеты плитки эквалайзера</string>
+    <string name="eq_cycle_sub">Пресеты, которые переключает плитка быстрых настроек</string>
+    <string name="eq_cycle_intro">Выберите не меньше 2 пресетов. Нажатие на плитку эквалайзера включает следующий, в этом порядке. Удерживайте плитку, чтобы выбрать любой пресет из списка.</string>
     <string name="widget_cycle_name">Переключение шума</string>
     <string name="support_kofi_title">Нравится QuickBuds?</string>
     <string name="support_kofi_body">QuickBuds бесплатен, его делает один человек. Если он вам полезен, небольшая поддержка на Ko-fi помогает проекту жить.</string>

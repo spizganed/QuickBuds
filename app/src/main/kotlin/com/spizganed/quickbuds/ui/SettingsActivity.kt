@@ -11,6 +11,8 @@ import android.widget.Switch
 import com.spizganed.quickbuds.R
 import com.spizganed.quickbuds.bluetooth.BudsService
 import com.spizganed.quickbuds.protocol.AncModes
+import com.spizganed.quickbuds.widget.EqCycleActivity
+import com.spizganed.quickbuds.widget.EqPresets
 import com.spizganed.quickbuds.widget.NoiseCycleActivity
 import com.spizganed.quickbuds.widget.WidgetSettings
 
@@ -79,6 +81,10 @@ class SettingsActivity : Activity() {
             toggle(R.drawable.ic_anc, R.string.settings_anc_pick_title, R.string.settings_anc_pick_sub, KEY_ANC_PICK_FIRST, false),
             link(R.drawable.ic_mode_transparency, R.string.settings_tile_title, R.string.settings_cycle_sub) {
                 startActivity(Intent(this, NoiseCycleActivity::class.java))
+            })
+        if (EqPresets.available(this)) section(R.string.row_eq_title,
+            link(R.drawable.ic_equalizer, R.string.eq_cycle_title, R.string.eq_cycle_sub) {
+                startActivity(Intent(this, EqCycleActivity::class.java))
             })
         section(R.string.problem_cat_battery,
             link(R.drawable.ic_notifications, R.string.setup_perm_notif, R.string.settings_notif_sub) {

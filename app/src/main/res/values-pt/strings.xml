@@ -672,6 +672,9 @@
     <string name="tile_hold_hint">Mantenha premido o mosaico %1$s para escolher um modo numa lista.</string>
     <string name="settings_cycle_sub">Os modos que um toque no bloco ou widget percorre</string>
     <string name="settings_tile_title">Modos do ciclo de ruído</string>
+    <string name="eq_cycle_title">Predefinições do bloco Equalizador</string>
+    <string name="eq_cycle_sub">As predefinições que o bloco das Configurações rápidas percorre</string>
+    <string name="eq_cycle_intro">Escolha pelo menos 2 predefinições. Um toque no bloco Equalizador passa para a próxima, nesta ordem. Segure o bloco para escolher qualquer uma em uma lista.</string>
     <string name="widget_cycle_name">Ciclo de ruído</string>
     <string name="support_kofi_title">Está gostando do QuickBuds?</string>
     <string name="support_kofi_body">O QuickBuds é gratuito e feito por uma pessoa. Se ele ajuda você, uma pequena gorjeta no Ko-fi o mantém vivo.</string>

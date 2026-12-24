@@ -672,6 +672,9 @@
     <string name="tile_hold_hint">Przytrzymaj kafelek %1$s, aby wybrać tryb z listy.</string>
     <string name="settings_cycle_sub">Tryby przełączane dotknięciem kafelka lub widżetu</string>
     <string name="settings_tile_title">Tryby cyklu szumów</string>
+    <string name="eq_cycle_title">Presety kafelka korektora</string>
+    <string name="eq_cycle_sub">Presety, które przełącza kafelek Szybkich ustawień</string>
+    <string name="eq_cycle_intro">Wybierz co najmniej 2 presety. Dotknięcie kafelka korektora przełącza na następny, w tej kolejności. Przytrzymaj kafelek, aby wybrać dowolny preset z listy.</string>
     <string name="widget_cycle_name">Cykl szumów</string>
     <string name="support_kofi_title">Podoba Ci się QuickBuds?</string>
     <string name="support_kofi_body">QuickBuds jest darmowy i tworzy go jedna osoba. Jeśli Ci pomaga, mały napiwek na Ko-fi pozwala go rozwijać.</string>

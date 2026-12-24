@@ -672,6 +672,9 @@
     <string name="tile_hold_hint">Tekan lama jubin %1$s untuk memilih mod daripada senarai.</string>
     <string name="settings_cycle_sub">Mod yang dilalui apabila jubin atau widget diketik</string>
     <string name="settings_tile_title">Mod kitaran bunyi</string>
+    <string name="eq_cycle_title">Pratetap jubin Penyama</string>
+    <string name="eq_cycle_sub">Pratetap yang dilalui jubin Tetapan Pantas</string>
+    <string name="eq_cycle_intro">Pilih sekurang-kurangnya 2 pratetap. Ketikan pada jubin Penyama beralih ke pratetap seterusnya, mengikut urutan ini. Tahan jubin untuk memilih mana-mana pratetap daripada senarai.</string>
     <string name="widget_cycle_name">Kitaran bunyi</string>
     <string name="support_kofi_title">Suka QuickBuds?</string>
     <string name="support_kofi_body">QuickBuds percuma dan dibuat oleh seorang. Jika ia membantu anda, tip kecil di Ko-fi menjadikannya terus hidup.</string>

@@ -672,6 +672,9 @@
     <string name="tile_hold_hint">Houd de tegel %1$s ingedrukt om een modus uit een lijst te kiezen.</string>
     <string name="settings_cycle_sub">De modi die je doorloopt met een tik op de tegel of widget</string>
     <string name="settings_tile_title">Modi van de ruiscyclus</string>
+    <string name="eq_cycle_title">Presets van de equalizertegel</string>
+    <string name="eq_cycle_sub">De presets waar de tegel in Snelle instellingen doorheen gaat</string>
+    <string name="eq_cycle_intro">Kies minstens 2 presets. Een tik op de equalizertegel gaat naar de volgende, in deze volgorde. Houd de tegel ingedrukt om een preset uit een lijst te kiezen.</string>
     <string name="widget_cycle_name">Ruiscyclus</string>
     <string name="support_kofi_title">Bevalt QuickBuds?</string>
     <string name="support_kofi_body">QuickBuds is gratis en wordt door één persoon gemaakt. Helpt het je, dan houdt een kleine fooi op Ko-fi het draaiende.</string>

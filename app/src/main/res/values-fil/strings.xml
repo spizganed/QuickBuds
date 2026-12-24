@@ -672,6 +672,9 @@
     <string name="tile_hold_hint">Pindutin nang matagal ang tile na %1$s para pumili ng mode mula sa listahan.</string>
     <string name="settings_cycle_sub">Mga mode na iniikot ng tap sa tile o widget</string>
     <string name="settings_tile_title">Mga mode ng ikot ng ingay</string>
+    <string name="eq_cycle_title">Mga preset ng Equalizer tile</string>
+    <string name="eq_cycle_sub">Ang mga preset na iniikutan ng Quick Settings tile</string>
+    <string name="eq_cycle_intro">Pumili ng kahit 2 preset. Lilipat sa susunod ang pag-tap sa Equalizer tile, sa ganitong pagkakasunod. Pindutin nang matagal ang tile para pumili ng kahit anong preset sa listahan.</string>
     <string name="widget_cycle_name">Ikot ng ingay</string>
     <string name="support_kofi_title">Nagugustuhan mo ba ang QuickBuds?</string>
     <string name="support_kofi_body">Libre ang QuickBuds at isang tao ang gumawa nito. Kung nakakatulong ito sa iyo, ang maliit na tip sa Ko-fi ay nagpapatuloy dito.</string>

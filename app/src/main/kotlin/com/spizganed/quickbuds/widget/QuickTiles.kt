@@ -69,7 +69,7 @@ abstract class LiveTileService : TrackedTileService() {
 
         /** Asks the system to repaint the tiles that are not listening now. */
         fun refresh(c: Context) {
-            for (cls in listOf(NoiseTileService::class.java, LowLatencyTileService::class.java, WindTileService::class.java, DualTileService::class.java, TouchLockTileService::class.java)) {
+            for (cls in listOf(NoiseTileService::class.java, LowLatencyTileService::class.java, WindTileService::class.java, DualTileService::class.java, EqTileService::class.java, TouchLockTileService::class.java)) {
                 runCatching { TileService.requestListeningState(c, ComponentName(c, cls)) }
             }
         }
@@ -104,6 +104,27 @@ class NoiseTileService : LiveTileService() {
         send(Intent(WidgetActions.ACTION_ANC_SELECT)
             .putExtra(WidgetActions.EXTRA_ANC_TARGET, WidgetSettings.cycleNext(this, current))
             .putExtra(WidgetActions.EXTRA_CYCLE, true))
+    }
+}
+
+/** Equalizer: a tap moves to the next picked preset ([EqPresets.cycle]), a hold opens the list. The second line names the preset. */
+class EqTileService : LiveTileService() {
+
+    override fun paint(tile: Tile) {
+        val available = EqPresets.available(this)
+        tile.label = getString(R.string.row_eq_title)
+        tile.icon = Icon.createWithResource(this, R.drawable.ic_equalizer)
+        tile.state = if (connected() && available) Tile.STATE_ACTIVE else Tile.STATE_UNAVAILABLE
+        if (Build.VERSION.SDK_INT >= 29) tile.subtitle = if (tile.state == Tile.STATE_ACTIVE) EqPresets.name(this, EqPresets.current(this)) else null
+        if (appClosed(this) && available) paintClosed(tile)
+    }
+
+    override fun onClick() {
+        if (!EqPresets.available(this)) return
+        if (appClosed(this)) return openApp()
+        if (!connected()) return
+        val next = EqPresets.next(EqPresets.cycle(this), EqPresets.current(this)) ?: return
+        send(Intent(WidgetActions.ACTION_EQ_SELECT).putExtra(WidgetActions.EXTRA_EQ, next))
     }
 }
 

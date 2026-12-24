@@ -123,9 +123,7 @@ class SoundcoreEqActivity : SoundcoreScreen() {
 
     private fun db(tenths: Int): String = getString(R.string.sc_db_value, String.format(Locale.getDefault(), "%+.1f", tenths / 10.0))
 
-    private fun presetName(key: String): Int = PRESET_NAMES[key] ?: R.string.sc_eq_custom
-
-    private companion object {
+    companion object {
         const val CUSTOM = 0xFEFE
         /** The sliders: -12 dB to +12 dB in 0.5 dB steps, in tenths of a dB. */
         const val MIN = -120
@@ -133,6 +131,8 @@ class SoundcoreEqActivity : SoundcoreScreen() {
         const val STEPS = 48
         fun toProgress(tenths: Int) = ((tenths.coerceIn(MIN, -MIN) - MIN) / STEP)
         fun fromProgress(p: Int) = MIN + p * STEP
+
+        fun presetName(key: String): Int = PRESET_NAMES[key] ?: R.string.sc_eq_custom
 
         /** The preset names of `soundcore::presets`. */
         val PRESET_NAMES = mapOf(

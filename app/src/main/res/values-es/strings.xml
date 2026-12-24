@@ -672,6 +672,9 @@
     <string name="tile_hold_hint">Mantén pulsado el mosaico %1$s para elegir cualquier modo de una lista.</string>
     <string name="settings_cycle_sub">Los modos que recorre un toque en el icono o el widget</string>
     <string name="settings_tile_title">Modos del ciclo de ruido</string>
+    <string name="eq_cycle_title">Preajustes del mosaico del ecualizador</string>
+    <string name="eq_cycle_sub">Los preajustes que recorre el mosaico de Ajustes rápidos</string>
+    <string name="eq_cycle_intro">Elige al menos 2 preajustes. Un toque en el mosaico del ecualizador pasa al siguiente, en este orden. Mantén pulsado el mosaico para elegir cualquiera de una lista.</string>
     <string name="widget_cycle_name">Ciclo de ruido</string>
     <string name="support_kofi_title">¿Te gusta QuickBuds?</string>
     <string name="support_kofi_body">QuickBuds es gratis y lo hace una sola persona. Si te ayuda, una pequeña propina en Ko-fi lo mantiene vivo.</string>

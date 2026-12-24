@@ -206,6 +206,11 @@
             android:screenOrientation="portrait" />
 
         <activity
+            android:name=".widget.EqCycleActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
             android:name=".ui.ThemeActivity"
             android:exported="false"
             android:screenOrientation="portrait" />
@@ -280,7 +285,7 @@
             </intent-filter>
         </service>
 
-        <!-- A long press on the Noise control tile. -->
+        <!-- A long press on the Noise control or Equalizer tile. -->
         <activity
             android:name=".widget.NoisePickActivity"
             android:excludeFromRecents="true"
@@ -331,6 +336,17 @@
             android:exported="true"
             android:icon="@drawable/ic_devices"
             android:label="@string/row_dual_title"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".widget.EqTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_equalizer"
+            android:label="@string/row_eq_title"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />

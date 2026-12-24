@@ -66,88 +66,88 @@ class EqActivity : Activity(), BudsConnectionManager.Listener {
         fun modelFreqs(context: Context): List<Int> =
             ModelCatalog.profile(context).customEqBands
                 ?.let { a -> (0 until a.length()).map { a.getInt(it) } } ?: EqCodec.DEFAULT_FREQS
-    }
 
-    /**
-     * Model built-in presets in order: compatibility presets, then firmware-gated presets, then base
-     * presets, excluding any whose minimum firmware version exceeds the buds' firmware, stably sorted
-     * by `order` (0 when absent). The firmware number is the lower of the two buds' versions (the first
-     * two parts of "138.138.105"); unknown firmware counts as 0.
-     */
-    private fun modelModes(json: JSONObject, firmware: String?): List<JSONObject> {
-        val parts = firmware?.split('.')?.map { it.toIntOrNull() ?: 0 }.orEmpty()
-        val version = if (parts.size == 3) parts.take(2).filter { it != 0 }.minOrNull() ?: 0 else parts.firstOrNull() ?: 0
-        return listOf("eqPresetsCompat", "eqPresetsByFirmware", "eqPresets")
-            .flatMap { key -> json.optJSONArray(key)?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.orEmpty() }
-            .filter { it.optInt("minFirmware") <= version }
-            .sortedBy { it.optInt("order") }
+        /**
+         * Model built-in presets in order: compatibility presets, then firmware-gated presets, then base
+         * presets, excluding any whose minimum firmware version exceeds the buds' firmware, stably sorted
+         * by `order` (0 when absent). The firmware number is the lower of the two buds' versions (the first
+         * two parts of "138.138.105"); unknown firmware counts as 0.
+         */
+        private fun modelModes(json: JSONObject, firmware: String?): List<JSONObject> {
+            val parts = firmware?.split('.')?.map { it.toIntOrNull() ?: 0 }.orEmpty()
+            val version = if (parts.size == 3) parts.take(2).filter { it != 0 }.minOrNull() ?: 0 else parts.firstOrNull() ?: 0
+            return listOf("eqPresetsCompat", "eqPresetsByFirmware", "eqPresets")
+                .flatMap { key -> json.optJSONArray(key)?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.orEmpty() }
+                .filter { it.optInt("minFirmware") <= version }
+                .sortedBy { it.optInt("order") }
+        }
+
+        /**
+         * The model's built-in presets as (`0x0406` id, name), in display order, from `eqPresets` in
+         * `assets/models.json`. Each entry's mode identifies the preset and its protocol slot is the id,
+         * so the same id can mean a different preset on another model (Nord Buds 2R: 1 = Bold).
+         * An unknown or not yet detected model gets none, as the core's `eq_builtins`: another model's ids would be a guessed write.
+         */
+        fun builtInPresets(context: Context): List<Pair<Int, Int>> {
+            val model = ModelCatalog.current(context) ?: return emptyList()
+            val modes = modelModes(model.json, Capabilities.firmware(context))
+            // Types 1-4 use alternate preset names on models flagged with alternate naming or eqKind 2.
+            val alt = model.profile.eqAltNames || model.profile.eqKind == 2
+            return modes.mapNotNull { mode ->
+                val name = when (mode.getInt("mode")) {
+                    1 -> if (alt) R.string.eq_nature_balance else R.string.eq_classic
+                    2 -> if (alt) R.string.eq_bass_boost else R.string.eq_dynamic_bass
+                    3, 14, 32 -> R.string.eq_clear_vocals
+                    4 -> if (model.profile.eqGentle4) R.string.eq_gentle else R.string.eq_clear
+                    5, 35 -> R.string.eq_default
+                    6, 36 -> R.string.eq_dyn_simple
+                    7, 37 -> R.string.eq_dyn_warm
+                    8, 38 -> R.string.eq_dyn_punchy
+                    9, 39 -> R.string.eq_dyn_real
+                    10 -> R.string.eq_hisaishi
+                    11, 17 -> R.string.eq_balanced
+                    12 -> R.string.eq_bass
+                    13 -> R.string.eq_bold
+                    15 -> R.string.eq_gentle
+                    16 -> R.string.eq_enco_x_classic
+                    18 -> R.string.eq_reno_dawn
+                    19 -> R.string.eq_hans_zimmer
+                    20 -> R.string.eq_natural_inspiration
+                    21 -> R.string.eq_reno_sunrise
+                    22 -> R.string.eq_nature_balance
+                    23 -> R.string.eq_punchy
+                    24 -> R.string.eq_spacious
+                    25 -> R.string.eq_reno_galaxy
+                    26 -> R.string.eq_ultimate
+                    27 -> R.string.eq_hd_clarity
+                    28 -> R.string.eq_pure_vocals
+                    29 -> R.string.eq_thundering_bass
+                    30 -> R.string.eq_dyn_featured
+                    31 -> R.string.eq_bass_boost
+                    33 -> R.string.eq_galactic
+                    34 -> R.string.eq_vibrant
+                    40 -> R.string.eq_dyn_vocal
+                    41 -> R.string.eq_clear_crisp
+                    42 -> R.string.eq_dyn_original
+                    43 -> R.string.eq_dyn_hires
+                    46 -> R.string.eq_crisp_highs
+                    // realme Link's four presets; HeyMelody has none, so the types are ours (OPPO-PROTOCOL.md §17).
+                    101 -> R.string.eq_nature_balance
+                    102 -> R.string.eq_bass_boost
+                    103 -> R.string.eq_clear_vocals
+                    104 -> R.string.eq_clear_bass
+                    // realme Buds T01 (report 25): 0x0406 ids 0, 1, 2 are Bass Boost+, Balanced, Bright.
+                    105 -> R.string.eq_bass_boost_plus
+                    106 -> R.string.eq_bright
+                    else -> null  // unnamed in HeyMelody too
+                } ?: return@mapNotNull null
+                mode.getInt("slot") to name
+            }
+        }
     }
 
     /** The bands a new preset gets: the buds' own presets' if they have any. */
     private fun freqs() = manager?.eqCustom?.firstOrNull()?.freqs ?: modelFreqs(this)
-
-    /**
-     * The model's built-in presets as (`0x0406` id, name), in display order, from `eqPresets` in
-     * `assets/models.json`. Each entry's mode identifies the preset and its protocol slot is the id,
-     * so the same id can mean a different preset on another model (Nord Buds 2R: 1 = Bold).
-     * An unknown or not yet detected model gets none, as the core's `eq_builtins`: another model's ids would be a guessed write.
-     */
-    private fun builtInPresets(): List<Pair<Int, Int>> {
-        val model = ModelCatalog.current(this) ?: return emptyList()
-        val modes = modelModes(model.json, Capabilities.firmware(this))
-        // Types 1-4 use alternate preset names on models flagged with alternate naming or eqKind 2.
-        val alt = model.profile.eqAltNames || model.profile.eqKind == 2
-        return modes.mapNotNull { mode ->
-            val name = when (mode.getInt("mode")) {
-                1 -> if (alt) R.string.eq_nature_balance else R.string.eq_classic
-                2 -> if (alt) R.string.eq_bass_boost else R.string.eq_dynamic_bass
-                3, 14, 32 -> R.string.eq_clear_vocals
-                4 -> if (model.profile.eqGentle4) R.string.eq_gentle else R.string.eq_clear
-                5, 35 -> R.string.eq_default
-                6, 36 -> R.string.eq_dyn_simple
-                7, 37 -> R.string.eq_dyn_warm
-                8, 38 -> R.string.eq_dyn_punchy
-                9, 39 -> R.string.eq_dyn_real
-                10 -> R.string.eq_hisaishi
-                11, 17 -> R.string.eq_balanced
-                12 -> R.string.eq_bass
-                13 -> R.string.eq_bold
-                15 -> R.string.eq_gentle
-                16 -> R.string.eq_enco_x_classic
-                18 -> R.string.eq_reno_dawn
-                19 -> R.string.eq_hans_zimmer
-                20 -> R.string.eq_natural_inspiration
-                21 -> R.string.eq_reno_sunrise
-                22 -> R.string.eq_nature_balance
-                23 -> R.string.eq_punchy
-                24 -> R.string.eq_spacious
-                25 -> R.string.eq_reno_galaxy
-                26 -> R.string.eq_ultimate
-                27 -> R.string.eq_hd_clarity
-                28 -> R.string.eq_pure_vocals
-                29 -> R.string.eq_thundering_bass
-                30 -> R.string.eq_dyn_featured
-                31 -> R.string.eq_bass_boost
-                33 -> R.string.eq_galactic
-                34 -> R.string.eq_vibrant
-                40 -> R.string.eq_dyn_vocal
-                41 -> R.string.eq_clear_crisp
-                42 -> R.string.eq_dyn_original
-                43 -> R.string.eq_dyn_hires
-                46 -> R.string.eq_crisp_highs
-                // realme Link's four presets; HeyMelody has none, so the types are ours (OPPO-PROTOCOL.md §17).
-                101 -> R.string.eq_nature_balance
-                102 -> R.string.eq_bass_boost
-                103 -> R.string.eq_clear_vocals
-                104 -> R.string.eq_clear_bass
-                // realme Buds T01 (report 25): 0x0406 ids 0, 1, 2 are Bass Boost+, Balanced, Bright.
-                105 -> R.string.eq_bass_boost_plus
-                106 -> R.string.eq_bright
-                else -> null  // unnamed in HeyMelody too
-            } ?: return@mapNotNull null
-            mode.getInt("slot") to name
-        }
-    }
 
     private var manager: BudsConnectionManager? = null
     private var bound = false
@@ -358,7 +358,7 @@ class EqActivity : Activity(), BudsConnectionManager.Listener {
         if (signature == shownSignature) return
         shownSignature = signature
 
-        val builtIns = builtInPresets()
+        val builtIns = builtInPresets(this)
         builtInLabel.visibility = if (builtIns.isEmpty()) View.GONE else View.VISIBLE
         builtInCard.visibility = builtInLabel.visibility
         builtInChoices.keys.filter { id -> builtIns.none { it.first == id } }
@@ -494,7 +494,7 @@ class EqActivity : Activity(), BudsConnectionManager.Listener {
                     // Both at once: the fold takes 200 ms, the buds' re-read longer.
                     // The buds refuse to delete the preset in use: switch to a recommended one first. The core
                     // queues the commands in order, so the delete needs no timer (a timer died with the screen).
-                    val other = builtInPresets().firstOrNull()?.first
+                    val other = builtInPresets(this@EqActivity).firstOrNull()?.first
                     if (manager?.eqCurrent == p.id && other != null) manager?.selectBuiltInEq(other)
                     manager?.deleteCustomEq(p)
                     customChoices.remove(p.id)?.let { fold(it) }

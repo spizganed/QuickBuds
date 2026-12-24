@@ -674,6 +674,9 @@
     <string name="tile_hold_hint">सूची से कोई भी मोड चुनने के लिए %1$s टाइल को दबाकर रखें।</string>
     <string name="settings_cycle_sub">टाइल या विजेट टैप करने पर बारी-बारी से आने वाले मोड</string>
     <string name="settings_tile_title">नॉइज़ चक्र के मोड</string>
+    <string name="eq_cycle_title">इक्वलाइज़र टाइल के प्रीसेट</string>
+    <string name="eq_cycle_sub">क्विक सेटिंग टाइल जिन प्रीसेट के बीच बदलती है</string>
+    <string name="eq_cycle_intro">कम से कम 2 प्रीसेट चुनें। इक्वलाइज़र टाइल पर टैप करने से इसी क्रम में अगला प्रीसेट आता है। सूची से कोई भी प्रीसेट चुनने के लिए टाइल को दबाए रखें।</string>
     <string name="widget_cycle_name">नॉइज़ चक्र</string>
     <string name="support_kofi_title">क्या आपको QuickBuds पसंद है?</string>
     <string name="support_kofi_body">QuickBuds मुफ़्त है और एक व्यक्ति ने इसे बनाया है। अगर यह आपके काम आता है, तो Ko-fi पर एक छोटा सा टिप इसे चालू रखता है।</string>

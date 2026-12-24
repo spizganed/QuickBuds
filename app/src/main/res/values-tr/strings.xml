@@ -672,6 +672,9 @@
     <string name="tile_hold_hint">Listeden bir mod seçmek için %1$s kutucuğunu basılı tutun.</string>
     <string name="settings_cycle_sub">Kutucuğa veya widget\'a dokununca sırayla geçilen modlar</string>
     <string name="settings_tile_title">Gürültü döngüsü modları</string>
+    <string name="eq_cycle_title">Ekolayzer kutucuğu ön ayarları</string>
+    <string name="eq_cycle_sub">Hızlı Ayarlar kutucuğunun geçtiği ön ayarlar</string>
+    <string name="eq_cycle_intro">En az 2 ön ayar seç. Ekolayzer kutucuğuna dokunmak bu sırayla bir sonrakine geçer. Listeden herhangi bir ön ayar seçmek için kutucuğu basılı tut.</string>
     <string name="widget_cycle_name">Gürültü döngüsü</string>
     <string name="support_kofi_title">QuickBuds\'ı beğendiniz mi?</string>
     <string name="support_kofi_body">QuickBuds ücretsizdir ve tek bir kişi tarafından yapılır. Size yardımcı oluyorsa Ko-fi üzerinden küçük bir bahşiş onu yaşatır.</string>

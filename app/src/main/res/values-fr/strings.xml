@@ -672,6 +672,9 @@
     <string name="tile_hold_hint">Maintenez la vignette %1$s pour choisir un mode dans une liste.</string>
     <string name="settings_cycle_sub">Les modes parcourus en touchant la tuile ou le widget</string>
     <string name="settings_tile_title">Modes du cycle antibruit</string>
+    <string name="eq_cycle_title">Préréglages de la tuile Égaliseur</string>
+    <string name="eq_cycle_sub">Les préréglages que parcourt la tuile des Réglages rapides</string>
+    <string name="eq_cycle_intro">Choisissez au moins 2 préréglages. Un appui sur la tuile Égaliseur passe au suivant, dans cet ordre. Maintenez la tuile pour choisir un préréglage dans une liste.</string>
     <string name="widget_cycle_name">Cycle antibruit</string>
     <string name="support_kofi_title">Vous aimez QuickBuds ?</string>
     <string name="support_kofi_body">QuickBuds est gratuit et fait par une seule personne. S\'il vous aide, un petit pourboire sur Ko-fi le fait vivre.</string>

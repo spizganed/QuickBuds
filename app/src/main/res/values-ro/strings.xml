@@ -672,6 +672,9 @@
     <string name="tile_hold_hint">Ține apăsat panoul %1$s pentru a alege un mod dintr-o listă.</string>
     <string name="settings_cycle_sub">Modurile parcurse la o atingere pe dală sau widget</string>
     <string name="settings_tile_title">Moduri din ciclul de zgomot</string>
+    <string name="eq_cycle_title">Presetările dalei Egalizator</string>
+    <string name="eq_cycle_sub">Presetările prin care trece dala din Setări rapide</string>
+    <string name="eq_cycle_intro">Alege cel puțin 2 presetări. O atingere pe dala Egalizator trece la următoarea, în această ordine. Ține apăsat pe dală pentru a alege orice presetare dintr-o listă.</string>
     <string name="widget_cycle_name">Ciclu zgomot</string>
     <string name="support_kofi_title">Îți place QuickBuds?</string>
     <string name="support_kofi_body">QuickBuds este gratuit și este făcut de o singură persoană. Dacă te ajută, un mic bacșiș pe Ko-fi îl ține în viață.</string>
