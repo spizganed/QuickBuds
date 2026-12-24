@@ -292,7 +292,8 @@ class BottomSheetDialog(private val activity: Activity) {
         val row = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(52f))
+            // The gap keeps two selected neighbours (multi-select) from merging into one shape.
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(52f)).apply { topMargin = dp(4f) }
             setPadding(dp(14f), 0, dp(14f), 0)
             addView(TextView(activity).apply {
                 textSize = 15f
