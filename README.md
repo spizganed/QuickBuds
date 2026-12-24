@@ -92,6 +92,14 @@ or the vendor apps, studied for interoperability only. The PC app uses [Tauri](h
 [Google Sans Flex](https://github.com/googlefonts/googlesans-flex) (SIL Open Font License 1.1).
 The Soundcore support is a port of [OpenSCQ30](https://github.com/Oppzippy/OpenSCQ30) by Kyle Scheuing (GPL-3.0).
 
+## The future of QuickBuds
+
+I plan to maintain QuickBuds for years. If I ever forget about it or stop maintaining it, everything you need to continue is
+here: the full code, the [protocol documentation](./docs/OPPO-PROTOCOL.md) and the [model data](./docs/MODELS.md).
+Feel free to fork it and build on it.
+
+Want to help maintain it? Write to me on [Discord](https://discord.gg/pvsnEf9TrZ).
+
 ## License
 
 Copyright (C) 2026 spizganed
