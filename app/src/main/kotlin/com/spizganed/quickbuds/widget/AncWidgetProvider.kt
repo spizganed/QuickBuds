@@ -216,7 +216,10 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
                         chipLoad, awaitLevels).joinToString("|")
                     if (!force && lastSig[id] == sig) return
                     lastSig[id] = sig
-                } else lastSig.remove(id)
+                    // A running glide ends with a full update, which shows what changed meanwhile.
+                    if (glides.containsKey(id)) return
+                    if (startGlide(context, kind, id, fit, st)) return
+                } else { lastSig.remove(id); glides.remove(id) }
                 if (sweepPartial && sweepK >= 0f && fit.shape.paged) {
                     // A sweep frame changes only the rings, the numbers and the page's dimming: a partial update is much lighter.
                     val state = WidgetStateStore.read(context)
@@ -230,23 +233,8 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
                 val (v, child) = build(context, WidgetStateStore.read(context), kind, id, fit)
                 if (child >= 0) {
                     val prev = WidgetSettings.shownChild(context, id)
-                    // The list opens from the controls page, so under it the slide shows controls.
-                    val outer = if (child == 2) 1 else 0
-                    val inner = if (child == 2) 1 else child
-                    if (prev < 0 || (prev == 2) != (child == 2)) v.setDisplayedChild(R.id.w_pages, outer)
+                    show(v, fit, prev, child)
                     if (prev != child) WidgetSettings.setShownChild(context, id, child)
-                    v.setViewVisibility(R.id.w_content, if (outer == 0) View.VISIBLE else View.GONE)
-                    v.setViewVisibility(R.id.w_page2, if (outer == 1) View.VISIBLE else View.GONE)
-                    // The sized shapes have no pages: battery and controls show together.
-                    if (fit.shape.paged) {
-                        // One flipper per page (child 1 = the page, 0 = empty), so battery moves on the left, controls on the right.
-                        if (prev < 0 || (if (prev == 2) 1 else prev) != inner) {
-                            v.setDisplayedChild(R.id.w_slide0, if (inner == 0) 1 else 0)
-                            v.setDisplayedChild(R.id.w_slide1, if (inner == 1) 1 else 0)
-                        }
-                        v.setViewVisibility(R.id.w_page0, if (inner == 0) View.VISIBLE else View.GONE)
-                        v.setViewVisibility(R.id.w_page1, if (inner == 1) View.VISIBLE else View.GONE)
-                    }
                 }
                 mgr.updateAppWidget(id, v)
             } catch (t: Throwable) {
@@ -254,8 +242,199 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             }
         }
 
+        /** Sets which page of [v] shows; the flippers slide only when [child] differs from [prev]. */
+        private fun show(v: RemoteViews, fit: Fit, prev: Int, child: Int) {
+            // The list opens from the controls page, so under it the slide shows controls.
+            val outer = if (child == 2) 1 else 0
+            val inner = if (child == 2) 1 else child
+            if (prev < 0 || (prev == 2) != (child == 2)) v.setDisplayedChild(R.id.w_pages, outer)
+            v.setViewVisibility(R.id.w_content, if (outer == 0) View.VISIBLE else View.GONE)
+            v.setViewVisibility(R.id.w_page2, if (outer == 1) View.VISIBLE else View.GONE)
+            // The sized shapes have no pages: battery and controls show together.
+            if (!fit.shape.paged) return
+            // One flipper per page (child 1 = the page, 0 = empty), so battery moves on the left, controls on the right.
+            if (prev < 0 || (if (prev == 2) 1 else prev) != inner) {
+                v.setDisplayedChild(R.id.w_slide0, if (inner == 0) 1 else 0)
+                v.setDisplayedChild(R.id.w_slide1, if (inner == 1) 1 else 0)
+            }
+            v.setViewVisibility(R.id.w_page0, if (inner == 0) View.VISIBLE else View.GONE)
+            v.setViewVisibility(R.id.w_page1, if (inner == 1) View.VISIBLE else View.GONE)
+        }
+
+        /**
+         * A change of the lit button on screen. The highlight moves from button [from] to [to] (-1: it fades in or out in place), on
+         * the level picker ([list]) or the controls page. [slide]: a widget with one button; its new mode slides in.
+         */
+        private class Glide(val list: Boolean, val from: Int, val to: Int, val slide: Boolean = false) {
+            /** Past the middle: the texts and icons take their new colours. */
+            var half = false
+            /** The content colour of button [i], which has no fill of its own while the highlight moves; null: not part of it. */
+            fun lit(i: Int): Boolean? = if (i == to) half else if (i == from) !half else null
+        }
+
+        private const val GLIDE_MS = 240L
+        private val glides = java.util.concurrent.ConcurrentHashMap<Int, Glide>()
+        /** The lit buttons and the noise mode each widget last showed. */
+        private val lastLit = java.util.concurrent.ConcurrentHashMap<Int, Pair<Set<Int>, String>>()
+        private val NOISE_KEYS = setOf("anc", "trans", "adapt", "off", "cycle")
+
+        private fun isLit(context: Context, state: WidgetStateStore.State, key: String): Boolean {
+            val mode = WidgetSettings.modeOf(context, state.shownAnc).key
+            return when (key) {
+                "anc" -> WidgetSettings.ancPicker(context).any { it.key == mode }
+                "trans", "adapt", "off" -> mode == key
+                "cycle" -> mode != "off"
+                "ll" -> state.gameMode
+                "app" -> false
+                else -> WidgetSettings.featureOn(context, WidgetSettings.FEATURE_BUTTONS.getValue(key))
+            }
+        }
+
+        /** Starts a glide when the lit button changed since the last update of a widget whose buttons show now. */
+        private fun startGlide(context: Context, kind: Kind, id: Int, fit: Fit, state: WidgetStateStore.State): Boolean {
+            val keys = WidgetSettings.buttons(context, id)
+            val lit = keys.indices.filter { isLit(context, state, keys[it]) }.toSet()
+            val mode = WidgetSettings.modeOf(context, state.shownAnc).key
+            val (was, wasMode) = lastLit.put(id, lit to mode) ?: return false
+            val page = kind.page ?: WidgetSettings.page(context, id, Kind.BATTERY)
+            val child = if (page == Kind.BATTERY) 0 else 1
+            val visible = if (fit.shape.paged) child == 1 else fit.tiles > 0
+            if (!state.connected || !visible || WidgetSettings.listOpen(context, id) || WidgetSettings.shownChild(context, id) != child) return false
+            fun noise(i: Int) = keys[i] in NOISE_KEYS
+            val on = (lit - was).minByOrNull { if (noise(it)) 0 else 1 }
+            val off = (was - lit).filter { it in keys.indices }.minByOrNull { if (noise(it)) 0 else 1 }
+            val slide = keys.size == 1 && noise(0) && mode != wasMode
+            if (on == null && off == null && !slide) return false
+            // Two noise buttons: the highlight travels. Anything else fades in place.
+            val travels = on != null && off != null && noise(on) && noise(off)
+            return glide(context, kind, id, Glide(false, if (on == null || travels) off ?: -1 else -1, on ?: -1, slide), child)
+        }
+
+        /** A pick on the open level picker: the highlight glides to [target] first, then the next update closes the list. */
+        fun pick(context: Context, id: Int, target: String) {
+            val kind = kindOf(context, id) ?: return
+            if (WidgetSettings.shownChild(context, id) != 2 || glides.containsKey(id)) return
+            val state = WidgetStateStore.read(context)
+            val modes = WidgetSettings.ancPicker(context).map { it.key }
+            val from = modes.indexOf(WidgetSettings.modeOf(context, state.shownAnc).key)
+            val to = modes.indexOf(target)
+            if (state.connected && from != to) glide(context.applicationContext, kind, id, Glide(true, from, to), 2)
+        }
+
+        /** Runs [g] as a few timed updates, as [sweep]: a full first frame, partial ones, and a full last one with the real fills. */
+        private fun glide(context: Context, kind: Kind, id: Int, g: Glide, child: Int): Boolean {
+            val app = context.applicationContext
+            if (!animates(app)) return false
+            val mgr = AppWidgetManager.getInstance(app)
+            val fit = fit(app, kind, id)
+            glides[id] = g
+            val curve = com.spizganed.quickbuds.ui.Motion.curve(app, com.spizganed.quickbuds.ui.Motion.STANDARD)
+            val start = android.os.SystemClock.uptimeMillis()
+            var first = true
+            sweepHandler.post(object : Runnable {
+                override fun run() {
+                    if (glides[id] !== g) return
+                    try {
+                        val t = ((android.os.SystemClock.uptimeMillis() - start) / GLIDE_MS.toFloat()).coerceIn(0f, 1f)
+                        if (t >= 1f) {
+                            glides.remove(id)
+                            return update(app, mgr, id, kind, force = true)
+                        }
+                        val k = curve.getInterpolation(t)
+                        val state = WidgetStateStore.read(app)
+                        val crossed = !g.half && k >= 0.5f
+                        if (crossed) g.half = true
+                        val v = if (first) build(app, state, kind, id, fit, g).first.also { show(it, fit, child, child) }
+                            else RemoteViews(app.packageName, fit.shape.layout(app))
+                        if (crossed && !first) {
+                            val p = WidgetSettings.palette(app)
+                            if (g.list) grid(app, v, p, state, fit, id, g)
+                            else controls(app, v, p, state, fit, id, if (kind.page == null) Kind.BATTERY else null, g)
+                        }
+                        glideFrame(app, v, kind, id, fit, g, k)
+                        if (first) mgr.updateAppWidget(id, v) else mgr.partiallyUpdateAppWidget(id, v)
+                        first = false
+                        sweepHandler.postDelayed(this, 4)
+                    } catch (e: Exception) {
+                        Log.e("BudsWidget", "glide failed for #$id", e)
+                        glides.remove(id)
+                        update(app, mgr, id, kind, force = true)
+                    }
+                }
+            })
+            return true
+        }
+
+        /** Places the highlight at [k] of its way, and the new mode of a one-button widget. */
+        private fun glideFrame(c: Context, v: RemoteViews, kind: Kind, id: Int, fit: Fit, g: Glide, k: Float) {
+            val box = if (g.list) R.id.w_csel else R.id.w_qsel
+            val img = if (g.list) R.id.w_csel_img else R.id.w_qsel_img
+            val a = if (g.from >= 0) cell(c, kind, id, fit, g.list, g.from) else null
+            val b = if (g.to >= 0) cell(c, kind, id, fit, g.list, g.to) else null
+            if (a != null || b != null) {
+                val s = a ?: b!!; val e = b ?: a!!
+                fun at(i: Int) = ThemeRes.dp(c, s[i] + (e[i] - s[i]) * k)
+                v.setViewPadding(box, at(0), at(1), at(2), at(3))
+                v.setInt(img, "setImageAlpha", (255 * if (a == null) k else if (b == null) 1f - k else 1f).toInt())
+                v.setViewVisibility(box, View.VISIBLE)
+            }
+            if (g.slide) {
+                v.setFloat(R.id.w_q0_in, "setAlpha", k)
+                val (x, y) = singlePad(c, fit)
+                // Centred content moves by half the padding.
+                v.setViewPadding(R.id.w_q0_in, x + ThemeRes.dp(c, 64f * (1f - k)), y, x, y)
+            }
+        }
+
+        /**
+         * The insets (left, top, right, bottom in dp) of button [i] in its page, from the widget's size: the same rows, columns and gaps
+         * as scripts/widget-layouts.py.
+         */
+        private fun cell(c: Context, kind: Kind, id: Int, fit: Fit, list: Boolean, i: Int): FloatArray {
+            val (w, h) = size(c, kind, id)
+            val g = geo(c)
+            val boxW = w - 2 * g.side
+            var boxH = h - 2 * g.vert
+            var gap = g.gap
+            var col = i; var row = 0; var cols: Int; var rows = 1
+            if (list) {
+                val n = WidgetSettings.ancPicker(c).size
+                when (fit.shape) {
+                    Shape.STRIP -> cols = n
+                    Shape.COLUMN -> { cols = 1; rows = n; col = 0; row = i }
+                    else -> { cols = if (fit.shape != Shape.PAGES_M && n <= 4) 2 else 3; rows = if (n > cols) 2 else 1; col = i % cols; row = i / cols }
+                }
+            } else if (fit.shape.paged) {
+                val n = WidgetSettings.buttons(c, id).size
+                boxH -= 2 * fit.vPad + if (kind.page == null) DOTS_DP else 0f
+                if (fit.shape == Shape.PAGES_M) cols = n
+                else { rows = if (n > 2) 2 else 1; row = i / 2; col = i % 2; cols = if (row == 0) minOf(n, 2) else n - 2 }
+            } else {
+                // One row or column: the battery panels first.
+                gap = 5f
+                val units = if (fit.units > 0 && ModelCatalog.profile(c).oneButton) 1 else fit.units
+                if (fit.shape == Shape.STRIP) { cols = units + fit.tiles; col = units + i } else { cols = 1; rows = units + fit.tiles; col = 0; row = units + i }
+            }
+            if (c.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL) col = cols - 1 - col
+            val cw = (boxW - (cols - 1) * gap) / cols
+            val ch = (boxH - (rows - 1) * gap) / rows
+            val l = col * (cw + gap); val t = row * (ch + gap)
+            return floatArrayOf(l, t, boxW - l - cw, boxH - t - ch)
+        }
+
+        /** The padding in px (sides, top and bottom) of button 0's content. */
+        private fun singlePad(c: Context, fit: Fit): Pair<Int, Int> {
+            if (!fit.shape.paged || !WidgetSettings.nothingStyle(c)) return ThemeRes.dp(c, 4f).let { it to it }
+            // The dot icon takes the free height: keep it and its label together in the middle of a tall button.
+            return ThemeRes.dp(c, 8f) to ThemeRes.dp(c, maxOf(8f, (fit.tileH - 140f) / 2))
+        }
+
+        /** A timed animation makes sense: the screen is on and the system does not remove animations. */
+        private fun animates(c: Context) = c.getSystemService(android.os.PowerManager::class.java).isInteractive &&
+            android.provider.Settings.Global.getFloat(c.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
+
         /** The views and the flipper child to show (-1: the disconnected layout, no flippers); [update] decides whether to send the child. */
-        private fun build(context: Context, state: WidgetStateStore.State, provider: Kind, id: Int, fit: Fit): Pair<RemoteViews, Int> {
+        private fun build(context: Context, state: WidgetStateStore.State, provider: Kind, id: Int, fit: Fit, glide: Glide? = null): Pair<RemoteViews, Int> {
             val p = WidgetSettings.palette(context)
             val live = state.connected
             // [k]: how connected the battery page looks, 0 ghost rings, 1 full. Between 0 and 1 a connect or disconnect sweeps ([animate]).
@@ -264,7 +443,8 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             val shown = if (live) state else sweepState ?: state.also { it.leftStatus = -1; it.rightStatus = -1 }
 
             val page = if (!live) Kind.BATTERY else provider.page ?: WidgetSettings.page(context, id, Kind.BATTERY)
-            val list = live && page == Kind.CONTROLS && WidgetSettings.listOpen(context, id)
+            // A glide on the list keeps it open until the highlight has arrived.
+            val list = live && (glide?.list == true || page == Kind.CONTROLS && WidgetSettings.listOpen(context, id))
             val v = RemoteViews(context.packageName, fit.shape.layout(context))
             // The host reapplies an update with the same layout onto the views it has, so switching
             // a flipper's child animates. The flip side: every state set here must be set both ways
@@ -338,10 +518,15 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
 
             // Both pages and the list are filled every time, so the one sliding or fading out still
             // shows current values (a pick's highlight while the list closes).
-            if (live) grid(context, v, p, state, fit, id)
+            if (live) grid(context, v, p, state, fit, id, glide?.takeIf { it.list })
             battery(context, v, p, shown, fit, id, k, ghost)
-            if (live && !list) controls(context, v, p, state, fit, id, swap)
+            if (live && !list) controls(context, v, p, state, fit, id, swap, glide)
             else QUICK.forEach { v.setViewVisibility(it.root, View.GONE) }
+            for ((box, img) in listOf(R.id.w_qsel to R.id.w_qsel_img, R.id.w_csel to R.id.w_csel_img)) {
+                v.setViewVisibility(box, View.GONE)
+                v.setImageViewResource(img, if (p.glass) R.drawable.widget_pill_sel else if (WidgetSettings.nothingStyle(context)) R.drawable.widget_panel_select_n else R.drawable.widget_panel)
+                v.setInt(img, "setColorFilter", if (p.glass || WidgetSettings.nothingStyle(context)) p.accent else selectedFill(context, p))
+            }
             return v to child
         }
 
@@ -355,9 +540,7 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
          * Falls back to about the provider's own size when the host gives none.
          */
         fun fit(c: Context, kind: Kind, id: Int): Fit {
-            val o = AppWidgetManager.getInstance(c).getAppWidgetOptions(id)
-            val w = (o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).takeIf { it > 0 } ?: if (kind == Kind.COMBINED) 340 else 160).toFloat()
-            val h = (o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).takeIf { it > 0 } ?: 160).toFloat()
+            val (w, h) = size(c, kind, id)
             val g = geo(c)
             val nothing = WidgetSettings.nothingStyle(c)
             val neck = ModelCatalog.profile(c).oneButton
@@ -431,6 +614,13 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             val tri = if (shape == Shape.PAGES_S) triangle(bare = false) else null
             return Fit(shape, tri?.ring ?: rowRing(c, w, h - (ih - ph)), tri?.font ?: 0f, pagePad = tri?.pagePad ?: 0f,
                 tileW = (iw - (cols - 1) * g.gap) / cols - 2 * (if (nothing) 8f else 4f), tileH = tileH - 2 * vPad / rows, vPad = vPad)
+        }
+
+        /** The widget's size in dp in portrait. */
+        private fun size(c: Context, kind: Kind, id: Int): Pair<Float, Float> {
+            val o = AppWidgetManager.getInstance(c).getAppWidgetOptions(id)
+            return (o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).takeIf { it > 0 } ?: if (kind == Kind.COMBINED) 340 else 160).toFloat() to
+                (o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).takeIf { it > 0 } ?: 160).toFloat()
         }
 
         /** The widget box: Nothing's own widgets' radius in the Nothing style, else per size. */
@@ -523,6 +713,11 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             v.setInt(id, "setColorFilter", Palette.blend(boxColor(p), p.text, 0.2f))
         }
 
+        /** Material's fill of a selected button. */
+        private fun selectedFill(c: Context, p: Palette) =
+            if (WidgetSettings.systemRoles(c) && android.os.Build.VERSION.SDK_INT >= 31) WidgetSettings.systemSelected(c, p.isLight)
+            else Palette.blend(boxColor(p), p.accent, 0.35f)
+
         /**
          * Material: only a selected button is filled (tonal). Glass: every button a faint capsule, the lit one the accent.
          * Nothing: every button and battery panel has a slightly lighter fill and a dashed grey outline, the selected one an accent one.
@@ -545,9 +740,7 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
                 // Material: only a selected button is filled (tonal); no outline, no box otherwise.
                 v.setImageViewResource(b.stroke, android.R.color.transparent)
                 if (!selected) return v.setImageViewResource(b.bg, android.R.color.transparent)
-                v.setInt(b.bg, "setColorFilter",
-                    if (WidgetSettings.systemRoles(c) && android.os.Build.VERSION.SDK_INT >= 31) WidgetSettings.systemSelected(c, p.isLight)
-                    else Palette.blend(boxColor(p), p.accent, 0.35f))
+                v.setInt(b.bg, "setColorFilter", selectedFill(c, p))
                 return
             }
             v.setInt(b.bg, "setColorFilter", panelColor(p))
@@ -741,7 +934,7 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
          * with no button picked is gone and the others take its space, so one button (Noise cycle) fills the page.
          * Everything set both ways, see [build].
          */
-        private fun controls(context: Context, v: RemoteViews, p: Palette, state: WidgetStateStore.State, fit: Fit, id: Int, swap: Kind?) {
+        private fun controls(context: Context, v: RemoteViews, p: Palette, state: WidgetStateStore.State, fit: Fit, id: Int, swap: Kind?, glide: Glide? = null) {
             val current = WidgetSettings.modeOf(context, state.shownAnc)
             val levels = WidgetSettings.ancPicker(context)
             val inAnc = levels.any { it.key == current.key }
@@ -752,18 +945,18 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             class Q(val lit: Boolean, val icon: Int, val label: String, val desc: String, val pi: PendingIntent, val full: String = desc)
             fun quick(target: String) = receiverPI(context, WidgetActions.ACTION_QUICK, id, target, swap)
             fun q(key: String): Q = when (key) {
-                "anc" -> Q(inAnc, if (inAnc) current.icon else R.drawable.ic_mode_anc_medium,
+                "anc" -> Q(isLit(context, state, key), if (inAnc) current.icon else R.drawable.ic_mode_anc_medium,
                     if (inAnc && levels.size > 1) "ANC " + context.getString(current.short).take(1).uppercase() else "ANC",
                     context.getString(if (inAnc) current.name else R.string.anc_section), quick("anc"),
                     if (inAnc) context.getString(current.name) else "ANC")
-                "trans", "adapt" -> Q(current.key == key, mode(key).icon, initials(mode(key).name),
+                "trans", "adapt" -> Q(isLit(context, state, key), mode(key).icon, initials(mode(key).name),
                     context.getString(mode(key).name), quick(key))
-                "off" -> Q(current.key == "off", mode("off").icon, context.getString(R.string.anc_seg_off),
+                "off" -> Q(isLit(context, state, key), mode("off").icon, context.getString(R.string.anc_seg_off),
                     context.getString(R.string.anc_seg_off), quick("off"))
-                "ll" -> Q(state.gameMode, R.drawable.ic_low_latency, initials(R.string.widget_low_latency),
+                "ll" -> Q(isLit(context, state, key), R.drawable.ic_low_latency, initials(R.string.widget_low_latency),
                     context.getString(R.string.row_game_title), receiverPI(context, WidgetActions.ACTION_GAME_TOGGLE, id, swap = swap),
                     context.getString(R.string.widget_low_latency))
-                "cycle" -> Q(current.key != "off", current.icon, context.getString(current.short),
+                "cycle" -> Q(isLit(context, state, key), current.icon, context.getString(current.short),
                     context.getString(R.string.widget_cycle) + ": " + context.getString(current.name), quick("cycle"),
                     context.getString(current.name))
                 // An activity intent, not the receiver: Android blocks an app start from a receiver after the double tap wait (issue 26).
@@ -771,7 +964,7 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
                 else -> {
                     val f = WidgetSettings.FEATURE_BUTTONS.getValue(key)
                     val name = WidgetSettings.featureName(context, key)
-                    Q(WidgetSettings.featureOn(context, f), WidgetSettings.featureIcon(key), initials(name),
+                    Q(isLit(context, state, key), WidgetSettings.featureIcon(key), initials(name),
                         context.getString(name),
                         receiverPI(context, WidgetActions.ACTION_FEATURE_TOGGLE, id, key, swap, f))
                 }
@@ -788,30 +981,32 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
                 tileLabels(context, l.map { if (level != null) context.getString(R.string.anc_seg_anc) else it.full }, l.map { it.label }, fit)
             }
             if (fit.shape.paged) {
-                val pad = ThemeRes.dp(context, fit.vPad)
-                v.setViewPadding(R.id.w_page1, 0, pad, 0, pad)
+                val g = geo(context)
+                val side = ThemeRes.dp(context, g.side); val pad = ThemeRes.dp(context, g.vert + fit.vPad)
+                v.setViewPadding(R.id.w_page1, side, pad, side, pad)
                 v.setViewVisibility(R.id.w_row1, if (keys.size > 2) View.VISIBLE else View.GONE)
                 v.setViewVisibility(R.id.w_q0_sub, if (level != null && labels != null) View.VISIBLE else View.GONE)
-                if (WidgetSettings.nothingStyle(context)) {
-                    // The dot icon takes the free height: keep it and its label together in the middle of a tall button.
-                    val side = ThemeRes.dp(context, 8f)
-                    val top = if (single) ThemeRes.dp(context, maxOf(8f, (fit.tileH - 140f) / 2)) else side
-                    v.setViewPadding(R.id.w_q0_in, side, top, side, top)
-                } else if (android.os.Build.VERSION.SDK_INT >= 31) {
+                if (!WidgetSettings.nothingStyle(context) && android.os.Build.VERSION.SDK_INT >= 31) {
                     // Older Android keeps the layout's size.
                     val dp = if (single) 48f else 36f
                     v.setViewLayoutWidth(R.id.w_q0_icon, dp, android.util.TypedValue.COMPLEX_UNIT_DIP)
                     v.setViewLayoutHeight(R.id.w_q0_icon, dp, android.util.TypedValue.COMPLEX_UNIT_DIP)
                 }
             }
+            // A glide moves them (the new mode of a one-button widget), so they are set both ways.
+            val (inX, inY) = if (single || !WidgetSettings.nothingStyle(context) || !fit.shape.paged) singlePad(context, fit) else ThemeRes.dp(context, 8f).let { it to it }
+            v.setViewPadding(R.id.w_q0_in, inX, inY, inX, inY)
+            v.setFloat(R.id.w_q0_in, "setAlpha", 1f)
             var next = 0
             QUICK.forEachIndexed { i, b ->
                 val q = qs[i]
                 v.setViewVisibility(b.root, if (q != null) View.VISIBLE else if (i < shown && i < keys.size) View.INVISIBLE else View.GONE)
                 if (q == null) return@forEachIndexed
-                paint(context, v, b, p, q.lit)
+                val moving = glide?.lit(i)
+                val lit = moving ?: q.lit
+                paint(context, v, b, p, moving == null && q.lit)
                 // Nothing: the bolt on 25 rows keeps its 2-dot lines close to the mode icons' weight; mode icons have their own grid.
-                val fg = content(context, v, b, p, q.lit, q.icon, labels?.get(next++), if (single) 36f else 25f, 1f, labelDp)
+                val fg = content(context, v, b, p, lit, q.icon, labels?.get(next++), if (single) 36f else 25f, 1f, labelDp)
                 if (level != null) setText(context, v, R.id.w_q0_sub, level, fg, sizeDp = 13f)
                 v.setContentDescription(b.root, q.desc)
                 v.setOnClickPendingIntent(b.root, q.pi)
@@ -845,7 +1040,7 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
          * The ANC button's level picker ([controls]): 2x2 for <= 4 levels, 3x2 for more and on the 4x2.
          * No Off: the lit level turns ANC off.
          */
-        private fun grid(context: Context, v: RemoteViews, p: Palette, state: WidgetStateStore.State, fit: Fit, id: Int) {
+        private fun grid(context: Context, v: RemoteViews, p: Palette, state: WidgetStateStore.State, fit: Fit, id: Int, glide: Glide? = null) {
             val modes = WidgetSettings.ancPicker(context)
             val current = WidgetSettings.modeOf(context, state.shownAnc)
             // STRIP and COLUMN: every level in one row or column (widget_grid_row / _col), no empty cells.
@@ -863,8 +1058,9 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
                 v.setViewVisibility(b.root, if (mode != null) View.VISIBLE else if (line) View.GONE else View.INVISIBLE)
                 if (mode == null) return@forEachIndexed
                 val selected = mode.key == current.key
-                paint(context, v, b, p, selected)
-                content(context, v, b, p, selected, mode.icon, when {
+                val moving = glide?.lit(i)
+                paint(context, v, b, p, moving == null && selected)
+                content(context, v, b, p, moving ?: selected, mode.icon, when {
                     letters -> context.getString(mode.short).take(1).uppercase()
                     else -> context.getString(mode.short)
                 }, 26f)
@@ -1046,9 +1242,7 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
         private fun sweep(context: Context, connecting: Boolean, last: WidgetStateStore.State?) {
             val app = context.applicationContext
             sweepRun?.let { sweepHandler.removeCallbacks(it) }
-            val screenOn = app.getSystemService(android.os.PowerManager::class.java).isInteractive
-            val scale = android.provider.Settings.Global.getFloat(app.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
-            if (!screenOn || scale == 0f || (!connecting && last == null)) {
+            if (!animates(app) || (!connecting && last == null)) {
                 sweepK = -1f; sweepState = null; sweepPartial = false
                 return refreshAll(app)
             }

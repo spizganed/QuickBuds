@@ -84,6 +84,14 @@ def battery(size):
 </LinearLayout>
 </FrameLayout>'''
 
+def sel(i, body):
+    # The highlight that glides between two buttons (QuickBudsWidget.glide): its padding is its place. Material's and Glass's
+    # fill goes under the buttons in [body]; Nothing's outline goes over them, because its buttons are opaque.
+    s = f'''<FrameLayout android:id="@+id/{i}" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">
+{img(f"{i}_img")}
+</FrameLayout>'''
+    return body + "\n" + s if N else s + "\n" + body
+
 def quick(size):
     """Controls page (2026-09-28): ANC (opens the level picker), T, A, LL as four equal buttons,
     one row on the 4x2, else a 2x2 grid. Unused buttons and an unused second row (w_row1) are GONE, so the others fill
@@ -106,10 +114,11 @@ def quick(size):
 {chr(10).join(btn(k, i == 0) for i, k in enumerate(ks))}
 </LinearLayout>'''
     rows = row((0, 1, 2, 3), True) if size == "m" else row((0, 1), True) + "\n" + row((2, 3), False)
-    return f'''<FrameLayout android:id="@+id/w_page1" android:layout_width="match_parent" android:layout_height="match_parent">
-<LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" {page_pad()}>
+    box = f'''<LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
 {rows}
-</LinearLayout>
+</LinearLayout>'''
+    return f'''<FrameLayout android:id="@+id/w_page1" android:layout_width="match_parent" android:layout_height="match_parent" {page_pad()}>
+{sel("w_qsel", box)}
 </FrameLayout>'''
 
 def grid(icon, sp, shape="grid"):
@@ -230,7 +239,7 @@ def tile(k, w, h, icon):
     return f'''<FrameLayout android:id="@+id/w_q{k}" {w} {h} {PRESS}>
 {img(f"w_q{k}_bg")}
 {img(f"w_q{k}_stroke", "widget_panel_stroke")}
-<LinearLayout {MW} {MH} android:orientation="vertical" android:gravity="center" android:padding="4dp">
+<LinearLayout{' android:id="@+id/w_q0_in"' if k == 0 else ''} {MW} {MH} android:orientation="vertical" android:gravity="center" android:padding="4dp">
 <ImageView android:id="@+id/w_q{k}_icon" {ic} android:importantForAccessibility="no" />
 {text(f"w_q{k}_label", 12, extra='android:layout_marginTop="2dp" ')}
 </LinearLayout>
@@ -265,10 +274,10 @@ def shape_layout(name, sfx):
 {img("w_bg", "widget_bg")}
 <ViewFlipper android:id="@+id/w_pages" {MW} {MH} android:inAnimation="@anim/widget_enter_left" android:outAnimation="@anim/widget_exit_right" android:animateFirstView="true">
 <FrameLayout android:id="@+id/w_content" {MW} {MH} {page_pad()}>
-{SHAPES[name]()}
+{sel("w_qsel", SHAPES[name]())}
 </FrameLayout>
 <FrameLayout android:id="@+id/w_page2" {MW} {MH} {page_pad()}>
-<include layout="@layout/widget_grid{SHAPE_GRID.get(name, "")}{sfx}" />
+{sel("w_csel", f'<include layout="@layout/widget_grid{SHAPE_GRID.get(name, "")}{sfx}" />')}
 </FrameLayout>
 </ViewFlipper>
 {chip()}
@@ -321,7 +330,7 @@ for S in ("n", "md"):
 {dots(size)}
 </FrameLayout>
 <FrameLayout android:id="@+id/w_page2" android:layout_width="match_parent" android:layout_height="match_parent" {page_pad()}>
-<include layout="@layout/widget_grid{sfx}" />
+{sel("w_csel", f'<include layout="@layout/widget_grid{sfx}" />')}
 </FrameLayout>
 </ViewFlipper>
 {chip()}

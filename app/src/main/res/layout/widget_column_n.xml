@@ -38,7 +38,7 @@
 <FrameLayout android:id="@+id/w_q0" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:stateListAnimator="@animator/widget_press">
 <ImageView android:id="@+id/w_q0_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_panel" android:scaleType="fitXY" android:importantForAccessibility="no" />
 <ImageView android:id="@+id/w_q0_stroke" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_panel_stroke" android:scaleType="fitXY" android:importantForAccessibility="no" />
-<LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="4dp">
+<LinearLayout android:id="@+id/w_q0_in" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="4dp">
 <ImageView android:id="@+id/w_q0_icon" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:scaleType="centerInside" android:importantForAccessibility="no" />
 <ImageView android:id="@+id/w_q0_label" android:layout_width="wrap_content" android:layout_height="14.4dp" android:adjustViewBounds="true" android:scaleType="fitCenter" android:layout_marginTop="2dp" />
 </LinearLayout>
@@ -68,9 +68,15 @@
 </LinearLayout>
 </FrameLayout>
 </LinearLayout>
+<FrameLayout android:id="@+id/w_qsel" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">
+<ImageView android:id="@+id/w_qsel_img" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_panel" android:scaleType="fitXY" android:importantForAccessibility="no" />
+</FrameLayout>
 </FrameLayout>
 <FrameLayout android:id="@+id/w_page2" android:layout_width="match_parent" android:layout_height="match_parent" android:paddingTop="7dp" android:paddingBottom="7dp" android:paddingStart="3dp" android:paddingEnd="3dp">
 <include layout="@layout/widget_grid_col_n" />
+<FrameLayout android:id="@+id/w_csel" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">
+<ImageView android:id="@+id/w_csel_img" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_panel" android:scaleType="fitXY" android:importantForAccessibility="no" />
+</FrameLayout>
 </FrameLayout>
 </ViewFlipper>
 <FrameLayout android:id="@+id/w_conn" android:layout_width="wrap_content" android:layout_height="56dp" android:layout_gravity="center" android:visibility="gone" android:stateListAnimator="@animator/widget_press">

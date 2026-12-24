@@ -59,6 +59,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
                 val target = intent.getStringExtra(WidgetActions.EXTRA_ANC_TARGET) ?: return
                 // A widget key ("low") names one mode ([WidgetSettings.MODES]); the service gets the mode name.
                 sendAncMode = WidgetSettings.MODES.firstOrNull { it.key == target }?.store ?: return
+                QuickBudsWidget.pick(context, widgetId, target)
                 shortAction = "ANC"
                 // After a strength pick the widget goes back to its first screen, in every style.
                 // The cycle button stays on the controls page.
