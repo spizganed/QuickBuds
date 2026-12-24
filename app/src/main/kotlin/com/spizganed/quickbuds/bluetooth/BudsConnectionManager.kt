@@ -53,8 +53,9 @@ class BudsConnectionManager(private val context: Context) {
         private const val CONNECT_TIMEOUT_MS = 12_000L
         /** Longer than the touch lock's writes with their read-backs. */
         private const val LOCK_CONFIRM_MS = 6_000L
-        /** The shortest gap between two case reads over the Fast Pair stream. */
+        /** The shortest gap between two case scans, and between two that a change at the case starts. */
         private const val FP_CASE_READ_GAP_MS = 5 * 60_000L
+        private const val CASE_EVENT_GAP_MS = 15_000L
         /** A fresh UUID query gets this long for its answer, then its receiver goes away. */
         private const val UUID_REFRESH_TIMEOUT_MS = 10_000L
     }
@@ -570,6 +571,8 @@ class BudsConnectionManager(private val context: Context) {
         reconnectAttempts = 0
         connectedAt = System.currentTimeMillis()
         caseClosing = false
+        caseMissing = false
+        handler.post { if (closingScan) stopAdvertScan() }
         // An OPPO link counts at once; a link of another brand when its driver knows the model (ready()).
         if (linkBrand == Brand.OPPO) Brand.setLast(context, Brand.OPPO)
         rustEq = null
@@ -1177,26 +1180,41 @@ class BudsConnectionManager(private val context: Context) {
     /**
      * The Fast Pair stream (OPPO-PROTOCOL.md section 1), only while another app holds `079A`: then the stream is the only
      * link and gives the whole battery (issue #18). When the link gives no case level or `0` (report #184), a 10 s
-     * BLE scan reads it from the advertisement ([AdvertCaseScan]), at most once in 5 min.
+     * BLE scan reads it from the advertisement ([AdvertCaseScan]): at most once in 5 min, at once when a bud goes in or out of
+     * the case or its lid moves, and one last time when the case closes. The closed case still advertises after the link ends.
      * Was: a short stream read beside the link. Is: no stream beside the link; Google Play Services holds it.
      */
     private var fastPair: FastPairBattery? = null
     private var fpCaseReadAt = -FP_CASE_READ_GAP_MS
     private var advertScan: AdvertCaseScan? = null
 
-    private fun readCaseFromAdvert() {
+    /** This link gave no case level at least once ([rustShell] caseUnknown). */
+    private var caseMissing = false
+    /** The scan of a closing case: the end of the link does not stop it. */
+    private var closingScan = false
+
+    private fun readCaseFromAdvert(gap: Long = FP_CASE_READ_GAP_MS) {
         val now = SystemClock.elapsedRealtime()
-        if (fastPair != null || now - fpCaseReadAt < FP_CASE_READ_GAP_MS) return
+        if (fastPair != null || advertScan?.running == true || now - fpCaseReadAt < gap) return
         fpCaseReadAt = now
         startAdvertScan()
     }
 
-    private fun startAdvertScan() {
+    private fun linkLevels(): Pair<Int?, Int?> =
+        rustLast?.optJSONArray("battery").let { b -> b?.optInt(0, -1)?.takeIf { it >= 0 } to b?.optInt(1, -1)?.takeIf { it >= 0 } }
+
+    /** The case closed: [levels] are the link's last ones, because the link ends a second later. */
+    private fun readClosedCase(levels: Pair<Int?, Int?>) {
+        if (closingScan || fastPair != null || BudsService.clearMissingBattery(context)) return
+        closingScan = true
+        startAdvertScan(last = true) { levels }
+    }
+
+    private fun startAdvertScan(last: Boolean = false, levels: () -> Pair<Int?, Int?> = ::linkLevels) {
         advertScan?.stop()
         lateinit var me: AdvertCaseScan
         me = AdvertCaseScan(
-            context.getSystemService(BluetoothManager::class.java)?.adapter, handler, Capabilities.productId(context), ::log,
-            { rustLast?.optJSONArray("battery").let { b -> b?.optInt(0, -1)?.takeIf { it >= 0 } to b?.optInt(1, -1)?.takeIf { it >= 0 } } }
+            context.getSystemService(BluetoothManager::class.java)?.adapter, handler, Capabilities.productId(context), ::log, last, levels
         ) { level ->
             if (advertScan !== me) return@AdvertCaseScan
             advertScan = null
@@ -1231,8 +1249,13 @@ class BudsConnectionManager(private val context: Context) {
     private fun stopFastPair() {
         fastPair?.stop()
         fastPair = null
+        if (!closingScan) stopAdvertScan()
+    }
+
+    private fun stopAdvertScan() {
         advertScan?.stop()
         advertScan = null
+        closingScan = false
     }
 
     /** The last real case level of the buds at [address], or null. */
@@ -1322,7 +1345,11 @@ class BudsConnectionManager(private val context: Context) {
         override fun gesture(side: Int, act: Int, func: Int) {
             com.spizganed.quickbuds.ui.AssistantGesture.noteGesture(side, act, func)
         }
-        override fun lidClose() { caseClosing = true }
+        override fun lidClose() {
+            caseClosing = true
+            val levels = linkLevels()
+            handler.post { readClosedCase(levels) }
+        }
         override fun silent() {
             handler.post {
                 val device = lastDevice
@@ -1338,7 +1365,7 @@ class BudsConnectionManager(private val context: Context) {
                 connect(device, retry = true)
             }
         }
-        override fun caseUnknown() { handler.post { readCaseFromAdvert() } }
+        override fun caseUnknown() { handler.post { caseMissing = true; readCaseFromAdvert() } }
         override fun fallen() { FallAlert.notify(context) }
         override fun hearing(event: org.json.JSONObject) {
             val uid = event.optLong("uid").toInt()
@@ -1391,6 +1418,9 @@ class BudsConnectionManager(private val context: Context) {
         }
         if (changed("wearRaw")) {
             val w = ints("wearRaw").map { it ?: -1 }
+            // A bud went in or out of the case, or the lid moved: the case level can change now.
+            val inCase = { s: org.json.JSONObject? -> s?.optJSONArray("wearRaw")?.let { a -> (0 until a.length()).map { i -> if (i < 2) a.optInt(i, -1) in setOf(0, 4) else a.optInt(i, -1) } } }
+            if (prev != null && inCase(prev) != inCase(st)) handler.post { if (caseMissing && isReady) readCaseFromAdvert(CASE_EVENT_GAP_MS) }
             calls += { it.onWearState(w.getOrElse(0) { -1 }, w.getOrElse(1) { -1 }, w.getOrElse(2) { -1 }) }
         }
         ancMode = st.optString("anc").takeIf { !st.isNull("anc") && st.has("anc") }

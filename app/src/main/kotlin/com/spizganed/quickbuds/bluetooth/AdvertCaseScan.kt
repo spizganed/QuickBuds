@@ -16,6 +16,8 @@ import com.spizganed.quickbuds.protocol.FastPairStream
  * One short BLE scan for the case level in the buds' advertisement ([FastPairAdvert]). It runs on [handler].
  * The OPPO packet must carry [productId]. The Fast Pair packet names no model, so it counts when one sender
  * alone sent it in the whole scan, or when one sender alone has the link's left and right levels ([linkLevels]).
+ * One sender with both link levels ends the scan early, [EARLY_MS] after its first packet. Not with [last]: the case was just
+ * closed, and the packet at the end of the scan has the newest level.
  * [onCase] gets the level once, or never.
  */
 class AdvertCaseScan(
@@ -23,10 +25,15 @@ class AdvertCaseScan(
     private val handler: Handler,
     private val productId: String?,
     private val log: (String) -> Unit,
+    private val last: Boolean = false,
     private val linkLevels: () -> Pair<Int?, Int?>,
     private val onCase: (FastPairStream.Level) -> Unit,
 ) {
     private var done = false
+    val running get() = !done
+    private var early = false
+    /** The newest case level of an OPPO packet with [productId]. */
+    private var own: FastPairStream.Level? = null
     private val google = mutableMapOf<String, FastPairAdvert.Battery>()
     /** Senders of an OPPO packet already logged: a sender repeats its packet many times a second. */
     private val logged = mutableSetOf<String>()
@@ -63,22 +70,33 @@ class AdvertCaseScan(
             val b = FastPairAdvert.oppo(data) ?: continue
             val pid = Capabilities.productId(b.productId ?: continue)
             if (first) log("BLE ADV: product $pid L=${b.left} R=${b.right} C=${b.case}")
-            if (pid == productId && b.case != null) { deliver(FastPairStream.Level(b.case, false)); return }
+            if (pid == productId && b.case != null) {
+                own = FastPairStream.Level(b.case, false)
+                if (!last) { deliver(own!!); return }
+            }
         }
         rec.getServiceData(ParcelUuid.fromString(FastPairAdvert.SERVICE_UUID))?.let { data ->
             val b = FastPairAdvert.google(data) ?: return
             if (google.put(r.device.address, b) == null) log("BLE ADV: Fast Pair ${hex(data)} rssi=${r.rssi} L=${b.left} R=${b.right} C=${b.case}")
+            if (!early && !last && match(both = true) != null) { early = true; handler.postDelayed({ if (!done) match(both = true)?.let { deliver(it) } }, EARLY_MS) }
         }
+    }
+
+    /** The one Fast Pair sender with the link's levels. [both]: only when the link gave the left and the right one. */
+    private fun match(both: Boolean): FastPairStream.Level? {
+        val (l, r) = linkLevels()
+        if (both && (l == null || r == null)) return null
+        return FastPairAdvert.matchLink(google.values, l, r)?.let { FastPairStream.Level(it.case, it.caseCharging) }
     }
 
     /** At the end of the scan: the Fast Pair level of the one sender, or of the one sender that matches the link. */
     private fun finish() {
         if (done) return
+        own?.let { return deliver(it) }
         val senders = google.values.filter { it.case != null }
         if (senders.size == 1) { deliver(FastPairStream.Level(senders[0].case, senders[0].caseCharging)); return }
         if (senders.size > 1) {
-            val (l, r) = linkLevels()
-            FastPairAdvert.matchLink(senders, l, r)?.let { log("BLE ADV: Fast Pair sender with L=$l R=$r"); deliver(FastPairStream.Level(it.case, it.caseCharging)); return }
+            match(both = false)?.let { log("BLE ADV: Fast Pair sender with the link's levels"); deliver(it); return }
             log("BLE ADV: ${senders.size} Fast Pair senders, none used")
         }
         stop()
@@ -99,5 +117,9 @@ class AdvertCaseScan(
 
     private fun hex(b: ByteArray) = b.joinToString(" ") { "%02X".format(it) }
 
-    private companion object { const val SCAN_MS = 10_000L }
+    private companion object {
+        const val SCAN_MS = 10_000L
+        /** Time for a second sender with the same levels to show up. */
+        const val EARLY_MS = 2_000L
+    }
 }

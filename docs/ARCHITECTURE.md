@@ -85,7 +85,7 @@ OnePlus and OPPO buds `1101` carries other frames (OPPO-PROTOCOL.md section 1).
 A second link is a fallback. When another app holds `079A` (every try fails fast with `read ret -1`) and the buds' SDP
 lists the Fast Pair Message Stream, `app/.../bluetooth/FastPairBattery.kt` opens that stream and passes its battery
 messages (`protocol/FastPairStream.kt`) to the same listeners. A new connect or a Disconnect closes it. Why: on a
-OnePlus phone the system holds `079A` and cannot be turned off (issue #18); the stream is the only other channel. A missing or `0` case level beside the normal link starts a 10 s BLE scan, at most once every 5 min
+OnePlus phone the system holds `079A` and cannot be turned off (issue #18); the stream is the only other channel. A missing or `0` case level beside the normal link starts a 10 s BLE scan, at most once every 5 min. A bud that goes in or out of the case, a moved lid and a closing case start one too
 (`bluetooth/AdvertCaseScan.kt`, `protocol/FastPairAdvert.kt`). Why: Google Play Services holds the stream, but the
 advertisement is free to read. Was: a short stream read beside the link. Is: the scan only. The desktop app has no fallback.
 With no fresh scan level, a `0` case level shows the last real level of these buds (kept per address). The core's driver keeps the same rule (`Settings::case_level`); the desktop keeps the level per address in `settings.json`. The Android app gives the core the scanned level too (`case_stand_in`), with the same 5 min rule. Why: the buds
