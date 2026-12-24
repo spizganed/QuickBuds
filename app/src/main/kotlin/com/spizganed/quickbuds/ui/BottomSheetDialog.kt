@@ -293,8 +293,10 @@ class BottomSheetDialog(private val activity: Activity) {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             // The gap keeps two selected neighbours (multi-select) from merging into one shape.
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(52f)).apply { topMargin = dp(4f) }
-            setPadding(dp(14f), 0, dp(14f), 0)
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4f) }
+            // A minimum, not a fixed height: a label that wraps at a large font or display size grows the row.
+            minimumHeight = dp(52f)
+            setPadding(dp(14f), dp(6f), dp(14f), dp(6f))
             addView(TextView(activity).apply {
                 textSize = 15f
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
