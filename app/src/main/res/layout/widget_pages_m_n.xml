@@ -100,8 +100,8 @@
 </FrameLayout>
 </LinearLayout>
 </LinearLayout>
-<FrameLayout android:id="@+id/w_qsel" android:layout_width="match_parent" android:layout_height="match_parent" android:animateLayoutChanges="true" android:visibility="gone">
-<ImageView android:id="@+id/w_qsel_img" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_panel" android:scaleType="fitXY" android:importantForAccessibility="no" />
+<FrameLayout android:id="@+id/w_qsel" android:layout_width="match_parent" android:layout_height="match_parent" android:animateLayoutChanges="true" android:clipToPadding="false" android:visibility="gone">
+<ImageView android:id="@+id/w_qsel_img" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_panel" android:importantForAccessibility="no" />
 <FrameLayout android:id="@+id/w_qsel_go" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone" />
 </FrameLayout>
 </FrameLayout>
@@ -113,8 +113,8 @@
 </FrameLayout>
 <FrameLayout android:id="@+id/w_page2" android:layout_width="match_parent" android:layout_height="match_parent" android:paddingTop="7dp" android:paddingBottom="7dp" android:paddingStart="3dp" android:paddingEnd="3dp">
 <include layout="@layout/widget_grid_n" />
-<FrameLayout android:id="@+id/w_csel" android:layout_width="match_parent" android:layout_height="match_parent" android:animateLayoutChanges="true" android:visibility="gone">
-<ImageView android:id="@+id/w_csel_img" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_panel" android:scaleType="fitXY" android:importantForAccessibility="no" />
+<FrameLayout android:id="@+id/w_csel" android:layout_width="match_parent" android:layout_height="match_parent" android:animateLayoutChanges="true" android:clipToPadding="false" android:visibility="gone">
+<ImageView android:id="@+id/w_csel_img" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_panel" android:importantForAccessibility="no" />
 <FrameLayout android:id="@+id/w_csel_go" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone" />
 </FrameLayout>
 </FrameLayout>

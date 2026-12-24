@@ -46,8 +46,8 @@
 <ViewFlipper android:id="@+id/w_slide1" android:layout_width="match_parent" android:layout_height="match_parent" android:inAnimation="@anim/widget_enter_right" android:outAnimation="@anim/widget_exit_right" android:animateFirstView="true">
 <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent" />
 <FrameLayout android:id="@+id/w_page1" android:layout_width="match_parent" android:layout_height="match_parent" android:paddingTop="8dp" android:paddingBottom="8dp" android:paddingStart="5dp" android:paddingEnd="5dp">
-<FrameLayout android:id="@+id/w_qsel" android:layout_width="match_parent" android:layout_height="match_parent" android:animateLayoutChanges="true" android:visibility="gone">
-<ImageView android:id="@+id/w_qsel_img" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_panel" android:scaleType="fitXY" android:importantForAccessibility="no" />
+<FrameLayout android:id="@+id/w_qsel" android:layout_width="match_parent" android:layout_height="match_parent" android:animateLayoutChanges="true" android:clipToPadding="false" android:visibility="gone">
+<ImageView android:id="@+id/w_qsel_img" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_panel" android:importantForAccessibility="no" />
 <FrameLayout android:id="@+id/w_qsel_go" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone" />
 </FrameLayout>
 <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
@@ -104,8 +104,8 @@
 </LinearLayout>
 </FrameLayout>
 <FrameLayout android:id="@+id/w_page2" android:layout_width="match_parent" android:layout_height="match_parent" android:paddingTop="8dp" android:paddingBottom="8dp" android:paddingStart="5dp" android:paddingEnd="5dp">
-<FrameLayout android:id="@+id/w_csel" android:layout_width="match_parent" android:layout_height="match_parent" android:animateLayoutChanges="true" android:visibility="gone">
-<ImageView android:id="@+id/w_csel_img" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_panel" android:scaleType="fitXY" android:importantForAccessibility="no" />
+<FrameLayout android:id="@+id/w_csel" android:layout_width="match_parent" android:layout_height="match_parent" android:animateLayoutChanges="true" android:clipToPadding="false" android:visibility="gone">
+<ImageView android:id="@+id/w_csel_img" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_panel" android:importantForAccessibility="no" />
 <FrameLayout android:id="@+id/w_csel_go" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone" />
 </FrameLayout>
 <include layout="@layout/widget_grid_md" />

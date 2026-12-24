@@ -174,7 +174,9 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             R.id.w_f0, R.id.w_f1, R.id.w_f2, R.id.w_f3, R.id.w_f4, R.id.w_f5, R.id.w_f6, R.id.w_f7, R.id.w_f8,
             R.id.w_f9, R.id.w_f10, R.id.w_f11, R.id.w_f12, R.id.w_f13, R.id.w_f14, R.id.w_f15, R.id.w_f16, R.id.w_f17,
             R.id.w_f18, R.id.w_f19, R.id.w_f20, R.id.w_f21, R.id.w_f22, R.id.w_f23, R.id.w_f24, R.id.w_f25, R.id.w_f26,
-            R.id.w_f27, R.id.w_f28, R.id.w_f29, R.id.w_f30, R.id.w_f31, R.id.w_f32, R.id.w_f33, R.id.w_f34, R.id.w_f35)
+            R.id.w_f27, R.id.w_f28, R.id.w_f29, R.id.w_f30, R.id.w_f31, R.id.w_f32, R.id.w_f33, R.id.w_f34, R.id.w_f35,
+            // The holds of the last picture.
+            R.id.w_hold0, R.id.w_hold1, R.id.w_hold2, R.id.w_hold3, R.id.w_hold4, R.id.w_hold5, R.id.w_hold6, R.id.w_hold7)
 
         /** The box over each ring for its frames ([sweep]). */
         private val FRAMES = intArrayOf(R.id.w_frames_left, R.id.w_frames_case, R.id.w_frames_right)
@@ -269,9 +271,9 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
 
         /**
          * A change of the lit button on screen. The highlight moves from button [from] to [to] (-1: it grows or shrinks in place), on
-         * the level picker ([list]) or the controls page.
+         * the level picker ([list]) or the controls page. It draws [state] to its end; a pick meanwhile gets its own glide after it.
          */
-        private class Glide(val list: Boolean, val from: Int, val to: Int) {
+        private class Glide(val state: WidgetStateStore.State, val list: Boolean, val from: Int, val to: Int) {
             /** Past the middle: the texts and icons take their new colours. */
             var half = false
             /** The content colour of button [i], which has no fill of its own while the highlight moves; null: not part of it. */
@@ -300,12 +302,18 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             }
         }
 
+        /** Every update that draws [state]'s buttons notes them, so the next glide starts from what shows. Returns the last note. */
+        private fun noteLit(context: Context, id: Int, state: WidgetStateStore.State): Pair<Set<Int>, String>? {
+            val keys = WidgetSettings.buttons(context, id)
+            return lastLit.put(id, keys.indices.filter { isLit(context, state, keys[it]) }.toSet() to WidgetSettings.modeOf(context, state.shownAnc).key)
+        }
+
         /** Starts a glide when the lit button changed since the last update of a widget whose buttons show now. */
         private fun startGlide(context: Context, kind: Kind, id: Int, fit: Fit, state: WidgetStateStore.State): Boolean {
             val keys = WidgetSettings.buttons(context, id)
-            val lit = keys.indices.filter { isLit(context, state, keys[it]) }.toSet()
-            val mode = WidgetSettings.modeOf(context, state.shownAnc).key
-            val (was, wasMode) = lastLit.put(id, lit to mode) ?: return false
+            val before = noteLit(context, id, state)
+            val (lit, mode) = lastLit.getValue(id)
+            val (was, wasMode) = before ?: return false
             val page = kind.page ?: WidgetSettings.page(context, id, Kind.BATTERY)
             val child = if (page == Kind.BATTERY) 0 else 1
             val visible = if (fit.shape.paged) child == 1 else fit.tiles > 0
@@ -318,7 +326,7 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             if (on == null && off == null) return false
             // Two noise buttons: the highlight travels. Anything else fades in place.
             val travels = on != null && off != null && noise(on) && noise(off)
-            return glide(context, kind, id, Glide(false, if (on == null || travels) off ?: -1 else -1, on ?: -1), child)
+            return glide(context, kind, id, Glide(state, false, if (on == null || travels) off ?: -1 else -1, on ?: -1), child)
         }
 
         /** The widget whose next update slides button 0's new content in. */
@@ -332,7 +340,7 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             val modes = WidgetSettings.ancPicker(context).map { it.key }
             val from = modes.indexOf(WidgetSettings.modeOf(context, state.shownAnc).key)
             val to = modes.indexOf(target)
-            if (state.connected && from != to) glide(context.applicationContext, kind, id, Glide(true, from, to), 2)
+            if (state.connected && from != to) glide(context.applicationContext, kind, id, Glide(state, true, from, to), 2)
         }
 
         /**
@@ -341,38 +349,39 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
          */
         private fun glide(context: Context, kind: Kind, id: Int, g: Glide, child: Int): Boolean {
             val app = context.applicationContext
-            if (!animates(app)) return false
+            // The highlight's colour is a background tint, which a widget can set from Android 12.
+            if (android.os.Build.VERSION.SDK_INT < 31 || !animates(app)) return false
             val mgr = AppWidgetManager.getInstance(app)
             val fit = fit(app, kind, id)
             glides[id] = g
             val to = if (g.to >= 0) cell(app, kind, id, fit, g.list, g.to) else null
             val from = if (g.from >= 0) cell(app, kind, id, fit, g.list, g.from) else point(to!!, app, kind, id, fit, g.list)
             val box = if (g.list) R.id.w_csel else R.id.w_qsel
-            fun step(ms: Long, block: (RemoteViews) -> Unit) = sweepHandler.postDelayed({
-                if (glides[id] === g) {
-                    val v = RemoteViews(app.packageName, fit.shape.layout(app))
-                    block(v)
-                    mgr.partiallyUpdateAppWidget(id, v)
-                }
-            }, ms)
-            val v = build(app, WidgetStateStore.read(app), kind, id, fit, g).first
+            // Each step is timed from the one before: a busy main thread delays the whole glide and does not cut it short.
+            fun step(ms: Long, block: () -> Unit) { sweepHandler.postDelayed({ if (glides[id] === g) block() }, ms) }
+            fun send(block: (RemoteViews) -> Unit) =
+                mgr.partiallyUpdateAppWidget(id, RemoteViews(app.packageName, fit.shape.layout(app)).also(block))
+            val v = build(app, g.state, kind, id, fit, g).first
             show(v, fit, child, child)
             place(app, v, box, from)
             v.setViewVisibility(box, View.VISIBLE)
             mgr.updateAppWidget(id, v)
             step(GLIDE_WAIT_MS) {
-                place(app, it, box, to ?: point(from, app, kind, id, fit, g.list))
-                it.setViewVisibility(if (g.list) R.id.w_csel_go else R.id.w_qsel_go, View.VISIBLE)
+                send {
+                    place(app, it, box, to ?: point(from, app, kind, id, fit, g.list))
+                    it.setViewVisibility(if (g.list) R.id.w_csel_go else R.id.w_qsel_go, View.VISIBLE)
+                }
+                // The move slows down toward its end, so the highlight is past the middle early.
+                step(GLIDE_MS / 3) {
+                    g.half = true
+                    val p = WidgetSettings.palette(app)
+                    send {
+                        if (g.list) grid(app, it, p, g.state, fit, id, g)
+                        else controls(app, it, p, g.state, fit, id, if (kind.page == null) Kind.BATTERY else null, g)
+                    }
+                    step(GLIDE_MS * 2 / 3 + 20L) { glides.remove(id, g); update(app, mgr, id, kind, force = true) }
+                }
             }
-            // The move slows down toward its end, so the highlight is past the middle early.
-            step(GLIDE_WAIT_MS + GLIDE_MS / 3) {
-                g.half = true
-                val p = WidgetSettings.palette(app)
-                val state = WidgetStateStore.read(app)
-                if (g.list) grid(app, it, p, state, fit, id, g)
-                else controls(app, it, p, state, fit, id, if (kind.page == null) Kind.BATTERY else null, g)
-            }
-            sweepHandler.postDelayed({ if (glides.remove(id, g)) update(app, mgr, id, kind, force = true) }, GLIDE_WAIT_MS + GLIDE_MS + 20L)
             return true
         }
 
@@ -529,8 +538,9 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
             for ((box, img) in listOf(R.id.w_qsel to R.id.w_qsel_img, R.id.w_csel to R.id.w_csel_img)) {
                 v.setViewVisibility(box, View.GONE)
                 v.setViewVisibility(if (box == R.id.w_qsel) R.id.w_qsel_go else R.id.w_csel_go, View.GONE)
-                v.setImageViewResource(img, if (p.glass) R.drawable.widget_pill_sel else if (WidgetSettings.nothingStyle(context)) R.drawable.widget_panel_select_n else R.drawable.widget_panel)
-                v.setInt(img, "setColorFilter", if (p.glass || WidgetSettings.nothingStyle(context)) p.accent else selectedFill(context, p))
+                v.setInt(img, "setBackgroundResource", if (p.glass) R.drawable.widget_pill_sel else if (WidgetSettings.nothingStyle(context)) R.drawable.widget_panel_select_n else R.drawable.widget_panel)
+                if (android.os.Build.VERSION.SDK_INT >= 31) v.setColorStateList(img, "setBackgroundTintList",
+                    android.content.res.ColorStateList.valueOf(if (p.glass || WidgetSettings.nothingStyle(context)) p.accent else selectedFill(context, p)))
             }
             return v to child
         }
@@ -1306,6 +1316,7 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
                     v.setViewVisibility(PANELS[slot][1], View.INVISIBLE)
                 }
             }
+            noteLit(c, id, state)
             send(c, mgr, id, fit, v, child)
         }
 
