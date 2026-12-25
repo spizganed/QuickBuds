@@ -218,6 +218,13 @@ mod tests {
     fn rx(cmd: u16, payload: &[u8]) -> Option<Event> { decode(&build_packet(cmd, 1, payload)) }
 
     #[test]
+    fn a_battery_byte_above_100_is_not_known() {
+        // realme Buds Air 3 (report 363): the case byte `FF` is not 127 % and charging.
+        let Some(Event::Battery(v)) = rx(0x8106, &[0, 3, 2, 0x50, 1, 0xD0, 3, 0xFF]) else { panic!("no battery") };
+        assert_eq!(v, vec![(2, 80, false), (1, 80, true), (3, 0, false)]);
+    }
+
+    #[test]
     fn battery_level_zero_stays_in_the_report() {
         let Some(Event::Battery(v)) = rx(0x8106, &[0, 3, 1, 0x46, 2, 0xC6, 3, 0]) else { panic!("no battery") };
         assert_eq!(v, [(1, 0x46, false), (2, 0x46, true), (3, 0, false)]);

@@ -412,8 +412,9 @@ fn bass_bands(p: &[u8]) -> Option<Vec<(u8, i8)>> {
 
 fn battery(p: &[u8]) -> Option<Vec<Cell>> {
     // Level 0 means "not known" (a closed case). The cell stays, so the driver can show the last real case level.
+    // `FF` is "not known" too (realme Buds Air 3, Air 2 Neo and Q2 for the case): no level is above 100.
     Some(pairs(p)?.into_iter()
-        .map(|(part, raw)| Cell { part, level: raw & 0x7F, charging: raw & 0x80 != 0 })
+        .map(|(part, raw)| if raw & 0x7F > 100 { Cell { part, level: 0, charging: false } } else { Cell { part, level: raw & 0x7F, charging: raw & 0x80 != 0 } })
         .collect())
 }
 
