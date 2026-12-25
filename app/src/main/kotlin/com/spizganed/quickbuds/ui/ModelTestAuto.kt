@@ -17,8 +17,8 @@ object ModelTestAuto {
     const val BROKEN = "broken"
     const val SKIPPED = "skipped"
 
-    /** The time a write has to show its confirmed value. */
-    const val CONFIRM_MS = 4000L
+    /** The time a write has to show its confirmed value. realme Buds Air7 Pro report a new noise mode after up to 8 s (report 392). */
+    const val CONFIRM_MS = 10_000L
 
     /** The time high-quality audio has: the buds restart, and the link comes back after one or more tries. */
     const val RESTART_CONFIRM_MS = 40_000L

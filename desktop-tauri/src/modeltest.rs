@@ -516,8 +516,8 @@ const WORKS_S: &str = "works";
 const BROKEN_S: &str = "broken";
 const SKIPPED_S: &str = "skipped";
 
-/// The time a write has to show its confirmed value.
-const CONFIRM: Duration = Duration::from_secs(4);
+/// The time a write has to show its confirmed value. realme Buds Air7 Pro report a new noise mode after up to 8 s (report 392).
+const CONFIRM: Duration = Duration::from_secs(10);
 /// The time high-quality audio has: the buds restart, and the link comes back after one or more tries.
 const RESTART_CONFIRM: Duration = Duration::from_secs(40);
 /// How long the find tone plays: long enough to hear, short because it is loud.
@@ -1362,7 +1362,7 @@ mod tests {
         assert_eq!(outcome(&v(1), Some(&v(0)), Some(&v(0)), true).why, "refused");
         assert_eq!(outcome(&json!("ANC-Medium"), Some(&json!("Off")), Some(&json!("Off")), true).why, "refused");
         assert_eq!(outcome(&v(1), Some(&v(0)), Some(&v(2)), false).why, "read back 2, wanted 1");
-        assert_eq!(outcome(&v(1), Some(&v(0)), Some(&v(0)), false).why, "no confirmed reply in 4 s");
+        assert_eq!(outcome(&v(1), Some(&v(0)), Some(&v(0)), false).why, "no confirmed reply in 10 s");
         assert_eq!(outcome(&json!("ANC-Deep"), Some(&json!("Off")), Some(&json!("Transparency")), false).why,
             "read back Transparency, wanted ANC-Deep");
     }

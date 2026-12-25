@@ -52,8 +52,8 @@ class ModelTestAutoTest {
         assertEquals("refused", ModelTestAuto.outcome(1, 0, 0, refused = true).why)
         assertEquals("refused", ModelTestAuto.outcome("ANC-Medium", "Off", "Off", refused = true).why)
         assertEquals("read back 2, wanted 1", ModelTestAuto.outcome(1, 0, 2, refused = false).why)
-        assertEquals("no confirmed reply in 4 s", ModelTestAuto.outcome(1, 0, 0, refused = false).why)
-        assertEquals("no confirmed reply in 4 s", ModelTestAuto.outcome(1, 0, null, refused = false).why)
+        assertEquals("no confirmed reply in 10 s", ModelTestAuto.outcome(1, 0, 0, refused = false).why)
+        assertEquals("no confirmed reply in 10 s", ModelTestAuto.outcome(1, 0, null, refused = false).why)
     }
 
     @Test fun aWriteWorksOnlyWhenTheChangeAndTheRestoreConfirm() {
