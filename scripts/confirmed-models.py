@@ -4,7 +4,7 @@ A: Test report with RX frames and an owner mark `works`, or an automatic test (`
 an app that asked the owner to move the buds, with 3 or more steps `works`. From 7.0.0 the test runs without the owner
 and marks a feature `setting`: the buds confirmed the setting, nobody checked the effect. That is no A. B: a report with a connect line and >=10 RX replies. C: no evidence.
 Marks come from the MODEL TEST JSON line, else from the description lines."""
-import json, re, sys
+import json, os, re, runpy, sys
 from collections import defaultdict
 
 dump = json.load(open(sys.argv[1]))
@@ -16,7 +16,7 @@ for m in wl:
     by_name[m['name'].lower()].append(m['id'].upper())
 confirmed = {m['id'].upper() for m in wl if m.get('confirmed')}
 
-HDR = re.compile(r'\| (.+?) \(([0-9A-Fa-f]{6})\) firmware')
+HDR = runpy.run_path(os.path.join(os.path.dirname(__file__), "model-table.py"))["HDR"]
 ev = defaultdict(lambda: {'A': [], 'B': []})  # id -> level -> [(report id, works, broken)]
 mismatch, unmapped, excluded = [], [], []
 for r in dump:

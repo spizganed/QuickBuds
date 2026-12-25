@@ -5,10 +5,10 @@ Status 1: the buds lack the switch. Status 2: they have it and refuse it now (fo
 Use: scripts/report-statuses.py            reads the database with wrangler (needs `wrangler login`)
      scripts/report-statuses.py dump.json  reads the output of `wrangler d1 execute ... --json` for `SELECT id, model, log FROM reports`
 """
-import collections, json, re, subprocess, sys, os
+import collections, json, runpy, subprocess, sys, os
 
 SQL = "SELECT id, model, log FROM reports WHERE log IS NOT NULL ORDER BY id"
-FRAME = re.compile(r"\b(TX|RX)(?:\[[^\]]*\])?:?\s+((?:[0-9A-F]{2}\s)+[0-9A-F]{2})(?=\s|$)")
+FRAME = runpy.run_path(os.path.join(os.path.dirname(__file__), "model-table.py"))["FRAME"]
 
 def rows():
     if len(sys.argv) > 1:

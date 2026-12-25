@@ -36,6 +36,138 @@ Update this file in the same commit as the protocol change.
 
 ---
 
+## Models at a glance
+
+- One row per model that has a report log with frames from the buds. `scripts/model-table.py` collects facts in [model-facts.json](./model-facts.json) and makes both tables from that file. `?` means the logs do not prove it.
+- Product id is what the buds report; `*` means only the log header has it. It can differ from the id in `models.json`, and two models can share one.
+- "Works" comes from all Test my earbuds results of the model. "Owner checked": a person marked it. "Only the buds confirmed": an automatic step got the value back, and nobody checked the effect. "Marked broken": a person marked it so; `mixed` means it worked in another test. The cause can also be the phone, for example no LHDC.
+- Bud in closed case: whether a battery reply 1 s or more after it went in still lists it. Many `still reported` replies come as the lid shuts. Charging bit `never`: in two or more reports a bud below 100 % sat in the open case for 5 s or more, and no log has the bit. In-ear sensor `yes`: one log has both "in the ear" and "out".
+- Refused writes: status `1` the buds lack it, `2` they refuse it now (section 16). Some refusals depend on the codec, the phone or the wearing state.
+
+<!-- model-table:start -->
+
+55 models.
+
+| Model | Product id | Firmware seen | Charging bit | Bud in closed case | In-ear sensor | Reports |
+|---|---|---|---|---|---|---|
+| OnePlus Buds 3 | 063C14 | v127.127.101 | case | left out | yes | 11 |
+| OnePlus Buds 4 | 065414 | v138.138.105<br>v126.126.105<br>v123.123.105 | never | left out | yes | 16 |
+| OnePlus Buds Clip | 06E410 | v132.132.018 | ? | ? | ? | 2 |
+| OnePlus Buds Pro 2 | 062014 | v196.196.101 | ? | ? | yes | 1 |
+| OnePlus Buds Pro 2R | 063414 | v196.196.101 | ? | ? | ? | 1 |
+| OnePlus Buds Pro 3 | 064014 | v143.143.039 | buds | ? | yes | 6 |
+| OnePlus Buds Pro 4 | 067814 | v116.116.100 | buds | ? | yes | 3 |
+| OnePlus Buds Z2 | 061014 | v700.700.580<br>v700.580 | buds | left out | yes | 4 |
+| OnePlus Bullets Wireless Z3 | 051014 | v105<br>v103 | ? | ? | ? | 5 |
+| OnePlus BulletsWireless Z2 ANC | 050C14 | v113 | ? | ? | ? | 2 |
+| OnePlus Nord Buds 2 | 062414 | v113.113.103 | ? | still reported | ? | 1 |
+| OnePlus Nord Buds 2r | ? | v113.113.101 | ? | ? | ? | 2 |
+| OnePlus Nord Buds 3 | 065014 | v110.110.100 | ? | ? | ? | 6 |
+| OnePlus Nord Buds 3 Pro | 064414 | v155.155.101 | case | still reported | yes | 5 |
+| OnePlus Nord Buds 3r | 065854 * | v112.112.101 | case | still reported | ? | 22 |
+| OnePlus Nord Buds 4 | 067014 * | v116.116.101 | buds | still reported | yes | 10 |
+| OnePlus Nord Buds 4 Pro | 066814 | v158.158.106<br>v158.158.105<br>v153.153.105 | both | left out | yes | 14 |
+| OPPO Enco Air2 Pro | 063810 | v119.119.104<br>v119.104 | ? | ? | yes | 3 |
+| OPPO Enco Air3 Pro | 065C10 | v201.201.107 | ? | ? | ? | 1 |
+| OPPO Enco Air3i | ? | v107.107.101 | ? | ? | ? | 1 |
+| OPPO Enco Air5 | 06D810 * | v113.113.101 | ? | ? | yes | 3 |
+| OPPO Enco Air5 Pro | 06C410 | v158.158.105 | ? | ? | yes | 1 |
+| OPPO Enco Buds | 062410 | v193.193.118 | ? | ? | ? | 2 |
+| OPPO Enco Buds2 | 060C12 | v115.177<br>v115.115.177<br>v112.112.176 | ? | ? | ? | 5 |
+| OPPO Enco Buds2 Pro | ? | v208.208.101 | ? | ? | ? | 1 |
+| OPPO Enco Buds3 Pro | 06A850 * | v118.118.102 | ? | ? | ? | 5 |
+| OPPO Enco Free2 | 062010 | v140.140.1019 | ? | ? | ? | 1 |
+| OPPO Enco Free3 | 066010 | v201.201.107 | case | still reported | yes | 1 |
+| OPPO Enco X | 061410 | v151.151.109 | ? | ? | yes | 1 |
+| OPPO Enco X2 | 063C10 | v154.154.120 | ? | ? | yes | 1 |
+| OPPO Enco X4 | 06EC10 | v112.112.100 | ? | ? | yes | 1 |
+| realme Buds Air 3 | 101C06 | v1.1.0.118.020.1.1.0.118.020 | buds | ? | yes | 1 |
+| realme Buds Air 3 Neo | 061812 | v11029.11029<br>v11028.11028 | ? | ? | ? | 8 |
+| realme Buds Air 3S | 200006 | v1.1.0.056.1.1.0.056.101 | ? | ? | ? | 1 |
+| realme Buds Air 5 | 062414 | v1.1.0.52.1.1.0.52.0 | case | still reported | yes | 8 |
+| realme Buds Air 5 Pro | 060C12 | v1.1.0.68.1.1.0.68.026 | ? | still reported | yes | 2 |
+| realme Buds Air6 | 063412 | v1.1.0.71.1.1.0.71.0 | ? | ? | yes | 5 |
+| realme Buds Air6 Pro | 063012 | v1.1.0.75.1.1.0.75.026<br>v1.1.0.72.026<br>v1.1.0.72.1.1.0.72.026 | case | ? | yes | 11 |
+| realme Buds Air7 | 064812 | v1.1.0.66.1.1.0.66.088<br>v1.1.0.62.1.1.0.62.088<br>v1.1.0.52.1.1.0.52.077 | ? | ? | yes | 10 |
+| realme Buds Air7 Pro | 064C12 | v1.1.0.85.033<br>v1.1.0.85.1.1.0.85.033<br>v1.1.0.84.033 | ? | ? | yes | 8 |
+| realme Buds Air8 | 066812 | v1.1.0.104.1.1.0.104.771752195<br>v1.1.0.104.1.1.0.104.771751936<br>v1.1.0.50.1.1.0.50.771751936 | ? | ? | yes | 11 |
+| realme Buds Air8 Pro | 066C12 | v1.1.0.90.1.1.0.90.032<br>v1.1.0.64.1.1.0.64.032<br>v1.1.0.57.032 | case | ? | yes | 4 |
+| realme Buds Clip | 065C12 | v1.1.0.48.1.1.0.48.024 | ? | ? | ? | 1 |
+| realme Buds T01 | 064412 | v1.1.0.18.1.1.0.18.001 | ? | ? | ? | 3 |
+| realme Buds T100 | 060020 | v1.1.0.65.1.1.0.65.001 | buds | ? | ? | 8 |
+| realme Buds T110 | 062812 | v1.1.0.75.1.1.0.75.001<br>v1.1.0.73.1.1.0.73.001 | buds | ? | ? | 7 |
+| realme Buds T200 | 065452 | v1.1.0.47.1.1.0.47<br>v1.1.0.47 | case | ? | ? | 7 |
+| realme Buds T200 Lite | 065052 | v1.1.0.61.1.1.0.61.026<br>v1.1.0.61.1.1.0.61.025<br>v1.1.0.61.1.1.0.61.023 | ? | ? | ? | 9 |
+| realme Buds T200x | 065852 | v2.1.0.68.2.1.0.68.026<br>v1.1.0.62.1.1.0.62.025<br>v1.1.0.62.1.1.0.62.023 | ? | ? | ? | 8 |
+| realme Buds T300 | 062412 * | v1.1.0.062.1.1.0.062.042<br>v1.1.0.060.1.1.0.060.042<br>v1.1.0.060.1.1.0.060.000 | case | still reported | ? | 14 |
+| realme Buds T310 | 063C12 | v1.1.0.47.1.1.0.47<br>v1.1.0.47<br>v1.1.0.45.1.1.0.45 | case | ? | ? | 54 |
+| realme Buds T500 Pro | 066452 | v1.1.0.89.088<br>v1.1.0.89.1.1.0.89.088<br>v1.1.0.48.1.1.0.48.088 | ? | left out | yes | 7 |
+| realme Buds Wireless 3 | 200005 | v1.1.0.65 | ? | ? | ? | 3 |
+| realme Buds Wireless 5 ANC | 051412 | v1.1.0.64 | ? | ? | ? | 7 |
+| realme Cobble Speaker | 060020 | ? | ? | ? | ? | 2 |
+
+| Model | Works: owner checked | Works: only the buds confirmed | Marked broken | Refused writes (status) |
+|---|---|---|---|---|
+| OnePlus Buds 3 | battery, ANC, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | none | low latency (mixed), Hi-Res (mixed), hearing profile (mixed) | hearing test 1/15 |
+| OnePlus Buds 4 | battery, ANC, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | BassWave, alert volume, lost reminder | Hi-Res (mixed) | Hi-Res 2 |
+| OnePlus Buds Clip | ? | ? | ? | Hi-Res 2 |
+| OnePlus Buds Pro 2 | battery, ANC, find | none | low latency, Hi-Res | Hi-Res 2 |
+| OnePlus Buds Pro 2R | battery, EQ, gestures, find | none | low latency | ? |
+| OnePlus Buds Pro 3 | battery, ANC, Hi-Res, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | low latency, game sound | low latency (mixed), Hi-Res (mixed) | none seen |
+| OnePlus Buds Pro 4 | battery, ANC, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | none | none | none seen |
+| OnePlus Buds Z2 | battery, ANC, low latency, gestures, wear detection, find | none | none | ANC mode 14 |
+| OnePlus Bullets Wireless Z3 | none | battery, 3D audio, EQ, BassWave | low latency | low latency 1 |
+| OnePlus BulletsWireless Z2 ANC | battery, ANC, EQ, find | low latency | none | none seen |
+| OnePlus Nord Buds 2 | battery, ANC, low latency, EQ, gestures, find | none | none | none seen |
+| OnePlus Nord Buds 2r | battery, low latency, EQ, gestures, find | none | none | none seen |
+| OnePlus Nord Buds 3 | battery, ANC, low latency, EQ, dual, gestures, find | none | none | none seen |
+| OnePlus Nord Buds 3 Pro | battery, ANC, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | none | none | none seen |
+| OnePlus Nord Buds 3r | battery, low latency, EQ, dual, gestures, find | alert volume | battery (mixed), 3D audio | gestures 1 |
+| OnePlus Nord Buds 4 | battery, ANC, low latency, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | none | none | none seen |
+| OnePlus Nord Buds 4 Pro | battery, ANC, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | none | low latency (mixed), Hi-Res (mixed) | none seen |
+| OPPO Enco Air2 Pro | battery, ANC, EQ, gestures, wear detection, find | none | low latency | none seen |
+| OPPO Enco Air3 Pro | ? | ? | ? | ? |
+| OPPO Enco Air3i | low latency, 3D audio, EQ, gestures | none | battery | ? |
+| OPPO Enco Air5 | ? | ? | ? | none seen |
+| OPPO Enco Air5 Pro | ? | ? | ? | Hi-Res 2, hearing test 1 |
+| OPPO Enco Buds | battery, gestures, find | low latency | low latency (mixed), find (mixed) | none seen |
+| OPPO Enco Buds2 | battery, low latency, EQ, gestures | none | none | none seen |
+| OPPO Enco Buds2 Pro | battery, EQ, gestures, find | none | low latency | none seen |
+| OPPO Enco Buds3 Pro | battery, low latency, EQ, dual, gestures, find | none | none | gestures 1 |
+| OPPO Enco Free2 | battery, ANC, hearing profile, EQ, dual, gestures, wear detection, find | none | low latency | ? |
+| OPPO Enco Free3 | battery, ANC, low latency, Hi-Res, hearing profile, EQ, gestures, wear detection, find | none | none | fit test 16 |
+| OPPO Enco X | ? | ? | ? | ? |
+| OPPO Enco X2 | ? | ? | ? | none seen |
+| OPPO Enco X4 | battery, ANC, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, wear detection, find | none | gestures | none seen |
+| realme Buds Air 3 | hearing profile, wear detection | battery, low latency, dual | none | none seen |
+| realme Buds Air 3 Neo | battery, low latency, EQ, gestures, wear detection | none | wear detection (mixed) | none seen |
+| realme Buds Air 3S | battery, EQ, gestures, find | none | none | none seen |
+| realme Buds Air 5 | battery, ANC, low latency, EQ, gestures, wear detection, find | wind noise, voice boost, find phone | none | ANC mode 14 |
+| realme Buds Air 5 Pro | ? | ? | ? | none seen |
+| realme Buds Air6 | battery, ANC, wind noise, low latency, Hi-Res, EQ, gestures, wear detection, find | none | wind noise (mixed) | none seen |
+| realme Buds Air6 Pro | battery, ANC, wind noise, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | none | none | ANC mode 14 |
+| realme Buds Air7 | battery, ANC, wind noise, low latency, Hi-Res, 3D audio, EQ, dual, gestures, wear detection, find | none | none | none seen |
+| realme Buds Air7 Pro | battery, ANC, wind noise, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | voice boost, find phone | wind noise (mixed), Hi-Res (mixed) | none seen |
+| realme Buds Air8 | battery, ANC, wind noise, low latency, Hi-Res, 3D audio, EQ, dual, gestures, wear detection, find | voice boost, find phone | gestures (mixed) | none seen |
+| realme Buds Air8 Pro | battery, ANC, Hi-Res, 3D audio, hearing profile, gestures | none | none | none seen |
+| realme Buds Clip | ? | ? | ? | none seen |
+| realme Buds T01 | battery, low latency, gestures | none | low latency (mixed) | none seen |
+| realme Buds T100 | battery, low latency, hearing profile | voice boost | low latency (mixed), hearing profile (mixed) | none seen |
+| realme Buds T110 | battery, low latency, gestures | none | low latency (mixed) | none seen |
+| realme Buds T200 | battery, ANC, low latency, Hi-Res, 3D audio, EQ, dual, gestures, find | none | low latency (mixed) | none seen |
+| realme Buds T200 Lite | battery, low latency, EQ, dual, gestures | none | battery (mixed), find | none seen |
+| realme Buds T200x | battery, ANC, low latency, EQ, dual, gestures, find | none | EQ (mixed), find (mixed) | none seen |
+| realme Buds T300 | battery, ANC, low latency, 3D audio, EQ, gestures, find | none | none | none seen |
+| realme Buds T310 | battery, ANC, wind noise, low latency, 3D audio, EQ, dual, gestures, find | voice boost, find phone | ANC (mixed), EQ (mixed) | ANC mode 1, Hi-Res 1, game sound 1, hearing profile 1, switch 35 1, wear detection 1 |
+| realme Buds T500 Pro | battery, ANC, wind noise, low latency, Hi-Res, 3D audio, EQ, dual, gestures, wear detection, find | none | none | none seen |
+| realme Buds Wireless 3 | battery, ANC, low latency, 3D audio, EQ, dual | none | wind noise | wind noise 1 |
+| realme Buds Wireless 5 ANC | battery, ANC, wind noise, low latency, 3D audio, EQ, dual, gestures, find | voice boost, find phone | low latency (mixed) | device switching 1 |
+| realme Cobble Speaker | ? | ? | ? | none seen |
+
+<!-- model-table:end -->
+
+---
+
 ## How the buds behave
 
 The facts here come from captures, logs and tests. Details and per-model rules are in sections 3, 13-16, 18 and 21.
@@ -117,7 +249,7 @@ AA  <TotalLen>  <Slice> 00  [<Fsn>]  <Cmd LE>  <Seq>  <PayLen LE>  <Payload...>
 | `00` | 1 | Always zero |
 | Fsn | 1 | Slice counter, from `00`. Present in every slice, absent in a whole message `[VENDOR]` |
 | Cmd | 2 | Command id, little endian |
-| Seq | 1 | Picked by the sender; the reply echoes it. `FF` = a push from the buds `[CAPTURE]` |
+| Seq | 1 | Picked by the sender; the reply echoes it. A push has `FF` on some models, a running counter or `00` on most (section 3) `[REPORT]` |
 | PayLen | 2 | Payload length, little endian |
 | Payload | PayLen | The message body |
 
@@ -167,12 +299,15 @@ The sender picks `Seq`. The reply repeats it `[CAPTURE]`. QuickBuds uses these r
 | `C0`-`DF` | The feature-sync engine; wire seq = `C0 + (n mod 0x20)` |
 | `F0` | The battery query `0x0106` |
 | `F2` | The wearing query `0x0109` |
-| `FF` | A push from the buds |
+| `FF` | A push from the buds: mainly Buds 4, Buds 3 and Enco Free3, and not on each push |
 
 - The buds echo a status read with a non-zero seq: the reply `0x810D` carries the same seq `[TESTED 2026-10-24]`.
 - Reply command = request command with bit 15 set (`0x0106` → `0x8106`) `[CAPTURE]`. A write reply carries a status byte, `00` = accepted. Accepted does not mean applied: read the state back.
 - A refused `0x0403` write carries a non-zero status. `01` means the buds lack the id. `02` or any other value means they refuse it now (section 16). The buds refuse a `0x0404` write with `0E` when no bud is in an ear (section 14).
 - The app matches a reply on `(Seq, Cmd & 0x7FFF)` `[VENDOR]`.
+- `Seq` does not tell a push from a reply: use the command. Most models number their pushes with a running counter. The T300, Nord Buds 3r, Enco Buds3 Pro, Enco Air5, Enco Buds and Enco X always send `00` (all report logs) `[REPORT]`.
+- The realme Buds T200x count up from the request's `Seq` for each frame they send. When a push goes first, the reply has `Seq` + 1: write `0404` with `2C`, push `2C`, ack `8404` with `2D` (reports 28, 63) `[REPORT]`. The app does not match such an ack.
+- The realme Buds T01 `064412` and Buds Air Pro `200006` answer with their own counter, as the T100 and T110 do (reports 118, 375) `[REPORT]`. `models.json` has no `seqless` for the Air Pro yet.
 
 **Code:** `core/src/wire.rs` (the sequence counter and the envelope).
 
@@ -342,7 +477,7 @@ Details in the sections cited. `—` = empty payload.
 | `0x0105` | Firmware version | — → `00 <count> <triples>` | 6 |
 | `0x0106` | Battery | — → `00 <count> <part> <raw>...` | 13 |
 | `0x0107` | Upgrade capability | — → `00 <count>`, then `<count>` × 2 bytes | 22 |
-| `0x0110` | Volume enhancer state; realme Link reads it on connect | — → `00 <01 on, 00 off>` `[CAPTURE]` (T300 `01`; T310, Air 5 `00`) | 22 |
+| `0x0110` | Volume enhancer state; realme Link reads it on connect | — → `00 <01 on, 00 off>` `[CAPTURE]` (T300 `01`; T310, Air 5 `00`; T500 Pro follows each write and keeps the value over a reconnect, issue #84) | 22 |
 | `0x0120` | Unknown; realme Link reads it on connect. The Buds 4 firmware names it language `[FIRMWARE]` | — → `00 03` on the T310 `[CAPTURE]` | 22 |
 | `0x0108` | Gesture table | — → `00 <count> <entries>` | 15 |
 | `0x0109` | Wearing | — → `00 <count> <part> <state>...` | 13 |
@@ -391,12 +526,13 @@ Details in the sections cited. `—` = empty payload.
 |---|---|---|
 | `0x0200` | Query broadcast codes | — → `0x8200` = `00 <count> <codes>` |
 | `0x0201` | Subscribe one event | `<code>` → `8201 00 <code>` (realme Buds Air 3S, report #203) `[CAPTURE]` |
-| `0x0204` | Push | Seq `FF`, `payload[0]` = event code (section 10) |
+| `0x0204` | Push | `payload[0]` = event code (section 10) |
 | `0x0205` | Subscribe | `<count> <codes...>`, count first |
 
 - `0x0200` lists the codes the buds offer. Read it before deciding that an event does not exist `[CAPTURE]`.
 - `0x0205` subscribes. Use `0x0201 <code>` once per code on buds without `0x0205` in the bitmap `[VENDOR]`.
 - The app asks for `01 02 03`. It adds `04` when the bitmap has `0x0405`, `08` when it has `0x040D`, and `0B` when it has `0x0412`. It keeps only the codes the buds offered `[VENDOR]`.
+- Models that offer exactly `02 01` (wear, battery) never ack `0x0205`: 0 acks in 284 sends on 13 models, among them the realme Air series and T500 Pro, OnePlus Buds Z2, Nord Buds 3 and 3 Pro `[REPORT]`. Several of them push ANC changes (`03`) all the same.
 - The `0x8205` ack is `01 <count>` then `<code> 00` per code `[GUESS]`. The vendor app reads none of it. The reply ends the setup.
 
 **Code:** `core/src/cmd.rs`, `core/src/msg.rs`.
@@ -416,7 +552,7 @@ Details in the sections cited. `—` = empty payload.
 | `0x0404` | ANC mode / hold cycle | `01 01 <mask>` / `02 <kind> <mask>` | 14 |
 | `0x0405` | Fit test | `01` / `00` | 20 |
 | `0x0406` | Select built-in EQ | `<id>` | 17 |
-| `0x0407` | Volume enhancer (realme Buds T01; Air 5 `[CAPTURE]`; T310 and T500 Pro untested); `0x0110` reads it | `<01 on, 00 off>` | 22 |
+| `0x0407` | Volume enhancer (realme Buds T01; Air 5 `[CAPTURE]`; T500 Pro: louder, tested by its owner, issue #84 `[REPORT]`; T310 untested); `0x0110` reads it | `<01 on, 00 off>` | 22 |
 | `0x0408` | Related-device list | `<hostType> <host MAC 6> <count>`, then `<type> <MAC 6> <state>` per device; at most 6 | 22 |
 | `0x0409` | Unused | — | 22 |
 | `0x040B` | Device action (realme Link) | `01 <MAC> <00 disconnect \| 01 connect \| 02 forget>` | 19 |
@@ -470,7 +606,7 @@ Details in the sections cited. `—` = empty payload.
 
 ## 10. Pushes — `0x0204`
 
-`payload[0]` is the event code. `Seq` is `FF`. "After the code" below means the bytes that follow
+`payload[0]` is the event code. `Seq` varies by model (section 3). "After the code" below means the bytes that follow
 `payload[0]`. The app drops a known code with too few bytes. It keeps an unknown code as raw bytes.
 
 | Code | Event | Layout after the code |
@@ -489,7 +625,7 @@ Details in the sections cited. `—` = empty payload.
 | `0C` | No handler | — |
 | `0D` | Related-device info | `<flags u16 LE>` then the fields whose flag is set, in this order: bit 0 capability `<u8>`, bit 1 version `<u8>`, bit 2 wear `<u8>`, bit 3 status `<u8>`, bit 4 name `<len> <bytes>` `[VENDOR]`. Status bits: 0 phone has no active command, 1 connected by the related device, 2 HFP busy, 3 A2DP busy, 4 the other device's auto switch is closed. A field whose bytes are missing is absent |
 | `0E` | Ear scan result | `<kind> <len u16 LE> <data> <id u32 BE>`; `len` is not 0 (section 20) `[CAPTURE]` |
-| `0F` | Public event | `<flags u16 LE> <data>`. The first match wins: bit 0 alert-sound volume `<v>`; bit 1 nothing; bit 2 handheld device `<mode> [<MAC 6, reversed>]`, mode `00` = automatic, no MAC; bit 4 tap level `<v>` `[VENDOR]`. Needs at least 1 data byte; a MAC needs 6 more |
+| `0F` | Public event | `<flags u16 LE> <data>`. The first match wins: bit 0 alert-sound volume `<v>`; bit 1 nothing; bit 2 handheld device `<mode> [<MAC 6, reversed>]`, mode `00` = automatic, no MAC; bit 4 tap level `<v>` `[VENDOR]`. Bit 3 volume enhancer `<01 on, 00 off>`: the T500 Pro push `0F 08 00 <v>` before each `8407` (issue #84) `[REPORT]`; the app does not use it. Needs at least 1 data byte; a MAC needs 6 more |
 | `10` | One-shot state | Voice-wakeup audio stream setup `[VENDOR]`: flags, sample-rate type, format, channels, codec, frame size u16 LE, session state, VAD state. Not built (voice wakeup is decided against) |
 | `11` | Tone-change list | List of tone records `[VENDOR]`. Not built (tone files come from the vendor's servers) |
 | `F1` | Gesture fired | `<side> <button> <act> <fn> <context> <int16 LE options...>`; needs 5 bytes (section 15) `[CAPTURE]` |
@@ -583,6 +719,7 @@ Bitmap bit 56. One message carries many queries `[CAPTURE]`: HeyMelody sends one
 The parsers ignore the message and clear nothing.
 
 - `part`: `01` left, `02` right, `03` case. Level = `raw & 7F`, charging = `raw & 80`. Example: `03 01 64 02 64 03 50`.
+- A level above 100 means "not known". The realme Buds Air 3, Air 2 Neo and Q2 (all report the id `101C06`) send `FF` for the case (reports 363, 365, 366) `[REPORT]`.
 - Level `0` means "not known": the app leaves that part out. The realme Buds Air7 Pro sends the case at `0` with the lid closed `[CAPTURE]` (issue #9). HeyMelody hides a part at `0` `[VENDOR]`.
 - A part left out keeps its last level unless the "Hide old battery levels" setting is on. A bud in the closed case (wear `0`) that the report leaves out shows no level.
 - The case, and a bud inside it, report only while the lid is open. With the lid closed, the query returns only the bud outside (`01 01 5A`) and the buds push nothing `[CAPTURE]`. The app shows the charging icon only for a part whose last report has the charging bit. OnePlus Buds Pro 3 send it for a bud in the open case (report 401) and realme Buds Air 5 for the case (report 382). OnePlus Buds 4 never send it for a bud in the case `[CAPTURE]`.
@@ -851,16 +988,16 @@ plays AAC. It accepts the same write while the phone plays LHDC V5.
 | `06` | Game mode, low latency | the apps call it Low latency mode; all models except where the bitmap has `0x0423`; there it is `28` |
 | `07` | Party mode | realme Link writes `0x0403 07` (setting type 12) `[VENDOR]` |
 | `08` | Auto-answer calls | realme Link writes `0x0403 08` (setting type 16, auto-answer calls, 17 of our realme models); the T310 answers `08` in the status read `[VENDOR]`. realme Link never reads it back, so QuickBuds keeps the last tap for models with the `autoAnswer` flag |
-| `09` | Vocal enhancement; realme Link calls it Enhance voices | realme Buds T310: `0x0403 09 01` on, `09 00` off, both answer `00`; the status read answers `09 00` when off. realme Link reads it only at connect `[CAPTURE]`. realme Link shows the row on 16 realme models (flag `voiceBoost`) `[VENDOR]` |
+| `09` | Vocal enhancement; realme Link calls it Enhance voices | realme Buds T310: `0x0403 09 01` on, `09 00` off, both answer `00`; the status read answers `09 00` when off. realme Link reads it only at connect `[CAPTURE]`. realme Link shows the row on 16 realme models (flag `voiceBoost`) `[VENDOR]` On the T500 Pro each write also brings the push `03 01 01 02`, Transparency (issue #84) `[REPORT]` |
 | `0B` | Golden Sound; the apps call it Hearing profile | section 20 `[CAPTURE]` |
-| `0C` | Personalised ANC applied | the apps call it Personalised noise cancelling; the buds set it when a result applies |
+| `0C` | Personalised ANC applied | the apps call it Personalised noise cancelling; the buds set it when a result applies. The T500 Pro store and read back a write (issue #84), which proves only the store `[REPORT]` |
 | `0F` | Zen mode | not built; asked on 6 OnePlus and OPPO models, and no code reads the reply `[VENDOR]` |
 | `11` | Dual connection | section 19 `[CAPTURE]` |
 | `13` | Sound record | in both default id lists; asked on 5 models `[VENDOR]` |
-| `16` | Lost reminder | HeyMelody calls it Earbud fall detection; switch `0x0403 16`; asked on 2 models (OPPO Enco Clip2, OnePlus Buds Clip, flag `lostReminder`) `[VENDOR]` and on the Buds 4 (flag `lostReminder`, a fall captured) and Enco X3i (the row says experimental); wear bit 3, section 13 |
+| `16` | Lost reminder | HeyMelody calls it Earbud fall detection; switch `0x0403 16`; asked on 2 models (OPPO Enco Clip2, OnePlus Buds Clip, flag `lostReminder`) `[VENDOR]` and on the Buds 4 (flag `lostReminder`, a fall captured) and Enco X3i (the row says experimental); wear bit 3, section 13. The T500 Pro lack it: the status read answers a wrong id (`00 01 00 00`), but the write still gets `00` (issue #84) `[REPORT]` |
 | `17` | Power saving | Either write restarts the buds; the link returns about 12 s later `[CAPTURE]` |
 | `18` | Hi-Res | the apps call it High-quality audio; a quality switch, not a codec switch; a model with a codec list refuses it unless the phone plays LDAC or LHDC `[CAPTURE]` |
-| `1A` | Wind noise reduction | Only models with the `windMode` flag; realme Link writes `0x0403 1A`; unverified on our buds `[VENDOR]` |
+| `1A` | Wind noise reduction | Only models with the `windMode` flag; realme Link writes `0x0403 1A` `[VENDOR]`; the T500 Pro takes the write and reads it back (issue #84) `[REPORT]`; the Wireless 3 refuses it with status 1 (report 225) |
 | `1B` | Spatial sound | the apps call it 3D audio; models without `0x012A` `[CAPTURE]` |
 | `1C` | Smart volume | `[VENDOR]` |
 | `1D` | BassWave | the apps call it Bass boost `[CAPTURE]` |
@@ -1119,6 +1256,12 @@ Every rule in this section names the model id, the byte and the value. A topic s
 
 ### 21.2 Bitmap and command support
 
+- No reply to `0x0103` although the app always asks: Nord Buds 3r, T300 (also to realme Link), Enco Buds3 Pro, Enco Air5, Enco Buds2 Pro, Enco Air3i, Nord Buds 2r (reports 99, 103, 61, 173, 139, 184, 140) `[REPORT]`. Their product id comes from another source.
+- One product id can belong to several models: `060C12` Enco Buds2, Q2s, Air 5 Pro, Enco Air2i; `062414` Nord Buds 2, realme Buds Air 5; `060020` T100, Cobble Speaker; `200006` Air Pro, Air 3S; `101C06` Air 3, Air 2 Neo, Q2 `[REPORT]`. Use the Bluetooth name first.
+- `PayLen` can be wrong on more than `0x8100`: one byte short on `0x8114` and `0x8123` and one too many on `0x841E` (realme Air7, Air7 Pro, Air8, Air8 Pro, T500 Pro), one short on `0x8114` (Nord Buds 3, 3 Pro) and on `0x810D` (Buds Z2) (reports 209, 50, 62, 96) `[REPORT]`.
+- In `0x810D` many realme models and some OnePlus models count every id that was asked. An unknown id ends the list as `00 00` or as leftover bytes, for example `00 AC` on the Buds Z2 (report 96) `[REPORT]`.
+- `0x012A` is in the bitmap but gets no reply: Air7, Air7 Pro, Air8, Air8 Pro, T500 Pro, realme Buds Clip `[REPORT]`. The Air6 and Air 5 do not answer `0x0200` (reports 30, 255) `[REPORT]`.
+- These connect only on `00001107-…`; `0000079A-…` fails: Buds Z2, Nord Buds 2, Nord Buds 2r, Enco Buds2 Pro, Bullets Wireless Z3, Bullets Wireless Z2 ANC (reports 96, 122, 140, 139, 397, 367) `[REPORT]`.
 - OnePlus Buds 4 `065414`: bitmap `00 FF 77 5A EA 67 0E 20 07` `[CAPTURE]`. It enables every command the app uses, not `0x0422` / `0x012A`.
 - OPPO Enco Buds2 (model entry `064810`, reported product id `060C12`): 4-byte bitmap `00 9B 2C 50 80` `[CAPTURE]`. It offers `02 01` and sends no `0x8205`. A long `0x010D` list dropped its link (issue #5). `02 05 0D` kept the link up `[CAPTURE]`.
 - OnePlus Nord Buds 3 Pro `064414`: offered codes `00 02 02 01` (wear, battery) `[CAPTURE]`. It sent no `0x8205` when asked for `01 02 03 04 08 0B`. It pushed an ANC change once without `03`.
@@ -1158,6 +1301,8 @@ Every rule in this section names the model id, the byte and the value. A topic s
 
 ### 21.4 Gestures
 
+- The Enco Buds3 Pro and Nord Buds 3r answer a gesture write with status `01`, but the next `0x0108` read shows it applied (reports 61, 142) `[REPORT]`.
+- The realme Buds T500 Pro store a single tap, ack it and read it back, but never run it (issue #84) `[REPORT]`.
 - realme Buds Air Pro `200006` `[CAPTURE]`: the `0x0108` read needs the payload `0E 01 03 04 05 06 0B 0C 08 0D 11 1F 1A 1B 00`. The empty read gets `00 00` (our key `gestureQuery`). The reply table is sparse: a gesture set to Off has no entry (`00 05` + 5 entries: `02 01 02 05`, `01 01 03 06`, `02 01 03 06`, `01 01 04 08`, `02 01 04 08`).
 - realme Buds Air Pro `200006` `[CAPTURE]`: a write is one entry, `0x0401 01 <dev> 01 <act> <fn>`, ack `00`. Act `02` is the realme Link "Tap", `03` "Triple tap", `04` the hold. `fn`: `01` play/pause, `06` next, `05` previous, `03` voice assistant, `08` switch noise modes, `00` off. A write for an act with no entry creates it. Our key `sparseGestures` makes the app write one entry and read an absent entry as Off. The `options` mask is the Tap options (`741`: none, voice assistant, play/pause, previous, next, noise cycle); Triple tap uses the same mask `[GUESS]`, only play/pause, next and Off are captured.
 - Buds 4 `065414` table (`act:fn`) `[CAPTURE]`: left/`01` `01:00 02:11 03:00 04:08 06:00 05:07`; left/`06` `02:00 03:00 06:00`; right/`01` `01:00 02:00 03:00 04:08 06:00 05:07`; right/`06` `02:00 03:00 06:00` `[CAPTURE]`.
@@ -1214,6 +1359,7 @@ Every rule in this section names the model id, the byte and the value. A topic s
 
 ### 21.8 Battery, wearing and the case
 
+- The realme Buds T310 and T200 Lite never report a bud in the ear (`3`, `7`) in any log: no in-ear sensor (36 people) `[REPORT]`.
 - realme Buds Air Pro `200006`: wear states are `0` case closed, `1` out, `2` in the ear, `4` case lid open (capture: `L=1 R=2 case=4`, then `L=0`, then `L=2`). The app maps `2` to in the ear. `6` is not seen. The in-ear detection switch `04` write `0x0403 04 <00|01>` got no ack in the capture, so the row shows (the status reply lists `04`) but is not listed as working `[CAPTURE]`. Battery layout is the usual one (`00 03 01 64 02 64 03 3C`).
 - realme Buds Air7 Pro `064C12`: sends the case at level 0 with the lid closed (issue #9) `[CAPTURE]`.
 - No in-ear sensor (report #46, T200 `065452`, T200x `065852`, Nord Buds 3r `065854`): answer `1` (out) in every state; `0` or `4` in the case `[CAPTURE]`. The app shows `1` and `5` as in the ear with no wear label until the buds report `3` or `7` once. It remembers this per model.
@@ -1229,6 +1375,7 @@ Every rule in this section names the model id, the byte and the value. A topic s
 
 ### 21.10 Golden Sound, fit test, personalised ANC
 
+- The realme Buds T310 sent the fit-test result only on realme Link's channel when both apps were linked, also for a test that QuickBuds started (one capture, two tests) `[CAPTURE]`.
 - OPPO Enco Air5 Pro `06C410`: refuses an ear-scan start (`0x040D 04 01 <id>`) with status `01` on Windows (6 times, report #44) `[CAPTURE]`. The cause is unknown. The wear state is a guess.
 - OnePlus Buds 4 `065414`: fit test takes about 8.6 s and returns `04 01 01 02 01` `[CAPTURE]`.
 - `hearingScan` models `[VENDOR]`: the ear scan is offered only where the list has it.
