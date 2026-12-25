@@ -115,6 +115,13 @@ object ModelTest {
         .put("unknownRx", JSONArray(unknownRx.sorted().map { "0x%04X".format(it) }))
         .apply { if (auto != null) put("auto", auto) }
 
+    /** The part of the packet log since the last test started: the log also holds what came before. */
+    fun log(): String = sinceStart(com.spizganed.quickbuds.bluetooth.PacketLogger.getFileContent())
+
+    fun sinceStart(log: String): String = log.substring(log.lastIndexOf(START).coerceAtLeast(0))
+
+    const val START = "MODEL TEST: start"
+
     /** The commands of the RX lines in [log] that the core did not decode ([LogDecoder.unknownCommand]). */
     fun unknownRx(log: String): Set<Int> = log.lineSequence()
         .filter { it.contains("  RX: ") }

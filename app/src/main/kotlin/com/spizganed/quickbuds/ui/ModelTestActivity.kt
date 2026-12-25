@@ -219,7 +219,7 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
      */
     private fun finishStep(key: String) {
         ModelTest.clearStep(this)
-        val observed = ModelTest.stepObserved(PacketLogger.getFileContent(), key)
+        val observed = ModelTest.stepObserved(ModelTest.log(), key)
         PacketLogger.log(ModelTest.stepLine(key, end = true, observed = observed))
         val s = state ?: ModelTest.load(this)
         val mark = ModelTest.autoMark(key, observed)
@@ -261,7 +261,7 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
         setPadding(ThemeRes.dp(context, 4f), ThemeRes.dp(context, 8f), 0, 0)
     }
 
-    /** Clears the log, drops the link and connects again; [finishCheck] runs once the buds have answered. */
+    /** Drops the link and connects again; [finishCheck] runs once the buds have answered. */
     private fun begin() {
         val m = manager ?: return
         if (run != null || running || ModelTestRestore.running) return
@@ -274,8 +274,7 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
         setStartEnabled(false)
         results.visibility = View.GONE
         showStatus(R.string.test_reconnecting)
-        PacketLogger.clear()
-        PacketLogger.log("MODEL TEST: start, ${ModelCatalog.reportModel(this)?.second ?: "unknown model"}")
+        PacketLogger.log("${ModelTest.START}, ${ModelCatalog.reportModel(this)?.second ?: "unknown model"}")
         m.disconnect()
         main.postDelayed({ m.connect(device) }, RECONNECT_GAP_MS)
         main.postDelayed({ if (running && "connected" !in answered) fail() }, CONNECT_TIMEOUT_MS)
@@ -1129,7 +1128,7 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
     private fun ready(): Boolean {
         val s = state ?: return false
         return !sending && run == null && !ModelTestRestore.running && ModelTest.complete(s, features) &&
-            PacketLogger.getFileContent().lines().any { it.contains("  RX") }
+            ModelTest.log().lines().any { it.contains("  RX") }
     }
 
     private fun paintSend() {
@@ -1159,7 +1158,7 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
         val s = state ?: return
         if (ModelCatalog.reportModel(this) == null) return
         // The machine-readable line goes in first, so the log this report sends carries it.
-        PacketLogger.log(ModelTest.jsonLine(this, s, features, PacketLogger.getFileContent()))
+        PacketLogger.log(ModelTest.jsonLine(this, s, features, ModelTest.log()))
         val r = report() ?: return
         sending = true
         send.setText(R.string.problem_sending)

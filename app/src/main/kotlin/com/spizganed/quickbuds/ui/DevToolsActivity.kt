@@ -106,6 +106,7 @@ class DevToolsActivity : Activity() {
             logText.text = ""
             lastVersion = PacketLogger.version
             generation++
+            Toast.makeText(this, "View cleared. Reports and exports keep the full log.", Toast.LENGTH_LONG).show()
         })
         // Connection controls go through the service actions the rest of the app already uses:
         // this screen does not bind BudsService.

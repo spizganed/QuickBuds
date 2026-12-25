@@ -179,10 +179,17 @@ fn json_line_from(id: &str, name: &str, fw: &str, caps: Option<&[u16]>, status: 
     format!("{JSON_PREFIX}{json}")
 }
 
+const START: &str = "MODEL TEST: start";
+
+/// The lines since the last test started: the log also holds what came before.
+fn since_start(log: &[crate::session::Line]) -> &[crate::session::Line] {
+    &log[log.iter().rposition(|l| l.human.as_ref().is_some_and(|h| h.starts_with(START))).unwrap_or(0)..]
+}
+
 /// The command ids of the RX frames the app did not decode: the phone's `UNATTR RX:` lines. A `0x0204` push stays
 /// out, as on the phone: its sub-type is not a command.
 fn unknown_rx() -> BTreeSet<u16> {
-    LOG.lock().unwrap().iter()
+    since_start(&LOG.lock().unwrap()).iter()
         .filter(|l| l.dir == "RX" && l.human.is_none())
         .map(|l| cmd_of(&l.bytes))
         .filter(|c| *c != EVT_PUSH)
@@ -283,13 +290,12 @@ fn changed() {
 
 fn after(d: Duration, f: impl FnOnce() + Send + 'static) { std::thread::spawn(move || { std::thread::sleep(d); f(); }); }
 
-/// Clears the log, drops the link and connects again; [apply] follows the status from there.
+/// Drops the link and connects again; [apply] follows the status from there.
 fn start(s: &Snapshot) {
     if test(|t| t.phase != Phase::Idle || t.live.is_some()) { return; }
     let run = test(|t| { t.run += 1; t.run });
-    LOG.lock().unwrap().clear();
     let name = model(&Buds::of(s)).map_or("unknown model".into(), |m| m.1);
-    crate::session::log("NOTE", Vec::new(), Some(format!("MODEL TEST: start, {name}")));
+    crate::session::log("NOTE", Vec::new(), Some(format!("{START}, {name}")));
     test(|t| { t.state = None; t.busy = true; t.status = tr("test_reconnecting"); });
     if s.status == Status::Off {
         test(|t| t.phase = Phase::Connecting);
@@ -367,7 +373,7 @@ fn complete(b: &Buds, st: &State) -> bool {
 
 /// Send needs the automatic test ended, every feature marked, and a log with frames from the buds.
 fn ready(b: &Buds) -> bool {
-    test(|t| t.live.is_none() && t.state.as_ref().is_some_and(|st| complete(b, st))) && LOG.lock().unwrap().iter().any(|l| l.dir == "RX")
+    test(|t| t.live.is_none() && t.state.as_ref().is_some_and(|st| complete(b, st))) && since_start(&LOG.lock().unwrap()).iter().any(|l| l.dir == "RX")
 }
 
 /// [diff] from the state of the test in progress: the ids this app asks ([status_query]), the last status reply,

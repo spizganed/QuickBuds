@@ -46,7 +46,7 @@ for r in dump:
     conn = bool(re.search(r'Connected (?:to|via) ', log))
     works = broken = auto = 0
     if is_test:
-        j = next((l for l in log.split('\n') if 'MODEL TEST JSON ' in l), None)
+        j = next((l for l in reversed(log.split('\n')) if 'MODEL TEST JSON ' in l), None)
         marks = None
         if j:
             try:

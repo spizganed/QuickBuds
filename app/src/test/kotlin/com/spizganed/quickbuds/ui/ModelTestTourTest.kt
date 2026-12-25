@@ -60,4 +60,10 @@ class ModelTestTourTest {
         assertEquals(ModelTest.WORKS, ModelTest.autoMark("game", observed = true))
         assertNull(ModelTest.autoMark("game", observed = false))
     }
+
+    @Test fun theTestReadsOnlyTheLogSinceItsStart() {
+        val log = "1  RX: AA\n2  MODEL TEST: start, A\n3  RX: BB\n4  MODEL TEST: start, B\n5  TX: CC\n"
+        assertEquals("MODEL TEST: start, B\n5  TX: CC\n", ModelTest.sinceStart(log))
+        assertEquals("1  RX: AA\n", ModelTest.sinceStart("1  RX: AA\n"))
+    }
 }

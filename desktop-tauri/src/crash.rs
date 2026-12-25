@@ -15,7 +15,7 @@ use std::sync::{Mutex, OnceLock};
 const LOG_LIMIT: u64 = 4_000_000;
 
 /// The record keeps the end of the old log only: the Worker keeps 1 000 000 characters, and the dialog shows it all.
-const RECORD_LOG: usize = 500_000;
+pub const RECORD_LOG: usize = 500_000;
 
 static LIVE: Mutex<Option<File>> = Mutex::new(None);
 static LIVE_BYTES: AtomicU64 = AtomicU64::new(0);
@@ -156,7 +156,7 @@ fn ips_digest(ips: &str) -> Option<String> {
 }
 
 /// The last [max] bytes of [text] or fewer, from the start of a line.
-fn tail(text: &str, max: usize) -> &str {
+pub fn tail(text: &str, max: usize) -> &str {
     if text.len() <= max { return text; }
     let mut cut = text.len() - max;
     while !text.is_char_boundary(cut) { cut += 1; }

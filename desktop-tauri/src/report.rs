@@ -102,9 +102,10 @@ fn soundcore_device_bytes(b: &[u8]) -> bool {
 
 const SC_HEAD: usize = 9;
 
-/// The log as sent: header, every line, without addresses, device data or this computer's name.
+/// The log as sent: header, the last [RECORD_LOG](crate::crash::RECORD_LOG) bytes of lines, without addresses, device data or this
+/// computer's name. The Worker cuts a longer log from the start, and the header with it.
 pub fn log_text(s: &Snapshot) -> String {
-    scrub(header(s) + "\n" + &lines(&LOG.lock().unwrap()))
+    scrub(header(s) + "\n" + crate::crash::tail(&lines(&LOG.lock().unwrap()), crate::crash::RECORD_LOG))
 }
 
 fn lines(log: &[Line]) -> String { log.iter().map(|l| line_text(l) + "\n").collect() }

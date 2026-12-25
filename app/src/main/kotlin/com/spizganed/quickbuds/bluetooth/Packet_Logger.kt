@@ -77,7 +77,7 @@ object PacketLogger {
         val f = logFile ?: return
         try {
             if (f.length() > MAX_BYTES) {
-                val old = File(f.parentFile, "packets.old.log")
+                val old = oldFile(f)
                 if (old.exists()) old.delete()
                 f.renameTo(old)
             }
@@ -94,27 +94,28 @@ object PacketLogger {
     @Synchronized
     fun getLines(): List<String> = buffer.toList()
 
-    /** Clears the in-memory buffer and truncates the log file. */
+    /** Empties the Dev tools view. The file stays, so a report sent after a clear has no gap. */
     @Synchronized
     fun clear() {
+        log("LOG VIEW CLEARED")
         buffer.clear()
         // The next line writes the date again.
         day = ""
         version++
-        val f = logFile ?: return
-        try {
-            f.writeText("")
-        } catch (e: Exception) {
-            Log.w(TAG, "file clear failed: ${e.message}")
-        }
     }
 
-    /** Reads the full on-disk log file content for export. */
+    private fun oldFile(f: File) = File(f.parentFile, "packets.old.log")
+
+    /** The last [MAX_BYTES] of the log for a report or an export, from the older half too: right after a rotation the file is almost empty. */
     @Synchronized
     fun getFileContent(): String {
         val f = logFile ?: return ""
         return try {
-            f.readText()
+            val now = f.readText()
+            val room = MAX_BYTES.toInt() - now.length
+            val old = oldFile(f)
+            if (room <= 0 || !old.exists()) now
+            else old.readText().let { if (it.length <= room) it else it.takeLast(room).substringAfter('\n') } + now
         } catch (e: Exception) {
             Log.w(TAG, "file read failed: ${e.message}")
             ""
