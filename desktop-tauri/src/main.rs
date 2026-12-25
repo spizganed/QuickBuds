@@ -587,6 +587,8 @@ fn main() {
                 ])?;
                 tauri::tray::TrayIconBuilder::with_id("tray")
                     .icon(tauri::image::Image::from_bytes(include_bytes!("../icons/tray.png")).expect("tray icon"))
+                    // macOS colours the icon for a light or dark menu bar (report 395). Windows ignores it.
+                    .icon_as_template(true)
                     .tooltip("QuickBuds")
                     .menu(&menu)
                     .show_menu_on_left_click(false)
