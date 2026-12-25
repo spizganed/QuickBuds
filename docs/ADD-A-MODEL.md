@@ -18,6 +18,7 @@ Each earbud model is one line in `app/src/main/assets/models.json`. The Android 
 | `windMode` | Show the wind noise switch (feature `0x1A`). |
 | `windFirmware` | The lowest firmware with the wind switch, for example `"1.1.0.100"`. Older firmware hides the row. |
 | `noFind` | `1`: hide Find my earbuds. The buds ack the command and play no tone (realme Buds T200 Lite, T200x). |
+| `noGame` | `1`: hide Low latency. The buds answer the switch with 0 but refuse the write with status 1 (OnePlus Bullets Wireless Z3). |
 | `lostReminder` | `1`: HeyMelody lists the lost reminder (switch `16`) for this model. Other buds that report `16` show the row as experimental. |
 | `gameConfirm` | `read`: the buds apply the low latency write and never push. The app reads the state back at once. Without it, the app reads after 3 s with no push. |
 | `seqless` | `1`: the buds answer with their own sequence byte, not ours (realme Buds T100). |

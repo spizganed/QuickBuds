@@ -114,7 +114,7 @@ pub fn rows(i: &Input) -> BTreeSet<&'static str> {
     let mut add = |on: bool, key: &'static str| if on { out.insert(key); };
 
     add(has(FEATURE_WIND_NOISE) && firmware_at_least(i.firmware, p.wind_firmware()), WIND);
-    add(GAME_IDS.iter().any(|&g| has(g)), GAME);
+    add(GAME_IDS.iter().any(|&g| has(g)) && !p.no_game(), GAME);
     add(has(FEATURE_HIRES) || codec_picker(m, b), HIRES);
     add((has(FEATURE_SPATIAL) && (!phone_spatial(m, b) || i.phone_spatial_ok)) || spatial_by_type(m, b), SPATIAL);
     add(has(FEATURE_HEARING), GOLDEN);

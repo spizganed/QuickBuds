@@ -46,6 +46,8 @@ class ModelProfile(val json: JSONObject?) {
 
     // --- Rows ---
     val noFind get() = flag("noFind")
+    /** The buds answer the low latency switch with 0 but refuse the write: they have none. */
+    val noGame get() = flag("noGame")
     val tapLevel get() = flag("tapLevel")
     /** HeyMelody lists the lost reminder. Other buds that report switch 16 show it as experimental. */
     val lostReminder get() = flag("lostReminder")

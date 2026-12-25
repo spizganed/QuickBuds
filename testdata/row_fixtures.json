@@ -30,9 +30,9 @@
     },
     {
       "model": "OnePlus Bullets Wireless Z3",
-      "report": 59,
+      "report": 399,
       "platform": "Android",
-      "features": "05=0 1B=1 1D=1",
+      "features": "05=0 06=0 1B=0 1D=1 28=0",
       "capabilities": "0100 0101 0102 0103 0104 0105 0106 0107 0109 010B 010D 010F 0114 0124 0205 0403 0406 040D 041B 041E 0F00 0F03 0F04 EF03",
       "expect": ["earbuds", "spatial", "eq"],
       "uncertain": []

@@ -29,6 +29,8 @@ impl<'a> Profile<'a> {
 
     // Rows.
     pub fn no_find(&self) -> bool { self.flag("noFind") }
+    /// The buds answer the low latency switch with 0 but refuse the write: they have none.
+    pub fn no_game(&self) -> bool { self.flag("noGame") }
     pub fn tap_level(&self) -> bool { self.flag("tapLevel") }
     pub fn personal_anc(&self) -> bool { self.flag("personalAnc") }
     pub fn find_phone(&self) -> bool { self.flag("findPhone") }

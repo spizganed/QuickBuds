@@ -110,7 +110,7 @@ object RowRules {
         val p = ModelProfile(model)
 
         if (has(Feature.WIND_NOISE) && firmwareAtLeast(firmware, p.windFirmware)) out += WIND
-        if (GAME_IDS.any { has(it) }) out += GAME
+        if (GAME_IDS.any { has(it) } && !p.noGame) out += GAME
         if (has(Feature.HIRES_CODEC) || codecPicker(model, bitmap)) out += HIRES
         // Phone-made 3D audio shows only where this phone can make it ([phoneSpatialOk]).
         if ((has(Feature.SPATIAL_SOUND) && (!phoneSpatial(model, bitmap) || phoneSpatialOk)) || spatialByType(model, bitmap)) out += SPATIAL
