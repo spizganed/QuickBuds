@@ -410,6 +410,9 @@ class BudsService : Service(), BudsConnectionManager.Listener {
         }
     }
 
+    /** True for [LIVE_UPDATE_MS] after a connect: the chip shows the levels also while the buds are still in the case (PR #82). */
+    private var welcome = false
+    private val endWelcome = Runnable { welcome = false; updateNotification() }
     /** True for 1 s after a disconnect: the chip shows "– –" before it goes. */
     private var goodbye = false
 
@@ -525,7 +528,7 @@ class BudsService : Service(), BudsConnectionManager.Listener {
      */
     private fun chipText(st: WidgetStateStore.State): String? {
         // Status 4 = in the case, 0 = in the case and asleep (a closed lid).
-        fun shown(level: Int, status: Int) = level.takeIf { it >= 0 && status != 4 && status != 0 }
+        fun shown(level: Int, status: Int) = level.takeIf { it >= 0 && (welcome || status != 4 && status != 0) }
         return listOfNotNull(shown(st.leftBattery, st.leftStatus), shown(st.rightBattery, st.rightStatus))
             .takeIf { it.isNotEmpty() }?.joinToString(" ")
     }
@@ -537,7 +540,7 @@ class BudsService : Service(), BudsConnectionManager.Listener {
         val buttons = WidgetSettings.notificationButtons(this).let { keys ->
             if (keys.isEmpty()) "" else "$keys ${st.shownAnc} ${st.gameMode} " + WidgetSettings.FEATURE_BUTTONS.values.map { WidgetSettings.featureOn(this, it) }
         }
-        val key = "$goodbye ${linkUp()} ${st.connected} ${st.leftBattery} ${st.caseBattery} ${st.rightBattery} ${st.leftStatus} ${st.rightStatus} $buttons"
+        val key = "$goodbye $welcome ${linkUp()} ${st.connected} ${st.leftBattery} ${st.caseBattery} ${st.rightBattery} ${st.leftStatus} ${st.rightStatus} $buttons"
         if (key == shownLevels) return
         shownLevels = key
         try {
@@ -820,6 +823,11 @@ class BudsService : Service(), BudsConnectionManager.Listener {
         }
         WidgetStateStore.write(this, st)
         goodbye = false
+        if (connected != before.connected) {
+            handler.removeCallbacks(endWelcome)
+            welcome = connected
+            if (connected) handler.postDelayed(endWelcome, LIVE_UPDATE_MS)
+        }
         if (!connected && before.connected && chipShown && liveChip()) {
             goodbye = true
             handler.postDelayed({ goodbye = false; updateNotification() }, 1000)
