@@ -1383,4 +1383,14 @@ mod tests {
         assert_eq!(d.take_engine_seq(CMD_QUERY_STATUS | 0x8000, 99), None);
         assert_eq!(d.take_engine_seq(CMD_SET_FEATURE | 0x8000, 99), Some(42));
     }
+
+    #[test]
+    fn the_air_pro_answers_a_status_read_with_its_own_seq() {
+        // Report 375: the ack of write `C7` carries `15`, so low latency ended as "no answer" though the buds took it.
+        let mut d = Driver::new(Settings::default());
+        d.connected(0, "realme Buds Air Pro".into());
+        d.s.model = models().iter().find(|m| m["id"] == "200006");
+        d.wire.insert(0x11, (CMD_QUERY_STATUS | 0x8000, 7));
+        assert_eq!(d.take_engine_seq(CMD_QUERY_STATUS | 0x8000, 0x15), Some(7));
+    }
 }
