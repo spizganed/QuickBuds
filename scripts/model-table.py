@@ -3,7 +3,7 @@
 Use: scripts/model-table.py read DB            adds the facts of each report to docs/model-facts.json
      scripts/model-table.py write              makes the tables from docs/model-facts.json only
      scripts/model-table.py explain DB MODEL   prints log lines behind a model's cells, writes nothing
-DB: a sqlite file of the `reports` table, or a `wrangler d1 execute --json` dump with at least id, app and log.
+DB: a sqlite file of the `reports` table, or a `wrangler d1 execute --json` dump with at least id, app, description and log.
 Load a SQL dump with Python: the sqlite3 shell cuts a log at its first NUL character.
 
 `read` is cumulative: D1 loses old logs, so a report with no log keeps the facts read before, and `read` in the file lists the
@@ -55,7 +55,7 @@ def load(path):
     if head.startswith(b'SQLite format 3'):
         db = sqlite3.connect(f'file:{os.path.abspath(path)}?mode=ro', uri=True)
         db.row_factory = sqlite3.Row
-        rows = [dict(r) for r in db.execute('SELECT id, app, model, log FROM reports')]
+        rows = [dict(r) for r in db.execute('SELECT id, app, model, description, log FROM reports')]
     else:
         data = json.load(open(path))
         rows = data[0]['results'] if data and 'results' in data[0] else data
@@ -153,6 +153,20 @@ def test_line(line):
                          if k != 'restore' and isinstance(v, dict) and word(k, v.get('result'))}}
     except (ValueError, AttributeError, TypeError):
         return None
+
+
+# Apps before 5.2 wrote the marks only as lines of the report text ("Noise control: works"). Only the mark is kept.
+TEXT = {'Battery': 'battery', 'Noise control': 'anc', 'Wind noise reduction': 'wind', 'Low latency': 'game', 'High-quality audio': 'hires',
+        '3D audio': 'spatial', 'Hearing profile': 'golden', 'Equalizer': 'eq', 'Dual connection': 'dual', 'Gestures': 'gestures',
+        'Wear detection': 'wear', 'Find my earbuds': 'find'}
+MARK = {'works': 'works', 'does not work': 'broken', 'skipped': 'skip'}
+
+
+def test_text(text):
+    if not (text or '').startswith('Model test ('):
+        return None
+    marks = {TEXT[k]: MARK[v] for k, v in re.findall(r'^([^:\n]+): (works|does not work|skipped)\b', text, re.M) if k in TEXT}
+    return {'marks': marks, 'auto': {}} if marks else None
 
 
 def connection(s, cat, seqless, rid):
@@ -298,6 +312,10 @@ def extract(report, models, evidence=None):
                 evidence.setdefault((report['id'], key), collections.defaultdict(list))[k] += v
     if not any(c.get('rx') for c in out.values()):
         return {}
+    # The text belongs to the last buds that answered in the log.
+    text = None if any('test' in c for c in out.values()) else test_text(report.get('description'))
+    if text:
+        [c for c in out.values() if c.get('rx')][-1]['test'] = text
     h = HDR.search(log)
     name, pid = (h[1], h[2].upper()) if h else (None, None)
     if not h and (h := re.search(r'\| ([^|\n]+?) \(\?\) firmware', log.split('\n')[0])):

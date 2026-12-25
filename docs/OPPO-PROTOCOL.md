@@ -109,60 +109,60 @@ Update this file in the same commit as the protocol change.
 | Model | Works: owner checked | Works: only the buds confirmed | Marked broken | Refused writes (status) |
 |---|---|---|---|---|
 | OnePlus Buds 3 | battery, ANC, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | none | low latency (mixed), Hi-Res (mixed), hearing profile (mixed) | hearing test 1/15 |
-| OnePlus Buds 4 | battery, ANC, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | BassWave, alert volume, lost reminder | Hi-Res (mixed) | Hi-Res 2 |
-| OnePlus Buds Clip | ? | ? | ? | Hi-Res 2 |
+| OnePlus Buds 4 | battery, ANC, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | BassWave, alert volume, lost reminder | Hi-Res (mixed), gestures (mixed), find (mixed) | Hi-Res 2 |
+| OnePlus Buds Clip | battery, low latency, Hi-Res, 3D audio, EQ, dual, gestures, wear detection, find | none | Hi-Res (mixed) | Hi-Res 2 |
 | OnePlus Buds Pro 2 | battery, ANC, find | none | low latency, Hi-Res | Hi-Res 2 |
 | OnePlus Buds Pro 2R | battery, EQ, gestures, find | none | low latency | ? |
 | OnePlus Buds Pro 3 | battery, ANC, Hi-Res, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | low latency, game sound | low latency (mixed), Hi-Res (mixed) | none seen |
 | OnePlus Buds Pro 4 | battery, ANC, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | none | none | none seen |
 | OnePlus Buds Z2 | battery, ANC, low latency, gestures, wear detection, find | none | none | ANC mode 14 |
-| OnePlus Bullets Wireless Z3 | none | battery, 3D audio, EQ, BassWave | low latency | low latency 1 |
+| OnePlus Bullets Wireless Z3 | battery, 3D audio, EQ | BassWave | low latency | low latency 1 |
 | OnePlus BulletsWireless Z2 ANC | battery, ANC, EQ, find | low latency | none | none seen |
 | OnePlus Nord Buds 2 | battery, ANC, low latency, EQ, gestures, find | none | none | none seen |
 | OnePlus Nord Buds 2r | battery, low latency, EQ, gestures, find | none | none | none seen |
-| OnePlus Nord Buds 3 | battery, ANC, low latency, EQ, dual, gestures, find | none | none | none seen |
-| OnePlus Nord Buds 3 Pro | battery, ANC, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | none | none | none seen |
-| OnePlus Nord Buds 3r | battery, low latency, EQ, dual, gestures, find | alert volume | battery (mixed), 3D audio | gestures 1 |
+| OnePlus Nord Buds 3 | battery, ANC, low latency, 3D audio, hearing profile, EQ, dual, gestures, find | none | none | none seen |
+| OnePlus Nord Buds 3 Pro | battery, ANC, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | none | Hi-Res (mixed), 3D audio (mixed) | none seen |
+| OnePlus Nord Buds 3r | battery, low latency, 3D audio, EQ, dual, gestures, find | alert volume | battery (mixed), 3D audio (mixed) | gestures 1 |
 | OnePlus Nord Buds 4 | battery, ANC, low latency, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | none | none | none seen |
-| OnePlus Nord Buds 4 Pro | battery, ANC, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | none | low latency (mixed), Hi-Res (mixed) | none seen |
+| OnePlus Nord Buds 4 Pro | battery, ANC, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | none | low latency (mixed), Hi-Res (mixed), hearing profile (mixed) | none seen |
 | OPPO Enco Air2 Pro | battery, ANC, EQ, gestures, wear detection, find | none | low latency | none seen |
-| OPPO Enco Air3 Pro | ? | ? | ? | ? |
+| OPPO Enco Air3 Pro | battery, ANC, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | none | none | ? |
 | OPPO Enco Air3i | low latency, 3D audio, EQ, gestures | none | battery | ? |
-| OPPO Enco Air5 | ? | ? | ? | none seen |
-| OPPO Enco Air5 Pro | ? | ? | ? | Hi-Res 2, hearing test 1 |
+| OPPO Enco Air5 | battery, ANC, low latency, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | none | none | none seen |
+| OPPO Enco Air5 Pro | battery, ANC, 3D audio, dual, gestures, find | none | Hi-Res, hearing profile | Hi-Res 2, hearing test 1 |
 | OPPO Enco Buds | battery, gestures, find | low latency | low latency (mixed), find (mixed) | none seen |
 | OPPO Enco Buds2 | battery, low latency, EQ, gestures | none | none | none seen |
 | OPPO Enco Buds2 Pro | battery, EQ, gestures, find | none | low latency | none seen |
-| OPPO Enco Buds3 Pro | battery, low latency, EQ, dual, gestures, find | none | none | gestures 1 |
+| OPPO Enco Buds3 Pro | battery, low latency, EQ, dual, gestures, find | none | 3D audio | gestures 1 |
 | OPPO Enco Free2 | battery, ANC, hearing profile, EQ, dual, gestures, wear detection, find | none | low latency | ? |
 | OPPO Enco Free3 | battery, ANC, low latency, Hi-Res, hearing profile, EQ, gestures, wear detection, find | none | none | fit test 16 |
-| OPPO Enco X | ? | ? | ? | ? |
+| OPPO Enco X | battery, ANC, Hi-Res, hearing profile, EQ, gestures, wear detection, find | none | none | ? |
 | OPPO Enco X2 | ? | ? | ? | none seen |
 | OPPO Enco X4 | battery, ANC, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, wear detection, find | none | gestures | none seen |
 | realme Buds Air 3 | hearing profile, wear detection | battery, low latency, dual | none | none seen |
-| realme Buds Air 3 Neo | battery, low latency, EQ, gestures, wear detection | none | wear detection (mixed) | none seen |
+| realme Buds Air 3 Neo | battery, low latency, 3D audio, EQ, gestures, wear detection | none | wear detection (mixed) | none seen |
 | realme Buds Air 3S | battery, EQ, gestures, find | none | none | none seen |
 | realme Buds Air 5 | battery, ANC, low latency, EQ, gestures, wear detection, find | wind noise, voice boost, find phone | none | ANC mode 14 |
 | realme Buds Air 5 Pro | ? | ? | ? | none seen |
-| realme Buds Air6 | battery, ANC, wind noise, low latency, Hi-Res, EQ, gestures, wear detection, find | none | wind noise (mixed) | none seen |
+| realme Buds Air6 | battery, ANC, wind noise, low latency, Hi-Res, EQ, dual, gestures, wear detection, find | none | wind noise (mixed) | none seen |
 | realme Buds Air6 Pro | battery, ANC, wind noise, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | none | none | ANC mode 14 |
-| realme Buds Air7 | battery, ANC, wind noise, low latency, Hi-Res, 3D audio, EQ, dual, gestures, wear detection, find | none | none | none seen |
+| realme Buds Air7 | battery, ANC, wind noise, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | none | none | none seen |
 | realme Buds Air7 Pro | battery, ANC, wind noise, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | voice boost, find phone | wind noise (mixed), Hi-Res (mixed) | none seen |
-| realme Buds Air8 | battery, ANC, wind noise, low latency, Hi-Res, 3D audio, EQ, dual, gestures, wear detection, find | voice boost, find phone | gestures (mixed) | none seen |
-| realme Buds Air8 Pro | battery, ANC, Hi-Res, 3D audio, hearing profile, gestures | none | none | none seen |
-| realme Buds Clip | ? | ? | ? | none seen |
+| realme Buds Air8 | battery, ANC, wind noise, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | voice boost, find phone | ANC (mixed), low latency (mixed), EQ (mixed), dual (mixed), gestures (mixed) | none seen |
+| realme Buds Air8 Pro | battery, ANC, low latency, Hi-Res, 3D audio, hearing profile, dual, gestures, wear detection | none | none | none seen |
+| realme Buds Clip | battery, 3D audio, EQ, gestures, find | none | low latency | none seen |
 | realme Buds T01 | battery, low latency, gestures | none | low latency (mixed) | none seen |
-| realme Buds T100 | battery, low latency, hearing profile | voice boost | low latency (mixed), hearing profile (mixed) | none seen |
+| realme Buds T100 | battery, low latency, hearing profile | voice boost | low latency (mixed), Hi-Res, 3D audio, hearing profile (mixed), dual, wear detection | none seen |
 | realme Buds T110 | battery, low latency, gestures | none | low latency (mixed) | none seen |
-| realme Buds T200 | battery, ANC, low latency, Hi-Res, 3D audio, EQ, dual, gestures, find | none | low latency (mixed) | none seen |
+| realme Buds T200 | battery, ANC, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | none | low latency (mixed), hearing profile (mixed) | none seen |
 | realme Buds T200 Lite | battery, low latency, EQ, dual, gestures | none | battery (mixed), find | none seen |
-| realme Buds T200x | battery, ANC, low latency, EQ, dual, gestures, find | none | EQ (mixed), find (mixed) | none seen |
-| realme Buds T300 | battery, ANC, low latency, 3D audio, EQ, gestures, find | none | none | none seen |
-| realme Buds T310 | battery, ANC, wind noise, low latency, 3D audio, EQ, dual, gestures, find | voice boost, find phone | ANC (mixed), EQ (mixed) | ANC mode 1, Hi-Res 1, game sound 1, hearing profile 1, switch 35 1, wear detection 1 |
-| realme Buds T500 Pro | battery, ANC, wind noise, low latency, Hi-Res, 3D audio, EQ, dual, gestures, wear detection, find | none | none | none seen |
-| realme Buds Wireless 3 | battery, ANC, low latency, 3D audio, EQ, dual | none | wind noise | wind noise 1 |
+| realme Buds T200x | battery, ANC, low latency, EQ, dual, gestures, find | none | low latency (mixed), Hi-Res, 3D audio, hearing profile, EQ (mixed), find (mixed) | none seen |
+| realme Buds T300 | battery, ANC, low latency, 3D audio, EQ, gestures, find | none | low latency (mixed), EQ (mixed) | none seen |
+| realme Buds T310 | battery, ANC, wind noise, low latency, 3D audio, EQ, dual, gestures, find | voice boost, find phone | ANC (mixed), low latency (mixed), EQ (mixed), wear detection | ANC mode 1, Hi-Res 1, game sound 1, hearing profile 1, switch 35 1, wear detection 1 |
+| realme Buds T500 Pro | battery, ANC, wind noise, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | none | none | none seen |
+| realme Buds Wireless 3 | battery, ANC, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, wear detection | none | wind noise | wind noise 1 |
 | realme Buds Wireless 5 ANC | battery, ANC, wind noise, low latency, 3D audio, EQ, dual, gestures, find | voice boost, find phone | low latency (mixed) | device switching 1 |
-| realme Cobble Speaker | ? | ? | ? | none seen |
+| realme Cobble Speaker | battery, low latency | none | none | none seen |
 
 <!-- model-table:end -->
 
@@ -306,8 +306,8 @@ The sender picks `Seq`. The reply repeats it `[CAPTURE]`. QuickBuds uses these r
 - A refused `0x0403` write carries a non-zero status. `01` means the buds lack the id. `02` or any other value means they refuse it now (section 16). The buds refuse a `0x0404` write with `0E` when no bud is in an ear (section 14).
 - The app matches a reply on `(Seq, Cmd & 0x7FFF)` `[VENDOR]`.
 - `Seq` does not tell a push from a reply: use the command. Most models number their pushes with a running counter. The T300, Nord Buds 3r, Enco Buds3 Pro, Enco Air5, Enco Buds and Enco X always send `00` (all report logs) `[REPORT]`.
-- The realme Buds T200x count up from the request's `Seq` for each frame they send. When a push goes first, the reply has `Seq` + 1: write `0404` with `2C`, push `2C`, ack `8404` with `2D` (reports 28, 63) `[REPORT]`. The app does not match such an ack.
-- The realme Buds T01 `064412` and Buds Air Pro `200006` answer with their own counter, as the T100 and T110 do (reports 118, 375) `[REPORT]`. `models.json` has no `seqless` for the Air Pro yet.
+- The realme Buds T200x count up from the request's `Seq` for each frame they send. When a push goes first, the reply has `Seq` + 1: write `0404` with `2C`, push `2C`, ack `8404` with `2D` (reports 28, 63) `[REPORT]`. Only the noise mode ack and the wear reply do this, and the app takes both by the command alone.
+- The realme Buds T01 `064412` and Buds Air Pro `200006` answer with their own counter, as the T100 and T110 do (reports 118, 375) `[REPORT]`. `models.json` marks both `seqless`.
 
 **Code:** `core/src/wire.rs` (the sequence counter and the envelope).
 
