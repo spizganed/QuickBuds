@@ -107,16 +107,19 @@ class NoiseTileService : LiveTileService() {
     }
 }
 
-/** Equalizer: a tap moves to the next picked preset ([EqPresets.cycle]), a hold opens the list. The second line names the preset. */
+/** Equalizer: a tap moves to the next picked preset ([EqPresets.cycle]), a hold opens the list. The first line names the preset: some phones show no second line (report 400). */
 class EqTileService : LiveTileService() {
 
     override fun paint(tile: Tile) {
         val available = EqPresets.available(this)
-        tile.label = getString(R.string.row_eq_title)
+        val title = getString(R.string.row_eq_title)
+        val closed = appClosed(this) && available
+        val preset = if (connected() && available && !closed) EqPresets.name(this, EqPresets.current(this)) else null
+        tile.label = preset ?: title
         tile.icon = Icon.createWithResource(this, R.drawable.ic_equalizer)
         tile.state = if (connected() && available) Tile.STATE_ACTIVE else Tile.STATE_UNAVAILABLE
-        if (Build.VERSION.SDK_INT >= 29) tile.subtitle = if (tile.state == Tile.STATE_ACTIVE) EqPresets.name(this, EqPresets.current(this)) else null
-        if (appClosed(this) && available) paintClosed(tile)
+        if (Build.VERSION.SDK_INT >= 29) tile.subtitle = if (preset != null) title else null
+        if (closed) paintClosed(tile)
     }
 
     override fun onClick() {
