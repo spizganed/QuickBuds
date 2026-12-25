@@ -584,8 +584,8 @@ The parsers ignore the message and clear nothing.
 
 - `part`: `01` left, `02` right, `03` case. Level = `raw & 7F`, charging = `raw & 80`. Example: `03 01 64 02 64 03 50`.
 - Level `0` means "not known": the app leaves that part out. The realme Buds Air7 Pro sends the case at `0` with the lid closed `[CAPTURE]` (issue #9). HeyMelody hides a part at `0` `[VENDOR]`.
-- A part left out keeps its last level unless the "Hide old battery levels" setting is on.
-- The case, and a bud inside it, report only while the lid is open. With the lid closed, the query returns only the bud outside (`01 01 5A`) and the buds push nothing `[CAPTURE]`. The app does not show case charging, by decision.
+- A part left out keeps its last level unless the "Hide old battery levels" setting is on. A bud in the closed case (wear `0`) that the report leaves out shows no level.
+- The case, and a bud inside it, report only while the lid is open. With the lid closed, the query returns only the bud outside (`01 01 5A`) and the buds push nothing `[CAPTURE]`. The app shows the charging icon only for a part whose last report has the charging bit. OnePlus Buds Pro 3 send it for a bud in the open case (report 401) and realme Buds Air 5 for the case (report 382). OnePlus Buds 4 never send it for a bud in the case `[CAPTURE]`.
 - Pushes come every 1-6 minutes on the buds' own clock, not tied to `0x0500` `[CAPTURE]`.
 - Android QuickBuds also sends `0x0106` every 5 min and at the lid-close wear push (issue #47). Some buds push no case change. No capture proves that the lid-close read lands before the link drops.
 

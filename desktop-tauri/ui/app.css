@@ -117,6 +117,19 @@ html[data-style="pixel"] .ic>.dz{position:absolute;left:50%;top:50%;transform:tr
 .ring .dz .tr{color:color-mix(in srgb,var(--text) 20%,transparent)}
 .pct{font-size:18px;font-weight:400;font-variant-numeric:tabular-nums}
 .ringc .s{margin-top:-5px}
+/* Charging: the ring fills in 1.2 s, holds and fades. Reduced motion shows it full. */
+.chg{display:inline-block;width:.8em;height:.8em;margin-right:.22em;vertical-align:-.06em;color:var(--accent)}
+.chg svg{display:block;width:100%;height:100%}
+.chg .ct{opacity:.25}
+.chg .cr{animation:chg 2s cubic-bezier(.33,.66,.66,1) infinite}
+@keyframes chg{0%{stroke-dasharray:0 360;opacity:0}6%{opacity:1}60%{stroke-dasharray:321 360}82%{stroke-dasharray:321 360;opacity:1}100%{stroke-dasharray:321 360;opacity:0}}
+/* Pixel art: --cp is the filled part of the ring, --cf its fade; a dot lights when the part passes it. */
+@property --cp{syntax:'<number>';inherits:true;initial-value:1}
+@property --cf{syntax:'<number>';inherits:true;initial-value:1}
+.chg .cd{animation:chgdots 2s cubic-bezier(.33,.66,.66,1) infinite}
+.chg .cp{opacity:calc(.25 + .75*var(--cf)*clamp(0,(var(--cp) - var(--i))*99,1))}
+@keyframes chgdots{0%{--cp:0;--cf:1}60%{--cp:1}82%{--cp:1;--cf:1}100%{--cp:1;--cf:0}}
+html:not([data-style="pixel"]) .chg .cd,html[data-style="pixel"] .chg .cv{display:none}
 
 /* segmented controls */
 .seg{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));padding:var(--pad,5px)}
@@ -910,6 +923,7 @@ html.native[data-style="glass"] .win{box-shadow:inset 0 0 0 1px rgba(255,255,255
 html.traywin .tray{box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
 /* macOS: the popover draws the corners, the edge and the shadow, and always sits under the menu bar icon. */
 html.traywin.macos .tray{border-radius:0;box-shadow:none}
+html.traywin .tray:focus{outline:none}
 html.macos #cornerRow{display:none}
 
 /* The ring arc moves to a new value instead of jumping. */
@@ -917,8 +931,8 @@ html.macos #cornerRow{display:none}
 
 /* Disconnected (the phone's main screen): the device name fades, every tile but the battery dims to 35% and takes no input. */
 .page>*,.tray>*,.mname{transition:opacity calc(240ms*var(--speed))}
-html.off .page:is([data-page=overview],[data-page=eq],[data-page=hearing],[data-page=gestures],[data-page=earbud])>*:not(.budsw):not(.ph):not(.lbl),html.off .tray>*:not(.thead):not(.budsw):not(.tfoot):not(.toast){opacity:.35;pointer-events:none}
-html.off .mname span{opacity:0}
+html.off .page:is([data-page=overview],[data-page=eq],[data-page=hearing],[data-page=gestures],[data-page=earbud])>*:not(.budsw):not(.ph):not(.lbl),html.off .tray>*:not(.thead):not(.budsw):not(.tfoot):not(.toast):not(.scrim){opacity:.35;pointer-events:none}
+html.off .page .mname span{opacity:0}
 html.off .btn .dot{background:var(--text2)}
 .bassoff .range,.bassoff .v{opacity:.35;transition:opacity calc(240ms*var(--speed))}
 

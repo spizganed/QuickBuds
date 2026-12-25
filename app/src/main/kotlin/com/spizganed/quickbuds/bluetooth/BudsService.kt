@@ -844,9 +844,13 @@ class BudsService : Service(), BudsConnectionManager.Listener {
                 "(chg: $chargingLeft/$chargingCase/$chargingRight)")
         val clear = clearMissingBattery(this)
         WidgetStateStore.update(this) { st ->
-            if (left != null || clear) st.leftBattery = left ?: -1
+            // No level for a bud in a closed case (status 0) while the other reports: its old level is stale.
+            if (left != null || clear || (right != null && st.leftStatus == 0)) st.leftBattery = left ?: -1
             if (case != null || clear) st.caseBattery = case ?: -1
-            if (right != null || clear) st.rightBattery = right ?: -1
+            if (right != null || clear || (left != null && st.rightStatus == 0)) st.rightBattery = right ?: -1
+            st.chargingLeft = chargingLeft
+            st.chargingCase = chargingCase
+            st.chargingRight = chargingRight
         }
         if (!connectPopupShown) {
             maybeShowConnectPopup()

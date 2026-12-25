@@ -35,6 +35,7 @@ class BudsStatusView(context: Context) : View(context) {
         var level = -1
         var shown = 0f          // animated ring fraction 0..1
         var status = -1
+        var charging = false
         var anim: ValueAnimator? = null
         var dots: android.graphics.Bitmap? = null   // Nothing: the dot-matrix ring, redrawn when [dotsKey] changes
         var dotsKey = ""
@@ -106,6 +107,8 @@ class BudsStatusView(context: Context) : View(context) {
     }
     private val arcBox = RectF()
 
+    private val charge = ChargingGlyph(dp(18f), p.accent, nothing)
+
     /** Glass: a lit glass disc in the ring, a soft light along the arc and a gradient arc, as the design's rings. */
     private val glass = p.glass && !nothing
     private val semibold = ThemeRes.medium(context)
@@ -126,11 +129,17 @@ class BudsStatusView(context: Context) : View(context) {
     private val batteryName = context.getString(R.string.problem_cat_battery)
 
     /** Feed the current store values; rings animate only when a level actually changes. */
-    fun setState(left: Int, case: Int, right: Int, leftStatus: Int, rightStatus: Int) {
+    fun setState(
+        left: Int, case: Int, right: Int, leftStatus: Int, rightStatus: Int,
+        chargingLeft: Boolean, chargingCase: Boolean, chargingRight: Boolean
+    ) {
         neckband = ModelCatalog.profile(context).oneButton
         val levels = intArrayOf(left, case, right)
         slots[0].status = if (neckband) -1 else leftStatus
         slots[2].status = rightStatus
+        slots[0].charging = chargingLeft
+        slots[1].charging = chargingCase
+        slots[2].charging = chargingRight
         slots.forEachIndexed { i, s ->
             val target = if (levels[i] < 0) 0f else levels[i] / 100f
             if (s.level != levels[i]) {
@@ -189,6 +198,9 @@ class BudsStatusView(context: Context) : View(context) {
         val scale = ring / dp(104f)
         // Until a bud reports its wear the buds draw dim, so the case does too (it would be the one bright glyph).
         val budsKnown = slots[0].status != -1 || slots[2].status != -1
+        // The charging ring fills in a loop; full when the system's animations are off.
+        val animate = ValueAnimator.areAnimatorsEnabled()
+        var charging = false
         slots.forEachIndexed { i, s ->
             // A neckband: one ring in the middle, the left level (report 223).
             if (neckband && i != 0) return@forEachIndexed
@@ -234,7 +246,26 @@ class BudsStatusView(context: Context) : View(context) {
             }
 
             pctPaint.color = p.text
-            canvas.drawText(pctFor(s), cx, top + ring + dp(33f), pctPaint)
+            pctPaint.textSize = dp(26f)
+            val pct = pctFor(s)
+            val baseline = top + ring + dp(33f)
+            if (connected && s.charging && s.level >= 0) {
+                // The icon and the number are centred as one group.
+                val iconAndGap = charge.size + dp(5f)
+                var textW = pctPaint.measureText(pct)
+                val room = colW - dp(6f) - iconAndGap
+                if (textW > room) {
+                    pctPaint.textSize = dp(26f) * room / textW
+                    textW = room
+                }
+                val left = cx - (iconAndGap + textW) / 2
+                // Centred on the digits' height.
+                charge.draw(canvas, left, baseline - pctPaint.textSize * 0.36f - charge.size / 2, if (animate) drawingTime else null)
+                canvas.drawText(pct, left + iconAndGap + textW / 2, baseline, pctPaint)
+                charging = true
+            } else {
+                canvas.drawText(pct, cx, baseline, pctPaint)
+            }
 
             val wear = if (neckband || i == 1 || !connected) null else wearLabel(s.status)
             val label = wear ?: if (neckband) batteryName else names[i]
@@ -248,6 +279,9 @@ class BudsStatusView(context: Context) : View(context) {
             if (w > room) labelPaint.textSize = dp(13f) * room / w
             canvas.drawText(label, cx, top + ring + dp(54f), labelPaint)
         }
+        // Redraw only while a part charges: a hidden view gets no onDraw, so the loop stops by itself.
+        // 30 frames a second are enough for a small ring.
+        if (charging && animate) postInvalidateDelayed(33)
     }
 
     companion object {
@@ -261,5 +295,54 @@ class BudsStatusView(context: Context) : View(context) {
             status == 4 || status == 0 -> androidx.core.graphics.ColorUtils.blendARGB(p.card, p.accent, 0.28f)
             else -> androidx.core.graphics.ColorUtils.blendARGB(p.card, p.accent, 0.55f)
         }
+    }
+}
+
+/** The charging icon: a bolt in an open ring that fills, holds and fades in a loop. Same shape and timing as `charge` in the desktop app.js. */
+private class ChargingGlyph(val size: Float, color: Int, private val dots: Boolean) {
+    private val u = size / 24f
+    private val alpha = Color.alpha(color)
+    private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2.4f * u; strokeCap = Paint.Cap.ROUND; this.color = color }
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL_AND_STROKE; strokeWidth = u; strokeJoin = Paint.Join.ROUND; this.color = color }
+    private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+    private val box = RectF(1.2f * u, 1.2f * u, 22.8f * u, 22.8f * u)
+    private val bolt = android.graphics.Path().apply {
+        moveTo(13.1f * u, 6.1f * u); lineTo(8.6f * u, 12.7f * u); lineTo(11.7f * u, 12.7f * u)
+        lineTo(10.9f * u, 17.9f * u); lineTo(15.5f * u, 11.3f * u); lineTo(12.4f * u, 11.3f * u); close()
+    }
+
+    /** [time] in ms moves the ring; null draws it full. */
+    fun draw(canvas: Canvas, x: Float, y: Float, time: Long?) {
+        val t = if (time == null) 0.7f else (time % LOOP_MS) / LOOP_MS.toFloat()
+        val part = min(t / 0.6f, 1f).let { 1f - (1f - it) * (1f - it) }
+        val seen = min(t / 0.06f, 1f) * min((1f - t) / 0.18f, 1f)
+        canvas.save()
+        canvas.translate(x, y)
+        if (dots) {
+            val step = size / 9f
+            for (c in BOLT_DOTS) dot(canvas, c, step, 1f)
+            RING_DOTS.forEachIndexed { i, c -> dot(canvas, c, step, if (i < part * RING_DOTS.size) TRACK + (1f - TRACK) * seen else TRACK) }
+        } else {
+            canvas.drawPath(bolt, fill)
+            ring.alpha = (alpha * TRACK).toInt()
+            canvas.drawArc(box, -90f, SWEEP, false, ring)
+            ring.alpha = (alpha * seen).toInt()
+            canvas.drawArc(box, -90f, SWEEP * part, false, ring)
+        }
+        canvas.restore()
+    }
+
+    private fun dot(canvas: Canvas, cell: Int, step: Float, a: Float) {
+        dot.alpha = (alpha * a).toInt()
+        canvas.drawCircle((cell % 10 + 0.5f) * step, (cell / 10 + 0.5f) * step, step * 0.42f, dot)
+    }
+
+    private companion object {
+        const val LOOP_MS = 2000L
+        const val SWEEP = 321f
+        const val TRACK = 0.25f
+        /** Pixel art on 9 x 9 dots: row * 10 + column. The ring goes clockwise from the top. */
+        val RING_DOTS = intArrayOf(4, 5, 6, 17, 28, 38, 48, 58, 68, 77, 86, 85, 84, 83, 82, 71, 60, 50, 40, 30, 20)
+        val BOLT_DOTS = intArrayOf(25, 34, 43, 44, 45, 54, 63)
     }
 }

@@ -15,6 +15,9 @@ object WidgetStateStore {
     private const val KEY_LEFT = "leftBattery"
     private const val KEY_CASE = "caseBattery"
     private const val KEY_RIGHT = "rightBattery"
+    private const val KEY_CHARGING_LEFT = "chargingLeft"
+    private const val KEY_CHARGING_CASE = "chargingCase"
+    private const val KEY_CHARGING_RIGHT = "chargingRight"
     private const val KEY_LEFT_IN_BOX = "leftInBox"
     private const val KEY_RIGHT_IN_BOX = "rightInBox"
     private const val KEY_LEFT_STATUS = "leftStatus"
@@ -36,6 +39,9 @@ object WidgetStateStore {
         var leftBattery: Int = -1,
         var caseBattery: Int = -1,
         var rightBattery: Int = -1,
+        var chargingLeft: Boolean = false,
+        var chargingCase: Boolean = false,
+        var chargingRight: Boolean = false,
         var leftInBox: Boolean = false,
         var rightInBox: Boolean = false,
 
@@ -82,6 +88,9 @@ object WidgetStateStore {
         s.leftBattery = p.getInt(KEY_LEFT, -1)
         s.caseBattery = p.getInt(KEY_CASE, -1)
         s.rightBattery = p.getInt(KEY_RIGHT, -1)
+        s.chargingLeft = p.getBoolean(KEY_CHARGING_LEFT, false)
+        s.chargingCase = p.getBoolean(KEY_CHARGING_CASE, false)
+        s.chargingRight = p.getBoolean(KEY_CHARGING_RIGHT, false)
         s.leftInBox = p.getBoolean(KEY_LEFT_IN_BOX, false)
         s.rightInBox = p.getBoolean(KEY_RIGHT_IN_BOX, false)
         s.leftStatus = p.getInt(KEY_LEFT_STATUS, -1)
@@ -113,6 +122,9 @@ object WidgetStateStore {
             .putInt(KEY_LEFT, state.leftBattery)
             .putInt(KEY_CASE, state.caseBattery)
             .putInt(KEY_RIGHT, state.rightBattery)
+            .putBoolean(KEY_CHARGING_LEFT, state.chargingLeft)
+            .putBoolean(KEY_CHARGING_CASE, state.chargingCase)
+            .putBoolean(KEY_CHARGING_RIGHT, state.chargingRight)
             .putBoolean(KEY_LEFT_IN_BOX, state.leftInBox)
             .putBoolean(KEY_RIGHT_IN_BOX, state.rightInBox)
             .putInt(KEY_LEFT_STATUS, state.leftStatus)

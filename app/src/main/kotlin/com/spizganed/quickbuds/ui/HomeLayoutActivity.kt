@@ -63,7 +63,7 @@ class HomeLayoutActivity : Activity() {
         findViewById<View>(R.id.deviceNameText).visibility = if (state.connected) View.VISIBLE else View.INVISIBLE
         findViewById<FrameLayout>(R.id.statusSlot).addView(BudsStatusView(this).apply {
             connected = state.connected
-            setState(state.leftBattery, state.caseBattery, state.rightBattery, state.leftStatus, state.rightStatus)
+            setState(state.leftBattery, state.caseBattery, state.rightBattery, state.leftStatus, state.rightStatus, false, false, false)
         })
         findViewById<FrameLayout>(R.id.ancSlot).addView(AncSegmentedView(
             this, MainActivity.ANC_SEGMENTS.map { getString(it.second) }, MainActivity.ANC_SEGMENTS.map { it.third }

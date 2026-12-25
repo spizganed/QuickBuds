@@ -721,7 +721,8 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
     private fun renderBattery(state: WidgetStateStore.State) {
         statusView.setState(
             state.leftBattery, state.caseBattery, state.rightBattery,
-            state.leftStatus, state.rightStatus
+            state.leftStatus, state.rightStatus,
+            state.chargingLeft, state.chargingCase, state.chargingRight
         )
     }
 

@@ -1409,19 +1409,21 @@ class BudsConnectionManager(private val context: Context) {
             calls += { it.onCapabilities() }
         }
 
-        if (changed("battery") || changed("charging")) {
-            val b = ints("battery").map { it?.takeIf { v -> v >= 0 } }
-            val c = st.optJSONArray("charging")
-            fun ch(i: Int) = c?.optBoolean(i) ?: false
-            // Core order: left, right, case. The listener's: left, case, right.
-            calls += { it.onBattery(b.getOrNull(0), b.getOrNull(2), b.getOrNull(1), ch(0), ch(2), ch(1)) }
-        }
         if (changed("wearRaw")) {
             val w = ints("wearRaw").map { it ?: -1 }
             // A bud went in or out of the case, or the lid moved: the case level can change now.
             val inCase = { s: org.json.JSONObject? -> s?.optJSONArray("wearRaw")?.let { a -> (0 until a.length()).map { i -> if (i < 2) a.optInt(i, -1) in setOf(0, 4) else a.optInt(i, -1) } } }
             if (prev != null && inCase(prev) != inCase(st)) handler.post { if (caseMissing && isReady) readCaseFromAdvert(CASE_EVENT_GAP_MS) }
             calls += { it.onWearState(w.getOrElse(0) { -1 }, w.getOrElse(1) { -1 }, w.getOrElse(2) { -1 }) }
+        }
+        // After the wear call: a missing level means "stale" only for a bud in a closed case. So a wear change sends it again
+        // while one bud has no level.
+        val b = ints("battery").map { it?.takeIf { v -> v >= 0 } }
+        if (changed("battery") || changed("charging") || changed("wearRaw") && (b.getOrNull(0) == null) != (b.getOrNull(1) == null)) {
+            val c = st.optJSONArray("charging")
+            fun ch(i: Int) = c?.optBoolean(i) ?: false
+            // Core order: left, right, case. The listener's: left, case, right.
+            calls += { it.onBattery(b.getOrNull(0), b.getOrNull(2), b.getOrNull(1), ch(0), ch(2), ch(1)) }
         }
         ancMode = st.optString("anc").takeIf { !st.isNull("anc") && st.has("anc") }
         tapLevel = st.optJSONArray("tap")?.optInt(0)

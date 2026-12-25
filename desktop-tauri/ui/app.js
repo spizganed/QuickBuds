@@ -299,8 +299,14 @@ function pixelize(root){if(S.style!=='pixel')return;
 }
 
 /* ================= markup builders ================= */
-function ring(g,pct,label,sub){const none=pct==null;if(none)pct=0;const len=213.6,off=(len*(1-pct/100)).toFixed(1),cs=g==='case';
-  return `<div class="ringc"><div class="ring" data-pct="${pct}" data-g="${g}"><svg viewBox="0 0 76 76" role="img" aria-label="${label} ${pct} percent"><circle class="rt" cx="38" cy="38" r="34"/><circle class="rf" cx="38" cy="38" r="34" stroke-dasharray="${len} ${len}" stroke-dashoffset="${off}"/></svg><svg viewBox="${BIG[g][0]}" class="glyph ${cs||g==='neck'?'case':''}" style="${g==='neck'?'left:24%;top:25%;width:52%;height:49%':`left:${cs?26:35}%;top:${cs?30.5:27}%;width:${cs?48:30}%;height:${cs?39:46}%`}" aria-hidden="true">${tint(BIG[g][1])}</svg></div><div class="rtx"><div class="pct">${none?'–':pct+'%'}</div>${sub?`<div class="s">${sub}</div>`:''}</div></div>`;}
+/* The charging icon before a level: a bolt in an open ring that fills, holds and fades in a loop (app.css .chg). Same shape and timing
+   as ChargingGlyph in the phone's BudsStatusView.kt. Pixel art: 9 x 9 dots, row * 10 + column, the ring clockwise from the top. */
+const charge=(()=>{const dot=(c,x='')=>`<circle cx="${c%10+.5}" cy="${Math.floor(c/10)+.5}" r=".42" ${x}/>`,R=[4,5,6,17,28,38,48,58,68,77,86,85,84,83,82,71,60,50,40,30,20];
+  return `<span class="chg" aria-hidden="true"><svg class="cv" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" transform="rotate(-90 12 12)"><circle class="ct" cx="12" cy="12" r="10.8" pathLength="360" stroke-dasharray="321 360"/><circle class="cr" cx="12" cy="12" r="10.8" pathLength="360" stroke-dasharray="321 360"/></g><path d="M13.1 6.1L8.6 12.7H11.7L10.9 17.9L15.5 11.3H12.4Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/></svg>`+
+    `<svg class="cd" viewBox="0 0 9 9" fill="currentColor">${[25,34,43,44,45,54,63].map(c=>dot(c)).join('')}${R.map((c,i)=>dot(c,`class="cp" style="--i:${(i/R.length).toFixed(3)}"`)).join('')}</svg></span>`;})();
+const pctHtml=(pct,chg,none='–')=>pct==null?none:(chg?charge:'')+pct+'%';
+function ring(g,pct,label,sub,chg){const none=pct==null;if(none)pct=0;const len=213.6,off=(len*(1-pct/100)).toFixed(1),cs=g==='case';
+  return `<div class="ringc"><div class="ring" data-pct="${pct}" data-g="${g}"><svg viewBox="0 0 76 76" role="img" aria-label="${label} ${pct} percent"><circle class="rt" cx="38" cy="38" r="34"/><circle class="rf" cx="38" cy="38" r="34" stroke-dasharray="${len} ${len}" stroke-dashoffset="${off}"/></svg><svg viewBox="${BIG[g][0]}" class="glyph ${cs||g==='neck'?'case':''}" style="${g==='neck'?'left:24%;top:25%;width:52%;height:49%':`left:${cs?26:35}%;top:${cs?30.5:27}%;width:${cs?48:30}%;height:${cs?39:46}%`}" aria-hidden="true">${tint(BIG[g][1])}</svg></div><div class="rtx"><div class="pct">${pctHtml(none?null:pct,chg)}</div>${sub?`<div class="s">${sub}</div>`:''}</div></div>`;}
 
 function segm(key,items,extra=''){return `<div class="seg ${extra}" data-seg="${key}" role="radiogroup" style="--n:${items.length}"><span class="ind"></span>${items.map(([i,l],n)=>`<button class="cell press" role="radio" data-act="pick" data-k="${key}" data-v="${n}">${i?ic(i):''}${l}</button>`).join('')}</div>`;}
 const ancCard=()=>`<div class="card">${segm('anc',[['off',$t('anc_seg_off')],['anc',$t('anc_seg_anc')],['adaptive',$t('anc_seg_adapt')],['transp',$t('anc_seg_trans')]],'big')}${segm('level',[['low',$t('anc_mode_low')],['anc',$t('anc_mode_medium')],['high',$t('anc_mode_high')],['smart',$t('anc_mode_smart')]],'lvls big')}</div>`;
@@ -532,8 +538,8 @@ function buildTray(){
 function buildPopup(){
   document.getElementById('tray').innerHTML=`<div class="ppbat" data-ppbat></div><div class="pph"><div class="t" data-cn>QuickBuds</div></div>`;
 }
-function renderPopBat(d){const one=(g,pct,name)=>`<div class="ppb${pct==null?' none':''}"><div class="ppi">${ic(g)}</div><span class="t">${pct==null?'—':pct+'%'}</span><span class="s">${esc(name)}</span></div>`;
-  document.querySelectorAll('[data-ppbat]').forEach(w=>{w.innerHTML=d.neck?one('neck',d.L[0],$t('problem_cat_battery')):one('budL',d.L[0],$t('status_left'))+one('case',d.C[0],$t('status_case'))+one('budR',d.R[0],$t('status_right'));});}
+function renderPopBat(d){const one=(g,[pct,,chg],name)=>`<div class="ppb${pct==null?' none':''}"><div class="ppi">${ic(g)}</div><span class="t">${pctHtml(pct,chg,'—')}</span><span class="s">${esc(name)}</span></div>`;
+  document.querySelectorAll('[data-ppbat]').forEach(w=>{w.innerHTML=d.neck?one('neck',d.L,$t('problem_cat_battery')):one('budL',d.L,$t('status_left'))+one('case',d.C,$t('status_case'))+one('budR',d.R,$t('status_right'));});}
 
 /* The Windows 11 Quick Settings card (src/qs_card.rs): name, state and codec, battery, noise control and its level. */
 function buildQs(){
@@ -550,23 +556,24 @@ function buildQs(){
     </div>
     <div class="toast" role="status" aria-live="polite"></div>`;
 }
-function renderQsBat(d){const one=(g,[pct],name)=>`<div class="qb">${ic(g)}<span class="s">${name}</span><span class="t">${pct==null?'–':pct+'%'}</span></div>`;
-  document.querySelectorAll('[data-qbat]').forEach(w=>{w.innerHTML=d.neck?one('neck',[d.L[0]],$t('problem_cat_battery')):one('budL',d.L,$t('status_left'))+one('budR',d.R,$t('status_right'))+one('case',d.C,$t('status_case'));});}
+function renderQsBat(d){const one=(g,[pct,,chg],name)=>`<div class="qb">${ic(g)}<span class="s">${name}</span><span class="t">${pctHtml(pct,chg)}</span></div>`;
+  document.querySelectorAll('[data-qbat]').forEach(w=>{w.innerHTML=d.neck?one('neck',d.L,$t('problem_cat_battery')):one('budL',d.L,$t('status_left'))+one('budR',d.R,$t('status_right'))+one('case',d.C,$t('status_case'));});}
 
 /* ================= page content that follows the state ================= */
 const BUDS={case:{L:[100,'In case'],R:[100,'In case'],C:[60,'Charging case']},ears:{L:[82,'In ear'],R:[79,'In ear'],C:[60,'Charging case']},mixed:{L:[82,'In ear'],R:[100,'In case'],C:[60,'Charging case']}};
 function renderBuds(){const d=window.QBLIVE?QBLIVE.buds():(BUDS[S.budState]||BUDS.case);renderQsBat(d);renderPopBat(d);
   // A bud's label is its wear state (In ear, Out of ear, In case); the case has no state to read, so it keeps its name.
   const lab=(g,st,name)=>g!=='case'&&st?st:name;
-  const one=(g,[pct,st],name)=>`<div class="bud">${ring(g,pct,name,'')}<div class="bst"><span class="t">${esc(lab(g,st,name))}</span></div></div>`;
+  const one=(g,[pct,st,chg],name)=>`<div class="bud">${ring(g,pct,name,'',chg)}<div class="bst"><span class="t">${esc(lab(g,st,name))}</span></div></div>`;
   document.querySelectorAll('[data-buds]').forEach(w=>{
     w.classList.toggle('one',!!d.neck);
-    if(d.neck){w.innerHTML=one('neck',[d.L[0],''],$t('problem_cat_battery'));w._built=false;return;}
+    if(d.neck){w.innerHTML=one('neck',[d.L[0],'',d.L[2]],$t('problem_cat_battery'));w._built=false;return;}
     // A ring that exists is updated, so its arc moves to the new value; the dot style draws again.
     if(S.style!=='pixel'&&w.children.length===3&&w._built){
-      [d.L,d.C,d.R].forEach(([pct,st],i)=>{const bud=w.children[i],ring=bud.querySelector('.ring'),none=pct==null,v=none?0:pct;
+      [d.L,d.C,d.R].forEach(([pct,st,chg],i)=>{const bud=w.children[i],ring=bud.querySelector('.ring'),none=pct==null,v=none?0:pct;
         ring.dataset.pct=v;ring.querySelector('.rf').style.strokeDashoffset=(213.6*(1-v/100)).toFixed(1);
-        bud.querySelector('.pct').textContent=none?'–':v+'%';
+        // Only a change draws again, so the charging ring runs on.
+        const pe=bud.querySelector('.pct'),key=pct+'|'+!!chg;if(pe._key!==key){pe._key=key;pe.innerHTML=pctHtml(pct,chg);}
         bud.querySelector('.bst .t').textContent=lab(['budL','case','budR'][i],st,[$t('status_left'),$t('status_case'),$t('status_right')][i]);});
       return;}
     w.innerHTML=one('budL',d.L,$t('status_left'))+one('case',d.C,$t('status_case'))+one('budR',d.R,$t('status_right'));w._built=true;});
@@ -955,7 +962,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{document.
 if(window.__TAURI__){
   const T=window.__TAURI__,LV=['ANC-Light','ANC-Medium','ANC-Deep','ANC-Smart'];
   let snap=null;
-  const wearText=(w,chg)=>w===2||w===3||w===7?$t('status_in_ear'):w===4?$t('status_in_case'):w===1||w===5?$t('status_out'):'';
+  const wearText=w=>w===2||w===3||w===7?$t('status_in_ear'):w===4||w===0?$t('status_in_case'):w===1||w===5?$t('status_out'):'';
   const hzLabel=f=>f>=1000?(f/1000)+'k':String(f);
   const curEq=()=>{const e=QBLIVE.eq;return e&&e.custom.find(p=>p.id===e.current);};
   window.QBLIVE={
@@ -963,8 +970,8 @@ if(window.__TAURI__){
     send:c=>T.core.invoke('send',{cmd:c}),
     toggleConn(){this.send({t:snap&&snap.status==='on'?'disconnect':'connect'});},
     sendAnc(a,lv){const m=a===0?'Off':a===1?(this.sc?'ANC':LV[lv]):a===2?'Adaptive':'Transparency';if(m)this.send({t:'anc',mode:m});},
-    buds(){const b=snap&&snap.status==='on'&&snap.battery||[null,null,null],w=snap?snap.wear:[0,0,0];
-      const one=(i)=>[b[i]?b[i].level:null,i===2?'':wearText(w[i],b[i]&&b[i].charging)];
+    buds(){const on=snap&&snap.status==='on',b=on&&snap.battery||[null,null,null],w=on&&snap.wear||[];
+      const one=(i)=>[b[i]?b[i].level:null,i===2?'':wearText(w[i]),!!b[i]&&b[i].charging];
       // A neckband (oneButton): one battery, no wear state (report 223).
       return {L:one(0),R:one(1),C:one(2),neck:!!(this.gest&&this.gest.oneButton)};},
     eqPick(name){const e=this.eq,b=e.builtins.find(x=>x.name===name),c=e.custom.find(x=>x.name===name);
@@ -1047,11 +1054,10 @@ if(window.__TAURI__){
     const eb=s.earbud;QBLIVE.earbud=s.status==='on'?eb:null;
     if(eb&&eb.alert!=null){S.alert=eb.alert;const ar=document.getElementById('alertR');if(ar){ar.min=1;ar.max=10;}}
     if(s.firmware)document.querySelectorAll('.mono').forEach(e=>e.textContent=s.firmware);
-    document.querySelectorAll('[data-model]').forEach(e=>e.textContent=s.model||s.name||'No earbuds');
     if(isSc)scTake(s);else{if(s.status!==undefined&&s.gestures)QBLIVE.takeMore(s);if(s.test)QBLIVE.takeTest(s);}
     qsRows(s);
     apply();renderBuds();
-    document.querySelectorAll('[data-model]').forEach(e=>e.textContent=s.model||s.name||'');};
+    document.querySelectorAll('[data-model]').forEach(e=>e.textContent=s.model||s.name||(e.closest('.tray')?s.t.off:''));};
   // Dev tools: the packet log of the link thread, while its page is open.
   let logNext=0;
   setInterval(()=>{const box=document.getElementById('devlog');if(!box||S.page!=='dev'||document.hidden)return;
@@ -1571,7 +1577,7 @@ if(window.__TAURI__){
   const fbForm=()=>({model:byId('fbModel').value,description:byId('fbDesc').value,log:S.fblog!==false,
     categories:[...document.querySelectorAll('#win .qt')].map((b,i)=>b.getAttribute('aria-checked')==='true'?i:-1).filter(i=>i>=0)});
   const fbNote=t=>{const n=byId('fbNote');if(n){n.textContent=t||'';n.hidden=!t;}};
-  QBLIVE.fbOpen=()=>{const m=byId('fbModel');if(m&&!m.value){const n=document.querySelector('[data-model]');m.value=n?n.textContent:'';}};
+  QBLIVE.fbOpen=()=>{const m=byId('fbModel');if(m&&!m.value){m.value=snap&&(snap.model||snap.name)||'';}};
   QBLIVE.fbPreview=async()=>{const r=await T.core.invoke('report_preview',{form:fbForm()});if(r.note){fbNote(r.note);return;}fbNote('');
     dialog(`<h3>${esc($t('problem_preview'))}</h3><pre class="devlog card pad" style="max-height:300px;overflow:auto;white-space:pre-wrap;margin:0">${esc(r.text)}</pre><div class="acts"><button class="btn press" data-close>${esc($t('dialog_close'))}</button></div>`);};
   QBLIVE.fbSend=async()=>{const b=byId('fbSend');b.disabled=true;b.textContent=$t('problem_sending');
@@ -1669,8 +1675,11 @@ if(document.documentElement.classList.contains('native')&&window.__TAURI__){
     // The quick panel window: show the tray view only and size the window to it.
     setView('tray');
     const tray=document.getElementById('tray');
+    // The macOS popover gives the focus to the first element that takes it: the panel itself, not the model button with a ring (PR #79).
+    tray.tabIndex=0;
     // The panel follows its content: rows show and hide when the buds answer. Was: sized once at start, so a gap stayed.
-    let lastH=0;const fitPanel=()=>{const h=Math.ceil(tray.scrollHeight);if(h===lastH)return;lastH=h;window.__TAURI__.core.invoke('fit_panel',{height:h});};
+    // offsetHeight, because scrollHeight counts the rows that the open animation (`rise`) still holds 22 px low, and nothing measures again when it ends (PR #79).
+    let lastH=0;const fitPanel=()=>{const h=tray.offsetHeight;if(h===lastH)return;lastH=h;window.__TAURI__.core.invoke('fit_panel',{height:h});};
     fitPanel();new ResizeObserver(fitPanel).observe(tray);
   }else{
     setView('window');

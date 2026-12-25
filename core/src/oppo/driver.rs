@@ -377,6 +377,8 @@ pub struct Driver {
     stand_in: Option<(u8, bool, u64)>,
     /// The battery levels of the last link and the device name they came from.
     last_battery: Option<(String, [Option<(u8, bool)>; 3])>,
+    /// The parts the last battery report gave a level for: left, right, case.
+    reported: [bool; 3],
     /// The time of the next battery read; None before the init sequence ends.
     poll_at: Option<u64>,
     /// The last wear report had the fall flag: [`Effect::Fallen`] comes once for each fall.
@@ -398,7 +400,7 @@ impl Driver {
             engine: FeatureSync::default(), wire: HashMap::new(), busy: Vec::new(), notice: None, last_tick: 0,
             framer: Framer::default(), seq: 0, level: None, level_pending: None, feature_writes: HashMap::new(),
             steps: VecDeque::new(), wait_until: None, pending: Vec::new(), now: 0,
-            link_case: None, case_hidden: false, stand_in: None, last_battery: None, poll_at: None, fallen: false,
+            link_case: None, case_hidden: false, stand_in: None, last_battery: None, reported: [false; 3], poll_at: None, fallen: false,
             anc_due: 0, anc_reads: 0, anc_deadline: None, acks: Vec::new(),
         }
     }
@@ -407,6 +409,14 @@ impl Driver {
 
     /// The brand-neutral state (`crate::model`).
     pub fn common(&self) -> Common { common(&self.s, self.settings.phone_spatial) }
+
+    /// A bud in the closed case that the last report left out, while the other bud was in it: its old level goes, because
+    /// it charges unseen (OPPO-PROTOCOL.md section 13).
+    fn drop_closed_in(&mut self) {
+        for i in 0..2 {
+            if self.s.wear[i] == Some(0) && !self.reported[i] && self.reported[1 - i] { self.s.battery[i] = None; }
+        }
+    }
 
     /// A case level the phone read outside the link: the BLE advertisement (`AdvertCaseScan`). The buds give none
     /// while no bud sits in the open case (issue #47, report #184). It shows while the link gives no case level or
@@ -462,7 +472,10 @@ impl Driver {
         let detected = find_model(None, Some(&name));
         // The levels of the last link of these buds show until the buds report: a part a report leaves out keeps its
         // level, as Settings › Hide old battery levels off promises.
-        let battery = self.last_battery.take().filter(|(n, _)| *n == name && !self.settings.clear_battery).map(|(_, b)| b);
+        // The charging flags are not kept: only a report of now proves a charge.
+        let battery = self.last_battery.take().filter(|(n, _)| *n == name && !self.settings.clear_battery)
+            .map(|(_, b)| b.map(|p| p.map(|(l, _)| (l, false))));
+        self.reported = [false; 3];
         self.s = Snapshot { status: Status::On, name, detected, battery: battery.unwrap_or_default(), ..Default::default() };
         if let Some(eq) = &self.settings.eq_saved {
             self.s.eq_current = eq.current;
@@ -1004,6 +1017,9 @@ impl Driver {
             Event::Battery(v) => {
                 // Settings › Hide old battery levels: a part the report leaves out is cleared, not kept.
                 let clear = self.settings.clear_battery;
+                self.reported = [1, 2, 3].map(|p| v.iter().any(|c| c.0 == p && c.1 > 0));
+                // A level that stays from an older report shows no charge.
+                for (b, _) in s.battery.iter_mut().zip(self.reported).filter(|(_, r)| !r) { *b = b.map(|(l, _)| (l, false)); }
                 let prev_case = s.battery[2].filter(|&(l, _)| l > 0);
                 if clear { s.battery = [None; 3]; }
                 let case_cell = v.iter().find(|c| c.0 == 3).map(|c| c.1);
@@ -1035,10 +1051,14 @@ impl Driver {
                 if case_cell.is_none() && !self.case_hidden && s.battery[2].is_none() {
                     if let Some(l) = fallback(false) { s.battery[2] = Some(l); }
                 }
+                self.drop_closed_in();
             }
-            Event::Wear(v, _) => for (i, st) in v {
-                if (1..=3).contains(&i) { s.wear[i as usize - 1] = Some(st); }
-            },
+            Event::Wear(v, _) => {
+                for (i, st) in v {
+                    if (1..=3).contains(&i) { s.wear[i as usize - 1] = Some(st); }
+                }
+                self.drop_closed_in();
+            }
             Event::AncRaw(raw) => match s.modes.mode_for_raw(raw, self.level.as_deref()) {
                 Some(m) => s.anc = Some(m),
                 None => return false,
@@ -1280,6 +1300,26 @@ mod tests {
         // A report that omits the case cell also keeps the known level.
         d.apply(Event::Battery(vec![(1, 65, false), (2, 65, false)]));
         assert_eq!(d.snapshot().battery[2], Some((80, false)));
+    }
+
+    #[test]
+    fn a_bud_in_the_closed_case_shows_no_old_level() {
+        let mut d = Driver::new(Settings::default());
+        d.connected(0, "X".into());
+        d.apply(Event::Wear(vec![(1, 4), (2, 3), (3, 4)], true));
+        d.apply(Event::Battery(vec![(1, 70, true), (2, 60, false), (3, 80, true)]));
+        assert_eq!(d.snapshot().battery, [Some((70, true)), Some((60, false)), Some((80, true))]);
+        // The lid closes: the buds report only the bud outside (report 385). The case keeps its level, not its charge.
+        d.apply(Event::Battery(vec![(2, 60, false)]));
+        d.apply(Event::Wear(vec![(1, 0), (2, 3), (3, 4)], true));
+        assert_eq!(d.snapshot().battery, [None, Some((60, false)), Some((80, false))]);
+        // Buds that still report the bud in the closed case keep its level (report 382).
+        d.apply(Event::Battery(vec![(1, 71, true), (2, 60, false), (3, 80, false)]));
+        assert_eq!(d.snapshot().battery[0], Some((71, true)));
+        // Both buds in as the lid closes: the last levels stay for the next connect.
+        d.apply(Event::Wear(vec![(1, 0), (2, 0), (3, 0)], true));
+        d.apply(Event::Battery(vec![]));
+        assert_eq!(d.snapshot().battery[0], Some((71, false)));
     }
 
     #[test]
