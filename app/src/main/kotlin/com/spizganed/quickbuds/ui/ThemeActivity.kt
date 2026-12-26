@@ -304,7 +304,8 @@ class ThemeActivity : Activity() {
     private fun createPreset() {
         val used = PaletteStore.custom(this).map { it.name }.toSet()
         val name = (1..9).map { getString(R.string.theme_new_name, it) }.first { it !in used }
-        val preset = ThemeRes.palette(this).copy(id = "c${System.currentTimeMillis()}", name = name, builtIn = false)
+        // The stored colours, not [ThemeRes.palette]: Glass makes them see-through, and a page with no background keeps the old picture.
+        val preset = PaletteStore.active(this).copy(id = "c${System.currentTimeMillis()}", name = name, builtIn = false)
         if (PaletteStore.saveCustom(this, preset)) edit(preset.id)
     }
 

@@ -95,7 +95,27 @@ data class Palette(
         .put("background", background).put("card", card).put("accent", accent)
         .put("text", text).put("textSecondary", textSecondary).put("outline", outline)
 
+    /**
+     * A preset has solid colours. Up to 7.0.0 a new preset made in the Glass style stored Glass's see-through ones: no background,
+     * and a card, text and outline to lay over it. The page is the light or dark built-in's, to suit the text.
+     */
+    fun opaque(): Palette {
+        val solid = { c: Int -> c ushr 24 == 0xFF }
+        if (tokens.all(solid)) return this
+        val darkText = ((text shr 16 and 0xFF) + (text shr 8 and 0xFF) + (text and 0xFF)) / 3 < 128
+        val page = over(background, if (darkText) 0xFFECECF0.toInt() else 0xFF121214.toInt())
+        return copy(background = page, card = over(card, page), accent = over(accent, page), text = over(text, page),
+            textSecondary = over(textSecondary, page), outline = over(outline, page))
+    }
+
     companion object {
+        /** [top] laid over the solid colour [under]. */
+        private fun over(top: Int, under: Int): Int {
+            val a = top ushr 24
+            fun ch(shift: Int) = ((top shr shift and 0xFF) * a + (under shr shift and 0xFF) * (255 - a) + 127) / 255 shl shift
+            return (0xFF shl 24) or ch(16) or ch(8) or ch(0)
+        }
+
         /** Glass: a surface (white at 10%) and a selected surface (white at 22%). */
         const val GLASS_FILL = 0x1AFFFFFF
         const val GLASS_SELECTED = 0x38FFFFFF
@@ -103,7 +123,7 @@ data class Palette(
             o.getString("id"), o.getString("name"), false,
             o.getInt("background"), o.getInt("card"), o.getInt("accent"),
             o.getInt("text"), o.getInt("textSecondary"), o.getInt("outline")
-        )
+        ).opaque()
 
         /** WCAG 2 relative luminance. */
         fun luminance(c: Int): Double {
