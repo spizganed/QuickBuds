@@ -470,6 +470,15 @@
     <string name="test_busy_other_device">Навушники зайняті іншим підключеним пристроєм. Призупиніть на ньому звук або від\'єднайте його та спробуйте ще раз.</string>
     <string name="golden_again">Спробувати ще</string>
     <string name="golden_boost">Підсилення</string>
+    <string name="sound_details">Відомості про звук</string>
+    <string name="sound_test">Тест</string>
+    <string name="sound_scan">Скан</string>
+    <string name="sound_total">Разом</string>
+    <string name="sound_no_filters">Фільтри профілю не отримано.</string>
+    <string name="sound_gain_note">Обчислене підсилення фільтра. + підсилює, − послаблює. Риска означає відсутність даних.</string>
+    <string name="sound_spatial_note">Навушники створюють просторовий звук. Відомий лише стан перемикача. Затримки й фільтри каналів невідомі.</string>
+    <string name="sound_dynamic">Динамічний звук</string>
+    <string name="sound_dynamic_note">Останні відомі рівні (від −5 до +5). Межі смуг і підсилення в дБ невідомі.</string>
     <string name="pnc_title">Персональне шумозаглушення</string>
     <string name="pnc_sub">Налаштоване під ваші слухові канали й посадку</string>
     <string name="pnc_wear">Спершу вдягніть обидва навушники</string>

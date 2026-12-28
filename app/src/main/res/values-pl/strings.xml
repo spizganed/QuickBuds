@@ -470,6 +470,15 @@
     <string name="test_busy_other_device">Słuchawki są zajęte przez inne połączone urządzenie. Wstrzymaj na nim dźwięk lub je odłącz i spróbuj ponownie.</string>
     <string name="golden_again">Spróbuj ponownie</string>
     <string name="golden_boost">Wzmocnienie</string>
+    <string name="sound_details">Szczegóły dźwięku</string>
+    <string name="sound_test">Test</string>
+    <string name="sound_scan">Skan</string>
+    <string name="sound_total">Suma</string>
+    <string name="sound_no_filters">Nie odebrano filtrów profilu.</string>
+    <string name="sound_gain_note">Obliczone wzmocnienie filtra. + wzmacnia, − tłumi. Kreska oznacza brak danych.</string>
+    <string name="sound_spatial_note">Słuchawki tworzą dźwięk przestrzenny. Znany jest tylko stan przełącznika. Opóźnienia i filtry kanałów są nieznane.</string>
+    <string name="sound_dynamic">Dźwięk dynamiczny</string>
+    <string name="sound_dynamic_note">Ostatnie znane poziomy (od −5 do +5). Granice pasm i wzmocnienie w dB są nieznane.</string>
     <string name="pnc_title">Spersonalizowana redukcja szumów</string>
     <string name="pnc_sub">Dopasowana do kanałów słuchowych i ułożenia</string>
     <string name="pnc_wear">Najpierw załóż obie słuchawki</string>

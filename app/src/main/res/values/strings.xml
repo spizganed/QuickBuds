@@ -577,6 +577,15 @@
     <string name="test_busy_other_device">Your earbuds are busy with another connected device. Pause its audio or disconnect it, then try again.</string>
     <string name="golden_again">Try again</string>
     <string name="golden_boost">Boost</string>
+    <string name="sound_details">Sound details</string>
+    <string name="sound_test">Test</string>
+    <string name="sound_scan">Scan</string>
+    <string name="sound_total">Total</string>
+    <string name="sound_no_filters">No profile filters received.</string>
+    <string name="sound_gain_note">Calculated filter gain. + boosts, − cuts. A dash means no data.</string>
+    <string name="sound_spatial_note">The earbuds create the spatial effect. Only the switch is known. Channel delays and filters are unknown.</string>
+    <string name="sound_dynamic">Dynamic audio</string>
+    <string name="sound_dynamic_note">Last known levels (−5 to +5). Band edges and gain in dB are unknown.</string>
     <string name="pnc_title">Personalized noise cancellation</string>
     <string name="pnc_sub">Tuned to your ear canals and fit</string>
     <string name="pnc_wear">Wear both earbuds first</string>

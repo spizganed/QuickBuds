@@ -470,6 +470,15 @@
     <string name="test_busy_other_device">Vos écouteurs sont occupés par un autre appareil connecté. Mettez son audio en pause ou déconnectez-le, puis réessayez.</string>
     <string name="golden_again">Réessayer</string>
     <string name="golden_boost">Amplification</string>
+    <string name="sound_details">Détails du son</string>
+    <string name="sound_test">Test</string>
+    <string name="sound_scan">Scan</string>
+    <string name="sound_total">Total</string>
+    <string name="sound_no_filters">Aucun filtre du profil reçu.</string>
+    <string name="sound_gain_note">Gain calculé du filtre. + amplifie, − atténue. Un tiret indique une donnée manquante.</string>
+    <string name="sound_spatial_note">Les écouteurs créent le son spatial. Seul le réglage marche/arrêt est connu. Les délais et filtres par canal restent inconnus.</string>
+    <string name="sound_dynamic">Audio dynamique</string>
+    <string name="sound_dynamic_note">Derniers niveaux connus (−5 à +5). Les limites de bande et le gain en dB restent inconnus.</string>
     <string name="pnc_title">Réduction de bruit personnalisée</string>
     <string name="pnc_sub">Adaptée à vos conduits auditifs et au maintien</string>
     <string name="pnc_wear">Portez d\'abord les deux écouteurs</string>

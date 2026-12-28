@@ -470,6 +470,15 @@
     <string name="test_busy_other_device">Os seus fones estão ocupados com outro dispositivo conectado. Pause o áudio dele ou desconecte-o e tente novamente.</string>
     <string name="golden_again">Tentar novamente</string>
     <string name="golden_boost">Reforço</string>
+    <string name="sound_details">Detalhes do som</string>
+    <string name="sound_test">Teste</string>
+    <string name="sound_scan">Leitura</string>
+    <string name="sound_total">Total</string>
+    <string name="sound_no_filters">Nenhum filtro de perfil recebido.</string>
+    <string name="sound_gain_note">Ganho calculado do filtro. + amplifica e − atenua. Um traço indica dados ausentes.</string>
+    <string name="sound_spatial_note">Os fones criam o som espacial. Só o estado do interruptor é conhecido. Os atrasos e filtros por canal são desconhecidos.</string>
+    <string name="sound_dynamic">Áudio dinâmico</string>
+    <string name="sound_dynamic_note">Últimos níveis conhecidos (−5 a +5). Limites das bandas e ganho em dB desconhecidos.</string>
     <string name="pnc_title">Cancelamento de ruído personalizado</string>
     <string name="pnc_sub">Ajustado aos seus canais auditivos e ao encaixe</string>
     <string name="pnc_wear">Coloque primeiro os dois fones</string>

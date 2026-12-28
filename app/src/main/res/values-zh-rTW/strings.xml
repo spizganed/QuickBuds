@@ -472,6 +472,15 @@
     <string name="test_busy_other_device">耳機正被另一台已連線的裝置佔用。請暫停該裝置的音訊或中斷連線，然後再試一次。</string>
     <string name="golden_again">重試</string>
     <string name="golden_boost">增強幅度</string>
+    <string name="sound_details">聲音詳細資訊</string>
+    <string name="sound_test">測試</string>
+    <string name="sound_scan">掃描</string>
+    <string name="sound_total">合計</string>
+    <string name="sound_no_filters">尚未收到聽力設定檔的濾波器資料。</string>
+    <string name="sound_gain_note">根據濾波器計算的增益。+ 表示增強，− 表示衰減，長橫線表示無資料。</string>
+    <string name="sound_spatial_note">耳機負責處理空間音訊。只能查看開關狀態，各聲道的延遲和濾波器未知。</string>
+    <string name="sound_dynamic">動態音訊</string>
+    <string name="sound_dynamic_note">上次已知的等級（−5 至 +5）。頻段邊界和增益（dB）未知。</string>
     <string name="pnc_title">個人化降噪</string>
     <string name="pnc_sub">依你的耳道和配戴情況調整</string>
     <string name="pnc_wear">請先配戴好兩隻耳機</string>

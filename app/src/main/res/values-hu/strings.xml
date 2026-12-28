@@ -470,6 +470,15 @@
     <string name="test_busy_other_device">A fülhallgató egy másik csatlakoztatott eszközzel van elfoglalva. Szüneteltesse rajta a hangot vagy bontsa a kapcsolatot, majd próbálja újra.</string>
     <string name="golden_again">Újra</string>
     <string name="golden_boost">Kiemelés</string>
+    <string name="sound_details">Hangrészletek</string>
+    <string name="sound_test">Teszt</string>
+    <string name="sound_scan">Mérés</string>
+    <string name="sound_total">Összes</string>
+    <string name="sound_no_filters">Nem érkeztek profilszűrők.</string>
+    <string name="sound_gain_note">A szűrő számított erősítése. A + erősít, a − csillapít. A vonal hiányzó adatot jelöl.</string>
+    <string name="sound_spatial_note">A térhangzást a fülhallgató hozza létre. Csak a kapcsoló állapota ismert. A csatornák késleltetése és szűrői ismeretlenek.</string>
+    <string name="sound_dynamic">Dinamikus hang</string>
+    <string name="sound_dynamic_note">Legutóbbi ismert szintek (−5 és +5 között). A sávhatárok és az erősítés dB-ben nem ismertek.</string>
     <string name="pnc_title">Személyre szabott zajszűrés</string>
     <string name="pnc_sub">A hallójáratodhoz és az illeszkedéshez igazítva</string>
     <string name="pnc_wear">Előbb tedd be mindkét fülhallgatót</string>

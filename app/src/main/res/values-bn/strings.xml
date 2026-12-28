@@ -470,6 +470,15 @@
     <string name="test_busy_other_device">আপনার ইয়ারবাড অন্য একটি সংযুক্ত ডিভাইসে ব্যস্ত। সেটির অডিও থামান বা সংযোগ বিচ্ছিন্ন করুন, তারপর আবার চেষ্টা করুন।</string>
     <string name="golden_again">আবার চেষ্টা করুন</string>
     <string name="golden_boost">বুস্ট</string>
+    <string name="sound_details">শব্দের বিবরণ</string>
+    <string name="sound_test">পরীক্ষা</string>
+    <string name="sound_scan">স্ক্যান</string>
+    <string name="sound_total">মোট</string>
+    <string name="sound_no_filters">প্রোফাইলের ফিল্টার পাওয়া যায়নি।</string>
+    <string name="sound_gain_note">ফিল্টার থেকে গণনা করা গেইন। + বাড়ায়, − কমায়। ড্যাশ মানে তথ্য নেই।</string>
+    <string name="sound_spatial_note">ইয়ারবাড স্থানিক শব্দ তৈরি করে। শুধু সুইচের অবস্থা জানা যায়। প্রতি চ্যানেলের বিলম্ব ও ফিল্টার অজানা।</string>
+    <string name="sound_dynamic">ডায়নামিক অডিও</string>
+    <string name="sound_dynamic_note">সর্বশেষ জানা মাত্রা (−5 থেকে +5)। ব্যান্ডের সীমা ও dB-তে গেইন অজানা।</string>
     <string name="pnc_title">ব্যক্তিগত নয়েজ ক্যান্সেলেশন</string>
     <string name="pnc_sub">আপনার কানের গঠন ও ফিট অনুযায়ী</string>
     <string name="pnc_wear">আগে দুটি ইয়ারবাডই পরুন</string>

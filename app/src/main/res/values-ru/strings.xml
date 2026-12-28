@@ -470,6 +470,15 @@
     <string name="test_busy_other_device">Наушники заняты другим подключённым устройством. Поставьте на нём звук на паузу или отключите его и повторите попытку.</string>
     <string name="golden_again">Повторить</string>
     <string name="golden_boost">Усиление</string>
+    <string name="sound_details">Подробности звука</string>
+    <string name="sound_test">Тест</string>
+    <string name="sound_scan">Скан</string>
+    <string name="sound_total">Итог</string>
+    <string name="sound_no_filters">Фильтры профиля не получены.</string>
+    <string name="sound_gain_note">Расчётное усиление фильтра. + усиливает, − ослабляет. Прочерк означает отсутствие данных.</string>
+    <string name="sound_spatial_note">Наушники создают пространственный звук. Известно только состояние переключателя. Задержки и фильтры каналов неизвестны.</string>
+    <string name="sound_dynamic">Динамический звук</string>
+    <string name="sound_dynamic_note">Последние известные уровни (от −5 до +5). Границы полос и усиление в дБ неизвестны.</string>
     <string name="pnc_title">Персональное шумоподавление</string>
     <string name="pnc_sub">Настроено под ваши слуховые каналы и посадку</string>
     <string name="pnc_wear">Сначала наденьте оба наушника</string>

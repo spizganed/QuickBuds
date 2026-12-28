@@ -472,6 +472,15 @@
     <string name="test_busy_other_device">Tai nghe đang bận với một thiết bị khác đã kết nối. Hãy tạm dừng âm thanh hoặc ngắt kết nối thiết bị đó, rồi thử lại.</string>
     <string name="golden_again">Thử lại</string>
     <string name="golden_boost">Mức tăng cường</string>
+    <string name="sound_details">Chi tiết âm thanh</string>
+    <string name="sound_test">Thử</string>
+    <string name="sound_scan">Quét</string>
+    <string name="sound_total">Tổng</string>
+    <string name="sound_no_filters">Chưa nhận được bộ lọc của hồ sơ.</string>
+    <string name="sound_gain_note">Độ lợi tính từ bộ lọc. + tăng, − giảm. Dấu gạch ngang chỉ dữ liệu còn thiếu.</string>
+    <string name="sound_spatial_note">Tai nghe tạo âm thanh không gian. Chỉ biết trạng thái bật/tắt. Chưa rõ độ trễ và bộ lọc của từng kênh.</string>
+    <string name="sound_dynamic">Âm thanh động</string>
+    <string name="sound_dynamic_note">Các mức đã biết gần nhất (−5 đến +5). Chưa rõ giới hạn các dải và độ lợi tính bằng dB.</string>
     <string name="pnc_title">Chống ồn cá nhân hóa</string>
     <string name="pnc_sub">Điều chỉnh theo ống tai và độ vừa của bạn</string>
     <string name="pnc_wear">Hãy đeo cả hai tai nghe trước</string>

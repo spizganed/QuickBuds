@@ -470,6 +470,15 @@
     <string name="test_busy_other_device">Tus auriculares están ocupados con otro dispositivo conectado. Pausa su audio o desconéctalo y vuelve a intentarlo.</string>
     <string name="golden_again">Reintentar</string>
     <string name="golden_boost">Realce</string>
+    <string name="sound_details">Detalles del sonido</string>
+    <string name="sound_test">Prueba</string>
+    <string name="sound_scan">Escaneo</string>
+    <string name="sound_total">Total</string>
+    <string name="sound_no_filters">No se han recibido los filtros del perfil.</string>
+    <string name="sound_gain_note">Ganancia calculada del filtro. + aumenta y − reduce. Una raya indica que faltan datos.</string>
+    <string name="sound_spatial_note">Los auriculares crean el efecto espacial. Solo se conoce el estado del interruptor. Se desconocen los retardos y filtros por canal.</string>
+    <string name="sound_dynamic">Audio dinámico</string>
+    <string name="sound_dynamic_note">Últimos niveles conocidos (−5 a +5). Se desconocen los límites de cada banda y la ganancia en dB.</string>
     <string name="pnc_title">Cancelación de ruido personalizada</string>
     <string name="pnc_sub">Ajustada a tus conductos auditivos y al ajuste</string>
     <string name="pnc_wear">Ponte primero los dos auriculares</string>

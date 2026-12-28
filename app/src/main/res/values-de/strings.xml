@@ -470,6 +470,15 @@
     <string name="test_busy_other_device">Deine Earbuds sind mit einem anderen verbundenen Gerät beschäftigt. Pausiere dort die Wiedergabe oder trenne es und versuche es erneut.</string>
     <string name="golden_again">Erneut versuchen</string>
     <string name="golden_boost">Verstärkung</string>
+    <string name="sound_details">Klangdetails</string>
+    <string name="sound_test">Test</string>
+    <string name="sound_scan">Scan</string>
+    <string name="sound_total">Gesamt</string>
+    <string name="sound_no_filters">Keine Profilfilter empfangen.</string>
+    <string name="sound_gain_note">Berechnete Filterverstärkung. + verstärkt, − senkt ab. Ein Strich steht für fehlende Daten.</string>
+    <string name="sound_spatial_note">Die Ohrhörer erzeugen den Raumklang. Nur der Schaltzustand ist bekannt. Verzögerungen und Filter pro Kanal sind unbekannt.</string>
+    <string name="sound_dynamic">Dynamischer Klang</string>
+    <string name="sound_dynamic_note">Letzte bekannte Werte (−5 bis +5). Bandgrenzen und Verstärkung in dB sind unbekannt.</string>
     <string name="pnc_title">Personalisierte Geräuschunterdrückung</string>
     <string name="pnc_sub">Auf deine Gehörgänge und den Sitz abgestimmt</string>
     <string name="pnc_wear">Setze zuerst beide Ohrhörer ein</string>

@@ -472,6 +472,15 @@
     <string name="test_busy_other_device">Earbud sedang sibuk dengan perangkat lain yang terhubung. Jeda audionya atau putuskan sambungannya, lalu coba lagi.</string>
     <string name="golden_again">Coba lagi</string>
     <string name="golden_boost">Penguatan</string>
+    <string name="sound_details">Detail suara</string>
+    <string name="sound_test">Tes</string>
+    <string name="sound_scan">Pindai</string>
+    <string name="sound_total">Total</string>
+    <string name="sound_no_filters">Filter profil belum diterima.</string>
+    <string name="sound_gain_note">Penguatan filter hasil perhitungan. + memperkuat, − melemahkan. Tanda pisah berarti data tidak tersedia.</string>
+    <string name="sound_spatial_note">Earbud menghasilkan suara spasial. Hanya status sakelar yang diketahui. Jeda dan filter tiap kanal tidak diketahui.</string>
+    <string name="sound_dynamic">Audio dinamis</string>
+    <string name="sound_dynamic_note">Level terakhir yang diketahui (−5 hingga +5). Batas pita dan penguatan dalam dB tidak diketahui.</string>
     <string name="pnc_title">Peredam bising personal</string>
     <string name="pnc_sub">Disesuaikan dengan liang telinga dan kecocokan</string>
     <string name="pnc_wear">Pakai kedua earbud dulu</string>

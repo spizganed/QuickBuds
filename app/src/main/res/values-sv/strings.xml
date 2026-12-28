@@ -470,6 +470,15 @@
     <string name="test_busy_other_device">Hörlurarna är upptagna av en annan ansluten enhet. Pausa ljudet där eller koppla från den och försök igen.</string>
     <string name="golden_again">Försök igen</string>
     <string name="golden_boost">Förstärkning</string>
+    <string name="sound_details">Ljuddetaljer</string>
+    <string name="sound_test">Test</string>
+    <string name="sound_scan">Skann.</string>
+    <string name="sound_total">Totalt</string>
+    <string name="sound_no_filters">Inga profilfilter mottagna.</string>
+    <string name="sound_gain_note">Beräknad filterförstärkning. + höjer, − sänker. Ett streck betyder att data saknas.</string>
+    <string name="sound_spatial_note">Hörlurarna skapar rumsljudet. Bara reglagets läge är känt. Fördröjning och filter per kanal är okända.</string>
+    <string name="sound_dynamic">Dynamiskt ljud</string>
+    <string name="sound_dynamic_note">Senast kända nivåer (−5 till +5). Bandgränser och förstärkning i dB är okända.</string>
     <string name="pnc_title">Personlig brusreducering</string>
     <string name="pnc_sub">Anpassad efter dina hörselgångar och passform</string>
     <string name="pnc_wear">Sätt först i båda hörlurarna</string>

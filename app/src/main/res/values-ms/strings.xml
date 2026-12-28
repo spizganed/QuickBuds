@@ -470,6 +470,15 @@
     <string name="test_busy_other_device">Fon telinga anda sibuk dengan peranti lain yang disambungkan. Jeda audionya atau putuskan sambungannya, kemudian cuba lagi.</string>
     <string name="golden_again">Cuba lagi</string>
     <string name="golden_boost">Peningkatan</string>
+    <string name="sound_details">Butiran bunyi</string>
+    <string name="sound_test">Ujian</string>
+    <string name="sound_scan">Imbas</string>
+    <string name="sound_total">Jumlah</string>
+    <string name="sound_no_filters">Penapis profil belum diterima.</string>
+    <string name="sound_gain_note">Gandaan penapis yang dikira. + menguatkan, − melemahkan. Sengkang menandakan tiada data.</string>
+    <string name="sound_spatial_note">Fon telinga menghasilkan bunyi ruang. Hanya status suis diketahui. Lengahan dan penapis setiap saluran tidak diketahui.</string>
+    <string name="sound_dynamic">Audio dinamik</string>
+    <string name="sound_dynamic_note">Tahap terakhir yang diketahui (−5 hingga +5). Had jalur dan gandaan dalam dB tidak diketahui.</string>
     <string name="pnc_title">Pembatalan bunyi bising diperibadikan</string>
     <string name="pnc_sub">Disesuaikan dengan saluran telinga dan kesesuaian</string>
     <string name="pnc_wear">Pakai kedua-dua fon telinga dahulu</string>

@@ -470,6 +470,15 @@
     <string name="test_busy_other_device">Sluchátka jsou zaneprázdněna jiným připojeným zařízením. Pozastavte na něm zvuk nebo ho odpojte a zkuste to znovu.</string>
     <string name="golden_again">Zkusit znovu</string>
     <string name="golden_boost">Zesílení</string>
+    <string name="sound_details">Podrobnosti zvuku</string>
+    <string name="sound_test">Test</string>
+    <string name="sound_scan">Sken</string>
+    <string name="sound_total">Celkem</string>
+    <string name="sound_no_filters">Žádné filtry profilu nebyly přijaty.</string>
+    <string name="sound_gain_note">Vypočtený zisk filtru. + zesiluje, − zeslabuje. Pomlčka značí chybějící údaje.</string>
+    <string name="sound_spatial_note">Prostorový zvuk vytvářejí sluchátka. Známý je jen stav přepínače. Zpoždění a filtry kanálů nejsou známy.</string>
+    <string name="sound_dynamic">Dynamický zvuk</string>
+    <string name="sound_dynamic_note">Poslední známé úrovně (−5 až +5). Hranice pásem a zisk v dB nejsou známy.</string>
     <string name="pnc_title">Personalizované potlačení hluku</string>
     <string name="pnc_sub">Přizpůsobené vašim zvukovodům a nasazení</string>
     <string name="pnc_wear">Nejdřív si nasaďte obě sluchátka</string>

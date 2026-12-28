@@ -470,6 +470,15 @@
     <string name="test_busy_other_device">Gli auricolari sono occupati con un altro dispositivo connesso. Metti in pausa il suo audio o scollegalo, poi riprova.</string>
     <string name="golden_again">Riprova</string>
     <string name="golden_boost">Amplificazione</string>
+    <string name="sound_details">Dettagli audio</string>
+    <string name="sound_test">Test</string>
+    <string name="sound_scan">Scan</string>
+    <string name="sound_total">Totale</string>
+    <string name="sound_no_filters">Nessun filtro del profilo ricevuto.</string>
+    <string name="sound_gain_note">Guadagno calcolato del filtro. + amplifica, − attenua. Un trattino indica dati mancanti.</string>
+    <string name="sound_spatial_note">Gli auricolari creano il suono spaziale. È noto solo lo stato del comando. Ritardi e filtri per canale sono sconosciuti.</string>
+    <string name="sound_dynamic">Audio dinamico</string>
+    <string name="sound_dynamic_note">Ultimi livelli noti (da −5 a +5). Limiti delle bande e guadagno in dB sconosciuti.</string>
     <string name="pnc_title">Cancellazione del rumore personalizzata</string>
     <string name="pnc_sub">Adattata ai tuoi condotti uditivi e alla vestibilità</string>
     <string name="pnc_wear">Indossa prima entrambi gli auricolari</string>

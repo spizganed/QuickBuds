@@ -472,6 +472,15 @@
     <string name="test_busy_other_device">आपके ईयरबड किसी दूसरे कनेक्टेड डिवाइस में व्यस्त हैं। उसका ऑडियो रोकें या उसे डिस्कनेक्ट करें, फिर दोबारा कोशिश करें।</string>
     <string name="golden_again">फिर से कोशिश करें</string>
     <string name="golden_boost">बूस्ट</string>
+    <string name="sound_details">ध्वनि का विवरण</string>
+    <string name="sound_test">जाँच</string>
+    <string name="sound_scan">स्कैन</string>
+    <string name="sound_total">कुल</string>
+    <string name="sound_no_filters">प्रोफ़ाइल के फ़िल्टर नहीं मिले।</string>
+    <string name="sound_gain_note">फ़िल्टर से निकाला गया गेन। + बढ़ाता है, − घटाता है। डैश का अर्थ है कि डेटा उपलब्ध नहीं है।</string>
+    <string name="sound_spatial_note">ईयरबड स्पेशल ऑडियो बनाते हैं। केवल स्विच की स्थिति पता है। हर चैनल के विलंब और फ़िल्टर की जानकारी नहीं है।</string>
+    <string name="sound_dynamic">डायनैमिक ऑडियो</string>
+    <string name="sound_dynamic_note">अंतिम ज्ञात स्तर (−5 से +5)। बैंड की सीमाएँ और dB में गेन अज्ञात हैं।</string>
     <string name="pnc_title">पर्सनलाइज़्ड नॉइज़ कैंसलेशन</string>
     <string name="pnc_sub">आपके कान और फ़िट के अनुसार</string>
     <string name="pnc_wear">पहले दोनों ईयरबड पहनें</string>

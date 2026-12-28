@@ -470,6 +470,15 @@
     <string name="test_busy_other_device">Τα ακουστικά σας είναι απασχολημένα με άλλη συνδεδεμένη συσκευή. Παύστε τον ήχο της ή αποσυνδέστε την και δοκιμάστε ξανά.</string>
     <string name="golden_again">Δοκιμή ξανά</string>
     <string name="golden_boost">Ενίσχυση</string>
+    <string name="sound_details">Λεπτομέρειες ήχου</string>
+    <string name="sound_test">Τεστ</string>
+    <string name="sound_scan">Σάρωση</string>
+    <string name="sound_total">Σύνολο</string>
+    <string name="sound_no_filters">Δεν ελήφθησαν φίλτρα προφίλ.</string>
+    <string name="sound_gain_note">Υπολογισμένο κέρδος φίλτρου. Το + ενισχύει, το − εξασθενεί. Η παύλα δηλώνει έλλειψη δεδομένων.</string>
+    <string name="sound_spatial_note">Τα ακουστικά δημιουργούν τον χωρικό ήχο. Γνωρίζουμε μόνο την κατάσταση του διακόπτη. Οι καθυστερήσεις και τα φίλτρα ανά κανάλι είναι άγνωστα.</string>
+    <string name="sound_dynamic">Δυναμικός ήχος</string>
+    <string name="sound_dynamic_note">Τελευταία γνωστά επίπεδα (−5 έως +5). Τα όρια των ζωνών και το κέρδος σε dB είναι άγνωστα.</string>
     <string name="pnc_title">Εξατομικευμένη ακύρωση θορύβου</string>
     <string name="pnc_sub">Προσαρμοσμένη στο κανάλι του αυτιού και την εφαρμογή</string>
     <string name="pnc_wear">Φορέστε πρώτα και τα δύο ακουστικά</string>
