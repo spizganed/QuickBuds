@@ -75,14 +75,26 @@ object ModelTestRestore {
         .filter { it.deviceType == side && it.action == action && it.button != KeyFunctionParser.BUTTON_ON_CALL }
         .map { it.function }.distinct().singleOrNull()
 
-    /** A Soundcore setting. The core's copy takes a write at once, so each write asks the buds for their state after it. */
+    /**
+     * A Soundcore setting. The core's copy takes a write at once, so each write asks the buds for their state after it, and
+     * again until they report the value: right after the ack they can still report the old one (report 416).
+     */
     private fun soundcoreIo(m: BudsConnectionManager, key: String): Io? {
-        fun io(read: (JSONObject) -> Any?, write: (Any) -> Unit) =
-            Io({ m.soundcore?.let(read)?.takeIf { it != JSONObject.NULL } }, { m.soundcoreReads }) { v ->
+        fun io(read: (JSONObject) -> Any?, write: (Any) -> Unit): Io {
+            val value = { m.soundcore?.let(read)?.takeIf { it != JSONObject.NULL } }
+            return Io(value, { m.soundcoreReads }) { v ->
+                val reads = m.soundcoreReads
+                val until = SystemClock.elapsedRealtime() + ModelTestAuto.CONFIRM_MS
                 write(v)
-                main.postDelayed({ m.soundcoreRead() }, SOUNDCORE_READ_MS)
+                fun ask() {
+                    if (m.soundcoreReads > reads && value() == v || SystemClock.elapsedRealtime() >= until) return
+                    m.soundcoreRead()
+                    main.postDelayed(::ask, SOUNDCORE_AGAIN_MS)
+                }
+                main.postDelayed(::ask, SOUNDCORE_READ_MS)
                 true
             }
+        }
         fun list(s: JSONObject, name: String) = s.optJSONArray(name).let { a -> (0 until (a?.length() ?: 0)).map { a!!.getJSONObject(it) } }
         if (key.startsWith(ModelTestAuto.SOUNDCORE)) {
             val k = key.removePrefix(ModelTestAuto.SOUNDCORE)
@@ -203,6 +215,8 @@ object ModelTestRestore {
 
     /** The buds need a moment to take a write before they report it. */
     private const val SOUNDCORE_READ_MS = 400L
+    /** The time between two reads while the buds still report another value. */
+    private const val SOUNDCORE_AGAIN_MS = 1500L
     /** The time the link needs to read the buds after a restart. */
     private const val AFTER_RESTART_MS = 6000L
     /** The time between two checks of a confirmed value. */
