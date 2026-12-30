@@ -42,12 +42,12 @@ Rules:
    - 3c. A read reply that is not ours is never a push. It only updates values. A device showed this on 2026-10-24: a connect-time read ended a game-mode wait with a false toast.
    - 3d. A confirming report ends the operation. The engine sends `busy(key, off)`.
    - 3e. The engine sends one `not_changed` toast if the setting's value is not the one that we wrote.
-4. `tick(now)`: a wait step that reaches 3000 ms ends the operation with the `no_answer` toast. One exception is the push wait: the engine sends one read, and the reply decides. The step is the ack of a write, then the reply or the push. After the ack of a `restarts` write, the limit is 15000 ms. If the link did not drop in that time, the buds did not restart: the engine sends one read, and that reply decides (realme Buds T500 Pro, report 128). If the link dropped and did not come back, the toast is `no_answer`.
+4. `tick(now)`: a wait step that reaches 3000 ms ends the operation with the `no_answer` toast. One exception is the push wait: the engine sends one read, and the reply decides. The step is the ack of a write, then the reply or the push. After the ack of a `restarts` write, the limit is 15000 ms. If the link did not drop in that time, the buds did not restart: the engine sends one read, and that reply decides (realme Buds T500 Pro, report 128). If the link dropped and did not come back, the toast is `no_answer`. If the link dropped before the ack, the 15000 ms count from the drop.
 5. When an operation ends, the next operation in the queue starts.
-6. `disconnect`: the active operation ends with the `no_answer` toast. One exception is a `restarts` write that was acked: it waits for the reconnect. Queued operations that sent nothing end silently with `busy off`.
+6. `disconnect`: the active operation ends with the `no_answer` toast. One exception is a `restarts` operation whose last write was sent: it waits for the reconnect, and the state read then decides. Queued operations that sent nothing end silently with `busy off`.
 7. The engine keeps values across a disconnect. The UI shows its neutral, dimmed state while disconnected.
 8. A repaint with an equal value emits nothing. Nothing animates.
-9. A `restarts` operation waits across a disconnect only after the buds ack its last write. Before that, a disconnect ends it like any other operation.
+9. A `restarts` operation waits across a disconnect once its last write is sent, acked or not: the buds can drop the link before the ack arrives (report #404). Before that, a disconnect ends it like any other operation.
 10. After a refusal that follows an acked write, the engine sends one re-sync read. This applies to every confirm kind.
 11. A report that arrives while disconnected only updates values. It never confirms a `restarts` operation before the `reconnect` event.
 
@@ -74,7 +74,7 @@ Assumption to check on a real device: the buds answer in order. A late reply to 
 - `audioAfterRestart` (`BudsConnectionManager.kt`) restores the phone's A2DP audio link after a `restarts` write reconnects; the core engine uses `restarts` on the operation
 
 ## Scenarios
-The file `core/tests/feature_sync_scenarios.json` is the contract. It holds 29 scenarios, and the core must pass all of them.
+The file `core/tests/feature_sync_scenarios.json` is the contract. It holds 34 scenarios, and the core must pass all of them.
 1. Read confirmation: the value moves once, at our own read reply.
 2. Read confirmation: the buds accept the write but report the old value. Nothing moves and the app shows one toast.
 3. Push confirmation (game mode): the value moves at the push, however late.
@@ -90,17 +90,20 @@ The file `core/tests/feature_sync_scenarios.json` is the contract. It holds 29 s
 13. Link restart: no report within 15 s of the ack gives one toast.
 14. Link restart: the link never drops, so the buds did not restart. One read after 15 s decides.
 15. Link restart: the buds come back with the old value.
-16. A report that is not our read reply updates values but does not confirm.
-17. The engine ignores a stale ack that is not the current seq.
-18. The engine ignores a second tap on a busy setting.
-19. Two settings: the second waits in the queue and starts when the first ends.
-20. One action with two writes (Hi-Res on drops 3D audio): one confirmation at the end.
-21. Two writes: the buds refuse the second, so one read re-syncs what the first changed.
-22. Slider: the buds clamp the value, the slider follows the buds, and one toast says so.
-23. No ack in 3 s: one toast, and the next queued setting starts.
-24. Ack but no read reply in 3 s: one toast.
-25. The engine ignores a late ack after the timeout.
-26. Disconnect: the sent write gets a toast, and the queued one is dropped silently.
-27. A push while idle moves the value at once. The same value does nothing.
-28. A push before the ack only updates the value. The ack then asks for the read.
-29. After a disconnect the idle value is kept.
+16. Link restart: the link drops before the ack, and the read after the reconnect confirms (report #404).
+17. Link restart: the link drops before the ack and never returns. One toast 15 s after the drop.
+18. Link restart: the link drops before the restarting write was sent. One toast.
+19. A report that is not our read reply updates values but does not confirm.
+20. The engine ignores a stale ack that is not the current seq.
+21. The engine ignores a second tap on a busy setting.
+22. Two settings: the second waits in the queue and starts when the first ends.
+23. One action with two writes (Hi-Res on drops 3D audio): one confirmation at the end.
+24. Two writes: the buds refuse the second, so one read re-syncs what the first changed.
+25. Slider: the buds clamp the value, the slider follows the buds, and one toast says so.
+26. No ack in 3 s: one toast, and the next queued setting starts.
+27. Ack but no read reply in 3 s: one toast.
+28. The engine ignores a late ack after the timeout.
+29. Disconnect: the sent write gets a toast, and the queued one is dropped silently.
+30. A push while idle moves the value at once. The same value does nothing.
+31. A push before the ack only updates the value. The ack then asks for the read.
+32. After a disconnect the idle value is kept.

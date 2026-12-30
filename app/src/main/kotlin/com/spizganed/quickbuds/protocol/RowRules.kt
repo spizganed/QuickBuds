@@ -114,7 +114,7 @@ object RowRules {
         if (has(Feature.HIRES_CODEC) || codecPicker(model, bitmap)) out += HIRES
         // Phone-made 3D audio shows only where this phone can make it ([phoneSpatialOk]).
         if ((has(Feature.SPATIAL_SOUND) && (!phoneSpatial(model, bitmap) || phoneSpatialOk)) || spatialByType(model, bitmap)) out += SPATIAL
-        if (has(Feature.GOLDEN_SOUND)) out += GOLDEN
+        if (has(Feature.GOLDEN_SOUND) && !p.noHearing) out += GOLDEN
         if (eqVisible(model, bitmap, eqCustomRead)) out += EQ
         if (has(Feature.DUAL_DEVICE)) out += DUAL
         if (OpoProtocol.CMD_SET_ANC in caps && hasAncTable(model, productAnc)) out += ANC

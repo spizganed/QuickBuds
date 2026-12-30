@@ -6,7 +6,7 @@
 
 /// The phone to the buds.
 pub const OUT: [u8; 5] = [0x08, 0xEE, 0x00, 0x00, 0x00];
-/// The buds to the phone.
+/// The buds to the phone. The last byte is the status: `00` refuses the command.
 pub const IN: [u8; 5] = [0x09, 0xFF, 0x00, 0x00, 0x01];
 const HEAD: usize = 9;
 
@@ -20,6 +20,8 @@ pub struct Packet {
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Frame {
     Packet(Packet),
+    /// A frame with status `00`, as it came: the buds refuse the command at bytes 5 and 6.
+    Refused(Vec<u8>),
     /// Bytes that are no frame, or a frame with a wrong checksum. The reader skips to the next header.
     Bad(Vec<u8>),
 }
@@ -64,7 +66,8 @@ impl Reader {
             // Skip to the next header. A partial header at the end stays for the next read.
             let start = (0..self.buf.len()).find(|&i| {
                 let n = (self.buf.len() - i).min(IN.len());
-                self.buf[i..i + n] == IN[..n]
+                let f = &self.buf[i..i + n];
+                f[..n.min(4)] == IN[..n.min(4)] && (n < 5 || f[4] <= 1)
             });
             match start {
                 None => { if !self.buf.is_empty() { out.push(Frame::Bad(std::mem::take(&mut self.buf))); } break; }
@@ -86,7 +89,7 @@ impl Reader {
                 out.push(Frame::Bad(f));
                 continue;
             }
-            out.push(Frame::Packet(Packet { cmd: [f[5], f[6]], body: f[HEAD..end].to_vec() }));
+            out.push(if f[4] == 0 { Frame::Refused(f) } else { Frame::Packet(Packet { cmd: [f[5], f[6]], body: f[HEAD..end].to_vec() }) });
         }
         out
     }

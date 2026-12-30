@@ -88,7 +88,7 @@
       "platform": "Windows",
       "features": "05=1 04=0 0B=0 11=1 18=0 06=1 1B=1 1D=0 27=1 28=1 37=1",
       "capabilities": "0100 0101 0102 0103 0104 0105 0106 0107 0108 0109 010B 010C 010D 010F 0112 0114 0118 011C 011E 011F 0122 0123 012B 012F 0130 0131 0132 0205 0400 0401 0402 0403 0404 0405 0406 0408 0409 040B 040D 040F 0411 0413 0415 0416 0418 041A 041E 0423 0427 0428 0429 0F00 0F03 0F04 EF01 EF02 EF03 EF04 EF07",
-      "expect": ["earbuds", "game", "hires", "spatial", "golden", "eq", "dual", "anc"],
+      "expect": ["earbuds", "game", "hires", "spatial", "eq", "dual", "anc"],
       "uncertain": []
     },
     {

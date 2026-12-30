@@ -180,7 +180,7 @@ The facts here come from captures, logs and tests. Details and per-model rules a
   - Silent: a wrong command number, and `0x0402`, get no reply `[CAPTURE]`. The Air7 Pro lists `0x012A` and never answers it.
     The realme Buds T310 do not answer `0x0124`; they answer `0x012C`. They never push the game-mode change (reports #16 and #73).
     An ANC change is silent until the app subscribes to push `03`.
-  - Exception: the realme Buds T100 and T110 answer with their own `Seq`, not ours (reports #100, #171, #180) `[CAPTURE]`. `models.json` marks them `seqless`. The T200 Lite and T200x also send `04` in byte 2, but echo our `Seq`.
+  - Exception: the realme Buds T100, T110 and Wireless 3 Neo answer with their own `Seq`, not ours (reports #100, #171, #180, #414) `[CAPTURE]`. `models.json` marks them `seqless`. The T200 Lite and T200x also send `04` in byte 2, but echo our `Seq`.
 - **3D (spatial) audio gives no clue that it works.** The realme Buds Air7 Pro play no sound on the `1B` switch (issue #9).
   The OPPO Enco Buds3 Pro list `1B` and report `1B=1` after a write, yet two owners hear no 3D audio (reports #60 and #61).
   The app hides the row on that model.
@@ -307,7 +307,7 @@ The sender picks `Seq`. The reply repeats it `[CAPTURE]`. QuickBuds uses these r
 - The app matches a reply on `(Seq, Cmd & 0x7FFF)` `[VENDOR]`.
 - `Seq` does not tell a push from a reply: use the command. Most models number their pushes with a running counter. The T300, Nord Buds 3r, Enco Buds3 Pro, Enco Air5, Enco Buds and Enco X always send `00` (all report logs) `[REPORT]`.
 - The realme Buds T200x count up from the request's `Seq` for each frame they send. When a push goes first, the reply has `Seq` + 1: write `0404` with `2C`, push `2C`, ack `8404` with `2D` (reports 28, 63) `[REPORT]`. Only the noise mode ack and the wear reply do this, and the app takes both by the command alone.
-- The realme Buds T01 `064412` and Buds Air Pro `200006` answer with their own counter, as the T100 and T110 do (reports 118, 375) `[REPORT]`. `models.json` marks both `seqless`.
+- The realme Buds T01 `064412`, Buds Air Pro `200006` and Buds Wireless 3 Neo `050C12` answer with their own counter, as the T100 and T110 do (reports 118, 375, 414) `[REPORT]`. `models.json` marks all three `seqless`.
 
 **Code:** `core/src/wire.rs` (the sequence counter and the envelope).
 
@@ -433,6 +433,11 @@ Init sequence `[CAPTURE]` (Buds 4, both apps): wait 300 ms, then one message eve
 0x0134 head motion → 0x041E 00 3D audio on the buds (spatialToggle models)
 ```
 
+The buds can lose the first frames of a link: the OnePlus Nord Buds 2 answered none for some seconds
+(report #425) `[REPORT]`. While the `0x8100` reply is missing, the app sends the unanswered frames of the
+first three again, about once a second, 6 times at most. Then the init goes on without them. A missing `0x8103`
+does not wait: the Nord Buds 3r answer the handshake and never the product id read `[REPORT]`.
+
 With bitmap bit 56, every read after the subscription goes out in one `0x012F` frame. A later status
 read goes alone. The read order starts with `0x010D`, `0x010C 01 01` and `0x010C 04 01` on Smart
 models. Then `0x0130`, `0x0106`, `0x0109`, `0x0108` and the hold-cycle reads. Then `0x0105`,
@@ -471,7 +476,7 @@ Details in the sections cited. `—` = empty payload.
 |---|---|---|---|
 | `0x0100` | Handshake | — → command bitmap | 5 |
 | `0x0101` | Remote MTU | `00 02` (u16 512) → `00 <mtu u16>` | 22 |
-| `0x0102` | Remote vendor id | `FF FF` (65535), or `9A 07` (1946) from another app → `00 <vendor id u16>` | 22 |
+| `0x0102` | Remote vendor id | `FF FF` (65535), or `9A 07` (1946) from another app → `00 <vendor id u16>` | 16, 22 |
 | `0x0103` | Product id | — → `00 <3 bytes LE>` | 6 |
 | `0x0104` | Remote protocol version | — (the buds send it) → `00 <UTF-8 version>` | 22 |
 | `0x0105` | Firmware version | — → `00 <count> <triples>` | 6 |
@@ -896,12 +901,20 @@ entry is 4 bytes: `<dev> <button> <act> <fn>` `[CAPTURE]`. The read reply has a 
 - `act`: `01` single, `02` double, `03` triple, `04` hold, `05` slide, `06` long hold / "super long press".
 - `fn`: see the table below. `02` is listening music; the app never shows it.
 
-A write carries the whole table `[CAPTURE]`: the entries that do not change come from the last good read. A reply
-with no entries replaces nothing. The app re-reads the table and diffs it after every write. A write
+A write holds a list, and the buds do not all read it `[CAPTURE]`. The realme Buds T110 `062812` and T01 `064412`
+store only the first entry and ack `00` (reports #118, #418, #421). realme Link `[VENDOR]` and HeyMelody `[VENDOR]`
+send one entry in each `0x0401`. The app does the same on every model:
+
+- One frame for each entry that changes. The next frame goes out after the ack, or after 3 s without one.
+- A non-zero status does not stop the list: some models answer `01` and still store the entry (Enco R4, report #406).
+- One `0x0108` read after the last frame. Until its reply, a later command waits.
+- The app skips an entry that already has the function. It skips nothing while a write has no read after it.
+
+A reply with no entries replaces nothing. The app re-reads the table and diffs it after every write. A write
 that matches no slot is refused loudly. The diff baseline is persisted (`QuickBudsKeyFnDiff`).
 
 On Buds 4 a `fn` the buds do not support is accepted with status `00` and stored as none `[FIRMWARE]`. Only a read
-of `0x0108` proves a gesture. The first refused entry stops the write with status `02`. The Buds 4 support `fn`
+of `0x0108` proves a gesture. In a list, the first refused entry stops the write with status `02`. The Buds 4 support `fn`
 `01 02 03 04 05 06 08 09 0B 0C 0D 11 12 15 19 1A 1B 1C 1D`; `07` and `0A` only on the slide. `04` and `15` have
 their own actions, with no known name. `04` is not an alias of `05`. The Buds 3 map the same `fn` up to `15` and have
 no AI functions; the Buds Pro 3 add `19 1A 1B`. Their menus in the model list use only `fn` the firmware has.
@@ -1067,6 +1080,12 @@ leaves out an id that the buds do not have.
   goes into the record, while a read of `28` returns another byte. So `28 01` can ack and still read `0` (reports #150, #179).
   On LHDC (`codec=8`), `28 01` flips `27` (game sound effects) from `0` to `1` while `28` stays `0` (report #362).
   The read does not confirm game mode on these buds.
+- Vendor mode `[FIRMWARE]` (Enco Air5 Pro `06C410`, Buds Pro 3 `064014`): the buds keep one record for each phone.
+  `0x0102 9A 07`, sent by the system earbud app of OPPO and OnePlus phones, sets the record's vendor mode. Then a
+  write of `28` goes into `27`, and the read of `28` does not change (reports #362, #410). Any other value, `FF FF`
+  too, clears the mode. HeyMelody sends `0102 FF FF` as its first query `[CAPTURE]`. The app sends it before the
+  other reads on buds whose bitmap has `0x0423`. Not tested on buds. A side effect `[FIRMWARE]`: a record in vendor
+  mode gets `27` = 0, until the system app connects again.
 - Buds 4: power saving `17` refuses `02 14 18 19` while it is on. Turning it on saves and clears those
   switches; turning it off puts them back.
 - Buds 4 also have `0D` (tap to take a photo) and `16` (lost reminder).
@@ -1130,7 +1149,7 @@ Per-model preset lists are in section 21.6.
 | Codec | — | `0x041A <codec> <hiRes> 00` | `hiRes` is set only with codec 3 or 8. The buds restart `[VENDOR]` |
 | Game sound type | `0x012B` → `00 <selected> <count> <types>` | `0x0423 <type> 01` | Type `0` off, `1` a Chinese game, `3` shooting games `[VENDOR]` |
 | Game equalizer | — | `0x0420 01 <state>` | `01` when a game app comes to the foreground, `00` when it leaves. Applies only while feature `21` is on. Bitmap bit 44 `[VENDOR]` |
-| Find my earbuds | — | `0x0400 <01\|00>` | Rings both buds; no side byte; the reply is `8400 00` `[CAPTURE]`. Warn when the buds are in the ears. realme Buds T200 Lite and T200x list `0x0400` but play no tone (report #162); realme Link has no Find item for them. `models.json` marks them `noFind` |
+| Find my earbuds | — | `0x0400 <01\|00>` | Rings both buds; no side byte; the reply is `8400 00` `[CAPTURE]`. Warn when the buds are in the ears. realme Buds T200 Lite and T200x list `0x0400` but play no tone (report #162); realme Link has no Find item for them. The same for the realme Buds Wireless 3 Neo (report #414). `models.json` marks them `noFind` |
 
 - Codecs: `1` SBC, `2` AAC, `3` LDAC, `4` aptX, `5` aptX HD, `6` aptX Adaptive, `7` LHDC, `8` LHDC V5. The app lists 8, 7, 3, 6, 5, 4, 2, 1 and drops 7 when 8 is offered `[VENDOR]`.
 - Spatial sound and Hi-Res exclude each other `[VENDOR]`. Spatial on is `1B 01` then `18 00`; Hi-Res on is `1B 00` then `18 01`. HeyMelody warns, then writes this.
@@ -1307,7 +1326,7 @@ Every rule in this section names the model id, the byte and the value. A topic s
 - realme Buds Air Pro `200006` `[CAPTURE]`: a write is one entry, `0x0401 01 <dev> 01 <act> <fn>`, ack `00`. Act `02` is the realme Link "Tap", `03` "Triple tap", `04` the hold. `fn`: `01` play/pause, `06` next, `05` previous, `03` voice assistant, `08` switch noise modes, `00` off. A write for an act with no entry creates it. Our key `sparseGestures` makes the app write one entry and read an absent entry as Off. The `options` mask is the Tap options (`741`: none, voice assistant, play/pause, previous, next, noise cycle); Triple tap uses the same mask `[GUESS]`, only play/pause, next and Off are captured.
 - Buds 4 `065414` table (`act:fn`) `[CAPTURE]`: left/`01` `01:00 02:11 03:00 04:08 06:00 05:07`; left/`06` `02:00 03:00 06:00`; right/`01` `01:00 02:00 03:00 04:08 06:00 05:07`; right/`06` `02:00 03:00 06:00` `[CAPTURE]`.
 - Buds 4 `065414`, slide set to none `[TESTED]`: the next read has no `01 05 07`, but `02 05 00` and `03 05 00` for that bud. Slide set to volume again gives the one button `01` entry back. Match a slide by bud and action, never by button.
-- Send several gesture changes in one `0x0401`. After a second write, the first write's `0x0108` reply still shows the old table, and a third write built from it undoes the second `[TESTED]`.
+- Send several gesture changes one entry at a time, with one `0x0108` read after the last (section 15). A read between two writes shows the old table, and a later write built from it undoes a change `[TESTED]`.
 - Buds 4 `065414` call control `[CAPTURE]`: double tap `0401 01 04 06 02 1D`, long hold `0401 01 04 06 06 1C`; clear with `02 00` / `06 00`. One write lands on both buds `[CAPTURE]`.
 - OnePlus Buds `060414` and OnePlus Buds Z `060814`: previous and next are `04` and `05` `[VENDOR]`.
 - Per-model menus: `gestures` and `callGestures` in `models.json`, one entry per row, `{gesture, options, minSelected}`. `options` is a mask: bit 1 voice assistant `03`, bit 4 play/pause `01`, bit 8/16 volume up/down `0B`/`0C`, bit 32/64 previous/next `05`/`06`, bit 128 noise cycle `08`, bit 256 favourite music `09`, bit 512 none `00`, bit 1024 volume `07`, bit 2048 switch track `0A`, bit 4096 switch devices `0D`, bit 8192 game mode `11`, bit 32768/65536/131072 collect music/zen/AI summary `[VENDOR]`.
@@ -1421,7 +1440,7 @@ The writes are `0x0408`, `0x0414`, `0x0419`, `0x041D`, `0x041F`, `0x042B`, `0x04
 | `0x001C` | — | — | Bitmap bit 45. Capability bit in both apps; no sender or parser. Unknown. |
 | `0x0022`-`0x0024` | — | — | Bitmap bit 40, the spine-health group. Capability bit in both apps; no sender or parser. Unknown. |
 | `0x0101` | `00 02` (u16 512) | `00 <mtu u16>` | Remote MTU. In the Buds 4 batch. |
-| `0x0102` | `FF FF` (65535), or `9A 07` (1946) from another app | `00 <vendor id u16>` | Remote vendor id. In the Buds 4 batch. |
+| `0x0102` | `FF FF` (65535), or `9A 07` (1946) from another app | `00 <vendor id u16>` | Remote vendor id. In the Buds 4 batch. The app sends `FF FF` on `0x0423` buds (section 16). |
 | `0x0104` | — (the buds send it) | `00 <UTF-8 version>` | Remote protocol version. Always enabled. The vendor app reads the string and discards it. |
 | `0x0107` | — | `00 <count>`, then `<count>` × 2 bytes | Upgrade capability. Bitmap bit 2. Was: frame budget. Is: upgrade capability. |
 | `0x010B` | — | `00 <colour id>` | Buds colour id. In the Buds 4 batch. |

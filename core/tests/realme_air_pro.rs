@@ -103,6 +103,9 @@ fn the_sparse_gesture_table_and_its_single_entry_writes() {
     let e = d.command(end + 2, Cmd::Gesture(1, 2, 0x01));
     assert_eq!(payloads(&e, 0x0401), [vec![1, 1, 1, 2, 0x01]]);
     assert!(d.snapshot().keyfn.clone().unwrap().contains(&[1, 1, 2, 0x01]));
+    // The next write waits for the ack and the read after it.
+    d.on_bytes(end + 3, 0, &build_packet(0x8401, 2, &[0]));
+    d.on_bytes(end + 4, 0, &build_packet(0x8108, 3, &[&[0, 6][..], &GESTURE_REPLY[2..], &[1, 1, 2, 1]].concat()));
     // An entry that exists is changed in place: left triple tap to Off.
     let e = d.command(end + 3000, Cmd::Gesture(1, 3, 0x00));
     assert_eq!(payloads(&e, 0x0401), [vec![1, 1, 1, 3, 0x00]]);

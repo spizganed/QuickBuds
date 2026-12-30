@@ -54,7 +54,7 @@ D1202C, D1301, D1402. The names are in `app/src/main/assets/models.json` (`sound
 
 | Part | Bytes |
 |---|---|
-| Direction | phone to buds `08 EE 00 00 00`; buds to phone `09 FF 00 00 01` |
+| Direction | phone to buds `08 EE 00 00 00`; buds to phone `09 FF 00 00 01`; `00` in the last byte refuses the command |
 | Command | 2 bytes, for example `06 81` |
 | Length | u16 little-endian, the whole frame |
 | Body | the payload |
@@ -64,9 +64,12 @@ The reader joins reads into frames and skips bytes up to the next header. A bad 
 (`DISCARDED RX` in the log) `[OPENSCQ30]`. The log has whole frames, `TX: 08 EE …` and `RX: 09 FF …`, with the
 command in brackets. The report Worker accepts a log that holds an `RX: 09 FF` line.
 
+A refusal, for example `09 FF 00 00 00 01 90 0A 00 A3` for the V20i voice prompt (report #416), has a normal
+checksum `[REPORT]`. A write changes the app's copy at once, so the app reads the state (`01 01`) again after a
+refused write. A refused read asks for nothing.
+
 The buds answer each write with a packet of the same command: empty, or with the written bytes (`0b 83`, `0b 84`).
-The driver changes its copy of the state when it sends the write, as OpenSCQ30 does after the answer. A write that
-the buds refuse is not seen `[GUESS]`.
+The driver changes its copy of the state when it sends the write, as OpenSCQ30 does after the answer.
 
 ## 3. Pushes
 

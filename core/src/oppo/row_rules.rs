@@ -117,7 +117,7 @@ pub fn rows(i: &Input) -> BTreeSet<&'static str> {
     add(GAME_IDS.iter().any(|&g| has(g)) && !p.no_game(), GAME);
     add(has(FEATURE_HIRES) || codec_picker(m, b), HIRES);
     add((has(FEATURE_SPATIAL) && (!phone_spatial(m, b) || i.phone_spatial_ok)) || spatial_by_type(m, b), SPATIAL);
-    add(has(FEATURE_HEARING), GOLDEN);
+    add(has(FEATURE_HEARING) && !p.no_hearing(), GOLDEN);
     add(eq_custom(b, i.eq_custom_read) || eq_presets(m, b), EQ);
     add(has(FEATURE_DUAL), DUAL);
     add(caps(CMD_SET_ANC) && (i.product_anc || has_array(p.anc_modes())), ANC);

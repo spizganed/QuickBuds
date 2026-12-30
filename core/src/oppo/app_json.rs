@@ -53,7 +53,7 @@ fn mac_bytes(t: &str) -> Option<[u8; 6]> { unhex(t).try_into().ok() }
 /// (`id:name:gains`), `eqCustomRead` (the buds answered the preset list), `bass`, `switches` (`0x810D` values by id), `tap` (level, default), `alert`, `devices`
 /// (`mac|name|connected|this`), `preferred`, `firmware`, `spatialType`, `gameSound`, `gameSounds`, `smart`, `head`,
 /// `codec`, `codecs`, `holdMasks` (type to mask), `keyfn` (`dev:button:act:fn`), `fit` (left, right), `pnc`
-/// (kind, value), `busy`. For the model test: `writeNaks`, `keyfnReads` (counts), `findAck` (status, count).
+/// (kind, value), `busy`, `keyfnPending` (gesture writes not read back yet). For the model test: `writeNaks`, `keyfnReads` (counts), `findAck` (status, count).
 pub fn state(d: &Driver) -> Value {
     let c = d.common();
     let s = d.snapshot();
@@ -105,6 +105,7 @@ pub fn state(d: &Driver) -> Value {
         "ancRefused": s.anc_refused,
         "writeNaks": s.write_naks,
         "keyfnReads": s.keyfn_reads,
+        "keyfnPending": s.keyfn_pending,
         "findAck": (s.find_ack.1 > 0).then_some([u32::from(s.find_ack.0), s.find_ack.1]),
         "offered": s.offered,
         "caps": s.caps.0,

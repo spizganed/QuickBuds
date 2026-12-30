@@ -638,3 +638,130 @@ fn the_volume_enhancer_shows_what_the_buds_report() {
     d.on_bytes(end + 402, 0, &build_packet(0x8110, 3, &[0, 0]));
     assert_eq!(d.snapshot().volume_enhancer, Some(false));
 }
+
+/// Report #425, OnePlus Nord Buds 2: the first frames of a link got no reply.
+#[test]
+fn lost_init_replies_are_asked_again() {
+    let mut d = Driver::new(Settings::default());
+    d.connected(0, "X".into());
+    assert_eq!(run_to(&mut d, 0, 1500), [0x0100, 0x0103, 0x0200, 0x0100, 0x0103, 0x0200]);
+    // The second ask is answered: the bitmap lists `0x0403` and not `0x012B`, so low latency is id 06.
+    d.on_bytes(1550, 0, &build_packet(0x8100, 1, &[0, 0x80]));
+    d.on_bytes(1550, 0, &build_packet(0x8103, 2, &[0, 0x14, 0x24, 0x06]));
+    let rest = run_to(&mut d, 1550, 30_000);
+    assert!(rest.contains(&0x010D) && !rest.contains(&0x0100) && !rest.contains(&0x0103), "{rest:04X?}");
+    let e = d.command(30_000, Cmd::LowLatency(true));
+    assert!(e.iter().any(|e| matches!(e, Effect::Send(p) if cmd_of(p) == 0x0403 && p.ends_with(&[0x06, 1]))));
+}
+
+#[test]
+fn buds_that_never_answer_the_init_still_become_ready() {
+    let mut d = Driver::new(Settings::default());
+    d.connected(0, "X".into());
+    let (mut now, mut all, mut ready) = (0, Vec::new(), false);
+    while let Some(t) = d.next_wake() {
+        if t > 60_000 { break; }
+        now = t.max(now + 1);
+        let e = d.tick(now);
+        ready |= e.iter().any(|e| matches!(e, Effect::Ready));
+        all.extend(sent(&e));
+    }
+    assert!(ready);
+    // The first ask and 6 more, then the reads go out once.
+    assert_eq!(all.iter().filter(|&&c| c == 0x0100).count(), 7);
+    // With no list every command counts as supported: the reads go out in one batch.
+    assert_eq!(all.iter().filter(|&&c| c == 0x012F).count(), 1);
+}
+
+/// The Nord Buds 3r answer the handshake and never the product id read: the init does not wait for it.
+#[test]
+fn a_product_id_that_never_comes_does_not_hold_the_init() {
+    let mut d = Driver::new(Settings::default());
+    d.connected(0, "X".into());
+    run_to(&mut d, 0, 400);
+    d.on_bytes(400, 0, &build_packet(0x8100, 1, &[0, 0x80]));
+    let rest = run_to(&mut d, 400, 2000);
+    // Asked once, at 500 ms.
+    assert!(rest.contains(&0x010D) && !rest.contains(&0x0100) && rest.iter().filter(|&&c| c == 0x0103).count() == 1, "{rest:04X?}");
+}
+
+/// Report #414, realme Buds Wireless 3 Neo: each reply carries the buds' own sequence byte.
+#[test]
+fn the_wireless_3_neo_answers_with_its_own_seq() {
+    let mut d = Driver::new(Settings::default());
+    d.connected(0, "realme Buds Wireless 3 Neo".into());
+    let now = run_to_end(&mut d);
+    // Report #414: no find earbuds on these (`noFind`).
+    assert!(!d.common().features.contains("find"));
+    d.command(now, Cmd::LowLatency(true));
+    // The log's frames: the ack of our `C1` carries `26`, then the push.
+    d.on_bytes(now + 50, 0, &[0xAA, 0x08, 0x04, 0x00, 0x03, 0x84, 0x26, 0x01, 0x00, 0x00]);
+    d.on_bytes(now + 52, 0, &[0xAA, 0x09, 0x04, 0x00, 0x04, 0x02, 0x28, 0x02, 0x00, 0x05, 0x01]);
+    run_to(&mut d, now + 52, now + 10_000);
+    assert_eq!(d.snapshot().low_latency, Some(true));
+    assert!(d.snapshot().busy.is_empty());
+    assert!(d.snapshot().notice.is_none());
+}
+
+/// Runs the queued steps to the end of the init; returns the time.
+fn run_to_end(d: &mut Driver) -> u64 {
+    run_to(d, 0, 30_000);
+    30_000
+}
+
+fn packets(e: &[Effect], cmd: u16) -> Vec<Vec<u8>> {
+    e.iter().filter_map(|e| match e { Effect::Send(p) if cmd_of(p) == cmd => Some(p[9..].to_vec()), _ => None }).collect()
+}
+
+/// Reports #418 and #421: the T110 and T01 store only the first entry of a list, so each frame carries one.
+#[test]
+fn gesture_writes_go_one_by_one_and_end_with_one_read() {
+    let mut d = Driver::new(Settings::default());
+    let t = init(&mut d);
+    let table = |e: &[u8]| build_packet(0x8108, 1, &[&[0, (e.len() / 4) as u8][..], e].concat());
+    d.on_bytes(t, 0, &table(&[1, 1, 2, 1, 2, 1, 2, 1, 1, 1, 3, 6]));
+    let e = d.command(t + 1, Cmd::Gestures(vec![[1, 2, 0], [2, 2, 1], [1, 3, 5]]));
+    // Right double tap has its function already: no write for it.
+    assert_eq!(packets(&e, 0x0401), [[1, 1, 1, 2, 0]]);
+    assert!(d.snapshot().keyfn_pending);
+    // A second command waits for the whole first one.
+    assert!(sent(&d.command(t + 2, Cmd::Gestures(vec![[2, 2, 0]]))).is_empty());
+    // Status 01 is no stop.
+    let e = d.on_bytes(t + 10, 0, &build_packet(0x8401, 1, &[1]));
+    assert_eq!(packets(&e, 0x0401), [[1, 1, 1, 3, 5]]);
+    // No ack: the read goes out after the timeout.
+    assert!(sent(&d.tick(t + 3009)).is_empty());
+    assert_eq!(sent(&d.tick(t + 3010)), [0x0108]);
+    let e = d.on_bytes(t + 3050, 0, &table(&[1, 1, 2, 0, 2, 1, 2, 1, 1, 1, 3, 5]));
+    assert_eq!(packets(&e, 0x0401), [[1, 2, 1, 2, 0]]);
+    let e = d.on_bytes(t + 3060, 0, &build_packet(0x8401, 2, &[0]));
+    assert_eq!(sent(&e), [0x0108]);
+    d.on_bytes(t + 3070, 0, &table(&[1, 1, 2, 0, 2, 1, 2, 0, 1, 1, 3, 5]));
+    assert!(!d.snapshot().keyfn_pending);
+    assert_eq!(d.snapshot().keyfn, Some(vec![[1, 1, 2, 0], [2, 1, 2, 0], [1, 1, 3, 5]]));
+}
+
+#[test]
+fn the_vendor_id_is_reset_only_with_a_game_sound_type() {
+    // Bitmap bit 49 is `0x0423`.
+    let reads = |last: u8| {
+        let mut d = Driver::new(Settings::default());
+        d.connected(0, "X".into());
+        run_to(&mut d, 0, 700);
+        d.on_bytes(700, 0, &build_packet(0x8100, 1, &[0, 0, 0, 0, 0, 0, 0, last]));
+        d.on_bytes(700, 0, &build_packet(0x8103, 2, &[0, 0x14, 0x40, 0x06]));
+        let mut all = Vec::new();
+        let mut now = 700;
+        while let Some(t) = d.next_wake() {
+            if t > 30_000 { break; }
+            now = t.max(now + 1);
+            all.extend(d.tick(now));
+        }
+        all
+    };
+    let with = reads(0x02);
+    assert_eq!(packets(&with, 0x0102), [[0xFF, 0xFF]]);
+    let order = sent(&with);
+    assert!(order.iter().position(|&c| c == 0x0102) < order.iter().position(|&c| c == 0x010D));
+    assert!(packets(&reads(0), 0x0102).is_empty());
+}

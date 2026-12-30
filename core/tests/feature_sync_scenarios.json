@@ -1548,6 +1548,139 @@
      "expect": []
     }
    ]
+  },
+  {
+   "name": "link restart: the link drops before the ack, and the read after the reconnect confirms",
+   "init": {
+    "24": 0
+   },
+   "events": [
+    {
+     "ev": "tap",
+     "key": 24,
+     "writes": [
+      [
+       24,
+       1
+      ]
+     ],
+     "confirm": "read",
+     "restarts": true,
+     "now": 0,
+     "expect": [
+      "busy:24:on",
+      "send:24:1:s1"
+     ]
+    },
+    {
+     "ev": "disconnect",
+     "now": 340,
+     "expect": []
+    },
+    {
+     "ev": "reconnect",
+     "now": 4000,
+     "expect": []
+    },
+    {
+     "ev": "tick",
+     "now": 4500,
+     "expect": []
+    },
+    {
+     "ev": "report",
+     "values": {
+      "24": 1
+     },
+     "seq": null,
+     "now": 5000,
+     "expect": [
+      "changed:24:1",
+      "busy:24:off"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "link restart: the link drops before the ack and never returns: one toast 15 s after the drop",
+   "init": {
+    "24": 0
+   },
+   "events": [
+    {
+     "ev": "tap",
+     "key": 24,
+     "writes": [
+      [
+       24,
+       1
+      ]
+     ],
+     "confirm": "read",
+     "restarts": true,
+     "now": 0,
+     "expect": [
+      "busy:24:on",
+      "send:24:1:s1"
+     ]
+    },
+    {
+     "ev": "disconnect",
+     "now": 340,
+     "expect": []
+    },
+    {
+     "ev": "tick",
+     "now": 15339,
+     "expect": []
+    },
+    {
+     "ev": "tick",
+     "now": 15340,
+     "expect": [
+      "toast:24:no_answer",
+      "busy:24:off"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "link restart: the link drops before the restarting write was sent: one toast",
+   "init": {
+    "24": 0,
+    "27": 1
+   },
+   "events": [
+    {
+     "ev": "tap",
+     "key": 24,
+     "writes": [
+      [
+       27,
+       0
+      ],
+      [
+       24,
+       1
+      ]
+     ],
+     "confirm": "read",
+     "restarts": true,
+     "now": 0,
+     "expect": [
+      "busy:24:on",
+      "send:27:0:s1"
+     ]
+    },
+    {
+     "ev": "disconnect",
+     "now": 340,
+     "expect": [
+      "toast:24:no_answer",
+      "busy:24:off"
+     ]
+    }
+   ]
   }
  ]
 }

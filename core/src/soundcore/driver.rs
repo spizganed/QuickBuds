@@ -242,6 +242,11 @@ impl Driver {
         for f in self.reader.push(data) {
             match f {
                 Frame::Bad(b) => self.out.push(Effect::Log { dir: "DISCARDED RX", bytes: b, human: None }),
+                Frame::Refused(b) => {
+                    let cmd = [b[5], b[6]];
+                    self.out.push(Effect::Log { dir: "RX", bytes: b, human: Some(format!("{:02X} {:02X} refused", cmd[0], cmd[1])) });
+                    changed |= self.refused(cmd);
+                }
                 Frame::Packet(p) => {
                     // The whole frame, as the OPPO log has it: the report Worker and the log decoder look for the header.
                     self.out.push(Effect::Log { dir: "RX", bytes: encode_in(p.cmd, &p.body), human: Some(format!("{:02X} {:02X}", p.cmd[0], p.cmd[1])) });
@@ -271,6 +276,19 @@ impl Driver {
     fn byte(&self, at: usize) -> u8 { self.state.get(at).copied().unwrap_or(0) }
     fn key_byte(&self, key: &str) -> Option<u8> {
         self.field(key).map(|(at, _)| self.byte(at)).or(if key == "ldac" { self.ldac } else { None })
+    }
+
+    /// The buds refused `cmd`. A write already changed the copy: the state packet puts it back. A refused read asks
+    /// for nothing, or the state would ask for it again and again. True when the state changed.
+    fn refused(&mut self, cmd: [u8; 2]) -> bool {
+        let read = cmd == msg::REQUEST_STATE || cmd == [0x0B, 0x01] || cmd == [0x15, 0x03]
+            || self.model.is_some_and(|m| m.reads.contains(&cmd));
+        if read { return false; }
+        self.reset_pending = false;
+        self.modes_sent = None;
+        self.noise_deadline = None;
+        self.send(msg::REQUEST_STATE, &[]);
+        self.common.noise_pending.take().is_some()
     }
 
     /// One packet. True when the state changed.
@@ -1082,6 +1100,24 @@ mod tests {
         d
     }
     fn driver(state: &str) -> Driver { driver_named(state, "x") }
+
+    #[test]
+    fn a_refused_switch_reads_the_state_again() {
+        // V20i, report 416: the buds refuse the voice prompt write with status `00`.
+        let state = "0001090930332E313530332E313533383736304137413633333142323234FFFFFFFFFFFF0100FFFFFFFFFFFFFFFFFFFF0000000000000000000009F6F66263F1F0F5F500052D0317BBEF3301010000006401000000000000000000000000";
+        let mut d = driver_named(state, "soundcore V20i");
+        assert_eq!(switch(&d.state_json(), "voicePrompt"), json!(true));
+        set(&mut d, "voicePrompt", json!(false));
+        assert_eq!(switch(&d.state_json(), "voicePrompt"), json!(false));
+        let e = d.on_bytes(20, &[0x09, 0xFF, 0x00, 0x00, 0x00, 0x01, 0x90, 0x0A, 0x00, 0xA3]);
+        assert_eq!(sent(&e), [encode(msg::REQUEST_STATE, &[], true)]);
+        assert!(!e.iter().any(|e| matches!(e, Effect::Log { dir: "DISCARDED RX", .. })));
+        d.on_bytes(30, &inbound(msg::REQUEST_STATE, &unhex(state)));
+        assert_eq!(switch(&d.state_json(), "voicePrompt"), json!(true));
+        // A refused state read asks for nothing again.
+        let e = d.on_bytes(40, &[0x09, 0xFF, 0x00, 0x00, 0x00, 0x01, 0x01, 0x0A, 0x00, 0x14]);
+        assert!(sent(&e).is_empty());
+    }
 
     fn set(d: &mut Driver, k: &str, v: Value) -> Vec<Vec<u8>> { sent(&d.command(6, Cmd::Set(k.into(), v))) }
 

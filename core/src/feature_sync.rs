@@ -264,10 +264,15 @@ impl FeatureSync {
         out
     }
 
-    pub fn disconnect(&mut self, _now: u64) -> Vec<Out> {
+    pub fn disconnect(&mut self, now: u64) -> Vec<Out> {
         let mut out = Vec::new();
         if let Some(mut a) = self.active.take() {
-            // A restarts write that was acked keeps waiting across the drop.
+            // A restarts write that was sent keeps waiting across the drop: the buds can drop the link before their
+            // ack arrives (report #404). Only the last write restarts them.
+            if a.op.restarts && a.phase == Phase::Ack && a.write + 1 == a.op.writes.len() {
+                a.phase = Phase::Restart;
+                a.deadline = now + RESTART_MS;
+            }
             if a.op.restarts && a.phase == Phase::Restart {
                 a.dropped = true;
                 self.active = Some(a);

@@ -564,7 +564,7 @@ pub fn hearing_radar(hearing: &[f32], scan: Option<(&[f32], u32)>) -> [f32; 6] {
 // --- Gestures (OPPO-PROTOCOL.md sections 14 and 15) ---
 
 /// The gesture table: read `0x0108` -> `<status> <count>` then `<dev> <btn> <act> <fn>` entries; write `0x0401`
-/// `<count> <entries>`, always the whole table (the entries we do not change come from the last read).
+/// `<count> <entries>`. A gesture change sends one entry in each frame (OPPO-PROTOCOL.md section 15).
 pub const CMD_QUERY_KEY_FUNCTION: u16 = 0x0108;
 
 pub const CMD_SET_KEY_FUNCTION: u16 = 0x0401;
@@ -702,7 +702,7 @@ fn preset_text(p: &Preset) -> String {
     format!("{} \"{}\" ({bands}){}", p.id, p.name, if p.selected { " selected" } else { "" })
 }
 
-/// A write's gesture entries. The empty ones are one word at the end: a write carries the whole table every time.
+/// A write's gesture entries. The empty ones are one word at the end.
 fn gestures_text(p: &[u8]) -> String {
     let (none, set): (Vec<_>, Vec<_>) = p.as_chunks::<4>().0.iter().partition(|e| e[3] == 0);
     let mut out: Vec<String> = set.into_iter().map(gesture).collect();

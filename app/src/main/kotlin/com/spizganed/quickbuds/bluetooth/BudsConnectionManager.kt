@@ -982,11 +982,11 @@ class BudsConnectionManager(private val context: Context) {
     val lastHoldAncMasks: MutableMap<Int, Int> = java.util.concurrent.ConcurrentHashMap()
 
     /**
-     * Changes one binding on one bud. The core writes the whole table back, with every slot this bud has for the
-     * action changed (not the on-call slots), then reads it back (OPPO-PROTOCOL.md §14). [side] is the table's
+     * Changes one binding on one bud. The core writes each slot this bud has for the action (not the on-call
+     * slots), one entry in each frame, then reads the table back (OPPO-PROTOCOL.md §15). [side] is the table's
      * `deviceType` (0x01 left, 0x02 right); [keyFnAction] is the table's action, not the `F1` action byte.
-     * Returns false, and sends nothing, before the first table read: a write needs every other entry. A model with a
-     * sparse table writes one entry, so an empty table read is enough there.
+     * Returns false, and sends nothing, before the first table read: the table names the slots. A model with a
+     * sparse table lists no gesture that is off, so an empty table read is enough there.
      */
     fun writeGestureBinding(side: Int, keyFnAction: Int, functionByte: Int): Boolean =
         editLocked { it.edit(side, keyFnAction, functionByte) } || writeGesture(side, keyFnAction, functionByte)
@@ -1018,8 +1018,9 @@ class BudsConnectionManager(private val context: Context) {
 
     /**
      * Sends the lock's writes that the buds do not report yet. Runs after each gesture table read too, so a link lost
-     * halfway goes on at the next connect. The core shows a write before the buds confirm it, so the saved gestures go
-     * only when they still match [LOCK_CONFIRM_MS] later, after the core's read-back.
+     * halfway goes on at the next connect. The core shows a write before the buds confirm it, and writes one gesture
+     * at a time. So the saved gestures go only after the table read that follows the writes (`keyfnPending` false),
+     * and only when they still match [LOCK_CONFIRM_MS] later, when the hold reads are in too.
      */
     private fun stepTouchLock() {
         val address = lastDevice?.address ?: return
@@ -1032,7 +1033,7 @@ class BudsConnectionManager(private val context: Context) {
             org.json.JSONArray(gestures.map { org.json.JSONArray(listOf(it.dev, it.act, it.fn)) }))
         todo.filterIsInstance<TouchLock.Write.Hold>().forEach { writeHoldModes(it.mask, it.type) }
         handler.removeCallbacks(touchLockDone)
-        if (lock != null) handler.postDelayed(touchLockDone, LOCK_CONFIRM_MS)
+        if (lock != null && rustLast?.optBoolean("keyfnPending") != true) handler.postDelayed(touchLockDone, LOCK_CONFIRM_MS)
     }
 
     private val touchLockDone = Runnable {
@@ -1517,6 +1518,10 @@ class BudsConnectionManager(private val context: Context) {
             // The core reads the hold cycles after the gesture table: the hold sync needs both.
             stepTouchLock()
             if (!touchLocked()) lastKeyFnTable?.let { GestureConfigStore.syncHoldFromDevice(context, it, lastHoldAncMasks) }
+        }
+        // Gesture writes started: no confirm yet. The read after them is in: the confirm wait starts.
+        if (changed("keyfnPending")) {
+            if (st.optBoolean("keyfnPending")) handler.removeCallbacks(touchLockDone) else stepTouchLock()
         }
         if (changed("fit")) st.optJSONArray("fit")?.let { f -> calls += { it.onFitResult(f.getInt(0), f.getInt(1)) } }
         if (changed("pnc")) st.optJSONArray("pnc")?.let { p ->

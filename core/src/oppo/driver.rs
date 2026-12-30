@@ -90,7 +90,7 @@ pub enum Cmd {
     ControlsReads(Vec<u8>),
     /// One gesture on one bud: (dev, act, fn), written into every slot that bud has for it, outside on-call.
     Gesture(u8, u8, u8),
-    /// Several of them in one write: a read-back between two writes undoes the second one.
+    /// Several of them: one entry in each write, one table read after the last.
     Gestures(Vec<[u8; 3]>),
     /// The hold's noise cycle: (mask, type).
     HoldModes(u32, u8),
@@ -184,6 +184,8 @@ pub struct Snapshot {
     pub preferred: Option<[u8; 6]>,
     /// The last gesture table read, `[dev, btn, act, fn]`; None until read (no write without it).
     pub keyfn: Option<Vec<[u8; 4]>>,
+    /// [`Snapshot::keyfn`] holds writes that no read after them has answered yet.
+    pub keyfn_pending: bool,
     /// The hold's noise cycles read: (type, mask).
     pub hold_masks: Vec<(u8, u32)>,
     /// Settings the feature-sync engine is applying: their rows show "Applying…" and take no tap.
@@ -275,6 +277,10 @@ enum Step {
     Cmd(Cmd),
     /// Show the snapshot.
     Emit,
+    /// One gesture entry written; the next step waits for its ack, [`ACK_MS`] at most.
+    GestureWrite([u8; 4]),
+    /// The table read after the gesture writes; the next step waits for its reply, [`ACK_MS`] at most.
+    GestureRead,
     /// The init sequence is done.
     Ready,
 }
@@ -328,6 +334,9 @@ fn toast_log(key: u8, kind: ToastKind, codec: Option<u8>) -> String {
     format!("FEATURE {name}: key=0x{key:02X} kind={} codec={codec}", kind.name())
 }
 
+/// How many times the init asks again for replies that did not come.
+const INIT_RETRIES: u8 = 6;
+
 /// The engine's period while an operation is active.
 const ENGINE_TICK_MS: u64 = 500;
 
@@ -363,8 +372,14 @@ pub struct Driver {
     /// The feature id of each `0x0403` write by sequence byte, so a refusal in the log names its switch.
     feature_writes: HashMap<u8, u8>,
     steps: VecDeque<Step>,
+    /// The buds answered the product id read on this link.
+    product_id_read: bool,
+    /// The init's asks after the first one ([`Driver::init_replies`]).
+    init_retries: u8,
     /// The end of the running [`Step::Wait`].
     wait_until: Option<u64>,
+    /// The reply that ends the running wait early (a gesture write's ack, or the read after).
+    awaiting: Option<u16>,
     /// UI commands that came while a step ran.
     pending: Vec<Cmd>,
     /// The last time the shell gave.
@@ -399,7 +414,7 @@ impl Driver {
             settings, phase: Phase::Off, s: Snapshot::default(), out: Vec::new(),
             engine: FeatureSync::default(), wire: HashMap::new(), busy: Vec::new(), notice: None, last_tick: 0,
             framer: Framer::default(), seq: 0, level: None, level_pending: None, feature_writes: HashMap::new(),
-            steps: VecDeque::new(), wait_until: None, pending: Vec::new(), now: 0,
+            steps: VecDeque::new(), product_id_read: false, init_retries: 0, wait_until: None, awaiting: None, pending: Vec::new(), now: 0,
             link_case: None, case_hidden: false, stand_in: None, last_battery: None, reported: [false; 3], poll_at: None, fallen: false,
             anc_due: 0, anc_reads: 0, anc_deadline: None, acks: Vec::new(),
         }
@@ -463,7 +478,10 @@ impl Driver {
         self.anc_settle();
         self.acks.clear();
         self.steps.clear();
+        self.product_id_read = false;
+        self.init_retries = 0;
         self.wait_until = None;
+        self.awaiting = None;
         self.pending.clear();
         self.link_case = None;
         self.case_hidden = false;
@@ -498,7 +516,7 @@ impl Driver {
         for f in [cmd::handshake(), cmd::product_id(), cmd::broadcast_codes()] {
             self.steps.extend([Step::Tx(f.0, None, f.1), Step::Wait(200)]);
         }
-        self.steps.push_back(Step::Run(Driver::init_reads));
+        self.steps.push_back(Step::Run(Driver::init_replies));
         self.drive();
         std::mem::take(&mut self.out)
     }
@@ -515,6 +533,7 @@ impl Driver {
         self.anc_settle();
         self.steps.clear();
         self.wait_until = None;
+        self.awaiting = None;
         self.pending.clear();
         // The rows of the last buds stay, dimmed by the app, until other buds connect. `features_read` goes, so the
         // phone keeps its saved reply.
@@ -717,6 +736,7 @@ impl Driver {
             if let Some(until) = self.wait_until {
                 if self.now < until { return; }
                 self.wait_until = None;
+                self.awaiting = None;
             }
             let step = match self.steps.pop_front() {
                 Some(s) => s,
@@ -741,6 +761,16 @@ impl Driver {
                     self.acks.push((cmd, seq, p));
                 }
                 Step::Wait(ms) => if ms > 0 { self.wait_until = Some(self.now + ms) },
+                Step::GestureWrite([dev, button, act, func]) => {
+                    let (cmd, payload) = cmd::gesture_table(&[crate::msg::Binding { dev, button, act, func }]);
+                    self.send(cmd, None, &payload);
+                    self.await_reply(cmd);
+                }
+                Step::GestureRead => {
+                    let q = Profile(self.s.model).gesture_query();
+                    self.send(CMD_QUERY_KEY_FUNCTION, None, &q);
+                    self.await_reply(CMD_QUERY_KEY_FUNCTION);
+                }
                 Step::Run(f) => { let next = f(self); self.front(next) }
                 Step::Cmd(c) => { let next = self.run_cmd(c); self.front(next) }
                 Step::Emit => self.out.push(Effect::State),
@@ -753,6 +783,13 @@ impl Driver {
         }
     }
 
+    /// Holds the queue until the reply to `cmd`, or [`ACK_MS`]. One request waits at a time, so the command alone
+    /// matches it, on buds that answer with their own sequence byte too.
+    fn await_reply(&mut self, cmd: u16) {
+        self.awaiting = Some(cmd | 0x8000);
+        self.wait_until = Some(self.now + ACK_MS);
+    }
+
     /// Puts `steps` before the queued ones, in their order.
     fn front(&mut self, steps: Vec<Step>) {
         for s in steps.into_iter().rev() { self.steps.push_front(s); }
@@ -761,11 +798,33 @@ impl Driver {
     /// A status read with the generic sequence byte `00`.
     fn status_read(&self) -> Step { Step::Tx(CMD_QUERY_STATUS, Some(0x00), status_query(self.s.model)) }
 
+    /// The buds can lose the first frames of a link (report #425: no reply for some seconds). Without the command list
+    /// every command counts as supported, so the wrong low latency id goes out. While that list is missing, every
+    /// unanswered frame goes out again, [`INIT_RETRIES`] times at most. Then the init goes on without. A missing product id
+    /// does not wait: the Nord Buds 3r and others never answer that read.
+    fn init_replies(&mut self) -> Vec<Step> {
+        let caps_read = self.s.caps.read();
+        if caps_read || self.init_retries == INIT_RETRIES { return self.init_reads(); }
+        self.init_retries += 1;
+        let mut st = Vec::new();
+        for (f, read) in [(cmd::handshake(), caps_read), (cmd::product_id(), self.product_id_read), (cmd::broadcast_codes(), self.s.offered.is_some())] {
+            if !read { st.extend([Step::Tx(f.0, None, f.1), Step::Wait(200)]); }
+        }
+        st.extend([Step::Wait(600), Step::Run(Driver::init_replies)]);
+        st
+    }
+
     /// Init, after the handshake, the product id and the broadcast codes have had their answers.
     /// Each read goes out in order only if the buds list it.
     fn init_reads(&mut self) -> Vec<Step> {
         let mut st = Vec::new();
         let caps = self.s.caps.clone();
+        // Buds with a game sound type keep a vendor id for each phone. `9A 07`, from the phone's own earbud app, sends
+        // a low latency write (`28`) to another switch; HeyMelody's `FF FF` resets it (OPPO-PROTOCOL.md section 16).
+        if caps.read() && caps.supports(CMD_GAME_SOUND) {
+            let f = cmd::vendor_id();
+            st.extend([Step::Tx(f.0, None, f.1), Step::Wait(200)]);
+        }
         let ids = notify_ids(&caps, self.s.offered.as_deref());
         if !ids.is_empty() {
             if caps.supports(CMD_REGISTER_NOTIFY) { let f = cmd::register(&ids); st.push(Step::Tx(f.0, None, f.1)); }
@@ -885,6 +944,15 @@ impl Driver {
         if cmd_of(p) & 0xFF00 == 0x8400 {
             changed |= self.ack(cmd_of(p) & 0x7FFF, seq_of(p), payload_of(p).first().copied().unwrap_or(0xFF));
         }
+        // Any status goes on: some buds answer 01 and still store the gesture. The read shows what they kept.
+        if self.awaiting == Some(cmd_of(p)) {
+            self.awaiting = None;
+            self.wait_until = None;
+            if matches!(e, Some(Event::KeyFunctions(_))) {
+                self.s.keyfn_pending = false;
+                changed = true;
+            }
+        }
         // A feature-write reply: the engine decides what a refusal means, else the old path logs it.
         // Status 1: the buds lack the switch. Status 2: they have it and will not take it now
         // (high-quality audio needs an LDAC or LHDC link on buds that offer a codec list; #33, #42, #44).
@@ -992,6 +1060,7 @@ impl Driver {
         match e {
             Event::Caps(c) => s.caps = c,
             Event::ProductId(id) => {
+                self.product_id_read = true;
                 // Other buds than the manual pick was made for: back to Automatic (`ModelCatalog`).
                 if self.settings.product_id.as_deref() != Some(id.as_str()) {
                     self.settings.product_id = Some(id.clone());
@@ -1241,28 +1310,37 @@ impl Driver {
                 for t in types { st.extend([Step::Wait(120), tx(cmd::anc_read(2, t))]); }
                 st
             }
-            // The whole table goes back with this bud's slots changed; adopted at once so a second
-            // write before the read-back does not undo the first. No table read: nothing is sent.
-            // A sparse table (realme Buds Air Pro) takes one entry, and that entry can be new: Off has none.
-            Cmd::Gesture(dev, act, f) if Profile(self.s.model).sparse_gestures() => {
-                let table = self.s.keyfn.get_or_insert_with(Vec::new);
-                match table.iter_mut().find(|e| e[0] == dev && e[1] == BUTTON_PRIMARY && e[2] == act) {
-                    Some(e) => e[3] = f,
-                    None => table.push([dev, BUTTON_PRIMARY, act, f]),
-                }
-                let p = cmd::gesture_table(&[crate::msg::Binding { dev, button: BUTTON_PRIMARY, act, func: f }]);
-                vec![Step::Emit, tx(p), Step::Wait(600), Step::Tx(CMD_QUERY_KEY_FUNCTION, None, Profile(self.s.model).gesture_query())]
-            }
+            // This bud's slots change in the table at once; the read after the writes has the last word.
+            // No table read: nothing is sent. A sparse table (realme Buds Air Pro) is the exception.
             Cmd::Gesture(dev, act, f) => self.run_cmd(Cmd::Gestures(vec![[dev, act, f]])),
+            // One entry in each frame (OPPO-PROTOCOL.md section 15): the realme T110 and T01 store only the first
+            // entry of a list, and ack it all.
             Cmd::Gestures(list) => {
+                // A sparse table lists no gesture that is off: a write can add the entry.
+                let sparse = Profile(self.s.model).sparse_gestures();
+                if sparse { self.s.keyfn.get_or_insert_with(Vec::new); }
+                // With a write not read back, the table does not prove what the buds hold: nothing is skipped.
+                let confirmed = !self.s.keyfn_pending;
                 let Some(table) = self.s.keyfn.as_mut() else { return vec![] };
-                let mut hit = false;
+                let (mut hit, mut writes) = (false, Vec::new());
                 for [dev, act, f] in list {
-                    for e in table.iter_mut().filter(|e| e[0] == dev && e[2] == act && e[1] != BUTTON_ON_CALL) { e[3] = f; hit = true; }
+                    if sparse && !table.iter().any(|e| e[0] == dev && e[1] == BUTTON_PRIMARY && e[2] == act) {
+                        table.push([dev, BUTTON_PRIMARY, act, 0]);
+                    }
+                    let slot = |e: &&mut [u8; 4]| e[0] == dev && e[2] == act && if sparse { e[1] == BUTTON_PRIMARY } else { e[1] != BUTTON_ON_CALL };
+                    for e in table.iter_mut().filter(slot) {
+                        hit = true;
+                        if confirmed && e[3] == f { continue; }
+                        e[3] = f;
+                        writes.push(*e);
+                    }
                 }
                 if !hit { return vec![]; }
-                let p = cmd::gesture_table(&table.iter().map(|e| crate::msg::Binding { dev: e[0], button: e[1], act: e[2], func: e[3] }).collect::<Vec<_>>());
-                vec![Step::Emit, tx(p), Step::Wait(600), Step::Tx(CMD_QUERY_KEY_FUNCTION, None, vec![])]
+                self.s.keyfn_pending |= !writes.is_empty();
+                let mut st = vec![Step::Emit];
+                st.extend(writes.into_iter().map(Step::GestureWrite));
+                st.push(Step::GestureRead);
+                st
             }
             Cmd::HoldModes(mask, t) => vec![tx(cmd::hold_cycle(t, mask)), Step::Wait(400), tx(cmd::anc_read(2, t))],
             Cmd::OnCall(btn, act, f) => vec![
@@ -1323,14 +1401,16 @@ mod tests {
     }
 
     #[test]
-    fn several_gestures_go_out_in_one_write() {
+    fn several_gestures_go_out_one_entry_in_each_write() {
         let mut d = Driver::new(Settings::default());
         d.connected(0, "X".into());
         // The call entry (button 6) stays.
         d.s.keyfn = Some(vec![[1, 1, 2, 1], [1, 2, 5, 7], [1, 3, 5, 7], [1, 6, 2, 0x1D], [2, 1, 2, 6]]);
-        let steps = d.run_cmd(Cmd::Gestures(vec![[1, 2, 0], [1, 5, 0]]));
+        let steps = d.run_cmd(Cmd::Gestures(vec![[1, 2, 0], [1, 5, 0], [2, 2, 6]]));
         assert_eq!(d.s.keyfn, Some(vec![[1, 1, 2, 0], [1, 2, 5, 0], [1, 3, 5, 0], [1, 6, 2, 0x1D], [2, 1, 2, 6]]));
-        assert_eq!(steps.len(), 4);
+        let writes: Vec<_> = steps.iter().filter_map(|s| match s { Step::GestureWrite(e) => Some(*e), _ => None }).collect();
+        assert_eq!(writes, [[1, 1, 2, 0], [1, 2, 5, 0], [1, 3, 5, 0]]);
+        assert!(matches!(steps.last(), Some(Step::GestureRead)));
         assert!(d.run_cmd(Cmd::Gestures(vec![[2, 3, 0]])).is_empty());
     }
 

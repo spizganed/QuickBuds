@@ -13,6 +13,8 @@ pub type Frame = (u16, Vec<u8>);
 pub fn handshake() -> Frame { (0x0100, vec![]) }
 pub fn product_id() -> Frame { (0x0103, vec![]) }
 pub fn broadcast_codes() -> Frame { (0x0200, vec![]) }
+/// `0x0102 FF FF`: the phone names no vendor, as HeyMelody does.
+pub fn vendor_id() -> Frame { (0x0102, vec![0xFF, 0xFF]) }
 
 /// `0x0205 <count> <codes...>`. Count first: `01 01 02 02` would mean "count 1, battery only".
 pub fn register(codes: &[u8]) -> Frame { (0x0205, [&[codes.len() as u8][..], codes].concat()) }
@@ -96,7 +98,7 @@ pub fn hold_cycle(kind: u8, mask: u32) -> Frame {
     (0x0404, [&[2, kind][..], &mask.to_le_bytes()[..n]].concat())
 }
 
-/// `0x0401 <count> <entries>`: the whole table, every time.
+/// `0x0401 <count> <entries>`. A gesture change sends one entry: some buds store only the first of a list.
 pub fn gesture_table(table: &[Binding]) -> Frame {
     (0x0401, std::iter::once(table.len() as u8).chain(table.iter().flat_map(|b| [b.dev, b.button, b.act, b.func])).collect())
 }
