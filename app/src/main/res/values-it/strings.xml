@@ -933,4 +933,6 @@
     <string name="anc_connect_last">Ripristina ultima modalità</string>
     <string name="settings_connect_popup_title">Popup di connessione</string>
     <string name="settings_connect_popup_sub">Mostra scheda batteria alla connessione</string>
+    <string name="settings_automation_title">Automazione</string>
+    <string name="settings_automation_sub">Consenti a Tasker e app simili di cambiare le impostazioni degli auricolari</string>
 </resources>

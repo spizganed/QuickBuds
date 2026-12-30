@@ -933,4 +933,6 @@
     <string name="anc_connect_last">Letzten Modus wiederherstellen</string>
     <string name="settings_connect_popup_title">Verbindungs-Popup</string>
     <string name="settings_connect_popup_sub">Akkukarte beim Verbinden anzeigen</string>
+    <string name="settings_automation_title">Automatisierung</string>
+    <string name="settings_automation_sub">Tasker und ähnliche Apps dürfen Ohrhörer-Einstellungen ändern</string>
 </resources>

@@ -933,4 +933,6 @@
     <string name="anc_connect_last">Pulihkan mod terakhir</string>
     <string name="settings_connect_popup_title">Pop timbul sambungan</string>
     <string name="settings_connect_popup_sub">Tunjukkan kad bateri semasa sambungan</string>
+    <string name="settings_automation_title">Automasi</string>
+    <string name="settings_automation_sub">Benarkan Tasker dan aplikasi serupa menukar tetapan fon telinga</string>
 </resources>

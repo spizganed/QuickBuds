@@ -933,4 +933,6 @@
     <string name="anc_connect_last">Ibalik ang huling mode</string>
     <string name="settings_connect_popup_title">Popup sa pagkonekta</string>
     <string name="settings_connect_popup_sub">Ipakita ang battery card sa pagkonekta</string>
+    <string name="settings_automation_title">Automation</string>
+    <string name="settings_automation_sub">Payagan ang Tasker at katulad na app na baguhin ang mga setting ng earbuds</string>
 </resources>

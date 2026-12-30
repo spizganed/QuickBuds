@@ -1,5 +1,6 @@
 package com.spizganed.quickbuds.bluetooth
 
+import com.spizganed.quickbuds.ui.MainActivity
 import com.spizganed.quickbuds.protocol.ModelCatalog
 import android.app.Notification
 import android.app.NotificationChannel
@@ -139,9 +140,12 @@ class BudsService : Service(), BudsConnectionManager.Listener {
             LowBatteryAlert.enabled(this) ||
             Capabilities.featureOn(this, Feature.FIND_PHONE) || Capabilities.featureOn(this, Feature.LOST_REMIND)
 
-    /** Last tile/widget tap waiting for the link to come up (e.g. a tap on the lock screen while asleep). */
-    private var pendingWidgetCommand: Intent? = null
-    private val clearPendingWidgetCommand = Runnable { pendingWidgetCommand = null }
+    /**
+     * Tile, widget and automation commands waiting for the link to come up (e.g. a tap on the lock screen while asleep),
+     * the last one per setting: one automation broadcast can set several.
+     */
+    private val pendingWidgetCommands = LinkedHashMap<String, Intent>()
+    private val clearPendingWidgetCommand = Runnable { pendingWidgetCommands.clear() }
     /** Puts the service back to sleep after a brief lock-screen wake if the phone is still locked. */
     private val lockSleep = Runnable { if (shouldSleep()) sleep() }
 
@@ -153,7 +157,7 @@ class BudsService : Service(), BudsConnectionManager.Listener {
     private fun sleep() {
         if (asleep) return
         asleep = true
-        pendingWidgetCommand = null
+        pendingWidgetCommands.clear()
         svcLog("[SVC] Sleep (screen locked)")
         handler.removeCallbacks(lockSleep)
         handler.removeCallbacks(clearPendingWidgetCommand)
@@ -369,7 +373,7 @@ class BudsService : Service(), BudsConnectionManager.Listener {
             if (shouldSleep()) scheduleLockSleep()
             return
         }
-        pendingWidgetCommand = intent
+        pendingWidgetCommands["${intent.getStringExtra(EXTRA_WIDGET_ACTION)}/${intent.getIntExtra(EXTRA_WIDGET_FEATURE, -1)}"] = intent
         handler.removeCallbacks(clearPendingWidgetCommand)
         handler.postDelayed(clearPendingWidgetCommand, PENDING_CMD_MS)
         if (asleep) {
@@ -393,6 +397,11 @@ class BudsService : Service(), BudsConnectionManager.Listener {
             statusLog("<< SKIPPED — not connected")
             return
         }
+        // Checked here, with the link up: the reads of a link that slept are old.
+        if (intent.getBooleanExtra(EXTRA_WIDGET_AUTOMATION, false) && alreadySet(intent)) {
+            statusLog("<< SKIPPED — already set")
+            return
+        }
 
         when (widgetAction) {
             // ANC carries the mode name ([AncModes]); the manager picks the model's bit.
@@ -405,9 +414,36 @@ class BudsService : Service(), BudsConnectionManager.Listener {
             "FEATURE" -> if (feature == Feature.DUAL_DEVICE) manager?.setDualDevice(featureOn)
                 else if (feature >= 0) manager?.setFeature(feature, featureOn)
             "EQ" -> manager?.let { com.spizganed.quickbuds.widget.EqPresets.select(this, it, intent.getIntExtra(EXTRA_WIDGET_EQ, -1)) }
-            "TOUCH_LOCK" -> manager?.setTouchLock(!TouchLock.isOn(this))
+            "TOUCH_LOCK" -> manager?.setTouchLock(featureOn)
+            "SPATIAL" -> setSpatial(featureOn)
             else -> statusLog("<< UNKNOWN widget action: '$widgetAction'")
         }
+    }
+
+    private fun alreadySet(intent: Intent): Boolean = when (intent.getStringExtra(EXTRA_WIDGET_ACTION)) {
+        "ANC" -> intent.getStringExtra(EXTRA_WIDGET_ANC_MODE)?.let {
+            WidgetSettings.modeOf(this, it).key == WidgetSettings.modeOf(this, WidgetStateStore.read(this).shownAnc).key
+        } == true
+        "GAME_TOGGLE" -> intent.getBooleanExtra(EXTRA_WIDGET_GAME_MODE, false) == WidgetStateStore.read(this).gameMode
+        "TOUCH_LOCK" -> intent.getBooleanExtra(EXTRA_WIDGET_FEATURE_ON, false) == TouchLock.isOn(this)
+        "EQ" -> intent.getIntExtra(EXTRA_WIDGET_EQ, -1) == com.spizganed.quickbuds.widget.EqPresets.current(this)
+        else -> false
+    }
+
+    /**
+     * 3D audio from the tile, written as the app's row writes it. Turning it on with Hi-Res on drops Hi-Res:
+     * the caller asked first. Phone-made 3D audio: the caller has set the phone already.
+     */
+    private fun setSpatial(on: Boolean) {
+        val m = manager ?: return
+        val dropHires = on && m.featureStates[Feature.HIRES_CODEC] == 1 && !MainActivity.spatialSwitchOnly(this)
+        if (MainActivity.spatialByType(this)) {
+            m.setSpatialType(if (on) 1 else 0)
+            // Spatial first, then the codec, as HeyMelody sends them.
+            if (dropHires) handler.postDelayed({ manager?.setFeature(Feature.HIRES_CODEC, false) }, 300)
+        } else if (MainActivity.phoneSpatial(this)) {
+            if (dropHires) m.setFeature(Feature.HIRES_CODEC, false)
+        } else m.setFeature(Feature.SPATIAL_SOUND, on) // The manager adds the Hi-Res write.
     }
 
     /** True for [LIVE_UPDATE_MS] after a connect: the chip shows the levels also while the buds are still in the case (PR #82). */
@@ -776,10 +812,11 @@ class BudsService : Service(), BudsConnectionManager.Listener {
     /** A Test my earbuds run cut off earlier left settings changed: this link sets them back. */
     override fun onReady() {
         manager?.let { com.spizganed.quickbuds.ui.ModelTestRestore.start(this, it) }
-        val cmd = pendingWidgetCommand ?: return
-        pendingWidgetCommand = null
+        if (pendingWidgetCommands.isEmpty()) return
+        val commands = pendingWidgetCommands.values.toList()
+        pendingWidgetCommands.clear()
         handler.removeCallbacks(clearPendingWidgetCommand)
-        executeWidgetCommand(cmd)
+        commands.forEach(::executeWidgetCommand)
         if (shouldSleep()) scheduleLockSleep()
     }
 
@@ -1055,6 +1092,7 @@ class BudsService : Service(), BudsConnectionManager.Listener {
         const val EXTRA_WIDGET_ACTION = "widget_action"
         const val EXTRA_WIDGET_ANC_MODE = "widget_anc_mode"
         const val EXTRA_WIDGET_GAME_MODE = "widget_game_mode"
+        const val EXTRA_WIDGET_AUTOMATION = "widget_automation"
         /** FEATURE: the `0x0403` switch id and the value to write. */
         const val EXTRA_WIDGET_FEATURE = "widget_feature"
         const val EXTRA_WIDGET_FEATURE_ON = "widget_feature_on"

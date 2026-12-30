@@ -933,4 +933,6 @@
     <string name="anc_connect_last">Utolsó mód visszaállítása</string>
     <string name="settings_connect_popup_title">Csatlakozási felugró</string>
     <string name="settings_connect_popup_sub">Akkukártya megjelenítése csatlakozáskor</string>
+    <string name="settings_automation_title">Automatizálás</string>
+    <string name="settings_automation_sub">A Tasker és hasonló appok módosíthatják a fülhallgató beállításait</string>
 </resources>

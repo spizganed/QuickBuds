@@ -1029,4 +1029,6 @@
     <string name="anc_connect_last">Restore last mode</string>
     <string name="settings_connect_popup_title">Connection popup</string>
     <string name="settings_connect_popup_sub">Show battery card on connect</string>
+    <string name="settings_automation_title">Automation</string>
+    <string name="settings_automation_sub">Let Tasker and similar apps change earbud settings</string>
 </resources>

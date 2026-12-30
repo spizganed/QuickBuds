@@ -933,4 +933,6 @@
     <string name="anc_connect_last">Επαναφορά τελευταίας λειτουργίας</string>
     <string name="settings_connect_popup_title">Αναδυόμενο σύνδεσης</string>
     <string name="settings_connect_popup_sub">Εμφάνιση κάρτας μπαταρίας κατά τη σύνδεση</string>
+    <string name="settings_automation_title">Αυτοματισμοί</string>
+    <string name="settings_automation_sub">Το Tasker και παρόμοιες εφαρμογές αλλάζουν ρυθμίσεις των ακουστικών</string>
 </resources>

@@ -933,4 +933,6 @@
     <string name="anc_connect_last">Відновити останній режим</string>
     <string name="settings_connect_popup_title">Вікно підключення</string>
     <string name="settings_connect_popup_sub">Показувати картку батареї при підключенні</string>
+    <string name="settings_automation_title">Автоматизація</string>
+    <string name="settings_automation_sub">Дозволити Tasker і схожим застосункам змінювати налаштування навушників</string>
 </resources>

@@ -933,4 +933,6 @@
     <string name="anc_connect_last">Przywróć ostatni tryb</string>
     <string name="settings_connect_popup_title">Okno połączenia</string>
     <string name="settings_connect_popup_sub">Pokaż kartę baterii po połączeniu</string>
+    <string name="settings_automation_title">Automatyzacja</string>
+    <string name="settings_automation_sub">Pozwól Taskerowi i podobnym aplikacjom zmieniać ustawienia słuchawek</string>
 </resources>

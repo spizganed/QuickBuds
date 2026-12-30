@@ -935,4 +935,6 @@
     <string name="anc_connect_last">Pulihkan mode terakhir</string>
     <string name="settings_connect_popup_title">Popup koneksi</string>
     <string name="settings_connect_popup_sub">Tampilkan kartu baterai saat terhubung</string>
+    <string name="settings_automation_title">Otomatisasi</string>
+    <string name="settings_automation_sub">Izinkan Tasker dan aplikasi serupa mengubah setelan earbud</string>
 </resources>

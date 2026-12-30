@@ -37,9 +37,8 @@ object PhoneSpatial {
     }
 
     /** Opens the Holo Audio settings, or on other phones the Bluetooth settings. False when the page is missing. */
-    fun openSettings(c: Context): Boolean {
-        val intent = (if (writable()) Intent(SETTINGS_ACTION).addCategory(Intent.CATEGORY_DEFAULT).setPackage("com.android.settings")
-            else Intent(Settings.ACTION_BLUETOOTH_SETTINGS)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        return runCatching { c.startActivity(intent); true }.getOrDefault(false)
-    }
+    fun openSettings(c: Context): Boolean = runCatching { c.startActivity(settingsIntent()); true }.getOrDefault(false)
+
+    fun settingsIntent(): Intent = (if (writable()) Intent(SETTINGS_ACTION).addCategory(Intent.CATEGORY_DEFAULT).setPackage("com.android.settings")
+        else Intent(Settings.ACTION_BLUETOOTH_SETTINGS)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 }

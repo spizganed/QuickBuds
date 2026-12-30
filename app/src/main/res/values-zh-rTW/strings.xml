@@ -935,4 +935,6 @@
     <string name="anc_connect_last">恢復上次模式</string>
     <string name="settings_connect_popup_title">連線彈窗</string>
     <string name="settings_connect_popup_sub">連線時顯示電量卡片</string>
+    <string name="settings_automation_title">自動化</string>
+    <string name="settings_automation_sub">允許 Tasker 等應用程式變更耳機設定</string>
 </resources>

@@ -8,6 +8,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import com.spizganed.quickbuds.bluetooth.BudsService
+import com.spizganed.quickbuds.bluetooth.TouchLock
 import com.spizganed.quickbuds.bluetooth.WidgetActions
 import com.spizganed.quickbuds.ui.Haptics
 
@@ -16,7 +17,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == null || intent.action == WidgetActions.ACTION_NOOP) return
         // Every finger tap ticks at once, including a double tap's first one, which then waits.
-        Haptics.tick(context)
+        if (!intent.getBooleanExtra(WidgetActions.EXTRA_AUTOMATION, false)) Haptics.tick(context)
         handle(context, intent)
     }
 
@@ -36,7 +37,9 @@ class WidgetActionReceiver : BroadcastReceiver() {
         val feature = intent.getIntExtra(WidgetActions.EXTRA_FEATURE, -1)
         val eq = intent.getIntExtra(WidgetActions.EXTRA_EQ, -1)
         // The tap flips what the buds last reported; their 0x810D answer repaints the button.
-        val featureOn = !WidgetSettings.featureOn(context, feature)
+        val featureOn = intent.getBooleanExtra(WidgetActions.EXTRA_ON,
+            if (action == WidgetActions.ACTION_TOUCH_LOCK) !TouchLock.isOn(context) else !WidgetSettings.featureOn(context, feature))
+        val automation = intent.getBooleanExtra(WidgetActions.EXTRA_AUTOMATION, false)
 
         // A pick from a widget's mode list closes that list; the controls page stays, as after a T or A tap.
         if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) WidgetSettings.setListOpenedAt(context, widgetId, 0L)
@@ -70,7 +73,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
                 }
             }
             WidgetActions.ACTION_GAME_TOGGLE -> {
-                sendGameMode = !state.gameMode
+                sendGameMode = intent.getBooleanExtra(WidgetActions.EXTRA_ON, !state.gameMode)
                 shortAction = "GAME_TOGGLE"
             }
             WidgetActions.ACTION_FEATURE_TOGGLE -> {
@@ -82,6 +85,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
                 shortAction = "EQ"
             }
             WidgetActions.ACTION_TOUCH_LOCK -> shortAction = "TOUCH_LOCK"
+            WidgetActions.ACTION_SPATIAL -> shortAction = "SPATIAL"
             else -> {
                 Log.d("BudsWidget", "[RX] Unknown action, ignoring")
                 return
@@ -100,6 +104,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
             putExtra(BudsService.EXTRA_WIDGET_FEATURE, feature)
             putExtra(BudsService.EXTRA_WIDGET_FEATURE_ON, featureOn)
             putExtra(BudsService.EXTRA_WIDGET_EQ, eq)
+            putExtra(BudsService.EXTRA_WIDGET_AUTOMATION, automation)
         }
         // One path per tap: a running service gets both the broadcast and the start intent, and each sends the command.
         // Background service off: only a running service (the app is open) takes the broadcast.
@@ -114,6 +119,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
                 putExtra(BudsService.EXTRA_WIDGET_FEATURE, feature)
                 putExtra(BudsService.EXTRA_WIDGET_FEATURE_ON, featureOn)
                 putExtra(BudsService.EXTRA_WIDGET_EQ, eq)
+                putExtra(BudsService.EXTRA_WIDGET_AUTOMATION, automation)
             }
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
                 context.startForegroundService(serviceIntent)

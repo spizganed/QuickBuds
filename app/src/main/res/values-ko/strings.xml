@@ -933,4 +933,6 @@
     <string name="anc_connect_last">마지막 모드 복원</string>
     <string name="settings_connect_popup_title">연결 팝업</string>
     <string name="settings_connect_popup_sub">연결 시 배터리 카드 표시</string>
+    <string name="settings_automation_title">자동화</string>
+    <string name="settings_automation_sub">Tasker 등의 앱이 이어버드 설정을 바꾸도록 허용</string>
 </resources>

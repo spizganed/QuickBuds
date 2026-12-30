@@ -935,4 +935,6 @@
     <string name="anc_connect_last">คืนค่าโหมดล่าสุด</string>
     <string name="settings_connect_popup_title">ป๊อปอัปการเชื่อมต่อ</string>
     <string name="settings_connect_popup_sub">แสดงการ์ดแบตเตอรี่เมื่อเชื่อมต่อ</string>
+    <string name="settings_automation_title">ระบบอัตโนมัติ</string>
+    <string name="settings_automation_sub">ให้ Tasker และแอปที่คล้ายกันเปลี่ยนการตั้งค่าหูฟังได้</string>
 </resources>

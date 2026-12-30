@@ -1499,7 +1499,7 @@ class BudsConnectionManager(private val context: Context) {
             Capabilities.saveFirmware(context, v)
             calls += { it.onFirmware(v) }
         }
-        spatialType = intOrNull("spatialType")
+        spatialType = intOrNull("spatialType")?.also { Capabilities.saveSpatialType(context, it) }
         gameSoundType = intOrNull("gameSound")
         gameSoundTypes = ints("gameSounds").filterNotNull()
         headMotionType = intOrNull("head")

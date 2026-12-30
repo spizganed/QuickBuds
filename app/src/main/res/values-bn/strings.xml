@@ -933,4 +933,6 @@
     <string name="anc_connect_last">শেষ মোড ফিরিয়ে আনুন</string>
     <string name="settings_connect_popup_title">সংযোগ পপ-আপ</string>
     <string name="settings_connect_popup_sub">সংযুক্ত হলে ব্যাটারি কার্ড দেখান</string>
+    <string name="settings_automation_title">অটোমেশন</string>
+    <string name="settings_automation_sub">Tasker ও এ ধরনের অ্যাপকে ইয়ারবাডের সেটিংস বদলাতে দিন</string>
 </resources>

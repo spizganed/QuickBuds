@@ -933,4 +933,6 @@
     <string name="anc_connect_last">Laatste modus herstellen</string>
     <string name="settings_connect_popup_title">Verbindingspop-up</string>
     <string name="settings_connect_popup_sub">Batterijkaart tonen bij verbinden</string>
+    <string name="settings_automation_title">Automatisering</string>
+    <string name="settings_automation_sub">Tasker en vergelijkbare apps mogen oordopinstellingen wijzigen</string>
 </resources>

@@ -933,4 +933,6 @@
     <string name="anc_connect_last">Rétablir le dernier mode</string>
     <string name="settings_connect_popup_title">Fenêtre de connexion</string>
     <string name="settings_connect_popup_sub">Afficher la carte batterie à la connexion</string>
+    <string name="settings_automation_title">Automatisation</string>
+    <string name="settings_automation_sub">Autoriser Tasker et les applis similaires à modifier les réglages des écouteurs</string>
 </resources>

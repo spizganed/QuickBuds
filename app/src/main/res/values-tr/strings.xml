@@ -933,4 +933,6 @@
     <string name="anc_connect_last">Son modu geri yükle</string>
     <string name="settings_connect_popup_title">Bağlantı açılır penceresi</string>
     <string name="settings_connect_popup_sub">Bağlanınca pil kartı göster</string>
+    <string name="settings_automation_title">Otomasyon</string>
+    <string name="settings_automation_sub">Tasker ve benzeri uygulamalar kulaklık ayarlarını değiştirebilsin</string>
 </resources>

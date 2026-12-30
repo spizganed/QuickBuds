@@ -298,6 +298,26 @@
             </intent-filter>
         </activity>
 
+        <!-- The 3D audio tile with Hi-Res on asks first. Only the tile opens it. -->
+        <activity
+            android:name=".widget.SpatialConfirmActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.App.SheetHost" />
+
+        <service
+            android:name=".widget.SpatialTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_spatial"
+            android:label="@string/row_spatial_title"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <service
             android:name=".widget.OpenAppTileService"
             android:exported="true"
@@ -473,6 +493,15 @@
         <receiver
             android:name=".widget.WidgetActionReceiver"
             android:exported="false" />
+
+        <!-- Exported for Tasker and similar apps. It does nothing until Settings turns it on (docs/AUTOMATION.md). -->
+        <receiver
+            android:name=".widget.AutomationReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.spizganed.quickbuds.action.SET" />
+            </intent-filter>
+        </receiver>
 
     </application>
 

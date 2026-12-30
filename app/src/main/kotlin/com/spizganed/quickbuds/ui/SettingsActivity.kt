@@ -75,7 +75,8 @@ class SettingsActivity : Activity() {
             this, R.drawable.ic_popup, R.string.settings_connect_popup_title,
             R.string.settings_connect_popup_sub, connectPopupSw
         ) { connectPopupSw.performClick() }
-        section(R.string.problem_cat_connection, backgroundRow(this).also { background = it }, connectPopupRow)
+        section(R.string.problem_cat_connection, backgroundRow(this).also { background = it }, connectPopupRow,
+            toggle(R.drawable.ic_bolt, R.string.settings_automation_title, R.string.settings_automation_sub, KEY_AUTOMATION, false))
         section(R.string.anc_section,
             ancConnectRow,
             toggle(R.drawable.ic_anc, R.string.settings_anc_pick_title, R.string.settings_anc_pick_sub, KEY_ANC_PICK_FIRST, false),
@@ -268,6 +269,8 @@ class SettingsActivity : Activity() {
         /** Last active ANC mode reported by the earbuds, restored when [KEY_ANC_ON_CONNECT] is "last". */
         const val KEY_LAST_ANC_MODE = "lastAncMode"
         const val KEY_CONNECT_POPUP = "connectPopup"
+        /** Other apps may send [com.spizganed.quickbuds.widget.AutomationReceiver] commands. */
+        const val KEY_AUTOMATION = "automation"
         const val KEY_DEV_TOOLS_BUTTON = "devToolsButton"
     }
 }

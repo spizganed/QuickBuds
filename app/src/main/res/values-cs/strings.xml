@@ -933,4 +933,6 @@
     <string name="anc_connect_last">Obnovit poslední režim</string>
     <string name="settings_connect_popup_title">Okno po připojení</string>
     <string name="settings_connect_popup_sub">Zobrazit kartu baterie po připojení</string>
+    <string name="settings_automation_title">Automatizace</string>
+    <string name="settings_automation_sub">Povolit aplikaci Tasker a podobným měnit nastavení sluchátek</string>
 </resources>

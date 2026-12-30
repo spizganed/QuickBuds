@@ -30,4 +30,11 @@ object WidgetActions {
      * wrapped tap: the receiver waits for a second tap before running the action.
      */
     const val EXTRA_PAGE = "page"
+
+    /** 3D audio to [EXTRA_ON] (the 3D audio tile). */
+    const val ACTION_SPATIAL = "com.spizganed.quickbuds.action.SPATIAL"
+    /** The explicit target of a game mode, touch lock, feature or 3D audio action; without it the tap flips the state. */
+    const val EXTRA_ON = "on"
+    /** Sent by [com.spizganed.quickbuds.widget.AutomationReceiver]: no haptic tick, and a state that already holds sends nothing. */
+    const val EXTRA_AUTOMATION = "automation"
 }

@@ -7,15 +7,20 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.graphics.drawable.Icon
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import com.spizganed.quickbuds.R
 import com.spizganed.quickbuds.bluetooth.BudsService
+import com.spizganed.quickbuds.bluetooth.PhoneSpatial
 import com.spizganed.quickbuds.bluetooth.TouchLock
 import com.spizganed.quickbuds.bluetooth.WidgetActions
+import com.spizganed.quickbuds.protocol.Capabilities
 import com.spizganed.quickbuds.protocol.Feature
 import com.spizganed.quickbuds.protocol.RowRules
 import com.spizganed.quickbuds.ui.GestureModel
+import com.spizganed.quickbuds.ui.MainActivity
 import com.spizganed.quickbuds.ui.Rows
 import com.spizganed.quickbuds.ui.ThemeRes
 
@@ -69,7 +74,7 @@ abstract class LiveTileService : TrackedTileService() {
 
         /** Asks the system to repaint the tiles that are not listening now. */
         fun refresh(c: Context) {
-            for (cls in listOf(NoiseTileService::class.java, LowLatencyTileService::class.java, WindTileService::class.java, DualTileService::class.java, EqTileService::class.java, TouchLockTileService::class.java)) {
+            for (cls in listOf(NoiseTileService::class.java, LowLatencyTileService::class.java, WindTileService::class.java, DualTileService::class.java, SpatialTileService::class.java, EqTileService::class.java, TouchLockTileService::class.java)) {
                 runCatching { TileService.requestListeningState(c, ComponentName(c, cls)) }
             }
         }
@@ -156,8 +161,10 @@ abstract class SwitchTileService(private val label: Int, private val icon: Int) 
     override fun onClick() {
         if (!available()) return
         if (appClosed(this)) return openApp()
-        if (connected()) send(tap())
+        if (connected()) toggle()
     }
+
+    open fun toggle() = send(tap())
 }
 
 /** Low latency (game mode), as the widget's "ll" button. */
@@ -182,11 +189,45 @@ class DualTileService : SwitchTileService(R.string.row_dual_title, R.drawable.ic
     override fun tap() = Intent(WidgetActions.ACTION_FEATURE_TOGGLE).putExtra(WidgetActions.EXTRA_FEATURE, Feature.DUAL_DEVICE)
 }
 
+/**
+ * 3D audio on every model with the row: the buds' switch, their spatial type, or the phone's spatializer. Turning
+ * it on while Hi-Res would drop asks first ([SpatialConfirmActivity]).
+ */
+class SpatialTileService : SwitchTileService(R.string.row_spatial_title, R.drawable.ic_spatial) {
+    override fun available() = RowRules.SPATIAL in Rows.of(this)
+
+    override fun isOn() = when {
+        MainActivity.spatialByType(this) -> Capabilities.spatialType(this) != 0
+        MainActivity.phoneSpatial(this) -> PhoneSpatial.isOn(this)
+        else -> WidgetSettings.featureOn(this, Feature.SPATIAL_SOUND)
+    }
+
+    override fun tap() = Intent(WidgetActions.ACTION_SPATIAL).putExtra(WidgetActions.EXTRA_ON, !isOn())
+
+    override fun toggle() {
+        val on = !isOn()
+        if (on && WidgetSettings.featureOn(this, Feature.HIRES_CODEC) && !MainActivity.spatialSwitchOnly(this))
+            return launch(Intent(this, SpatialConfirmActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        if (MainActivity.spatialByType(this) || !MainActivity.phoneSpatial(this)) return send(tap())
+        // Phone-made: no buds write. A phone that ignores the switch opens its settings, as in the app.
+        if (!PhoneSpatial.writable()) return launch(PhoneSpatial.settingsIntent())
+        PhoneSpatial.set(this, on)
+        Handler(Looper.getMainLooper()).postDelayed({
+            if (PhoneSpatial.isOn(this) != on) runCatching { launch(PhoneSpatial.settingsIntent()) }
+            repaint()
+        }, 600)
+    }
+}
+
 /** Touch lock: the gestures do nothing ([TouchLock]). */
 class TouchLockTileService : SwitchTileService(R.string.sc_touch_lock_title, R.drawable.ic_gesture) {
-    override fun available() = RowRules.CONTROLS in Rows.of(this) && TouchLock.available(GestureModel.of(this))
+    override fun available() = offered(this)
     override fun isOn() = TouchLock.isOn(this)
     override fun tap() = Intent(WidgetActions.ACTION_TOUCH_LOCK)
+
+    companion object {
+        fun offered(c: Context) = RowRules.CONTROLS in Rows.of(c) && TouchLock.available(GestureModel.of(c))
+    }
 }
 
 /** Opens QuickBuds. */

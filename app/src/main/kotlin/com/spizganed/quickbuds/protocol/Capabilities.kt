@@ -23,6 +23,7 @@ object Capabilities {
     /** The last `0x810D` reply, as `id=value,...`. */
     private const val KEY_FEATURES = "lastFeatureStates"
     private const val KEY_FIRMWARE = "firmwareVersion"
+    private const val KEY_SPATIAL_TYPE = "spatialType"
     /** The buds answered the custom preset list read (`0x0122`). */
     private const val KEY_EQ_CUSTOM_READ = "eqCustomRead"
 
@@ -55,7 +56,12 @@ object Capabilities {
 
     /** Other buds: their product id, bitmap and reply go, so no saved row of the old buds shows ([RowRules]). */
     fun forget(context: Context) =
-        prefs(context).edit().remove(KEY_PRODUCT_ID).remove(KEY_COMMANDS).remove(KEY_FEATURES).remove(KEY_EQ_CUSTOM_READ).apply()
+        prefs(context).edit().remove(KEY_PRODUCT_ID).remove(KEY_COMMANDS).remove(KEY_FEATURES).remove(KEY_EQ_CUSTOM_READ).remove(KEY_SPATIAL_TYPE).apply()
+
+    /** The last spatial type the buds reported (0 off), for the 3D audio tile; 0 when never read. */
+    fun spatialType(context: Context): Int = prefs(context).getInt(KEY_SPATIAL_TYPE, 0)
+
+    fun saveSpatialType(context: Context, type: Int) = prefs(context).edit().putInt(KEY_SPATIAL_TYPE, type).apply()
 
     /** Switch [id] is on in the last `0x810D` reply. */
     fun featureOn(context: Context, id: Int): Boolean = reply(context)?.get(id) == 1

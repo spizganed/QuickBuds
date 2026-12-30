@@ -935,4 +935,6 @@
     <string name="anc_connect_last">पिछला मोड बहाल करें</string>
     <string name="settings_connect_popup_title">कनेक्शन पॉप-अप</string>
     <string name="settings_connect_popup_sub">कनेक्ट होने पर बैटरी कार्ड दिखाएँ</string>
+    <string name="settings_automation_title">ऑटोमेशन</string>
+    <string name="settings_automation_sub">Tasker और ऐसे ऐप्स को ईयरबड की सेटिंग बदलने दें</string>
 </resources>

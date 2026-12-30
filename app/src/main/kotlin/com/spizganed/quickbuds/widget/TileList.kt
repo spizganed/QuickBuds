@@ -25,6 +25,7 @@ object TileList {
         Entry(R.string.row_game_title, R.drawable.ic_tile_low_latency, LowLatencyTileService::class.java),
         Entry(R.string.row_wind_noise_title, R.drawable.ic_anc, WindTileService::class.java),
         Entry(R.string.row_dual_title, R.drawable.ic_devices, DualTileService::class.java),
+        Entry(R.string.row_spatial_title, R.drawable.ic_spatial, SpatialTileService::class.java),
         Entry(R.string.row_eq_title, R.drawable.ic_equalizer, EqTileService::class.java),
         Entry(R.string.sc_touch_lock_title, R.drawable.ic_gesture, TouchLockTileService::class.java),
         Entry(R.string.widget_open_app, R.drawable.ic_stat_buds, OpenAppTileService::class.java),
@@ -56,8 +57,10 @@ abstract class TrackedTileService : TileService() {
     override fun onTileRemoved() = TileList.setAdded(this, javaClass, false)
     override fun onStartListening() = TileList.setAdded(this, javaClass, true)
 
-    protected fun openApp() {
-        val intent = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    protected fun openApp() = launch(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+
+    /** Starts the activity of [intent] and closes the panel. */
+    protected fun launch(intent: Intent) {
         if (Build.VERSION.SDK_INT >= 34) {
             startActivityAndCollapse(PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE))
         } else {

@@ -933,4 +933,6 @@
     <string name="anc_connect_last">Restaurează ultimul mod</string>
     <string name="settings_connect_popup_title">Fereastră la conectare</string>
     <string name="settings_connect_popup_sub">Afișează cardul de baterie la conectare</string>
+    <string name="settings_automation_title">Automatizare</string>
+    <string name="settings_automation_sub">Permite aplicației Tasker și altora similare să schimbe setările căștilor</string>
 </resources>

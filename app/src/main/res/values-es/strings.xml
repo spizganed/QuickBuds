@@ -933,4 +933,6 @@
     <string name="anc_connect_last">Restaurar último modo</string>
     <string name="settings_connect_popup_title">Ventana de conexión</string>
     <string name="settings_connect_popup_sub">Mostrar tarjeta de batería al conectar</string>
+    <string name="settings_automation_title">Automatización</string>
+    <string name="settings_automation_sub">Permite que Tasker y apps similares cambien los ajustes de los auriculares</string>
 </resources>
