@@ -352,7 +352,7 @@
     <string name="about_kofi_desc">Поддержать на Ko-fi</string>
     <string name="about_github_desc">Исходный код на GitHub</string>
     <string name="about_license_title">Лицензия</string>
-    <string name="about_license_body">QuickBuds — свободное ПО под лицензией GNU General Public License v3.0. Оно основано на открытых работах по обратной разработке OppoPodsManager, OppoPods и Pods-Protocol-Reverse-Engineering; полный список благодарностей на GitHub.</string>
+    <string name="about_license_body">QuickBuds — свободное ПО под лицензией GNU General Public License v3.0. Полный список благодарностей на GitHub.</string>
     <string name="theme_builtin">Темы</string>
     <string name="theme_auto">Как в системе</string>
     <string name="theme_auto_sub">%1$s в светлом режиме, %2$s в тёмном</string>

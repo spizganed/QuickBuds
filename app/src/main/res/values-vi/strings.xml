@@ -352,7 +352,7 @@
     <string name="about_kofi_desc">Ủng hộ trên Ko-fi</string>
     <string name="about_github_desc">Mã nguồn trên GitHub</string>
     <string name="about_license_title">Giấy phép</string>
-    <string name="about_license_body">QuickBuds là phần mềm tự do theo Giấy phép Công cộng GNU v3.0. Ứng dụng dựa trên kết quả dịch ngược công khai của OppoPodsManager, OppoPods và Pods-Protocol-Reverse-Engineering; ghi công đầy đủ có trên GitHub.</string>
+    <string name="about_license_body">QuickBuds là phần mềm tự do theo Giấy phép Công cộng GNU v3.0. Ghi công đầy đủ có trên GitHub.</string>
     <string name="theme_builtin">Giao diện</string>
     <string name="theme_auto">Theo hệ thống</string>
     <string name="theme_auto_sub">%1$s ở chế độ sáng, %2$s ở chế độ tối</string>

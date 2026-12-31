@@ -11,11 +11,9 @@ package com.spizganed.quickbuds.protocol
 /**
  * OPPO / OnePlus / realme earbud RFCOMM protocol constants.
  *
- * PROVENANCE — almost nothing here was documented by the vendor. The command
- * numbers and payload shapes are reverse-engineered, and the main source is
- * Zhaoyi-ya/OppoPodsManager (https://github.com/Zhaoyi-ya/OppoPodsManager),
- * with additional framing details from
- * Star-ZER0/Pods-Protocol-Reverse-Engineering.
+ * PROVENANCE: the vendor documents nothing. The command numbers and payload shapes rest on our own captures,
+ * device tests, user reports, the vendor apps and firmware. Early references: Zhaoyi-ya/OppoPodsManager
+ * (https://github.com/Zhaoyi-ya/OppoPodsManager) and Star-ZER0/Pods-Protocol-Reverse-Engineering.
  *
  * READ docs/OPPO-PROTOCOL.md BEFORE EDITING THIS FILE. It documents the frame layout,
  * every known command, the ANC set-vs-notify trap, and the assumptions that were

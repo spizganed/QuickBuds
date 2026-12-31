@@ -352,7 +352,7 @@
     <string name="about_kofi_desc">Auf Ko-fi unterstützen</string>
     <string name="about_github_desc">Quellcode auf GitHub</string>
     <string name="about_license_title">Lizenz</string>
-    <string name="about_license_body">QuickBuds ist freie Software unter der GNU General Public License v3.0. Es baut auf der offenen Reverse-Engineering-Arbeit von OppoPodsManager, OppoPods und Pods-Protocol-Reverse-Engineering auf; alle Credits stehen auf GitHub.</string>
+    <string name="about_license_body">QuickBuds ist freie Software unter der GNU General Public License v3.0. Alle Credits stehen auf GitHub.</string>
     <string name="theme_builtin">Themes</string>
     <string name="theme_auto">Wie System</string>
     <string name="theme_auto_sub">%1$s im hellen Modus, %2$s im dunklen Modus</string>

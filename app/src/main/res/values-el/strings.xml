@@ -352,7 +352,7 @@
     <string name="about_kofi_desc">Υποστήριξη στο Ko-fi</string>
     <string name="about_github_desc">Πηγαίος κώδικας στο GitHub</string>
     <string name="about_license_title">Άδεια</string>
-    <string name="about_license_body">Το QuickBuds είναι ελεύθερο λογισμικό με άδεια GNU General Public License v3.0. Βασίζεται στην ανοιχτή δουλειά αντίστροφης μηχανικής των OppoPodsManager, OppoPods και Pods-Protocol-Reverse-Engineering· οι πλήρεις ευχαριστίες βρίσκονται στο GitHub.</string>
+    <string name="about_license_body">Το QuickBuds είναι ελεύθερο λογισμικό με άδεια GNU General Public License v3.0. Οι πλήρεις ευχαριστίες βρίσκονται στο GitHub.</string>
     <string name="theme_builtin">Θέματα</string>
     <string name="theme_auto">Όπως το σύστημα</string>
     <string name="theme_auto_sub">%1$s σε φωτεινή λειτουργία, %2$s σε σκοτεινή</string>

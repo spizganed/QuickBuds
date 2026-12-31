@@ -85,10 +85,12 @@ Everything to build and release QuickBuds is in this repository, except the sign
 
 ## Credits
 
-The first protocol hints came from [OppoPodsManager](https://github.com/Zhaoyi-ya/OppoPodsManager),
-[Pods-Protocol-Reverse-Engineering](https://github.com/Star-ZER0/Pods-Protocol-Reverse-Engineering) and
-[OppoPods](https://github.com/Leaf-lsgtky/OppoPods). Today each fact in OPPO-PROTOCOL.md rests on a capture, a device test
-or the vendor apps, studied for interoperability only. The PC app uses [Tauri](https://tauri.app) and
+The OPPO, OnePlus and realme protocol in [OPPO-PROTOCOL.md](./docs/OPPO-PROTOCOL.md) comes from my own Bluetooth captures and
+device tests, hundreds of user reports, and the vendor apps and firmware, studied for interoperability only. In the first days I also used
+[OppoPodsManager](https://github.com/Zhaoyi-ya/OppoPodsManager), [OppoPods](https://github.com/Leaf-lsgtky/OppoPods) and
+[Pods-Protocol-Reverse-Engineering](https://github.com/Star-ZER0/Pods-Protocol-Reverse-Engineering) as a reference.
+
+The PC app uses [Tauri](https://tauri.app) and
 [tray-icon](https://github.com/tauri-apps/tray-icon). Fonts: [Doto](https://github.com/oliverlalan/Doto) and
 [Google Sans Flex](https://github.com/googlefonts/googlesans-flex) (SIL Open Font License 1.1).
 The Soundcore support is a port of [OpenSCQ30](https://github.com/Oppzippy/OpenSCQ30) by Kyle Scheuing (GPL-3.0).
