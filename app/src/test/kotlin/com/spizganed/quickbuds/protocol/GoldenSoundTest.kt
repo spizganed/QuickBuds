@@ -6,6 +6,9 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class GoldenSoundTest {
+    @Test fun frequencyPhaseDelayAndCsv() = SoundChecks.filters()
+    @Test fun externalMeasurementsAndCsv() = SoundChecks.measurements()
+
     private fun gain(g: Float) = floatArrayOf(1f, 0f, 0f, g, 0f, 0f)
 
     @Test fun signedGainSurvivesRadarClipping() {

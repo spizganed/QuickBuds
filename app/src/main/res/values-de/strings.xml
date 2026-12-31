@@ -479,6 +479,12 @@
     <string name="sound_spatial_note">Die Ohrhörer erzeugen den Raumklang. Nur der Schaltzustand ist bekannt. Verzögerungen und Filter pro Kanal sind unbekannt.</string>
     <string name="sound_dynamic">Dynamischer Klang</string>
     <string name="sound_dynamic_note">Letzte bekannte Werte (−5 bis +5). Bandgrenzen und Verstärkung in dB sind unbekannt.</string>
+    <string name="sound_phase">Nur Profilfilter. L = links, R = rechts. Phase (°) und Gruppenlaufzeit (ms).</string>
+    <string name="sound_ab">Externe Messungen A/B</string>
+    <string name="sound_ab_note">Dasselbe Ohr vor (A) und nach (B) einer Änderung laden. Sitz, Lautstärke und Frequenzen gleich halten. Phase erfordert eine gemeinsame Zeitreferenz.</string>
+    <string name="sound_file_error">Zugriff und Format prüfen. Gleiche Frequenzen in Hz, dB und optional Grad mit Dezimalpunkt verwenden.</string>
+    <string name="sound_estimate">Experimentelle Schätzung</string>
+    <string name="sound_estimate_note">Referenz von Arclet Sound. Annahme je Band einzeln ab null 1,2–1,7 dB pro Schritt. Kein Messwert deiner Ohrhörer.</string>
     <string name="pnc_title">Personalisierte Geräuschunterdrückung</string>
     <string name="pnc_sub">Auf deine Gehörgänge und den Sitz abgestimmt</string>
     <string name="pnc_wear">Setze zuerst beide Ohrhörer ein</string>

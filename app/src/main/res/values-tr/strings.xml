@@ -479,6 +479,12 @@
     <string name="sound_spatial_note">Uzamsal sesi kulaklıklar oluşturur. Yalnızca anahtarın durumu bilinir. Kanal gecikmeleri ve filtreleri bilinmiyor.</string>
     <string name="sound_dynamic">Dinamik ses</string>
     <string name="sound_dynamic_note">Son bilinen seviyeler (−5 ile +5). Bant sınırları ve dB cinsinden kazanç bilinmiyor.</string>
+    <string name="sound_phase">Yalnızca profil filtreleri. L = sol, R = sağ. Faz (°) ve grup gecikmesi (ms).</string>
+    <string name="sound_ab">Harici ölçümler A/B</string>
+    <string name="sound_ab_note">Aynı kulağın tek değişiklik öncesi (A) ve sonrası (B) ölçümlerini yükleyin. Yerleşim, ses ve frekanslar aynı olmalı. Faz ortak zaman referansı gerektirir.</string>
+    <string name="sound_file_error">Erişimi ve biçimi kontrol edin. Aynı Hz değerlerini, dB ve isteğe bağlı dereceyi ondalık noktayla kullanın.</string>
+    <string name="sound_estimate">Deneysel tahmin</string>
+    <string name="sound_estimate_note">Kaynak Arclet Sound. Her bant için ayrı ayrı sıfırdan adım başına 1,2–1,7 dB varsayılır. Kulaklığınızda ölçülmedi.</string>
     <string name="pnc_title">Kişiselleştirilmiş gürültü engelleme</string>
     <string name="pnc_sub">Kulak kanallarınıza ve oturmaya göre ayarlanır</string>
     <string name="pnc_wear">Önce iki kulaklığı da takın</string>

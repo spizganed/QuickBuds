@@ -479,6 +479,12 @@
     <string name="sound_spatial_note">Prostorový zvuk vytvářejí sluchátka. Známý je jen stav přepínače. Zpoždění a filtry kanálů nejsou známy.</string>
     <string name="sound_dynamic">Dynamický zvuk</string>
     <string name="sound_dynamic_note">Poslední známé úrovně (−5 až +5). Hranice pásem a zisk v dB nejsou známy.</string>
+    <string name="sound_phase">Pouze filtry profilu. L = levé, R = pravé. Fáze (°) a skupinové zpoždění (ms).</string>
+    <string name="sound_ab">Externí měření A/B</string>
+    <string name="sound_ab_note">Načtěte stejné ucho před (A) a po (B) jedné změně. Zachovejte usazení, hlasitost a frekvence. Fáze vyžaduje společnou časovou referenci.</string>
+    <string name="sound_file_error">Zkontrolujte přístup a formát. Použijte stejné frekvence v Hz, dB a volitelně stupně s desetinnou tečkou.</string>
+    <string name="sound_estimate">Experimentální odhad</string>
+    <string name="sound_estimate_note">Zdroj Arclet Sound. Předpoklad 1,2–1,7 dB na krok od nuly pro každé pásmo zvlášť. Nejde o měření vašich sluchátek.</string>
     <string name="pnc_title">Personalizované potlačení hluku</string>
     <string name="pnc_sub">Přizpůsobené vašim zvukovodům a nasazení</string>
     <string name="pnc_wear">Nejdřív si nasaďte obě sluchátka</string>

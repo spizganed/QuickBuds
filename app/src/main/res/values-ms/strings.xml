@@ -479,6 +479,12 @@
     <string name="sound_spatial_note">Fon telinga menghasilkan bunyi ruang. Hanya status suis diketahui. Lengahan dan penapis setiap saluran tidak diketahui.</string>
     <string name="sound_dynamic">Audio dinamik</string>
     <string name="sound_dynamic_note">Tahap terakhir yang diketahui (−5 hingga +5). Had jalur dan gandaan dalam dB tidak diketahui.</string>
+    <string name="sound_phase">Penapis profil sahaja. L = kiri, R = kanan. Fasa (°) dan lengah kumpulan (ms).</string>
+    <string name="sound_ab">Ukuran luaran A/B</string>
+    <string name="sound_ab_note">Muatkan ukuran telinga yang sama sebelum (A) dan selepas (B) mengubah satu tetapan. Kekalkan kedudukan, kelantangan dan frekuensi. Fasa memerlukan rujukan masa yang sama.</string>
+    <string name="sound_file_error">Semak akses dan format fail. Gunakan Hz yang sepadan, dB dan darjah pilihan dengan titik perpuluhan.</string>
+    <string name="sound_estimate">Anggaran percubaan</string>
+    <string name="sound_estimate_note">Rujukan Arclet Sound. Andaian 1.2–1.7 dB setiap langkah dari sifar untuk setiap jalur secara berasingan. Belum diukur pada fon telinga anda.</string>
     <string name="pnc_title">Pembatalan bunyi bising diperibadikan</string>
     <string name="pnc_sub">Disesuaikan dengan saluran telinga dan kesesuaian</string>
     <string name="pnc_wear">Pakai kedua-dua fon telinga dahulu</string>

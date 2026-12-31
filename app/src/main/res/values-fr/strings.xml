@@ -479,6 +479,12 @@
     <string name="sound_spatial_note">Les écouteurs créent le son spatial. Seul le réglage marche/arrêt est connu. Les délais et filtres par canal restent inconnus.</string>
     <string name="sound_dynamic">Audio dynamique</string>
     <string name="sound_dynamic_note">Derniers niveaux connus (−5 à +5). Les limites de bande et le gain en dB restent inconnus.</string>
+    <string name="sound_phase">Filtres du profil seuls. L = gauche, R = droite. Phase (°) et retard de groupe (ms).</string>
+    <string name="sound_ab">Mesures externes A/B</string>
+    <string name="sound_ab_note">Charger la même oreille avant (A) et après (B) un seul changement. Garder le même placement, volume et fréquences. La phase exige une référence temporelle commune.</string>
+    <string name="sound_file_error">Vérifiez accès et format. Utilisez les mêmes fréquences en Hz, les dB et les degrés facultatifs avec un point décimal.</string>
+    <string name="sound_estimate">Estimation expérimentale</string>
+    <string name="sound_estimate_note">Référence Arclet Sound. Hypothèse de 1,2 à 1,7 dB par cran depuis zéro pour chaque bande isolée. Aucune mesure de vos écouteurs.</string>
     <string name="pnc_title">Réduction de bruit personnalisée</string>
     <string name="pnc_sub">Adaptée à vos conduits auditifs et au maintien</string>
     <string name="pnc_wear">Portez d\'abord les deux écouteurs</string>

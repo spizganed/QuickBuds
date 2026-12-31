@@ -479,6 +479,12 @@
     <string name="sound_spatial_note">A térhangzást a fülhallgató hozza létre. Csak a kapcsoló állapota ismert. A csatornák késleltetése és szűrői ismeretlenek.</string>
     <string name="sound_dynamic">Dinamikus hang</string>
     <string name="sound_dynamic_note">Legutóbbi ismert szintek (−5 és +5 között). A sávhatárok és az erősítés dB-ben nem ismertek.</string>
+    <string name="sound_phase">Csak a profil szűrői. L = bal, R = jobb. Fázis (°) és csoportkésés (ms).</string>
+    <string name="sound_ab">Külső mérések A/B</string>
+    <string name="sound_ab_note">Ugyanazon fül méréseit töltse be egy módosítás előtt (A) és után (B). Az illeszkedés, hangerő és frekvenciák maradjanak azonosak. A fázishoz közös időalap kell.</string>
+    <string name="sound_file_error">Ellenőrizze a hozzáférést és a formátumot. Azonos Hz értékek, dB és opcionális fok, tizedesponttal.</string>
+    <string name="sound_estimate">Kísérleti becslés</string>
+    <string name="sound_estimate_note">Forrás az Arclet Sound. Sávonként külön nullától lépésenként 1,2–1,7 dB a feltételezés. Nem a saját fülhallgató mérése.</string>
     <string name="pnc_title">Személyre szabott zajszűrés</string>
     <string name="pnc_sub">A hallójáratodhoz és az illeszkedéshez igazítva</string>
     <string name="pnc_wear">Előbb tedd be mindkét fülhallgatót</string>

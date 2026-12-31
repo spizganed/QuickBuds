@@ -481,6 +481,12 @@
     <string name="sound_spatial_note">耳机负责处理空间音频。只能查看开关状态，各声道的延迟和滤波器未知。</string>
     <string name="sound_dynamic">动态音频</string>
     <string name="sound_dynamic_note">上次已知的级别（−5 至 +5）。频段边界和增益（dB）未知。</string>
+    <string name="sound_phase">仅限配置文件滤波器。L = 左耳，R = 右耳。相位 (°) 和群延迟 (ms)。</string>
+    <string name="sound_ab">外部测量 A/B</string>
+    <string name="sound_ab_note">载入同一只耳朵在更改一项设置之前 (A) 和之后 (B) 的测量结果。保持佩戴方式、音量和频率一致。相位需要共同的时间基准。</string>
+    <string name="sound_file_error">请检查文件访问权限和格式。请使用相同的频率 (Hz)、dB 和可选的角度，小数点用英文句点。</string>
+    <string name="sound_estimate">实验性估算</string>
+    <string name="sound_estimate_note">参考 Arclet Sound。假设每个频段单独从零开始每调一级改变 1.2–1.7 dB。并非您的耳机的实测值。</string>
     <string name="pnc_title">个性化降噪</string>
     <string name="pnc_sub">根据你的耳道和佩戴情况调整</string>
     <string name="pnc_wear">请先佩戴好两只耳机</string>

@@ -479,6 +479,12 @@
     <string name="sound_spatial_note">Hörlurarna skapar rumsljudet. Bara reglagets läge är känt. Fördröjning och filter per kanal är okända.</string>
     <string name="sound_dynamic">Dynamiskt ljud</string>
     <string name="sound_dynamic_note">Senast kända nivåer (−5 till +5). Bandgränser och förstärkning i dB är okända.</string>
+    <string name="sound_phase">Endast profilfilter. L = vänster, R = höger. Fas (°) och gruppfördröjning (ms).</string>
+    <string name="sound_ab">Externa mätningar A/B</string>
+    <string name="sound_ab_note">Läs in samma öra före (A) och efter (B) en ändring. Behåll passform, volym och frekvenser. Fas kräver samma tidsreferens.</string>
+    <string name="sound_file_error">Kontrollera åtkomst och format. Använd samma frekvenser i Hz, dB och valfritt grader med decimalpunkt.</string>
+    <string name="sound_estimate">Experimentell uppskattning</string>
+    <string name="sound_estimate_note">Källa Arclet Sound. Antar 1,2–1,7 dB per steg från noll för varje band separat. Inte uppmätt på dina hörlurar.</string>
     <string name="pnc_title">Personlig brusreducering</string>
     <string name="pnc_sub">Anpassad efter dina hörselgångar och passform</string>
     <string name="pnc_wear">Sätt först i båda hörlurarna</string>

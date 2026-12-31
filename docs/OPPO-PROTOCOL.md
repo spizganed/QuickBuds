@@ -1214,6 +1214,9 @@ by the phone), 12 hearing values, 168 bytes of ear-scan data. A hearing value is
   mid and high control levels (§17). These can come from a read, push or acknowledged edit. Zero is a
   level, separate from the switch. The known messages give no mapping to crossover frequencies, gain
   curves, dynamics or spatial delays. The panel never adds these levels to the profile response.
+- [Sound details](SOUND-DETAILS.md) also documents the per-Hz filter calculations, phase, group delay,
+  CSV and external A/B measurements. The optional Air7 Pro step estimates come from a third-party
+  report linked there. They are separate from the protocol fields, measurements and profile data.
 - A refused write (`0x840D` or `0x840E` with a non-zero status) ends the step `[VENDOR]`. Status `08` or `09`: audio plays. `0F`: another connected device is busy; the OnePlus Buds 3 sent it to a hearing-test start (report #248) `[CAPTURE]`. Reports #279 and #280 (Buds 3, Windows) show the same refusal with both buds in the ears, also with dual connection off (#280: status `11=00`). The cause is not known: it needs a capture of the vendor app's ear scan on the Buds 3. The Buds Pro 3 (#150) and Buds 4 (#260) start the test with dual connection on `[CAPTURE]`.
 - The OPPO Enco Air5 Pro refuses an ear-scan start (`0x040D 04 01 <id>`) with status `01` on Windows (6 times, report #44). The cause is unknown. The wear state is a guess `[CAPTURE]`.
 - `0x040F 01` in the capture is an unrelated camera feature.

@@ -19,6 +19,7 @@ import com.spizganed.quickbuds.protocol.ModelCatalog
 import com.spizganed.quickbuds.protocol.OpoProtocol
 import com.spizganed.quickbuds.protocol.Feature
 import com.spizganed.quickbuds.protocol.GoldenOps
+import com.spizganed.quickbuds.protocol.FilterResponse
 
 /**
  * Golden Sound (OPPO-PROTOCOL.md §20): the on/off switch, the profiles kept on this phone (a tap applies
@@ -38,7 +39,7 @@ class GoldenSoundActivity : Activity(), BudsConnectionManager.Listener {
     private lateinit var radar: HearingRadarView
     private lateinit var radarCard: LinearLayout
     private lateinit var details: SoundDetails
-    private var selectedBands: List<GoldenSound.Band>? = null
+    private var ears: Pair<FilterResponse.Ear, FilterResponse.Ear>? = null
     private var showScan = false
     /** The ear the radar shows: 0 left, 1 right (one ear at a time reads better). */
     private var ear = 0
@@ -121,7 +122,7 @@ class GoldenSoundActivity : Activity(), BudsConnectionManager.Listener {
     private fun clearCurves() {
         hearingCurves.clear()
         scanCurves.clear()
-        selectedBands = null
+        ears = null
     }
 
     private fun readProfile() {
@@ -152,13 +153,12 @@ class GoldenSoundActivity : Activity(), BudsConnectionManager.Listener {
         val h = hearingCurves[activeUid]
         val s = scanCurves[activeUid]
         showScan = s != null || GoldenSound.records(this).any { it.uid == activeUid && it.scan.isNotEmpty() }
-        fun bands(side: Int) = h?.let {
-            GoldenSound.bands(if (side == 0) it.first else it.second,
-                if (side == 0) s?.second else s?.third, s?.first ?: 0, showScan)
+        ears = h?.let {
+            FilterResponse.Ear(it.first, s?.second, s?.first ?: 0, showScan) to
+                FilterResponse.Ear(it.second, s?.third, s?.first ?: 0, showScan)
         }
-        val left = bands(0)
-        val right = bands(1)
-        selectedBands = if (ear == 0) left else right
+        val left = ears?.first?.let { GoldenSound.bands(it) }
+        val right = ears?.second?.let { GoldenSound.bands(it) }
         paintDetails()
         val both = if (left == null || right == null) loadRadar() else {
             val l = GoldenSound.radar(left)
@@ -169,7 +169,13 @@ class GoldenSoundActivity : Activity(), BudsConnectionManager.Listener {
         radar.values = both?.get(ear) ?: return
     }
 
-    private fun paintDetails() = details.paint(manager, ear, selectedBands, showScan)
+    private fun paintDetails() = details.paint(manager, ear, ears, showScan)
+
+    @Deprecated("Legacy result API for this platform Activity")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        details.files.result(requestCode, if (resultCode == RESULT_OK) data?.data else null)
+    }
 
     override fun onEqState() = paintDetails()
 

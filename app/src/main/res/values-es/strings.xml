@@ -479,6 +479,12 @@
     <string name="sound_spatial_note">Los auriculares crean el efecto espacial. Solo se conoce el estado del interruptor. Se desconocen los retardos y filtros por canal.</string>
     <string name="sound_dynamic">Audio dinámico</string>
     <string name="sound_dynamic_note">Últimos niveles conocidos (−5 a +5). Se desconocen los límites de cada banda y la ganancia en dB.</string>
+    <string name="sound_phase">Solo filtros del perfil. L = izquierdo, R = derecho. Fase (°) y retardo de grupo (ms).</string>
+    <string name="sound_ab">Mediciones externas A/B</string>
+    <string name="sound_ab_note">Carga mediciones del mismo oído antes (A) y después (B) de cambiar un solo ajuste. Mantén el sellado, volumen y frecuencias. La fase requiere una referencia de tiempo común.</string>
+    <string name="sound_file_error">Revisa el acceso y el formato. Usa las mismas frecuencias en Hz, dB y grados opcionales con punto decimal.</string>
+    <string name="sound_estimate">Estimación experimental</string>
+    <string name="sound_estimate_note">Referencia de Arclet Sound. Supone de 1.2 a 1.7 dB por paso desde cero en cada banda aislada. Es una aproximación sin medir tus audífonos.</string>
     <string name="pnc_title">Cancelación de ruido personalizada</string>
     <string name="pnc_sub">Ajustada a tus conductos auditivos y al ajuste</string>
     <string name="pnc_wear">Ponte primero los dos auriculares</string>

@@ -586,6 +586,12 @@
     <string name="sound_spatial_note">The earbuds create the spatial effect. Only the switch is known. Channel delays and filters are unknown.</string>
     <string name="sound_dynamic">Dynamic audio</string>
     <string name="sound_dynamic_note">Last known levels (−5 to +5). Band edges and gain in dB are unknown.</string>
+    <string name="sound_phase">Profile filters only. L = left, R = right. Phase (°) and group delay (ms).</string>
+    <string name="sound_ab">External measurements A/B</string>
+    <string name="sound_ab_note">Load the same ear before (A) and after (B) changing one setting. Match fit, volume and frequencies. Phase requires shared timing.</string>
+    <string name="sound_file_error">Check file access and format. Use matching Hz, dB and optional degrees with a decimal point.</string>
+    <string name="sound_estimate">Experimental estimate</string>
+    <string name="sound_estimate_note">Arclet Sound reference. Assumes 1.2–1.7 dB per step from zero for each band alone. Not measured on your earbuds.</string>
     <string name="pnc_title">Personalized noise cancellation</string>
     <string name="pnc_sub">Tuned to your ear canals and fit</string>
     <string name="pnc_wear">Wear both earbuds first</string>

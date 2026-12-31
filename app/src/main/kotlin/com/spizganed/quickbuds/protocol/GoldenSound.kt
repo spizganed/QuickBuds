@@ -70,39 +70,17 @@ object GoldenSound {
     private val AXIS_SCALE = floatArrayOf(7.5f, 15f, 15f, 12.5f, 12.5f, 7.5f)
 
     /** The summed response of biquads (a0 a1 a2 b0 b1 b2 each) at [freq], in dB. */
-    fun responseDb(c: FloatArray, fs: Int, freq: Int): Double? {
-        if (c.isEmpty() || c.size % 6 != 0 || freq <= 0 || freq >= fs / 2.0) return null
-        val w = 2 * Math.PI * freq / fs
-        var db = 0.0
-        for (k in c.indices step 6) {
-            fun mag(x0: Float, x1: Float, x2: Float): Double {
-                val re = x0 + x1 * Math.cos(w) + x2 * Math.cos(2 * w)
-                val im = -x1 * Math.sin(w) - x2 * Math.sin(2 * w)
-                return Math.hypot(re, im)
-            }
-            val den = mag(c[k], c[k + 1], c[k + 2])
-            val num = mag(c[k + 3], c[k + 4], c[k + 5])
-            if (den <= 0 || num <= 0) return null
-            db += 20 * Math.log10(num / den)
-        }
-        return db.takeIf { it.isFinite() }
-    }
+    fun responseDb(c: FloatArray, fs: Int, freq: Int): Double? = FilterResponse.at(c, fs, freq)?.db
 
     /** Keep the signed response before the radar removes the sign and clips the radius. */
     data class Band(val hz: Int, val hearing: Double?, val scan: Double?, val total: Double?)
 
     fun bands(hearing: FloatArray, scan: FloatArray?, scanFs: Int, expectScan: Boolean): List<Band> =
-        AXES.map { hz ->
-            val test = responseDb(hearing, 44100, hz)
-            val ear = scan?.let { responseDb(it, scanFs, hz) }
-            val total = when {
-                test == null -> null
-                ear != null -> test + ear
-                expectScan || scan != null -> null
-                else -> test
-            }
-            Band(hz, test, ear, total)
-        }
+        bands(FilterResponse.Ear(hearing, scan, scanFs, expectScan))
+
+    fun bands(ear: FilterResponse.Ear): List<Band> = AXES.map { hz ->
+        Band(hz, ear.hearing(hz)?.db, ear.scan(hz)?.db, ear.total(hz)?.db)
+    }
 
     /** Preserve the existing hearing-only preview while the scan is pending. */
     fun radar(bands: List<Band>): FloatArray? {

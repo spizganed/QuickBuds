@@ -481,6 +481,12 @@
     <string name="sound_spatial_note">หูฟังสร้างเสียงเชิงพื้นที่ ทราบเพียงสถานะเปิดหรือปิด ไม่ทราบค่าหน่วงเวลาและตัวกรองของแต่ละช่อง</string>
     <string name="sound_dynamic">เสียงไดนามิก</string>
     <string name="sound_dynamic_note">ระดับล่าสุดที่ทราบ (−5 ถึง +5) ไม่ทราบขอบเขตของแต่ละย่านและอัตราขยายเป็น dB</string>
+    <string name="sound_phase">เฉพาะตัวกรองโปรไฟล์ L = ซ้าย R = ขวา เฟส (°) และความหน่วงกลุ่ม (ms)</string>
+    <string name="sound_ab">การวัดภายนอก A/B</string>
+    <string name="sound_ab_note">โหลดผลวัดหูข้างเดียวกันก่อน (A) และหลัง (B) เปลี่ยนการตั้งค่าเพียงอย่างเดียว คงตำแหน่ง ระดับเสียงและความถี่เดิม การวัดเฟสต้องใช้เวลาอ้างอิงเดียวกัน</string>
+    <string name="sound_file_error">ตรวจสอบสิทธิ์และรูปแบบไฟล์ ใช้ค่า Hz ที่ตรงกัน ตามด้วย dB และองศา (ถ้ามี) ใช้จุดทศนิยม</string>
+    <string name="sound_estimate">ค่าประมาณทดลอง</string>
+    <string name="sound_estimate_note">อ้างอิง Arclet Sound โดยสมมติว่าแต่ละย่านที่ปรับแยกกันเปลี่ยน 1.2–1.7 dB ต่อขั้นจากศูนย์ ยังไม่ได้วัดจากหูฟังของคุณ</string>
     <string name="pnc_title">การตัดเสียงรบกวนเฉพาะบุคคล</string>
     <string name="pnc_sub">ปรับตามช่องหูและการสวมใส่ของคุณ</string>
     <string name="pnc_wear">สวมหูฟังทั้งสองข้างก่อน</string>

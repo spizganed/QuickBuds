@@ -481,6 +481,12 @@
     <string name="sound_spatial_note">耳機負責處理空間音訊。只能查看開關狀態，各聲道的延遲和濾波器未知。</string>
     <string name="sound_dynamic">動態音訊</string>
     <string name="sound_dynamic_note">上次已知的等級（−5 至 +5）。頻段邊界和增益（dB）未知。</string>
+    <string name="sound_phase">僅限設定檔濾波器。L = 左耳，R = 右耳。相位 (°) 和群延遲 (ms)。</string>
+    <string name="sound_ab">外部量測 A/B</string>
+    <string name="sound_ab_note">載入同一耳在變更一項設定之前 (A) 和之後 (B) 的量測結果。保持配戴方式、音量和頻率一致。相位需要共同的時間基準。</string>
+    <string name="sound_file_error">請檢查檔案存取權限和格式。請使用相同的頻率 (Hz)、dB 和選填的角度，小數點請用英文句點。</string>
+    <string name="sound_estimate">實驗性估算</string>
+    <string name="sound_estimate_note">參考 Arclet Sound。假設每個頻段單獨從零開始每調一級改變 1.2–1.7 dB。並非您的耳機的實測值。</string>
     <string name="pnc_title">個人化降噪</string>
     <string name="pnc_sub">依你的耳道和配戴情況調整</string>
     <string name="pnc_wear">請先配戴好兩隻耳機</string>

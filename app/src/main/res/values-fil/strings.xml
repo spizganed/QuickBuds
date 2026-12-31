@@ -479,6 +479,12 @@
     <string name="sound_spatial_note">Ang mga earbud ang gumagawa ng spatial na tunog. Tanging estado ng switch ang alam. Hindi alam ang delay at mga filter ng bawat channel.</string>
     <string name="sound_dynamic">Dynamic na audio</string>
     <string name="sound_dynamic_note">Huling alam na mga antas (−5 hanggang +5). Hindi alam ang mga hangganan ng banda at gain sa dB.</string>
+    <string name="sound_phase">Mga filter lang ng profile. L = kaliwa, R = kanan. Phase (°) at group delay (ms).</string>
+    <string name="sound_ab">Mga panlabas na sukat A/B</string>
+    <string name="sound_ab_note">I-load ang sukat ng iisang tainga bago (A) at pagkatapos (B) baguhin ang isang setting. Panatilihin ang lapat, volume at mga frequency. Kailangan ng iisang batayan ng oras para sa phase.</string>
+    <string name="sound_file_error">Tingnan ang access at format ng file. Gumamit ng parehong Hz, dB at opsyonal na degree na may decimal point.</string>
+    <string name="sound_estimate">Eksperimental na tantiya</string>
+    <string name="sound_estimate_note">Batay sa Arclet Sound. Ipinapalagay na 1.2–1.7 dB bawat hakbang mula sa zero sa bawat hiwalay na banda. Hindi sinukat sa iyong earbuds.</string>
     <string name="pnc_title">Personalized noise cancellation</string>
     <string name="pnc_sub">Iniangkop sa iyong tainga at sa pagkakasuot</string>
     <string name="pnc_wear">Isuot muna ang parehong earbud</string>
