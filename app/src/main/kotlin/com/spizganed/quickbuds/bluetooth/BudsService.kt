@@ -715,7 +715,8 @@ class BudsService : Service(), BudsConnectionManager.Listener {
         connectPopupShown = true
         val prefs = getSharedPreferences(ThemeRes.PREFS_NAME, MODE_PRIVATE)
         if (!prefs.getBoolean(SettingsActivity.KEY_CONNECT_POPUP, false)) return
-        if (QuickBudsApp.mainForeground) return
+        // On any page: a tap on the popup opens the main screen, which ended a running earbuds test.
+        if (QuickBudsApp.foreground) return
         val st = WidgetStateStore.read(this)
         if (listOf(st.leftBattery, st.caseBattery, st.rightBattery).none { it in 0..100 }) {
             connectPopupShown = false

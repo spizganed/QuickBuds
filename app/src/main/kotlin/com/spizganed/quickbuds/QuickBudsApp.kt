@@ -97,14 +97,14 @@ class QuickBudsApp : Application() {
         // because colours are applied at inflation (ThemeRes.select), not afterwards.
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityResumed(a: Activity) {
-                if (a is com.spizganed.quickbuds.ui.MainActivity) mainForeground = true
+                foreground = true
                 ThemeRes.fadeInFromSnapshot(a)
                 if (ThemeRes.isStale(a)) ThemeRes.recreateFaded(a)
             }
             override fun onActivityCreated(a: Activity, b: Bundle?) {}
             override fun onActivityStarted(a: Activity) { started++ }
             override fun onActivityPaused(a: Activity) {
-                if (a is com.spizganed.quickbuds.ui.MainActivity) mainForeground = false
+                foreground = false
             }
             override fun onActivityStopped(a: Activity) {
                 // Background service off: leaving the app (no activity visible) stops the service.
@@ -206,8 +206,8 @@ class QuickBudsApp : Application() {
     companion object {
         /** Subfolder of Download holding crash reports (and the Dev Tools log exports). */
         const val PUBLIC_DIR = "QuickBuds"
-        /** True while [com.spizganed.quickbuds.ui.MainActivity] is resumed in the foreground. */
-        @Volatile var mainForeground = false
+        /** True while a page of the app is resumed in the foreground. */
+        @Volatile var foreground = false
             private set
     }
 }
