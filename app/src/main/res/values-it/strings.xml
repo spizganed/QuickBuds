@@ -470,6 +470,21 @@
     <string name="test_busy_other_device">Gli auricolari sono occupati con un altro dispositivo connesso. Metti in pausa il suo audio o scollegalo, poi riprova.</string>
     <string name="golden_again">Riprova</string>
     <string name="golden_boost">Amplificazione</string>
+    <string name="sound_details">Dettagli audio</string>
+    <string name="sound_test">Test</string>
+    <string name="sound_scan">Scan</string>
+    <string name="sound_total">Totale</string>
+    <string name="sound_no_filters">Nessun filtro del profilo ricevuto.</string>
+    <string name="sound_gain_note">Guadagno calcolato del filtro. + amplifica, − attenua. Un trattino indica dati mancanti.</string>
+    <string name="sound_spatial_note">Gli auricolari creano il suono spaziale. È noto solo lo stato del comando. Ritardi e filtri per canale sono sconosciuti.</string>
+    <string name="sound_dynamic">Audio dinamico</string>
+    <string name="sound_dynamic_note">Ultimi livelli noti (da −5 a +5). Limiti delle bande e guadagno in dB sconosciuti.</string>
+    <string name="sound_phase">Solo filtri del profilo. L = sinistra, R = destra. Fase (°) e ritardo di gruppo (ms).</string>
+    <string name="sound_ab">Misure esterne A/B</string>
+    <string name="sound_ab_note">Carica le misure dello stesso orecchio prima (A) e dopo (B) una modifica. Mantieni posizione, volume e frequenze. La fase richiede un riferimento temporale comune.</string>
+    <string name="sound_file_error">Verifica accesso e formato. Usa le stesse frequenze in Hz, dB e gradi facoltativi con punto decimale.</string>
+    <string name="sound_estimate">Stima sperimentale</string>
+    <string name="sound_estimate_note">Riferimento Arclet Sound. Si ipotizzano 1,2–1,7 dB per passo da zero per ogni banda isolata. Nessuna misura sui tuoi auricolari.</string>
     <string name="pnc_title">Cancellazione del rumore personalizzata</string>
     <string name="pnc_sub">Adattata ai tuoi condotti uditivi e alla vestibilità</string>
     <string name="pnc_wear">Indossa prima entrambi gli auricolari</string>

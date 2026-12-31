@@ -470,6 +470,21 @@
     <string name="test_busy_other_device">Căștile sunt ocupate cu alt dispozitiv conectat. Pune pe pauză sunetul acestuia sau deconectează-l, apoi încearcă din nou.</string>
     <string name="golden_again">Încearcă din nou</string>
     <string name="golden_boost">Amplificare</string>
+    <string name="sound_details">Detalii sunet</string>
+    <string name="sound_test">Test</string>
+    <string name="sound_scan">Scanare</string>
+    <string name="sound_total">Total</string>
+    <string name="sound_no_filters">Nu au fost primite filtrele profilului.</string>
+    <string name="sound_gain_note">Câștig calculat al filtrului. + amplifică, − atenuează. O linie indică date lipsă.</string>
+    <string name="sound_spatial_note">Căștile creează sunetul spațial. Se cunoaște doar starea comutatorului. Întârzierile și filtrele pe canal sunt necunoscute.</string>
+    <string name="sound_dynamic">Sunet dinamic</string>
+    <string name="sound_dynamic_note">Ultimele niveluri cunoscute (−5 până la +5). Limitele benzilor și câștigul în dB sunt necunoscute.</string>
+    <string name="sound_phase">Doar filtrele profilului. L = stânga, R = dreapta. Fază (°) și întârziere de grup (ms).</string>
+    <string name="sound_ab">Măsurători externe A/B</string>
+    <string name="sound_ab_note">Încarcă aceeași ureche înainte (A) și după (B) o singură modificare. Păstrează poziția, volumul și frecvențele. Faza cere o referință de timp comună.</string>
+    <string name="sound_file_error">Verifică accesul și formatul. Folosește aceleași frecvențe în Hz, dB și opțional grade cu punct zecimal.</string>
+    <string name="sound_estimate">Estimare experimentală</string>
+    <string name="sound_estimate_note">Sursă Arclet Sound. Se presupun 1,2–1,7 dB pe pas de la zero pentru fiecare bandă separat. Fără măsurători pe căștile tale.</string>
     <string name="pnc_title">Anularea personalizată a zgomotului</string>
     <string name="pnc_sub">Adaptată canalelor auditive și potrivirii</string>
     <string name="pnc_wear">Pune mai întâi ambele căști</string>

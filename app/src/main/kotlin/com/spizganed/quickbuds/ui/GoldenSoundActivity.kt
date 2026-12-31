@@ -19,6 +19,7 @@ import com.spizganed.quickbuds.protocol.ModelCatalog
 import com.spizganed.quickbuds.protocol.OpoProtocol
 import com.spizganed.quickbuds.protocol.Feature
 import com.spizganed.quickbuds.protocol.GoldenOps
+import com.spizganed.quickbuds.protocol.FilterResponse
 
 /**
  * Golden Sound (OPPO-PROTOCOL.md §20): the on/off switch, the profiles kept on this phone (a tap applies
@@ -37,6 +38,9 @@ class GoldenSoundActivity : Activity(), BudsConnectionManager.Listener {
     private var testSheet: GoldenTestSheet? = null
     private lateinit var radar: HearingRadarView
     private lateinit var radarCard: LinearLayout
+    private lateinit var details: SoundDetails
+    private var ears: Pair<FilterResponse.Ear, FilterResponse.Ear>? = null
+    private var showScan = false
     /** The ear the radar shows: 0 left, 1 right (one ear at a time reads better). */
     private var ear = 0
     /** Filters per record uid, read from the buds for the graph: hearing (left, right), ear scan (fs, left, right). */
@@ -48,12 +52,14 @@ class GoldenSoundActivity : Activity(), BudsConnectionManager.Listener {
             manager = (service as BudsService.LocalBinder).getService().manager
             manager?.addListener(this@GoldenSoundActivity)
             manager?.featureStates?.let { onFeatureStates(it) }
-            manager?.golden(GoldenOps.readActive())
+            readProfile()
             lock()
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
             manager = null
+            clearCurves()
+            paintDetails()
         }
     }
 
@@ -90,6 +96,8 @@ class GoldenSoundActivity : Activity(), BudsConnectionManager.Listener {
             (it.layoutParams as? LinearLayout.LayoutParams)?.topMargin = ThemeRes.dp(this, SettingRowFactory.CARD_GAP)
         })
 
+        details = SoundDetails(this, ::paintDetails)
+        root.addView(details.card)
         root.addView(SettingRowFactory.sectionLabel(this, R.string.golden_profiles))
         list = SettingRowFactory.splitList(this)
         root.addView(list)
@@ -111,6 +119,21 @@ class GoldenSoundActivity : Activity(), BudsConnectionManager.Listener {
         setContentView(SettingRowFactory.page(root))
     }
 
+    private fun clearCurves() {
+        hearingCurves.clear()
+        scanCurves.clear()
+        ears = null
+    }
+
+    private fun readProfile() {
+        clearCurves()
+        manager?.takeIf { it.isConnected() }?.let {
+            it.golden(GoldenOps.readActive())
+            it.requestFullStatus()
+        }
+        paintDetails()
+    }
+
     /** Asks the buds for the active record's filters (queries only, as HeyMelody's result screen). */
     private fun requestCurves() {
         val r = GoldenSound.records(this).firstOrNull { it.uid == activeUid } ?: return
@@ -128,14 +151,33 @@ class GoldenSoundActivity : Activity(), BudsConnectionManager.Listener {
     /** Until the buds' filters arrive, the last radar drawn for this record (saved on the phone). */
     private fun paintRadar() {
         val h = hearingCurves[activeUid]
-        val both = if (h != null) {
-            val s = scanCurves[activeUid]
-            listOf(GoldenSound.radar(h.first, s?.second, s?.first ?: 44100),
-                GoldenSound.radar(h.second, s?.third, s?.first ?: 44100)).also { saveRadar(it) }
-        } else loadRadar()
+        val s = scanCurves[activeUid]
+        showScan = s != null || GoldenSound.records(this).any { it.uid == activeUid && it.scan.isNotEmpty() }
+        ears = h?.let {
+            FilterResponse.Ear(it.first, s?.second, s?.first ?: 0, showScan) to
+                FilterResponse.Ear(it.second, s?.third, s?.first ?: 0, showScan)
+        }
+        val left = ears?.first?.let { GoldenSound.bands(it) }
+        val right = ears?.second?.let { GoldenSound.bands(it) }
+        paintDetails()
+        val both = if (left == null || right == null) loadRadar() else {
+            val l = GoldenSound.radar(left)
+            val r = GoldenSound.radar(right)
+            if (l == null || r == null) null else listOf(l, r).also { saveRadar(it) }
+        }
         radarCard.visibility = if (both == null) android.view.View.GONE else android.view.View.VISIBLE
         radar.values = both?.get(ear) ?: return
     }
+
+    private fun paintDetails() = details.paint(manager, ear, ears, showScan)
+
+    @Deprecated("Legacy result API for this platform Activity")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        details.files.result(requestCode, if (resultCode == RESULT_OK) data?.data else null)
+    }
+
+    override fun onEqState() = paintDetails()
 
     private val prefs get() = getSharedPreferences(ThemeRes.PREFS_NAME, Context.MODE_PRIVATE)
 
@@ -205,9 +247,12 @@ class GoldenSoundActivity : Activity(), BudsConnectionManager.Listener {
         if (bound) unbindService(connection)
         bound = false
         manager = null
+        clearCurves()
+        paintDetails()
     }
 
     override fun onFeatureStates(states: Map<Int, Int>) {
+        paintDetails()
         val v = states[Feature.GOLDEN_SOUND] ?: return
         toggle.setFromBuds(v == 1)
     }
@@ -226,8 +271,12 @@ class GoldenSoundActivity : Activity(), BudsConnectionManager.Listener {
 
     override fun onGoldenActive(uid: Int, name: String, values: IntArray) {
         activeUid = uid
-        if (GoldenSound.records(this).none { it.uid == uid })
+        val old = GoldenSound.records(this).firstOrNull { it.uid == uid }
+        if (old == null || !old.values.contentEquals(values)) {
+            hearingCurves.remove(uid)
+            scanCurves.remove(uid)
             GoldenSound.put(this, GoldenSound.Record(uid, name, values, ByteArray(0), 0))
+        }
         paintList()
         paintRadar()
         // The ear-scan curves follow when the ear-scan read (`0x811E`) fills the record in (onGoldenActiveScan).
@@ -235,9 +284,14 @@ class GoldenSoundActivity : Activity(), BudsConnectionManager.Listener {
     }
 
     override fun onGoldenActiveScan(uid: Int, data: ByteArray) {
-        val r = GoldenSound.records(this).firstOrNull { it.uid == uid && it.scan.isEmpty() } ?: return
+        val r = GoldenSound.records(this).firstOrNull { it.uid == uid } ?: return
+        if (r.scan.contentEquals(data)) return
+        scanCurves.remove(uid)
         GoldenSound.put(this, GoldenSound.Record(r.uid, r.name, r.values, data, r.descId))
-        if (uid == activeUid) radar.post { requestCurves() }
+        if (uid == activeUid) {
+            paintRadar()
+            radar.post { requestCurves() }
+        }
     }
 
     override fun onGoldenCurves(uid: Int, scan: Boolean, fs: Int, left: FloatArray, right: FloatArray) {
@@ -250,7 +304,13 @@ class GoldenSoundActivity : Activity(), BudsConnectionManager.Listener {
     override fun onEarScan(uid: Int, data: ByteArray) { testSheet?.earScan(uid, data) }
     override fun onGoldenFilter(uid: Int, enhanceType: Int) { testSheet?.filter(uid, enhanceType) }
 
-    override fun onConnected(connected: Boolean) = lock()
+    override fun onConnected(connected: Boolean) {
+        if (connected) readProfile() else {
+            clearCurves()
+            paintDetails()
+        }
+        lock()
+    }
     override fun onBattery(
         left: Int?, case: Int?, right: Int?,
         chargingLeft: Boolean, chargingCase: Boolean, chargingRight: Boolean

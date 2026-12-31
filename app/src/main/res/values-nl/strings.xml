@@ -470,6 +470,21 @@
     <string name="test_busy_other_device">Je oordopjes zijn bezig met een ander verbonden apparaat. Pauzeer daar de audio of verbreek de verbinding en probeer het opnieuw.</string>
     <string name="golden_again">Opnieuw proberen</string>
     <string name="golden_boost">Versterking</string>
+    <string name="sound_details">Geluidsdetails</string>
+    <string name="sound_test">Test</string>
+    <string name="sound_scan">Scan</string>
+    <string name="sound_total">Totaal</string>
+    <string name="sound_no_filters">Geen profielfilters ontvangen.</string>
+    <string name="sound_gain_note">Berekende filterversterking. + versterkt, − dempt. Een streepje betekent dat gegevens ontbreken.</string>
+    <string name="sound_spatial_note">De oordopjes maken het ruimtelijke geluid. Alleen de schakelstand is bekend. Vertragingen en filters per kanaal zijn onbekend.</string>
+    <string name="sound_dynamic">Dynamische audio</string>
+    <string name="sound_dynamic_note">Laatst bekende niveaus (−5 tot +5). Bandgrenzen en versterking in dB zijn onbekend.</string>
+    <string name="sound_phase">Alleen profielfilters. L = links, R = rechts. Fase (°) en groepsvertraging (ms).</string>
+    <string name="sound_ab">Externe metingen A/B</string>
+    <string name="sound_ab_note">Laad hetzelfde oor vóór (A) en na (B) één wijziging. Houd pasvorm, volume en frequenties gelijk. Fase vereist dezelfde tijdreferentie.</string>
+    <string name="sound_file_error">Controleer toegang en formaat. Gebruik gelijke frequenties in Hz, dB en optioneel graden met een decimale punt.</string>
+    <string name="sound_estimate">Experimentele schatting</string>
+    <string name="sound_estimate_note">Bron Arclet Sound. Aanname per afzonderlijke band vanaf nul 1,2–1,7 dB per stap. Geen meting van je oordopjes.</string>
     <string name="pnc_title">Persoonlijke ruisonderdrukking</string>
     <string name="pnc_sub">Afgestemd op je gehoorgangen en pasvorm</string>
     <string name="pnc_wear">Doe eerst beide oordopjes in</string>

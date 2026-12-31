@@ -470,6 +470,21 @@
     <string name="test_busy_other_device">Os seus fones estão ocupados com outro dispositivo conectado. Pause o áudio dele ou desconecte-o e tente novamente.</string>
     <string name="golden_again">Tentar novamente</string>
     <string name="golden_boost">Reforço</string>
+    <string name="sound_details">Detalhes do som</string>
+    <string name="sound_test">Teste</string>
+    <string name="sound_scan">Leitura</string>
+    <string name="sound_total">Total</string>
+    <string name="sound_no_filters">Nenhum filtro de perfil recebido.</string>
+    <string name="sound_gain_note">Ganho calculado do filtro. + amplifica e − atenua. Um traço indica dados ausentes.</string>
+    <string name="sound_spatial_note">Os fones criam o som espacial. Só o estado do interruptor é conhecido. Os atrasos e filtros por canal são desconhecidos.</string>
+    <string name="sound_dynamic">Áudio dinâmico</string>
+    <string name="sound_dynamic_note">Últimos níveis conhecidos (−5 a +5). Limites das bandas e ganho em dB desconhecidos.</string>
+    <string name="sound_phase">Apenas filtros do perfil. L = esquerdo, R = direito. Fase (°) e atraso de grupo (ms).</string>
+    <string name="sound_ab">Medições externas A/B</string>
+    <string name="sound_ab_note">Carregue medições do mesmo ouvido antes (A) e depois (B) de um único ajuste. Mantenha vedação, volume e frequências. A fase requer referência de tempo comum.</string>
+    <string name="sound_file_error">Verifique o acesso e o formato. Use frequências iguais em Hz, dB e graus opcionais com ponto decimal.</string>
+    <string name="sound_estimate">Estimativa experimental</string>
+    <string name="sound_estimate_note">Referência do Arclet Sound. Supõe 1,2–1,7 dB por passo a partir de zero por banda isolada. Sem medição nos seus fones.</string>
     <string name="pnc_title">Cancelamento de ruído personalizado</string>
     <string name="pnc_sub">Ajustado aos seus canais auditivos e ao encaixe</string>
     <string name="pnc_wear">Coloque primeiro os dois fones</string>

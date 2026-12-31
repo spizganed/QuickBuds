@@ -470,6 +470,21 @@
     <string name="test_busy_other_device">Навушники зайняті іншим підключеним пристроєм. Призупиніть на ньому звук або від\'єднайте його та спробуйте ще раз.</string>
     <string name="golden_again">Спробувати ще</string>
     <string name="golden_boost">Підсилення</string>
+    <string name="sound_details">Відомості про звук</string>
+    <string name="sound_test">Тест</string>
+    <string name="sound_scan">Скан</string>
+    <string name="sound_total">Разом</string>
+    <string name="sound_no_filters">Фільтри профілю не отримано.</string>
+    <string name="sound_gain_note">Обчислене підсилення фільтра. + підсилює, − послаблює. Риска означає відсутність даних.</string>
+    <string name="sound_spatial_note">Навушники створюють просторовий звук. Відомий лише стан перемикача. Затримки й фільтри каналів невідомі.</string>
+    <string name="sound_dynamic">Динамічний звук</string>
+    <string name="sound_dynamic_note">Останні відомі рівні (від −5 до +5). Межі смуг і підсилення в дБ невідомі.</string>
+    <string name="sound_phase">Лише фільтри профілю. L = ліве, R = праве. Фаза (°) і групова затримка (мс).</string>
+    <string name="sound_ab">Зовнішні вимірювання A/B</string>
+    <string name="sound_ab_note">Завантажте виміри одного вуха до (A) і після (B) зміни одного параметра. Зберігайте посадку, гучність і частоти. Для фази потрібен спільний відлік часу.</string>
+    <string name="sound_file_error">Перевірте доступ і формат. Потрібні однакові частоти в Гц, дБ і за наявності градуси. Десятковий роздільник — крапка.</string>
+    <string name="sound_estimate">Експериментальна оцінка</string>
+    <string name="sound_estimate_note">За даними Arclet Sound. Припускаємо 1,2–1,7 дБ на крок від нуля для кожної смуги окремо. На ваших навушниках не вимірювали.</string>
     <string name="pnc_title">Персональне шумозаглушення</string>
     <string name="pnc_sub">Налаштоване під ваші слухові канали й посадку</string>
     <string name="pnc_wear">Спершу вдягніть обидва навушники</string>

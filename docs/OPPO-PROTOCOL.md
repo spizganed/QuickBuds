@@ -1228,6 +1228,20 @@ by the phone), 12 hearing values, 168 bytes of ear-scan data. A hearing value is
 | Filters | `0x0116 0C <12 values> <id>` → `00 <id> 04 <count LE> <packet> <enhance type> <floats>`; `0x011F A8 00 <scan> <id>` → `00 <id> 04 <rate LE> <count LE> <packet> <floats>` |
 
 - Floats are little endian, left ear first, then right. A count is a multiple of 12. They are biquads `a0 a1 a2 b0 b1 b2`: 60 floats = 5 per ear, 72 = 6. The `0x0116` filter rate is 44100.
+- **Android → Hearing profile → Sound details.** For the selected ear the table evaluates the same filters as
+  the radar at 80, 250, 1200, 2400, 4800 and 10000 Hz. It keeps the signed gain before the radar takes
+  its absolute value and clips it. Each section contributes `20 log10(|B| / |A|)` dB. The ear scan uses
+  its reported rate. When a scan is expected the total waits for both filters. Missing values show a
+  dash. A saved polygon cannot recover the sign. These figures describe the profile even when switched
+  off. They exclude other effects and are neither hearing thresholds nor measured sound pressure.
+- On realme models with `spatialToggle` the same panel shows the 3D and, where present, Hi-Res switches
+  independently (§18). On `bassBands: 3` models it shows the dynamic sound switch and last known low,
+  mid and high control levels (§17). These can come from a read, push or acknowledged edit. Zero is a
+  level, separate from the switch. The known messages give no mapping to crossover frequencies, gain
+  curves, dynamics or spatial delays. The panel never adds these levels to the profile response.
+- [Sound details](SOUND-DETAILS.md) also documents the per-Hz filter calculations, phase, group delay,
+  CSV and external A/B measurements. The optional Air7 Pro step estimates come from a third-party
+  report linked there. They are separate from the protocol fields, measurements and profile data.
 - A refused write (`0x840D` or `0x840E` with a non-zero status) ends the step `[VENDOR]`. Status `08` or `09`: audio plays. `0F`: another connected device is busy; the OnePlus Buds 3 sent it to a hearing-test start (report #248) `[CAPTURE]`. Reports #279 and #280 (Buds 3, Windows) show the same refusal with both buds in the ears, also with dual connection off (#280: status `11=00`). The cause is not known: it needs a capture of the vendor app's ear scan on the Buds 3. The Buds Pro 3 (#150) and Buds 4 (#260) start the test with dual connection on `[CAPTURE]`.
 - The OPPO Enco Air5 Pro refuses an ear-scan start (`0x040D 04 01 <id>`) with status `01` on Windows (6 times, report #44). The cause is unknown. The wear state is a guess `[CAPTURE]`.
 - `0x040F 01` in the capture is an unrelated camera feature.

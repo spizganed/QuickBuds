@@ -470,6 +470,21 @@
     <string name="test_busy_other_device">Słuchawki są zajęte przez inne połączone urządzenie. Wstrzymaj na nim dźwięk lub je odłącz i spróbuj ponownie.</string>
     <string name="golden_again">Spróbuj ponownie</string>
     <string name="golden_boost">Wzmocnienie</string>
+    <string name="sound_details">Szczegóły dźwięku</string>
+    <string name="sound_test">Test</string>
+    <string name="sound_scan">Skan</string>
+    <string name="sound_total">Suma</string>
+    <string name="sound_no_filters">Nie odebrano filtrów profilu.</string>
+    <string name="sound_gain_note">Obliczone wzmocnienie filtra. + wzmacnia, − tłumi. Kreska oznacza brak danych.</string>
+    <string name="sound_spatial_note">Słuchawki tworzą dźwięk przestrzenny. Znany jest tylko stan przełącznika. Opóźnienia i filtry kanałów są nieznane.</string>
+    <string name="sound_dynamic">Dźwięk dynamiczny</string>
+    <string name="sound_dynamic_note">Ostatnie znane poziomy (od −5 do +5). Granice pasm i wzmocnienie w dB są nieznane.</string>
+    <string name="sound_phase">Tylko filtry profilu. L = lewe, R = prawe. Faza (°) i opóźnienie grupowe (ms).</string>
+    <string name="sound_ab">Pomiary zewnętrzne A/B</string>
+    <string name="sound_ab_note">Wczytaj to samo ucho przed (A) i po (B) jednej zmianie. Zachowaj ułożenie, głośność i częstotliwości. Faza wymaga wspólnego odniesienia czasowego.</string>
+    <string name="sound_file_error">Sprawdź dostęp i format. Użyj tych samych częstotliwości w Hz, dB i opcjonalnie stopni z kropką dziesiętną.</string>
+    <string name="sound_estimate">Szacunek eksperymentalny</string>
+    <string name="sound_estimate_note">Źródło Arclet Sound. Założono 1,2–1,7 dB na krok od zera dla każdego pasma osobno. To nie pomiar Twoich słuchawek.</string>
     <string name="pnc_title">Spersonalizowana redukcja szumów</string>
     <string name="pnc_sub">Dopasowana do kanałów słuchowych i ułożenia</string>
     <string name="pnc_wear">Najpierw załóż obie słuchawki</string>

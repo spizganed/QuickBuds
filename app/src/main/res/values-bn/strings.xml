@@ -470,6 +470,21 @@
     <string name="test_busy_other_device">আপনার ইয়ারবাড অন্য একটি সংযুক্ত ডিভাইসে ব্যস্ত। সেটির অডিও থামান বা সংযোগ বিচ্ছিন্ন করুন, তারপর আবার চেষ্টা করুন।</string>
     <string name="golden_again">আবার চেষ্টা করুন</string>
     <string name="golden_boost">বুস্ট</string>
+    <string name="sound_details">শব্দের বিবরণ</string>
+    <string name="sound_test">পরীক্ষা</string>
+    <string name="sound_scan">স্ক্যান</string>
+    <string name="sound_total">মোট</string>
+    <string name="sound_no_filters">প্রোফাইলের ফিল্টার পাওয়া যায়নি।</string>
+    <string name="sound_gain_note">ফিল্টার থেকে গণনা করা গেইন। + বাড়ায়, − কমায়। ড্যাশ মানে তথ্য নেই।</string>
+    <string name="sound_spatial_note">ইয়ারবাড স্থানিক শব্দ তৈরি করে। শুধু সুইচের অবস্থা জানা যায়। প্রতি চ্যানেলের বিলম্ব ও ফিল্টার অজানা।</string>
+    <string name="sound_dynamic">ডায়নামিক অডিও</string>
+    <string name="sound_dynamic_note">সর্বশেষ জানা মাত্রা (−5 থেকে +5)। ব্যান্ডের সীমা ও dB-তে গেইন অজানা।</string>
+    <string name="sound_phase">শুধু প্রোফাইল ফিল্টার। L = বাম, R = ডান। ফেজ (°) এবং গ্রুপ ডিলে (ms)।</string>
+    <string name="sound_ab">বাহ্যিক পরিমাপ A/B</string>
+    <string name="sound_ab_note">একটি সেটিং বদলানোর আগে (A) ও পরে (B) একই কানের পরিমাপ লোড করুন। ফিট, ভলিউম ও ফ্রিকোয়েন্সি একই রাখুন। ফেজের জন্য একই সময়ের রেফারেন্স দরকার।</string>
+    <string name="sound_file_error">ফাইলের অনুমতি ও বিন্যাস দেখুন। একই Hz, dB ও ঐচ্ছিক ডিগ্রি লিখুন। দশমিক বিন্দু ব্যবহার করুন।</string>
+    <string name="sound_estimate">পরীক্ষামূলক অনুমান</string>
+    <string name="sound_estimate_note">Arclet Sound অনুযায়ী প্রতিটি ব্যান্ড আলাদাভাবে শূন্য থেকে প্রতি ধাপে 1.2–1.7 dB ধরে হিসাব করা হয়েছে। আপনার ইয়ারবাডে মাপা হয়নি।</string>
     <string name="pnc_title">ব্যক্তিগত নয়েজ ক্যান্সেলেশন</string>
     <string name="pnc_sub">আপনার কানের গঠন ও ফিট অনুযায়ী</string>
     <string name="pnc_wear">আগে দুটি ইয়ারবাডই পরুন</string>

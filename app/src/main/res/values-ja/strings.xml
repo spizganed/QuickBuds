@@ -470,6 +470,21 @@
     <string name="test_busy_other_device">イヤホンが別の接続中のデバイスで使用中です。そのデバイスの音声を一時停止するか接続を解除してから、もう一度お試しください。</string>
     <string name="golden_again">再試行</string>
     <string name="golden_boost">ブースト</string>
+    <string name="sound_details">サウンドの詳細</string>
+    <string name="sound_test">テスト</string>
+    <string name="sound_scan">スキャン</string>
+    <string name="sound_total">合計</string>
+    <string name="sound_no_filters">プロファイルのフィルターを受信していません。</string>
+    <string name="sound_gain_note">フィルターから計算したゲインです。+ は増幅、− は減衰、長い横線はデータなしを示します。</string>
+    <string name="sound_spatial_note">空間オーディオはイヤホンで処理されます。確認できるのはオン・オフのみです。各チャンネルの遅延とフィルターは不明です。</string>
+    <string name="sound_dynamic">ダイナミックオーディオ</string>
+    <string name="sound_dynamic_note">最後に確認したレベル（−5～+5）。帯域の境界とゲイン（dB）は不明です。</string>
+    <string name="sound_phase">プロファイルのフィルターのみ。L = 左、R = 右。位相 (°) と群遅延 (ms)。</string>
+    <string name="sound_ab">外部測定 A/B</string>
+    <string name="sound_ab_note">設定を1つ変更する前 (A) と後 (B) の同じ耳の測定値を読み込みます。装着状態、音量、周波数を揃えてください。位相には共通の時間基準が必要です。</string>
+    <string name="sound_file_error">ファイルへのアクセスと形式を確認してください。同じ周波数 (Hz)、dB、任意で角度を指定し、小数点にはピリオドを使います。</string>
+    <string name="sound_estimate">試験的な推定値</string>
+    <string name="sound_estimate_note">Arclet Sound を参考に、各帯域を単独でゼロから1段階動かすごとに 1.2～1.7 dB と仮定しています。お使いのイヤホンでの実測値ではありません。</string>
     <string name="pnc_title">パーソナライズドノイズキャンセリング</string>
     <string name="pnc_sub">耳の形とフィットに合わせて調整</string>
     <string name="pnc_wear">両方のイヤホンを装着してください</string>

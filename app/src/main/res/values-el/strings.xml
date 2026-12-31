@@ -470,6 +470,21 @@
     <string name="test_busy_other_device">Τα ακουστικά σας είναι απασχολημένα με άλλη συνδεδεμένη συσκευή. Παύστε τον ήχο της ή αποσυνδέστε την και δοκιμάστε ξανά.</string>
     <string name="golden_again">Δοκιμή ξανά</string>
     <string name="golden_boost">Ενίσχυση</string>
+    <string name="sound_details">Λεπτομέρειες ήχου</string>
+    <string name="sound_test">Τεστ</string>
+    <string name="sound_scan">Σάρωση</string>
+    <string name="sound_total">Σύνολο</string>
+    <string name="sound_no_filters">Δεν ελήφθησαν φίλτρα προφίλ.</string>
+    <string name="sound_gain_note">Υπολογισμένο κέρδος φίλτρου. Το + ενισχύει, το − εξασθενεί. Η παύλα δηλώνει έλλειψη δεδομένων.</string>
+    <string name="sound_spatial_note">Τα ακουστικά δημιουργούν τον χωρικό ήχο. Γνωρίζουμε μόνο την κατάσταση του διακόπτη. Οι καθυστερήσεις και τα φίλτρα ανά κανάλι είναι άγνωστα.</string>
+    <string name="sound_dynamic">Δυναμικός ήχος</string>
+    <string name="sound_dynamic_note">Τελευταία γνωστά επίπεδα (−5 έως +5). Τα όρια των ζωνών και το κέρδος σε dB είναι άγνωστα.</string>
+    <string name="sound_phase">Μόνο φίλτρα προφίλ. L = αριστερά, R = δεξιά. Φάση (°) και καθυστέρηση ομάδας (ms).</string>
+    <string name="sound_ab">Εξωτερικές μετρήσεις A/B</string>
+    <string name="sound_ab_note">Φορτώστε το ίδιο αυτί πριν (A) και μετά (B) από μία αλλαγή. Ίδια εφαρμογή, ένταση και συχνότητες. Η φάση απαιτεί κοινή αναφορά χρόνου.</string>
+    <string name="sound_file_error">Ελέγξτε πρόσβαση και μορφή. Ίδιες συχνότητες σε Hz, dB και προαιρετικά μοίρες με δεκαδική τελεία.</string>
+    <string name="sound_estimate">Πειραματική εκτίμηση</string>
+    <string name="sound_estimate_note">Πηγή Arclet Sound. Υπόθεση 1,2–1,7 dB ανά βήμα από το μηδέν για κάθε ζώνη χωριστά. Δεν μετρήθηκε στα ακουστικά σας.</string>
     <string name="pnc_title">Εξατομικευμένη ακύρωση θορύβου</string>
     <string name="pnc_sub">Προσαρμοσμένη στο κανάλι του αυτιού και την εφαρμογή</string>
     <string name="pnc_wear">Φορέστε πρώτα και τα δύο ακουστικά</string>
