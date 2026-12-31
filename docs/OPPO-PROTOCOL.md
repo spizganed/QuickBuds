@@ -46,7 +46,7 @@ Update this file in the same commit as the protocol change.
 
 <!-- model-table:start -->
 
-55 models.
+58 models.
 
 | Model | Product id | Firmware seen | Charging bit | Bud in closed case | In-ear sensor | Reports |
 |---|---|---|---|---|---|---|
@@ -55,56 +55,59 @@ Update this file in the same commit as the protocol change.
 | OnePlus Buds Clip | 06E410 | v132.132.018 | ? | ? | ? | 2 |
 | OnePlus Buds Pro 2 | 062014 | v196.196.101 | ? | ? | yes | 1 |
 | OnePlus Buds Pro 2R | 063414 | v196.196.101 | ? | ? | ? | 1 |
-| OnePlus Buds Pro 3 | 064014 | v143.143.039 | buds | ? | yes | 6 |
+| OnePlus Buds Pro 3 | 064014 | v143.143.039 | buds | left out | yes | 7 |
 | OnePlus Buds Pro 4 | 067814 | v116.116.100 | buds | ? | yes | 3 |
-| OnePlus Buds Z2 | 061014 | v700.700.580<br>v700.580 | buds | left out | yes | 4 |
-| OnePlus Bullets Wireless Z3 | 051014 | v105<br>v103 | ? | ? | ? | 5 |
+| OnePlus Buds Z2 | 061014 | v700.700.580<br>v700.580 | buds | left out | yes | 5 |
+| OnePlus Bullets Wireless Z3 | 051014 | v105<br>v103 | ? | ? | ? | 6 |
 | OnePlus BulletsWireless Z2 ANC | 050C14 | v113 | ? | ? | ? | 2 |
-| OnePlus Nord Buds 2 | 062414 | v113.113.103 | ? | still reported | ? | 1 |
+| OnePlus Nord Buds 2 | 062414 | v113.113.103 | ? | still reported | ? | 2 |
 | OnePlus Nord Buds 2r | ? | v113.113.101 | ? | ? | ? | 2 |
 | OnePlus Nord Buds 3 | 065014 | v110.110.100 | ? | ? | ? | 6 |
 | OnePlus Nord Buds 3 Pro | 064414 | v155.155.101 | case | still reported | yes | 5 |
 | OnePlus Nord Buds 3r | 065854 * | v112.112.101 | case | still reported | ? | 22 |
-| OnePlus Nord Buds 4 | 067014 * | v116.116.101 | buds | still reported | yes | 10 |
+| OnePlus Nord Buds 4 | 067014 * | v116.116.101 | buds | still reported | yes | 11 |
 | OnePlus Nord Buds 4 Pro | 066814 | v158.158.106<br>v158.158.105<br>v153.153.105 | both | left out | yes | 14 |
 | OPPO Enco Air2 Pro | 063810 | v119.119.104<br>v119.104 | ? | ? | yes | 3 |
 | OPPO Enco Air3 Pro | 065C10 | v201.201.107 | ? | ? | ? | 1 |
 | OPPO Enco Air3i | ? | v107.107.101 | ? | ? | ? | 1 |
 | OPPO Enco Air5 | 06D810 * | v113.113.101 | ? | ? | yes | 3 |
-| OPPO Enco Air5 Pro | 06C410 | v158.158.105 | ? | ? | yes | 1 |
+| OPPO Enco Air5 Pro | 06C410 | v158.158.105 | buds | ? | yes | 2 |
 | OPPO Enco Buds | 062410 | v193.193.118 | ? | ? | ? | 2 |
-| OPPO Enco Buds2 | 060C12 | v115.177<br>v115.115.177<br>v112.112.176 | ? | ? | ? | 5 |
+| OPPO Enco Buds2 | 060C12 | v115.177<br>v115.115.177<br>v112.112.176 | ? | ? | ? | 7 |
 | OPPO Enco Buds2 Pro | ? | v208.208.101 | ? | ? | ? | 1 |
 | OPPO Enco Buds3 Pro | 06A850 * | v118.118.102 | ? | ? | ? | 5 |
 | OPPO Enco Free2 | 062010 | v140.140.1019 | ? | ? | ? | 1 |
 | OPPO Enco Free3 | 066010 | v201.201.107 | case | still reported | yes | 1 |
+| OPPO Enco R4 | ? | v118.118.102 | ? | ? | ? | 1 |
 | OPPO Enco X | 061410 | v151.151.109 | ? | ? | yes | 1 |
 | OPPO Enco X2 | 063C10 | v154.154.120 | ? | ? | yes | 1 |
 | OPPO Enco X4 | 06EC10 | v112.112.100 | ? | ? | yes | 1 |
 | realme Buds Air 3 | 101C06 | v1.1.0.118.020.1.1.0.118.020 | buds | ? | yes | 1 |
 | realme Buds Air 3 Neo | 061812 | v11029.11029<br>v11028.11028 | ? | ? | ? | 8 |
 | realme Buds Air 3S | 200006 | v1.1.0.056.1.1.0.056.101 | ? | ? | ? | 1 |
-| realme Buds Air 5 | 062414 | v1.1.0.52.1.1.0.52.0 | case | still reported | yes | 8 |
+| realme Buds Air 5 | 062414 | v1.1.0.52.1.1.0.52.0 | case | still reported | yes | 9 |
 | realme Buds Air 5 Pro | 060C12 | v1.1.0.68.1.1.0.68.026 | ? | still reported | yes | 2 |
 | realme Buds Air6 | 063412 | v1.1.0.71.1.1.0.71.0 | ? | ? | yes | 5 |
-| realme Buds Air6 Pro | 063012 | v1.1.0.75.1.1.0.75.026<br>v1.1.0.72.026<br>v1.1.0.72.1.1.0.72.026 | case | ? | yes | 11 |
+| realme Buds Air6 Pro | 063012 | v1.1.0.75.1.1.0.75.026<br>v1.1.0.72.026<br>v1.1.0.72.1.1.0.72.026 | case | ? | yes | 12 |
 | realme Buds Air7 | 064812 | v1.1.0.66.1.1.0.66.088<br>v1.1.0.62.1.1.0.62.088<br>v1.1.0.52.1.1.0.52.077 | ? | ? | yes | 10 |
-| realme Buds Air7 Pro | 064C12 | v1.1.0.85.033<br>v1.1.0.85.1.1.0.85.033<br>v1.1.0.84.033 | ? | ? | yes | 8 |
+| realme Buds Air7 Pro | 064C12 | v1.1.0.85.033<br>v1.1.0.85.1.1.0.85.033<br>v1.1.0.84.033 | ? | ? | yes | 10 |
 | realme Buds Air8 | 066812 | v1.1.0.104.1.1.0.104.771752195<br>v1.1.0.104.1.1.0.104.771751936<br>v1.1.0.50.1.1.0.50.771751936 | ? | ? | yes | 11 |
-| realme Buds Air8 Pro | 066C12 | v1.1.0.90.1.1.0.90.032<br>v1.1.0.64.1.1.0.64.032<br>v1.1.0.57.032 | case | ? | yes | 4 |
-| realme Buds Clip | 065C12 | v1.1.0.48.1.1.0.48.024 | ? | ? | ? | 1 |
+| realme Buds Air8 Pro | 066C12 | v1.1.0.90.1.1.0.90.032<br>v1.1.0.64.1.1.0.64.032<br>v1.1.0.57.032 | case | ? | yes | 8 |
+| realme Buds Clip | 065C12 | v1.1.0.48.1.1.0.48.024 | ? | ? | ? | 2 |
 | realme Buds T01 | 064412 | v1.1.0.18.1.1.0.18.001 | ? | ? | ? | 3 |
 | realme Buds T100 | 060020 | v1.1.0.65.1.1.0.65.001 | buds | ? | ? | 8 |
-| realme Buds T110 | 062812 | v1.1.0.75.1.1.0.75.001<br>v1.1.0.73.1.1.0.73.001 | buds | ? | ? | 7 |
+| realme Buds T110 | 062812 | v1.1.0.75.1.1.0.75.001<br>v1.1.0.73.1.1.0.73.001 | buds | ? | ? | 9 |
 | realme Buds T200 | 065452 | v1.1.0.47.1.1.0.47<br>v1.1.0.47 | case | ? | ? | 7 |
 | realme Buds T200 Lite | 065052 | v1.1.0.61.1.1.0.61.026<br>v1.1.0.61.1.1.0.61.025<br>v1.1.0.61.1.1.0.61.023 | ? | ? | ? | 9 |
 | realme Buds T200x | 065852 | v2.1.0.68.2.1.0.68.026<br>v1.1.0.62.1.1.0.62.025<br>v1.1.0.62.1.1.0.62.023 | ? | ? | ? | 8 |
 | realme Buds T300 | 062412 * | v1.1.0.062.1.1.0.062.042<br>v1.1.0.060.1.1.0.060.042<br>v1.1.0.060.1.1.0.060.000 | case | still reported | ? | 14 |
-| realme Buds T310 | 063C12 | v1.1.0.47.1.1.0.47<br>v1.1.0.47<br>v1.1.0.45.1.1.0.45 | case | ? | ? | 54 |
+| realme Buds T310 | 063C12 | v1.1.0.47.1.1.0.47<br>v1.1.0.47<br>v1.1.0.45.1.1.0.45 | case | ? | ? | 56 |
 | realme Buds T500 Pro | 066452 | v1.1.0.89.088<br>v1.1.0.89.1.1.0.89.088<br>v1.1.0.48.1.1.0.48.088 | ? | left out | yes | 7 |
-| realme Buds Wireless 3 | 200005 | v1.1.0.65 | ? | ? | ? | 3 |
-| realme Buds Wireless 5 ANC | 051412 | v1.1.0.64 | ? | ? | ? | 7 |
+| realme Buds Wireless 3 | 200005 | v1.1.0.65 | ? | ? | ? | 4 |
+| realme Buds Wireless 3 Neo | 050C12 | v1.1.0.36.1.1.0.36.001 | ? | ? | ? | 1 |
+| realme Buds Wireless 5 ANC | 051412 | v1.1.0.64<br>v1.1.0.63 | ? | ? | ? | 10 |
 | realme Cobble Speaker | 060020 | ? | ? | ? | ? | 2 |
+| realme TechLife Buds | 066012 | v1.1.0.42.1.1.0.42 | ? | ? | ? | 1 |
 
 | Model | Works: owner checked | Works: only the buds confirmed | Marked broken | Refused writes (status) |
 |---|---|---|---|---|
@@ -113,12 +116,12 @@ Update this file in the same commit as the protocol change.
 | OnePlus Buds Clip | battery, low latency, Hi-Res, 3D audio, EQ, dual, gestures, wear detection, find | none | Hi-Res (mixed) | Hi-Res 2 |
 | OnePlus Buds Pro 2 | battery, ANC, find | none | low latency, Hi-Res | Hi-Res 2 |
 | OnePlus Buds Pro 2R | battery, EQ, gestures, find | none | low latency | ? |
-| OnePlus Buds Pro 3 | battery, ANC, Hi-Res, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | low latency, game sound | low latency (mixed), Hi-Res (mixed) | none seen |
+| OnePlus Buds Pro 3 | battery, ANC, Hi-Res, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | low latency, BassWave, game sound | low latency (mixed), Hi-Res (mixed), wear detection (mixed), find (mixed) | ANC mode 14 |
 | OnePlus Buds Pro 4 | battery, ANC, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | none | none | none seen |
 | OnePlus Buds Z2 | battery, ANC, low latency, gestures, wear detection, find | none | none | ANC mode 14 |
 | OnePlus Bullets Wireless Z3 | battery, 3D audio, EQ | BassWave | low latency | low latency 1 |
 | OnePlus BulletsWireless Z2 ANC | battery, ANC, EQ, find | low latency | none | none seen |
-| OnePlus Nord Buds 2 | battery, ANC, low latency, EQ, gestures, find | none | none | none seen |
+| OnePlus Nord Buds 2 | battery, ANC, low latency, EQ, gestures, find | BassWave | none | none seen |
 | OnePlus Nord Buds 2r | battery, low latency, EQ, gestures, find | none | none | none seen |
 | OnePlus Nord Buds 3 | battery, ANC, low latency, 3D audio, hearing profile, EQ, dual, gestures, find | none | none | none seen |
 | OnePlus Nord Buds 3 Pro | battery, ANC, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | none | Hi-Res (mixed), 3D audio (mixed) | none seen |
@@ -129,13 +132,14 @@ Update this file in the same commit as the protocol change.
 | OPPO Enco Air3 Pro | battery, ANC, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | none | none | ? |
 | OPPO Enco Air3i | low latency, 3D audio, EQ, gestures | none | battery | ? |
 | OPPO Enco Air5 | battery, ANC, low latency, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | none | none | none seen |
-| OPPO Enco Air5 Pro | battery, ANC, 3D audio, dual, gestures, find | none | Hi-Res, hearing profile | Hi-Res 2, hearing test 1 |
+| OPPO Enco Air5 Pro | battery, ANC, 3D audio, dual, gestures, wear detection, find | Hi-Res, EQ, alert volume, game sound | low latency, Hi-Res (mixed), hearing profile | Hi-Res 2, hearing test 1 |
 | OPPO Enco Buds | battery, gestures, find | low latency | low latency (mixed), find (mixed) | none seen |
 | OPPO Enco Buds2 | battery, low latency, EQ, gestures | none | none | none seen |
 | OPPO Enco Buds2 Pro | battery, EQ, gestures, find | none | low latency | none seen |
 | OPPO Enco Buds3 Pro | battery, low latency, EQ, dual, gestures, find | none | 3D audio | gestures 1 |
 | OPPO Enco Free2 | battery, ANC, hearing profile, EQ, dual, gestures, wear detection, find | none | low latency | ? |
 | OPPO Enco Free3 | battery, ANC, low latency, Hi-Res, hearing profile, EQ, gestures, wear detection, find | none | none | fit test 16 |
+| OPPO Enco R4 | find | battery, low latency, EQ, gestures, alert volume, game sound | none | gestures 1 |
 | OPPO Enco X | battery, ANC, Hi-Res, hearing profile, EQ, gestures, wear detection, find | none | none | ? |
 | OPPO Enco X2 | ? | ? | ? | none seen |
 | OPPO Enco X4 | battery, ANC, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, wear detection, find | none | gestures | none seen |
@@ -145,12 +149,12 @@ Update this file in the same commit as the protocol change.
 | realme Buds Air 5 | battery, ANC, low latency, EQ, gestures, wear detection, find | wind noise, voice boost, find phone | none | ANC mode 14 |
 | realme Buds Air 5 Pro | ? | ? | ? | none seen |
 | realme Buds Air6 | battery, ANC, wind noise, low latency, Hi-Res, EQ, dual, gestures, wear detection, find | none | wind noise (mixed) | none seen |
-| realme Buds Air6 Pro | battery, ANC, wind noise, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | none | none | ANC mode 14 |
+| realme Buds Air6 Pro | battery, ANC, wind noise, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | BassWave, voice boost | none | ANC mode 14 |
 | realme Buds Air7 | battery, ANC, wind noise, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | none | none | none seen |
 | realme Buds Air7 Pro | battery, ANC, wind noise, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | voice boost, find phone | wind noise (mixed), Hi-Res (mixed) | none seen |
 | realme Buds Air8 | battery, ANC, wind noise, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | voice boost, find phone | ANC (mixed), low latency (mixed), EQ (mixed), dual (mixed), gestures (mixed) | none seen |
-| realme Buds Air8 Pro | battery, ANC, low latency, Hi-Res, 3D audio, hearing profile, dual, gestures, wear detection | none | none | none seen |
-| realme Buds Clip | battery, 3D audio, EQ, gestures, find | none | low latency | none seen |
+| realme Buds Air8 Pro | battery, ANC, low latency, Hi-Res, 3D audio, hearing profile, dual, gestures, wear detection, find | wind noise, EQ, voice boost, find phone | Hi-Res (mixed), wear detection (mixed) | ANC mode 14 |
+| realme Buds Clip | battery, 3D audio, EQ, gestures, find | none | low latency, EQ (mixed) | none seen |
 | realme Buds T01 | battery, low latency, gestures | none | low latency (mixed) | none seen |
 | realme Buds T100 | battery, low latency, hearing profile | voice boost | low latency (mixed), Hi-Res, 3D audio, hearing profile (mixed), dual, wear detection | none seen |
 | realme Buds T110 | battery, low latency, gestures | none | low latency (mixed) | none seen |
@@ -160,9 +164,11 @@ Update this file in the same commit as the protocol change.
 | realme Buds T300 | battery, ANC, low latency, 3D audio, EQ, gestures, find | none | low latency (mixed), EQ (mixed) | none seen |
 | realme Buds T310 | battery, ANC, wind noise, low latency, 3D audio, EQ, dual, gestures, find | voice boost, find phone | ANC (mixed), low latency (mixed), EQ (mixed), wear detection | ANC mode 1, Hi-Res 1, game sound 1, hearing profile 1, switch 35 1, wear detection 1 |
 | realme Buds T500 Pro | battery, ANC, wind noise, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, gestures, wear detection, find | none | none | none seen |
-| realme Buds Wireless 3 | battery, ANC, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, wear detection | none | wind noise | wind noise 1 |
+| realme Buds Wireless 3 | battery, ANC, low latency, Hi-Res, 3D audio, hearing profile, EQ, dual, wear detection | find phone | wind noise | wind noise 1 |
+| realme Buds Wireless 3 Neo | none | battery, low latency, EQ, dual, find phone | gestures, find | none seen |
 | realme Buds Wireless 5 ANC | battery, ANC, wind noise, low latency, 3D audio, EQ, dual, gestures, find | voice boost, find phone | low latency (mixed) | device switching 1 |
 | realme Cobble Speaker | battery, low latency | none | none | none seen |
+| realme TechLife Buds | none | battery, low latency, 3D audio, EQ, dual, gestures | none | device switching 1 |
 
 <!-- model-table:end -->
 

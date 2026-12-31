@@ -687,10 +687,12 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
                 Kind.WRITE -> {
                     val original = snapshot[probe.spec.key]
                         ?: return end(ModelTestAuto.Result(ModelTestAuto.SKIPPED, "no value read"))
-                    val value = ModelTestAuto.pick(probe.options, original)
+                    // An earlier step can have changed it: 3D audio on turns high-quality audio off on some firmware (report 417).
+                    val now = if (probe.inner == null) probe.read() ?: original else original
+                    val value = ModelTestAuto.pick(probe.options, now)
                         ?: return end(ModelTestAuto.Result(ModelTestAuto.SKIPPED, "one option only"))
                     ModelTest.keepOriginal(this@ModelTestActivity, probe.spec.key, original)
-                    send(probe, value, original)
+                    send(probe, value, now)
                 }
             }
         }
@@ -810,14 +812,14 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
                         val outcome = ModelTestAuto.outcome(want, before, if (reported) value else null, refused && value != want)
                         val first = change
                         // The first value is on the buds again, or never left them. After no answer a write can still land: the restore writes it again.
-                        if (if (first == null) refused && value == snapshot[probe.spec.key] else outcome.ok) ModelTest.originalBack(this@ModelTestActivity, probe.spec.key)
+                        if (if (first == null) (refused || outcome.ok) && value == snapshot[probe.spec.key] else outcome.ok) ModelTest.originalBack(this@ModelTestActivity, probe.spec.key)
                         if (first == null) {
                             change = outcome
                             val why = if (refused && !outcome.ok) probe.refusedWhy() else null
                             if (why != null) return end(ModelTestAuto.Result(ModelTestAuto.SKIPPED, why))
                             // The first value goes back even after a failed change: a wrong value can have stuck.
                             val original = snapshot.getValue(probe.spec.key)
-                            if (!outcome.ok && value == original) return end(ModelTestAuto.result(outcome, ModelTestAuto.Outcome(true)))
+                            if (value == original) return end(ModelTestAuto.result(outcome, ModelTestAuto.Outcome(true)))
                             val inner = probe.inner
                             return settled(probe) {
                                 if (inner != null && outcome.ok) { outer = probe to outcome; start(inner) } else send(probe, original, value)
