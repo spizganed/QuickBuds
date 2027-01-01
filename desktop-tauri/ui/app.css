@@ -924,7 +924,7 @@ html.traywin .tray{box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
 /* macOS: the popover draws the corners, the edge and the shadow, and always sits under the menu bar icon. */
 html.traywin.macos .tray{border-radius:0;box-shadow:none}
 html.traywin .tray:focus{outline:none}
-html.macos #cornerRow{display:none}
+html.macos #cornerRow,html.macos #panelOffRow{display:none}
 
 /* The ring arc moves to a new value instead of jumping. */
 .ring .rf{transition:stroke-dashoffset calc(.8s*var(--speed)) var(--decel)}

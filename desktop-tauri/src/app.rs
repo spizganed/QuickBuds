@@ -68,6 +68,9 @@ pub fn get_settings() -> Value {
         "update_beta": flag("update_beta", update::is_beta(env!("CARGO_PKG_VERSION"))),
         "anc_on_connect": st["anc_on_connect"].as_str().unwrap_or(""),
         "panel_corner": st["panel_corner"].as_u64().filter(|&c| c <= 4).unwrap_or(0),
+        "panel_offset": st["panel_offset"].as_u64().map(|o| o.min(120)).unwrap_or(12),
+        "popup_position": st["popup_position"].as_u64().filter(|&p| p <= 5).unwrap_or(0),
+        "popup_offset": st["popup_offset"].as_u64().map(|o| o.min(120)).unwrap_or(0),
         "autostart": autostart_on(),
         "qs_supported": qs_supported(),
         "qs_card": qs_supported() && flag("qs_card", false),
@@ -91,6 +94,39 @@ pub fn set_setting(key: String, value: Value) {
 #[tauri::command]
 pub fn set_panel_corner(index: u64) {
     if index <= 4 { crate::save_setting("panel_corner", index.into()); }
+}
+
+/// App settings › Panel edge offset (logical px, 0..=120).
+#[tauri::command]
+pub fn set_panel_offset(offset: u64) {
+    crate::save_setting("panel_offset", offset.min(120).into());
+}
+
+/// App settings › Popup position: 0 bottom centre, 1 top left, 2 top centre, 3 top right, 4 bottom left, 5 bottom right.
+#[tauri::command]
+pub fn set_popup_position(index: u64) {
+    if index <= 5 { crate::save_setting("popup_position", index.into()); }
+}
+
+/// App settings › Popup edge offset (logical px, 0..=120).
+#[tauri::command]
+pub fn set_popup_offset(offset: u64) {
+    crate::save_setting("popup_offset", offset.min(120).into());
+}
+
+/// App settings › Preview connection popup.
+/// `async`: building a window on Windows inside a synchronous command deadlocks WebView2.
+#[tauri::command(async)]
+pub fn preview_popup() {
+    crate::popup::preview();
+}
+
+/// App settings › Preview tray panel.
+/// `async`: building a window on Windows inside a synchronous command deadlocks WebView2.
+#[tauri::command(async)]
+pub fn preview_panel(app: tauri::AppHandle) {
+    let h = app.clone();
+    let _ = app.run_on_main_thread(move || crate::preview_panel_window(&h));
 }
 
 /// Windows 11 has the Quick Settings flyout for the card (`qs_card.rs`).

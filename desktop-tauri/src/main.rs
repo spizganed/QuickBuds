@@ -256,6 +256,17 @@ impl Slot {
 static MAIN: Slot = Slot::new();
 static PANEL: Slot = Slot::new();
 
+/// Shows or repositions the quick panel as a settings preview (never toggles it closed).
+fn preview_panel_window(app: &AppHandle) {
+    if let Some(p) = app.get_webview_window("panel") {
+        if panel_shown(&p) {
+            place_panel(&p);
+            return;
+        }
+    }
+    show_panel(app);
+}
+
 /// Opens or toggles the quick panel. A panel that is still alive shows at once; a new one shows when its page is ready.
 fn show_panel(app: &AppHandle) {
     use std::sync::atomic::Ordering::SeqCst;
@@ -377,23 +388,33 @@ fn place_panel(p: &WebviewWindow) {
     }
 }
 
+/// The panel's edge offset in logical px (App settings › Panel edge offset).
+#[cfg(not(target_os = "macos"))]
+fn panel_offset() -> i32 {
+    load_settings()["panel_offset"].as_u64().map(|o| o.min(120) as i32).unwrap_or(12)
+}
+
 /// Puts the panel in a corner of the work area ([panel_corner]), clear of the taskbar, and shows it.
 #[cfg(not(target_os = "macos"))]
 fn place_panel(p: &WebviewWindow) {
     let (left, top) = panel_corner(p);
+    let offset = panel_offset();
     #[cfg(target_os = "linux")]
     {
         use gtk_layer_shell::LayerShell;
         let win = p.clone();
         let _ = p.run_on_main_thread(move || {
-            if let Ok(g) = win.gtk_window() { if g.is_layer_window() { anchor_panel(&g, (left, top), 12); } }
+            if let Ok(g) = win.gtk_window() { if g.is_layer_window() { anchor_panel(&g, (left, top), offset); } }
         });
     }
     if let (Ok(Some(m)), Ok(size)) = (p.current_monitor(), p.outer_size()) {
         let wa = m.work_area();
-        let margin = (12.0 * m.scale_factor()) as i32;
-        let x = if left { wa.position.x + margin } else { wa.position.x + wa.size.width as i32 - size.width as i32 - margin };
-        let y = if top { wa.position.y + margin } else { wa.position.y + wa.size.height as i32 - size.height as i32 - margin };
+        let margin = (offset as f64 * m.scale_factor()).round() as i32;
+        let (w, h) = (size.width as i32, size.height as i32);
+        let raw_x = if left { wa.position.x + margin } else { wa.position.x + wa.size.width as i32 - w - margin };
+        let raw_y = if top { wa.position.y + margin } else { wa.position.y + wa.size.height as i32 - h - margin };
+        let x = if wa.size.width as i32 >= w { raw_x.clamp(wa.position.x, wa.position.x + wa.size.width as i32 - w) } else { wa.position.x };
+        let y = if wa.size.height as i32 >= h { raw_y.clamp(wa.position.y, wa.position.y + wa.size.height as i32 - h) } else { wa.position.y };
         let _ = p.set_position(PhysicalPosition::new(x, y));
     }
     *PANEL_OPENED.lock().unwrap() = Some(std::time::Instant::now());
@@ -556,7 +577,7 @@ fn main() {
     #[cfg(target_os = "linux")]
     gtk::glib::set_prgname(Some("quickbuds"));
     let app = tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![fit_panel, main_size, main_ready, open_main, quit, link::get_snapshot, link::get_log, link::copy_log, link::send, link::get_strings, app::get_settings, app::set_setting, app::reply_seen, app::set_panel_corner, app::set_language, app::reset_install_id, app::open_url, app::set_autostart, app::set_qs_card, app::fit_qs, popup::fit_popup, popup::close_popup, popup::popup_open, app::update_check, app::update_install, app::report_preview, app::report_send, app::test_preview, app::js_log, app::crash_pending, app::crash_send, support::support_due, support::support_off])
+        .invoke_handler(tauri::generate_handler![fit_panel, main_size, main_ready, open_main, quit, link::get_snapshot, link::get_log, link::copy_log, link::send, link::get_strings, app::get_settings, app::set_setting, app::reply_seen, app::set_panel_corner, app::set_panel_offset, app::preview_panel, app::set_popup_position, app::set_popup_offset, app::preview_popup, app::set_language, app::reset_install_id, app::open_url, app::set_autostart, app::set_qs_card, app::fit_qs, popup::fit_popup, popup::close_popup, popup::popup_open, app::update_check, app::update_install, app::report_preview, app::report_send, app::test_preview, app::js_log, app::crash_pending, app::crash_send, support::support_due, support::support_off])
         .setup(move |app| {
             if let Some(l) = instance { serve_instance(app.handle().clone(), l); }
             hearing::init(app.handle());
