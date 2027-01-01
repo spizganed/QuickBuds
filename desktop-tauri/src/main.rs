@@ -256,6 +256,17 @@ impl Slot {
 static MAIN: Slot = Slot::new();
 static PANEL: Slot = Slot::new();
 
+/// Shows or repositions the quick panel as a settings preview (never toggles it closed).
+fn preview_panel_window(app: &AppHandle) {
+    if let Some(p) = app.get_webview_window("panel") {
+        if panel_shown(&p) {
+            place_panel(&p);
+            return;
+        }
+    }
+    show_panel(app);
+}
+
 /// Opens or toggles the quick panel. A panel that is still alive shows at once; a new one shows when its page is ready.
 fn show_panel(app: &AppHandle) {
     use std::sync::atomic::Ordering::SeqCst;
@@ -377,23 +388,33 @@ fn place_panel(p: &WebviewWindow) {
     }
 }
 
+/// The panel's edge offset in logical px (App settings › Panel edge offset).
+#[cfg(not(target_os = "macos"))]
+fn panel_offset() -> i32 {
+    load_settings()["panel_offset"].as_u64().map(|o| o.min(120) as i32).unwrap_or(12)
+}
+
 /// Puts the panel in a corner of the work area ([panel_corner]), clear of the taskbar, and shows it.
 #[cfg(not(target_os = "macos"))]
 fn place_panel(p: &WebviewWindow) {
     let (left, top) = panel_corner(p);
+    let offset = panel_offset();
     #[cfg(target_os = "linux")]
     {
         use gtk_layer_shell::LayerShell;
         let win = p.clone();
         let _ = p.run_on_main_thread(move || {
-            if let Ok(g) = win.gtk_window() { if g.is_layer_window() { anchor_panel(&g, (left, top), 12); } }
+            if let Ok(g) = win.gtk_window() { if g.is_layer_window() { anchor_panel(&g, (left, top), offset); } }
         });
     }
     if let (Ok(Some(m)), Ok(size)) = (p.current_monitor(), p.outer_size()) {
         let wa = m.work_area();
-        let margin = (12.0 * m.scale_factor()) as i32;
-        let x = if left { wa.position.x + margin } else { wa.position.x + wa.size.width as i32 - size.width as i32 - margin };
-        let y = if top { wa.position.y + margin } else { wa.position.y + wa.size.height as i32 - size.height as i32 - margin };
+        let margin = (offset as f64 * m.scale_factor()).round() as i32;
+        let (w, h) = (size.width as i32, size.height as i32);
+        let raw_x = if left { wa.position.x + margin } else { wa.position.x + wa.size.width as i32 - w - margin };
+        let raw_y = if top { wa.position.y + margin } else { wa.position.y + wa.size.height as i32 - h - margin };
+        let x = if wa.size.width as i32 >= w { raw_x.clamp(wa.position.x, wa.position.x + wa.size.width as i32 - w) } else { wa.position.x };
+        let y = if wa.size.height as i32 >= h { raw_y.clamp(wa.position.y, wa.position.y + wa.size.height as i32 - h) } else { wa.position.y };
         let _ = p.set_position(PhysicalPosition::new(x, y));
     }
     *PANEL_OPENED.lock().unwrap() = Some(std::time::Instant::now());
@@ -489,10 +510,11 @@ fn main_size(app: AppHandle, width: f64, height: f64) {
 
 /// Sizes the panel to its content. The panel has no frame, so the user cannot resize it by hand.
 #[tauri::command]
-fn fit_panel(app: AppHandle, height: f64) {
+fn fit_panel(app: AppHandle, height: f64, dpr: Option<f64>) {
     let Some(p) = app.get_webview_window("panel") else { return };
     #[cfg(target_os = "macos")]
     {
+        let _ = dpr;
         *popover::HEIGHT.lock().unwrap() = height;
         let _ = p.clone().run_on_main_thread(move || {
             if PANEL.pending.swap(false, std::sync::atomic::Ordering::SeqCst) { place_panel(&p); }
@@ -500,15 +522,17 @@ fn fit_panel(app: AppHandle, height: f64) {
         });
     }
     #[cfg(not(target_os = "macos"))]
-    fit_window(&p, height);
+    fit_window(&p, height, dpr);
 }
 
 /// Sizes the panel's own window, and shows it when its page was not drawn before.
 #[cfg(not(target_os = "macos"))]
-fn fit_window(p: &WebviewWindow, height: f64) {
+fn fit_window(p: &WebviewWindow, height: f64, dpr: Option<f64>) {
     // Whole physical pixels, rounded up: a logical size that rounds down at 125 % or 150 % scale leaves the content 1 px too tall for the window.
+    // WebView2 applies browser/text-size zoom in devicePixelRatio even when the monitor scale_factor() stays 1.0 (e.g. Windows Accessibility Text size > 100 %).
     let scale = p.scale_factor().unwrap_or(1.0);
-    let _ = p.set_size(tauri::PhysicalSize::new((350.0 * scale).round() as u32, (height * scale).ceil() as u32));
+    let h_scale = dpr.filter(|d| d.is_finite() && *d > 0.0).unwrap_or(scale);
+    let _ = p.set_size(tauri::PhysicalSize::new((350.0 * scale).round() as u32, (height * h_scale).ceil() as u32));
     // A layer-shell surface takes its size from the size request.
     #[cfg(target_os = "linux")]
     {
@@ -553,7 +577,7 @@ fn main() {
     #[cfg(target_os = "linux")]
     gtk::glib::set_prgname(Some("quickbuds"));
     let app = tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![fit_panel, main_size, main_ready, open_main, quit, link::get_snapshot, link::get_log, link::copy_log, link::send, link::get_strings, app::get_settings, app::set_setting, app::reply_seen, app::set_panel_corner, app::set_language, app::reset_install_id, app::open_url, app::set_autostart, app::set_qs_card, app::fit_qs, popup::fit_popup, popup::close_popup, popup::popup_open, app::update_check, app::update_install, app::report_preview, app::report_send, app::test_preview, app::js_log, app::crash_pending, app::crash_send, support::support_due, support::support_off])
+        .invoke_handler(tauri::generate_handler![fit_panel, main_size, main_ready, open_main, quit, link::get_snapshot, link::get_log, link::copy_log, link::send, link::get_strings, app::get_settings, app::set_setting, app::reply_seen, app::set_panel_corner, app::set_panel_offset, app::preview_panel, app::set_popup_position, app::set_popup_offset, app::preview_popup, app::set_language, app::reset_install_id, app::open_url, app::set_autostart, app::set_qs_card, app::fit_qs, popup::fit_popup, popup::close_popup, popup::popup_open, app::update_check, app::update_install, app::report_preview, app::report_send, app::test_preview, app::js_log, app::crash_pending, app::crash_send, support::support_due, support::support_off])
         .setup(move |app| {
             if let Some(l) = instance { serve_instance(app.handle().clone(), l); }
             hearing::init(app.handle());
