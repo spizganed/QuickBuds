@@ -1666,10 +1666,10 @@ if(document.documentElement.classList.contains('native')&&window.__TAURI__){
       const snap=await inv('get_snapshot');if(window.QBLIVE&&QBLIVE.take)QBLIVE.take(snap);renderBuds();
       // Hidden WebKitGTK windows on Wayland never fire requestAnimationFrame, which deadlocked fit_popup -> show().
       await new Promise(r=>setTimeout(r,16));
-      const top=await inv('fit_popup',{height:Math.ceil(desk.offsetHeight)});
+      const top=await inv('fit_popup',{height:Math.ceil(desk.offsetHeight),dpr:window.devicePixelRatio||1});
       tray.style.setProperty('--ppy',(top?-14:14)+'px');void tray.offsetWidth;tray.classList.add('in');arm(4000);};
     // The rings and the name draw a frame after the first size: the window follows the card, as the quick panel does.
-    let lastH=0;new ResizeObserver(()=>{const h=Math.ceil(desk.offsetHeight);if(h!==lastH&&tray.classList.contains('in')){lastH=h;inv('fit_popup',{height:h});}}).observe(tray);
+    let lastH='';new ResizeObserver(()=>{const h=Math.ceil(desk.offsetHeight),dpr=window.devicePixelRatio||1,k=h+'@'+dpr;if(k!==lastH&&tray.classList.contains('in')){lastH=k;inv('fit_popup',{height:h,dpr});}}).observe(tray);
     open();window.__TAURI__.event.listen('popup-shown',open);
   }else if(root.classList.contains('traywin')){
     // The quick panel window: show the tray view only and size the window to it.
@@ -1679,7 +1679,7 @@ if(document.documentElement.classList.contains('native')&&window.__TAURI__){
     tray.tabIndex=0;
     // The panel follows its content: rows show and hide when the buds answer. Was: sized once at start, so a gap stayed.
     // offsetHeight, because scrollHeight counts the rows that the open animation (`rise`) still holds 22 px low, and nothing measures again when it ends (PR #79).
-    let lastH=0;const fitPanel=()=>{const h=tray.offsetHeight;if(h===lastH)return;lastH=h;window.__TAURI__.core.invoke('fit_panel',{height:h});};
+    let lastH='';const fitPanel=()=>{const h=tray.offsetHeight,dpr=window.devicePixelRatio||1,k=h+'@'+dpr;if(k===lastH)return;lastH=k;window.__TAURI__.core.invoke('fit_panel',{height:h,dpr});};
     fitPanel();new ResizeObserver(fitPanel).observe(tray);
   }else{
     setView('window');
