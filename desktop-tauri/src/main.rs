@@ -489,10 +489,11 @@ fn main_size(app: AppHandle, width: f64, height: f64) {
 
 /// Sizes the panel to its content. The panel has no frame, so the user cannot resize it by hand.
 #[tauri::command]
-fn fit_panel(app: AppHandle, height: f64) {
+fn fit_panel(app: AppHandle, height: f64, dpr: Option<f64>) {
     let Some(p) = app.get_webview_window("panel") else { return };
     #[cfg(target_os = "macos")]
     {
+        let _ = dpr;
         *popover::HEIGHT.lock().unwrap() = height;
         let _ = p.clone().run_on_main_thread(move || {
             if PANEL.pending.swap(false, std::sync::atomic::Ordering::SeqCst) { place_panel(&p); }
@@ -500,15 +501,17 @@ fn fit_panel(app: AppHandle, height: f64) {
         });
     }
     #[cfg(not(target_os = "macos"))]
-    fit_window(&p, height);
+    fit_window(&p, height, dpr);
 }
 
 /// Sizes the panel's own window, and shows it when its page was not drawn before.
 #[cfg(not(target_os = "macos"))]
-fn fit_window(p: &WebviewWindow, height: f64) {
+fn fit_window(p: &WebviewWindow, height: f64, dpr: Option<f64>) {
     // Whole physical pixels, rounded up: a logical size that rounds down at 125 % or 150 % scale leaves the content 1 px too tall for the window.
+    // WebView2 applies browser/text-size zoom in devicePixelRatio even when the monitor scale_factor() stays 1.0 (e.g. Windows Accessibility Text size > 100 %).
     let scale = p.scale_factor().unwrap_or(1.0);
-    let _ = p.set_size(tauri::PhysicalSize::new((350.0 * scale).round() as u32, (height * scale).ceil() as u32));
+    let h_scale = dpr.filter(|d| d.is_finite() && *d > 0.0).unwrap_or(scale);
+    let _ = p.set_size(tauri::PhysicalSize::new((350.0 * scale).round() as u32, (height * h_scale).ceil() as u32));
     // A layer-shell surface takes its size from the size request.
     #[cfg(target_os = "linux")]
     {

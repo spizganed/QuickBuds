@@ -49,10 +49,12 @@ fn show(app: &AppHandle) {
 /// The page has drawn, or its content changed: sizes the window to it and puts it at the bottom centre. A window
 /// that waits for its page shows now. Returns true when the card is at the top (never: it slides up from the bottom).
 #[tauri::command]
-pub fn fit_popup(app: AppHandle, height: f64) -> bool {
+pub fn fit_popup(app: AppHandle, height: f64, dpr: Option<f64>) -> bool {
     let Some(p) = app.get_webview_window("popup") else { return false };
     let scale = p.scale_factor().unwrap_or(1.0);
-    let size = tauri::PhysicalSize::new((WIDTH * scale).round() as u32, (height * scale).ceil() as u32);
+    // WebView2 applies browser/text-size zoom in devicePixelRatio even when monitor scale_factor() stays 1.0.
+    let h_scale = dpr.filter(|d| d.is_finite() && *d > 0.0).unwrap_or(scale);
+    let size = tauri::PhysicalSize::new((WIDTH * scale).round() as u32, (height * h_scale).ceil() as u32);
     let _ = p.set_size(size);
     let show_now = POPUP.pending.swap(false, std::sync::atomic::Ordering::SeqCst);
     // A layer-shell surface takes its size from the size request; anchor, size, and show in one main-thread closure so it never flashes at the old size/anchor.
