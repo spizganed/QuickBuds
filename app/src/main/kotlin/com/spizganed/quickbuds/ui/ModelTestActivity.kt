@@ -29,6 +29,7 @@ import com.spizganed.quickbuds.protocol.GoldenSound
 import com.spizganed.quickbuds.protocol.ModelCatalog
 import com.spizganed.quickbuds.protocol.RowRules
 import com.spizganed.quickbuds.protocol.Soundcore
+import com.spizganed.quickbuds.protocol.TestEngine
 import com.spizganed.quickbuds.ui.ModelTestAuto.Kind
 import com.spizganed.quickbuds.ui.ModelTestAuto.Spec
 
@@ -76,15 +77,12 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
     /** What the buds reported since the reconnect, for the values no field of the manager holds. */
     private var firmware: String? = null
     private var wear = intArrayOf(-1, -1, -1)
-    private val busyStarted = mutableMapOf<Int, Long>()
-    private val busyEnded = mutableMapOf<Int, Long>()
     /** The keys the sync engine still writes. */
     private val busyKeys = mutableSetOf<Int>()
-    /** The time of the last core refusal notice of each setting. */
-    private val refusedAt = mutableMapOf<Int, Long>()
-
-    /** The time of the last write the buds answered with a non-zero status. */
-    private var nakAt = 0L
+    /** The core's refusal notices of each setting, its notices of a write with no answer or no change, and the writes the buds refused. */
+    private val refusals = mutableMapOf<Int, Int>()
+    private val unconfirmed = mutableMapOf<Int, Int>()
+    private var naks = 0
 
     /** The automatic test in progress, or null. */
     private var run: Run? = null
@@ -338,33 +336,14 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
     override fun onGoldenFilter(uid: Int, enhanceType: Int) { hearing?.filter(uid, enhanceType) }
 
     override fun onSettingBusy(key: Int, on: Boolean) {
-        (if (on) busyStarted else busyEnded)[key] = SystemClock.elapsedRealtime()
         if (on) busyKeys += key else busyKeys -= key
     }
 
     override fun onNotice(key: Int, kind: String) {
-        if (kind.startsWith("refused")) refusedAt[key] = SystemClock.elapsedRealtime()
+        (if (kind.startsWith("refused")) refusals else unconfirmed).merge(key, 1, Int::plus)
     }
 
-    override fun onWriteNak() { nakAt = SystemClock.elapsedRealtime() }
-
-    /**
-     * The buds refused the write sent at [since]: the core's refusal notice came, or the write ended with no change
-     * (its busy mark came and went). High-quality audio [restarts] the buds: the core's mark ends before the link is back,
-     * which is no refusal.
-     */
-    private fun refusedSince(key: Int?, since: Long, now: Long, restarts: Boolean): Boolean {
-        if (nakAt >= since) return true
-        if (key == null) return false
-        val notice = refusedAt[key]
-        return (notice != null && notice >= since) || (!restarts && busyRefused(key, since, now))
-    }
-
-    private fun busyRefused(key: Int, since: Long, now: Long): Boolean {
-        val on = busyStarted[key] ?: return false
-        val off = busyEnded[key] ?: return false
-        return on >= since && off >= on && now - off > REFUSE_GRACE_MS
-    }
+    override fun onWriteNak() { naks++ }
 
     private fun fail() {
         // The timers of this start must not act on the next one.
@@ -634,12 +613,11 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
         var stepAt = 0L
         val results = mutableListOf<ModelTest.AutoEntry>()
 
-        /** The write in progress: the value it waits for, the value before it, its deadline, and the restore flag. */
-        var target: Any? = null
-        var before: Any? = null
+        /** The write step in progress. */
+        var engine: TestEngine? = null
+        /** The hearing test's deadline. */
         var deadline = 0L
-        var writeAt = 0L
-        /** The buds' reports before the write ([Probe.reads]). */
+        /** The buds' answers to the find tone before it. */
         var readsBefore = 0
         /** The find tone plays, and the buds' answer to its start. [asked]: it played, and the person says if it was heard. */
         var tone = false
@@ -649,10 +627,9 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
         /** The profile the hearing test made, and the one before it (0: none). */
         var made = 0
         var profileBefore = 0
-        var change: ModelTestAuto.Outcome? = null
 
-        /** The step around the inner one in progress ([Probe.inner]), and how its change went. */
-        var outer: Pair<Probe, ModelTestAuto.Outcome>? = null
+        /** The step around the inner one in progress ([Probe.inner]), its engine and its start. */
+        var outer: Triple<Probe, TestEngine, Long>? = null
 
         /** The one check loop: a button can end a step between two checks, and the old loop must not run on into the next step. */
         private val ticker = Runnable { tick() }
@@ -671,7 +648,7 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
         private fun start(probe: Probe) {
             stepAt = SystemClock.elapsedRealtime()
             ended = false
-            target = null; change = null; asked = false; played = false; toneStatus = null
+            asked = false; played = false; toneStatus = null
             paintRun()
             if (probe.skip != null) return end(ModelTestAuto.Result(ModelTestAuto.SKIPPED, probe.skip))
             when (probe.spec.kind) {
@@ -680,26 +657,12 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
                 Kind.WRITE -> {
                     val original = snapshot[probe.spec.key]
                         ?: return end(ModelTestAuto.Result(ModelTestAuto.SKIPPED, "no value read"))
-                    // An earlier step can have changed it: 3D audio on turns high-quality audio off on some firmware (report 417).
-                    val now = if (probe.inner == null) probe.read() ?: original else original
-                    val value = ModelTestAuto.pick(probe.options, now)
+                    engine = TestEngine.step(original, probe.read(), probe.options, probe.restarts, probe.inner != null)
                         ?: return end(ModelTestAuto.Result(ModelTestAuto.SKIPPED, "one option only"))
                     ModelTest.keepOriginal(this@ModelTestActivity, probe.spec.key, original)
-                    send(probe, value, now)
+                    tick()
                 }
             }
-        }
-
-        fun send(probe: Probe, value: Any, from: Any?) {
-            ended = false
-            target = value
-            before = from
-            writeAt = SystemClock.elapsedRealtime()
-            deadline = writeAt + if (probe.restarts) ModelTestAuto.RESTART_CONFIRM_MS else ModelTestAuto.CONFIRM_MS
-            readsBefore = probe.reads?.invoke() ?: 0
-            PacketLogger.log("MODEL TEST: auto ${probe.spec.key} set $value (was $from)")
-            probe.write(value)
-            tick()
         }
 
         /** The step's button: play the sound, take the hearing test, or the person's answer. */
@@ -789,41 +752,31 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
                         // The switch goes on with the profile: the next step waits for that.
                         val back = profileBack()
                         made = 0
-                        target = null
                         main.postDelayed({ if (run === this) end(r) }, if (back) PROFILE_READ_MS else 0)
                         return
                     }
                 }
                 Kind.WRITE -> {
-                    val want = target ?: return
-                    val now = SystemClock.elapsedRealtime()
-                    val value = probe.read()
-                    // The buds refused it, or the write ended with no change: the busy mark went off and no value came.
-                    val reported = probe.reads == null || probe.reads.invoke() > readsBefore
-                    val refused = refusedSince(probe.busyKey, writeAt, now, probe.restarts) || (now >= deadline && probe.reads != null && reported && value == before)
-                    val linked = !probe.restarts || m.isConnected()
-                    if (!linked && (refused || now >= deadline)) return linkLost()
-                    // The value can show before the sync engine ends the write (a read-confirmed key), and the engine
-                    // drops a write to a busy key: the next write waits for the end.
-                    if ((value == want && reported && linked && probe.busyKey.let { it == null || it !in busyKeys }) || refused || now >= deadline) {
-                        // A value the buds did not report is only the core's own copy: it does not count.
-                        val outcome = ModelTestAuto.outcome(want, before, if (reported) value else null, refused && value != want)
-                        val first = change
-                        // The first value is on the buds again, or never left them. After no answer a write can still land: the restore writes it again.
-                        if (if (first == null) (refused || outcome.ok) && value == snapshot[probe.spec.key] else outcome.ok) ModelTest.originalBack(this@ModelTestActivity, probe.spec.key)
-                        if (first == null) {
-                            change = outcome
-                            val why = if (refused && !outcome.ok) probe.refusedWhy() else null
-                            if (why != null) return end(ModelTestAuto.Result(ModelTestAuto.SKIPPED, why))
-                            // The first value goes back even after a failed change: a wrong value can have stuck.
-                            val original = snapshot.getValue(probe.spec.key)
-                            if (value == original) return end(ModelTestAuto.result(outcome, ModelTestAuto.Outcome(true)))
-                            val inner = probe.inner
-                            return settled(probe) {
-                                if (inner != null && outcome.ok) { outer = probe to outcome; start(inner) } else send(probe, original, value)
-                            }
+                    val e = engine ?: return
+                    val key = probe.busyKey
+                    val act = e.look(SystemClock.elapsedRealtime(), m.isConnected(), probe.read(), probe.reads?.invoke(), key in busyKeys,
+                        naks + (refusals[key] ?: 0), unconfirmed[key] ?: 0)
+                    when (act.name) {
+                        "write" -> {
+                            PacketLogger.log("MODEL TEST: auto ${probe.spec.key} set ${act.value} (was ${probe.read()})")
+                            probe.write(act.value)
                         }
-                        return end(ModelTestAuto.result(first, outcome))
+                        "forget" -> ModelTest.originalBack(this@ModelTestActivity, probe.spec.key)
+                        "inner" -> probe.inner?.let {
+                            outer = Triple(probe, e, stepAt)
+                            engine = null
+                            return start(it)
+                        }
+                        "done" -> {
+                            val why = if (act.refused) probe.refusedWhy() else null
+                            return end(if (why != null) ModelTestAuto.Result(ModelTestAuto.SKIPPED, why) else ModelTestAuto.Result(act.result, act.why))
+                        }
+                        "lost" -> return linkLost()
                     }
                 }
                 Kind.READ -> return
@@ -831,16 +784,12 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
             main.postDelayed(ticker, TICK_MS)
         }
 
-        /** Runs [next] after [probe]'s change. After a restart the link still reads the buds' state: the next write waits for its end. */
-        private fun settled(probe: Probe, next: () -> Unit) {
-            target = null
-            main.postDelayed({ if (run === this) next() }, if (probe.restarts) HANDSHAKE_MS else STEP_GAP_MS)
-        }
-
         fun end(r: ModelTestAuto.Result) {
             val probe = current ?: return
             if (ended) return
             ended = true
+            engine?.close()
+            engine = null
             // Its setting did not go off, so the step inside it had no chance.
             probe.inner?.let { i -> if (results.none { it.key == i.spec.key })
                 results += ModelTest.AutoEntry(i.spec.key, i.spec.english, i.label, ModelTestAuto.SKIPPED, "${probe.spec.english} did not turn off", 0) }
@@ -848,13 +797,21 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
             results += ModelTest.AutoEntry(probe.spec.key, probe.spec.english, probe.label, r.result, r.why, ms)
             PacketLogger.log("MODEL TEST: auto ${probe.spec.key} ${r.result}${if (r.why.isEmpty()) "" else " (${r.why})"}")
             paintResults(results)
-            val (around, changed) = outer ?: return main.postDelayed({ if (run === this) next() }, STEP_GAP_MS).let {}
+            val (_, around, since) = outer ?: return main.postDelayed({ if (run === this) next() }, STEP_GAP_MS).let {}
             // The step inside is done: the setting around it goes back on.
-            settled(probe) {
-                outer = null
-                change = changed
-                send(around, snapshot.getValue(around.spec.key), around.read())
-            }
+            outer = null
+            engine = around
+            stepAt = since
+            ended = false
+            paintRun()
+            tick()
+        }
+
+        /** The run ends in the middle of a step. */
+        fun close() {
+            engine?.close()
+            outer?.second?.close()
+            engine = null
         }
 
         /** The steps not run get `skipped` with [why]. */
@@ -893,6 +850,7 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
     private fun linkLost() {
         val r = run ?: return
         r.stopTone()
+        r.close()
         hearing?.close()
         r.skipRest("link lost")
         run = null
@@ -919,6 +877,7 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
     /** The test ends: its results are saved, and the service's restore ([ModelTestRestore]) takes the buds. */
     private fun endRun(r: Run) {
         r.stopTone()
+        r.close()
         hearing?.close()
         val back = r.profileBack()
         run = null
@@ -1202,9 +1161,7 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
         private const val PROFILE_MS = 8000L
         /** The pause between two steps. */
         private const val STEP_GAP_MS = 400L
-        /** A busy mark that ended this long ago with no new value: the buds refused the write. */
-        private const val REFUSE_GRACE_MS = 600L
-        /** The key of the noise mode's refusals in [refusedAt]: no feature id is negative. */
+        /** The key of the noise mode's refusals in [refusals]: no feature id is negative. */
         private const val ANC_KEY = -1
 
         /** The game sound types the Earbud settings screen names: Off, peace, shooter. */

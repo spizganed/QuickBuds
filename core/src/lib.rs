@@ -7,6 +7,7 @@ pub mod driver;
 pub mod feature_sync;
 mod json;
 pub mod model;
+pub mod modeltest;
 pub mod msg;
 pub mod oppo;
 pub mod samsung;

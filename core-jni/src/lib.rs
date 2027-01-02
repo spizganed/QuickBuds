@@ -7,6 +7,7 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::Mutex;
 
 use buds_core::driver::{effects_json, Brand, BudsDriver};
+use buds_core::modeltest::Engine;
 use buds_core::oppo::app_json::eq_saved;
 use buds_core::oppo::driver::{Driver, Settings};
 use jni::objects::{JByteArray, JObject, JString};
@@ -187,4 +188,28 @@ pub extern "system" fn Java_com_spizganed_quickbuds_protocol_RustDriver_nativeNe
 pub extern "system" fn Java_com_spizganed_quickbuds_protocol_RustDriver_nativeState(mut env: JNIEnv, _this: JObject, h: jlong) -> jstring {
     let st = link(h, |l| l.active().app_state().to_string());
     out(&mut env, st)
+}
+
+/// A step or a restore of the earbuds test (`buds_core::modeltest`). 0: nothing to write.
+#[no_mangle]
+pub extern "system" fn Java_com_spizganed_quickbuds_protocol_TestEngine_nativeNew(mut env: JNIEnv, _this: JObject, json: JString) -> jlong {
+    let Some(v) = text(&mut env, &json).and_then(|t| serde_json::from_str::<Value>(&t).ok()) else { return 0 };
+    catch_unwind(|| Engine::from_json(&v)).ok().flatten().map_or(0, |e| Box::into_raw(Box::new(Mutex::new(e))) as jlong)
+}
+
+/// A look at the buds as JSON; what to do next comes back as JSON.
+#[no_mangle]
+pub extern "system" fn Java_com_spizganed_quickbuds_protocol_TestEngine_nativeLook(mut env: JNIEnv, _this: JObject, h: jlong, json: JString) -> jstring {
+    let Some(v) = text(&mut env, &json).and_then(|t| serde_json::from_str::<Value>(&t).ok()).filter(|_| h != 0) else { return std::ptr::null_mut() };
+    // SAFETY: `h` comes from `nativeNew`. `TestEngine` calls it on the main thread only, and not after `nativeFree`.
+    let m = unsafe { &*(h as *const Mutex<Engine>) };
+    let r = catch_unwind(AssertUnwindSafe(|| m.lock().unwrap_or_else(|e| e.into_inner()).look_json(&v).to_string())).ok();
+    out(&mut env, r)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_spizganed_quickbuds_protocol_TestEngine_nativeFree(_env: JNIEnv, _this: JObject, h: jlong) {
+    if h == 0 { return; }
+    // SAFETY: `h` comes from `nativeNew` and is freed once: `TestEngine.close` clears its copy.
+    let _ = catch_unwind(|| drop(unsafe { Box::from_raw(h as *mut Mutex<Engine>) }));
 }

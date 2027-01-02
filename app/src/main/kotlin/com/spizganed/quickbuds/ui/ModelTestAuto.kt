@@ -22,9 +22,6 @@ object ModelTestAuto {
     /** The saved id of the hearing profile the test replaced. It sorts before "golden": a profile turns the switch on. */
     const val PROFILE = "gold_profile"
 
-    /** The time high-quality audio has: the buds restart, and the link comes back after one or more tries. */
-    const val RESTART_CONFIRM_MS = 40_000L
-
     enum class Kind { READ, WRITE, PERSON }
 
     /** One step: its key in the report, its kind, and its name in the report. */
@@ -90,43 +87,8 @@ object ModelTestAuto {
         return specs.distinctBy { it.key }.sortedWith(compareBy({ rank(it.key) }, { it.key }))
     }
 
-    /**
-     * The value a write step sets: the first option that differs from [current]. Null when [current] is unknown
-     * (nothing to set back) or no other option exists.
-     */
-    fun <T> pick(options: List<T>, current: T?): T? =
-        if (current == null) null else options.firstOrNull { it != current }
-
-    /** How one write ended: confirmed, or the reason it did not. */
-    data class Outcome(val ok: Boolean, val why: String = "")
-
-    /**
-     * The outcome of a write from what the step saw. [last] is the value at the end, [before] the value before the
-     * write, [refused] true when the buds refused it or the write ended with no change.
-     */
-    fun outcome(target: Any, before: Any?, last: Any?, refused: Boolean): Outcome = when {
-        last == target -> Outcome(true)
-        refused -> Outcome(false, "refused")
-        last != null && last != before -> Outcome(false, "read back $last, wanted $target")
-        else -> Outcome(false, "no confirmed reply in ${CONFIRM_MS / 1000} s")
-    }
-
-    /** A write step works when the change and the restore both confirm. */
-    fun result(change: Outcome, restore: Outcome?): Result = when {
-        !change.ok -> Result(BROKEN, "change: ${change.why}")
-        restore == null || !restore.ok -> Result(BROKEN, "restore: ${restore?.why ?: "not sent"}")
-        else -> Result(WORKS)
-    }
-
     /** A read step works when a value arrived. */
     fun read(value: Any?): Result = if (value != null) Result(WORKS) else Result(BROKEN, "no value")
-
-    /**
-     * The order of the restore. High-quality audio and 3D audio exclude each other: the one that goes off comes before the
-     * one that goes on. High-quality audio restarts the buds, so it is first or last.
-     */
-    fun restoreOrder(saved: Map<String, Any>): List<String> =
-        saved.keys.sortedWith(compareBy({ if (it != "hires") 1 else if (saved[it] == 0) 0 else 2 }, { it }))
 
     /**
      * The mark an automatic result gives a feature of [ModelTest.FEATURES]: [ModelTest.WORKS] when a step

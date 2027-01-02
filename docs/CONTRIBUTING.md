@@ -80,6 +80,7 @@ model data and brand drivers). These core files run the protocol:
 | `core/src/wire.rs`, `msg.rs`, `cmd.rs` | Frame reassembly, typed message decoders, and outbound command builders |
 | `core/src/driver.rs`, `feature_sync.rs` | Brand detection, the `BudsDriver` trait, and the setting sync engine |
 | `core/src/oppo/driver.rs`, `protocol.rs`, `types.rs` | The OPPO protocol driver, event mapping, shared ids, model data, and log text |
+| `core/src/modeltest.rs` | The write, confirm and restore engine of Test my earbuds, for both apps |
 | `core/src/oppo/profile.rs`, `row_rules.rs` | One model entry as typed answers; which rows show and which ids `0x010D` asks |
 | `core/src/soundcore/` | The Soundcore driver, state parser, presets, and model tables |
 

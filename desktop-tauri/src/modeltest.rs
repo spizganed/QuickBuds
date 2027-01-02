@@ -9,6 +9,7 @@ use crate::row_rules;
 use crate::tr;
 use crate::types::*;
 use buds_core::feature_sync::ToastKind;
+use buds_core::modeltest::{Act, Look, Restore, RestoreAct, Step, CONFIRM_MS, GAP_MS};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::{Mutex, OnceLock};
@@ -530,10 +531,8 @@ const WORKS_S: &str = "works";
 const BROKEN_S: &str = "broken";
 const SKIPPED_S: &str = "skipped";
 
-/// The time a write has to show its confirmed value. realme Buds Air7 Pro report a new noise mode after up to 8 s (report 392).
-const CONFIRM: Duration = Duration::from_secs(10);
-/// The time high-quality audio has: the buds restart, and the link comes back after one or more tries.
-const RESTART_CONFIRM: Duration = Duration::from_secs(40);
+/// The time a value has to come, as the engine's.
+const CONFIRM: Duration = Duration::from_millis(CONFIRM_MS);
 /// How long the find tone plays: long enough to hear, short because it is loud.
 const TONE: Duration = Duration::from_secs(3);
 /// The person heard no find tone: the answer itself, so the page adds no reason.
@@ -542,9 +541,8 @@ const NOT_HEARD: &str = "the person heard no sound";
 const TICK: Duration = Duration::from_millis(100);
 /// The time between two reads while Soundcore buds still report another value.
 const SOUNDCORE_AGAIN: Duration = Duration::from_millis(1500);
-/// The pause between two steps, and between a change and its restore: buds that still switch the noise mode refuse the
-/// next one (report 445, 78 ms).
-const STEP_GAP: Duration = Duration::from_millis(400);
+/// The pause between two steps.
+const STEP_GAP: Duration = Duration::from_millis(GAP_MS);
 /// How often the page gets the step's timer while a step waits.
 const PAINT: Duration = Duration::from_millis(500);
 
@@ -562,10 +560,6 @@ struct Res { result: &'static str, why: String }
 impl Res {
     fn new(result: &'static str, why: &str) -> Self { Res { result, why: why.to_string() } }
 }
-
-/// How one write ended: confirmed, or the reason it did not.
-#[derive(Clone, Debug, PartialEq)]
-struct Outcome { ok: bool, why: String }
 
 /// One step's result in the test's state: its key, its name in the report, its label on the page, and its time.
 #[derive(Clone)]
@@ -618,47 +612,10 @@ fn plan(mut specs: Vec<Spec>) -> Vec<Spec> {
     specs
 }
 
-/// The value a write step sets: the first option that differs from `current`. None when `current` is unknown
-/// (nothing to set back) or no other option exists.
-fn pick(options: &[Value], current: Option<&Value>) -> Option<Value> {
-    let cur = current?;
-    options.iter().find(|o| *o != cur).cloned()
-}
-
 fn show(v: &Value) -> String { v.as_str().map_or_else(|| v.to_string(), String::from) }
-
-/// The outcome of a write. `last` is the value at the end, `before` the value before the write, `refused` true when
-/// the buds refused it or the write ended with no change.
-fn outcome(target: &Value, before: Option<&Value>, last: Option<&Value>, refused: bool) -> Outcome {
-    let no = |why: String| Outcome { ok: false, why };
-    match last {
-        Some(l) if l == target => Outcome { ok: true, why: String::new() },
-        _ if refused => no("refused".into()),
-        Some(l) if Some(l) != before => no(format!("read back {}, wanted {}", show(l), show(target))),
-        _ => no(format!("no confirmed reply in {} s", CONFIRM.as_secs())),
-    }
-}
-
-/// A write step works when the change and the restore both confirm.
-fn result(change: &Outcome, restore: Option<&Outcome>) -> Res {
-    match restore {
-        _ if !change.ok => Res::new(BROKEN_S, &format!("change: {}", change.why)),
-        Some(r) if r.ok => Res::new(WORKS_S, ""),
-        Some(r) => Res::new(BROKEN_S, &format!("restore: {}", r.why)),
-        None => Res::new(BROKEN_S, "restore: not sent"),
-    }
-}
 
 /// A read step works when a value arrived.
 fn read_result(present: bool) -> Res { if present { Res::new(WORKS_S, "") } else { Res::new(BROKEN_S, "no value") } }
-
-/// The order of the restore. High-quality audio and 3D audio exclude each other: the one that goes off comes before the one
-/// that goes on. High-quality audio restarts the buds, so it is first or last.
-fn restore_order(saved: &BTreeMap<String, Value>) -> Vec<String> {
-    let mut keys: Vec<String> = saved.keys().cloned().collect();
-    keys.sort_by_key(|k| if k != "hires" { 1 } else if saved[k] == 0 { 0 } else { 2 });
-    keys
-}
 
 /// The automatic steps behind each feature key of [FEATURES].
 const MARK_KEYS: &[(&str, &[&str])] = &[
@@ -966,14 +923,20 @@ fn soundcore_probes(x: &Value) -> Vec<Probe> {
 
 fn home_logic_game_id(s: &Snapshot) -> u8 { crate::home_logic::game_id(s) }
 
-/// The count of the buds' refusals of this step's setting: a new one during a write means the buds refused it.
-fn refusals(s: &Snapshot, p: &Probe) -> u64 {
-    match p.busy {
-        // High-quality audio restarts the buds: the engine gives up before the link is back, which is no refusal.
-        Some(k) => s.notice.as_ref().filter(|n| n.key == k && !(p.restarts && matches!(n.kind, ToastKind::NoAnswer | ToastKind::NotChanged)))
-            .map_or(0, |n| u64::from(n.seq) + 1),
-        None => u64::from(s.write_naks),
+/// The buds now, as the shared engine reads them (`buds_core::modeltest`). `any`: a busy setting of any kind counts.
+fn look(p: &Probe, s: &Snapshot, any: bool) -> Look {
+    let notice = |refused: bool| s.notice.as_ref().filter(|n| Some(n.key) == p.busy)
+        .filter(|n| matches!(n.kind, ToastKind::RefusedMissing | ToastKind::RefusedNow) == refused).map_or(0, |n| u64::from(n.seq) + 1);
+    Look {
+        now: now_ms(), linked: s.status == Status::On, value: (p.read)(s), reads: p.reads.map(|f| u64::from(f(s))),
+        busy: if any { !s.busy.is_empty() } else { p.busy.is_some_and(|k| s.busy.contains(&k)) },
+        refusals: if p.busy.is_some() { notice(true) } else { u64::from(s.write_naks) }, unconfirmed: notice(false),
     }
+}
+
+fn now_ms() -> u64 {
+    static T0: OnceLock<Instant> = OnceLock::new();
+    T0.get_or_init(Instant::now).elapsed().as_millis() as u64
 }
 
 /// The step on the page: number, name, times.
@@ -1015,36 +978,8 @@ fn tick(last_paint: &mut Instant) {
     if last_paint.elapsed() >= PAINT { *last_paint = Instant::now(); changed(); }
 }
 
-/// Sends one value and waits for it.
-fn write_once(p: &Probe, value: &Value, before: Option<&Value>) -> Result<(Outcome, Option<Value>), Abort> {
-    let s = snapshot();
-    let refused0 = refusals(&s, p);
-    crate::session::log("NOTE", Vec::new(), Some(format!("MODEL TEST: auto {} set {} (was {})", p.spec.key, show(value), before.map_or("-".into(), show))));
-    link(|l| for c in (p.write)(&s, value) { l.send_cmd(c); });
-    let until = Instant::now() + if p.restarts { RESTART_CONFIRM } else { CONFIRM };
-    let reads0 = p.reads.map(|f| f(&s));
-    let mut paint = Instant::now();
-    loop {
-        tick(&mut paint);
-        let s = snapshot();
-        let linked = s.status == Status::On;
-        // High-quality audio restarts the buds: that step waits for the link to come back.
-        if let Some(a) = abort(&s).filter(|a| !(p.restarts && matches!(a, Abort::LinkLost))) { return Err(a); }
-        let v = (p.read)(&s);
-        let reported = p.reads.is_none_or(|f| Some(f(&s)) != reads0);
-        let late = Instant::now() >= until;
-        let refused = refusals(&s, p) > refused0 || (late && p.reads.is_some() && reported && v.as_ref() == before);
-        // The value can show before the sync engine ends the write (a read-confirmed key), and the engine drops a
-        // write to a busy key: the next write waits for the end.
-        let settled = p.busy.is_none_or(|k| !s.busy.contains(&k));
-        if (v.as_ref() == Some(value) && settled && reported && linked) || refused || late {
-            if !linked { return Err(Abort::LinkLost); }
-            // A value the buds did not report is only the core's own copy: it does not count.
-            let o = outcome(value, before, v.as_ref().filter(|_| reported), refused && v.as_ref() != Some(value));
-            return Ok((o, v));
-        }
-    }
-}
+/// Sends the writes of `value`.
+fn write_value(p: &Probe, value: &Value) { let s = snapshot(); link(|l| for c in (p.write)(&s, value) { l.send_cmd(c); }); }
 
 /// Shows what the person has to do.
 fn ask(prompt: &str, yes: &str, no: &str) {
@@ -1117,31 +1052,32 @@ fn run_step(p: &Probe, model: &str, snap: &BTreeMap<String, Value>, inside: &mut
         Kind::Person => person_step(&p.spec.key),
         Kind::Write => {
             let Some(original) = snap.get(&p.spec.key) else { return Ok(Res::new(SKIPPED_S, "no value read")) };
-            // An earlier step can have changed it: 3D audio on turns high-quality audio off on some firmware (report 417).
-            let start = if p.inner.is_none() { (p.read)(&snapshot()) } else { None }.unwrap_or_else(|| original.clone());
-            let Some(value) = pick(&p.options, Some(&start)) else { return Ok(Res::new(SKIPPED_S, "one option only")) };
+            let Some(mut step) = Step::new(original.clone(), (p.read)(&snapshot()), &p.options, p.restarts, p.inner.is_some())
+                else { return Ok(Res::new(SKIPPED_S, "one option only")) };
             keep_original(model, &p.spec.key, original);
-            let (change, now) = write_once(p, &value, Some(&start))?;
-            // Refused: the first value never left the buds. After no answer a write can still land: the restore writes it again.
-            if change.why == "refused" && now.as_ref() == Some(original) { original_back(model, &p.spec.key); }
-            if let Some(why) = (p.refused_why)(&snapshot()).filter(|_| change.why == "refused") { return Ok(Res::new(SKIPPED_S, why)); }
-            // The first value goes back even after a failed change: a wrong value can have stuck. Nothing to do when it is there.
-            if now.as_ref() == Some(original) {
-                if change.ok { original_back(model, &p.spec.key); }
-                return Ok(result(&change, Some(&Outcome { ok: true, why: String::new() })));
+            let mut paint = Instant::now();
+            loop {
+                let s = snapshot();
+                // High-quality audio restarts the buds: the engine waits for the link to come back.
+                if let Some(a) = abort(&s).filter(|a| !(p.restarts && matches!(a, Abort::LinkLost))) { return Err(a); }
+                match step.look(&look(p, &s, false)) {
+                    Act::Wait => tick(&mut paint),
+                    Act::Write(v) => {
+                        crate::session::log("NOTE", Vec::new(), Some(format!("MODEL TEST: auto {} set {} (was {})", p.spec.key, show(&v), (p.read)(&s).map_or("-".into(), |v| show(&v)))));
+                        write_value(p, &v);
+                    }
+                    Act::Forget => original_back(model, &p.spec.key),
+                    Act::Inner => if let Some(q) = &p.inner {
+                        let step_at = Instant::now();
+                        let res = run_step(q, model, snap, inside)?;
+                        crate::session::log("NOTE", Vec::new(), Some(format!("MODEL TEST: auto {} {} {}", q.spec.key, res.result, res.why).trim_end().to_string()));
+                        inside.push(Entry { key: q.spec.key.clone(), english: q.spec.english, label: q.label.clone(), res, ms: step_at.elapsed().as_millis() });
+                    },
+                    Act::Done { refused, .. } if refused && (p.refused_why)(&s).is_some() => return Ok(Res::new(SKIPPED_S, (p.refused_why)(&s).unwrap_or_default())),
+                    Act::Done { result, why, .. } => return Ok(Res { result, why }),
+                    Act::LinkLost => return Err(Abort::LinkLost),
+                }
             }
-            // After a restart the link still reads the buds' state: the next write waits for its end.
-            std::thread::sleep(if p.restarts { HANDSHAKE } else { STEP_GAP });
-            if let Some(q) = &p.inner {
-                let step_at = Instant::now();
-                let res = if change.ok { run_step(q, model, snap, inside)? } else { Res::new(SKIPPED_S, "the other setting did not turn off") };
-                crate::session::log("NOTE", Vec::new(), Some(format!("MODEL TEST: auto {} {} {}", q.spec.key, res.result, res.why).trim_end().to_string()));
-                inside.push(Entry { key: q.spec.key.clone(), english: q.spec.english, label: q.label.clone(), res, ms: step_at.elapsed().as_millis() });
-                std::thread::sleep(if q.restarts { HANDSHAKE } else { STEP_GAP });
-            }
-            let (restore, _) = write_once(p, original, now.as_ref())?;
-            if restore.ok { original_back(model, &p.spec.key); }
-            Ok(result(&change, Some(&restore)))
         }
     }
 }
@@ -1265,48 +1201,30 @@ fn restore_all(model: &str, entries: Vec<Entry>) {
     let (saved, all) = (pending_restore(), probes(&snapshot(), true));
     edit_undo(model, |v, tries| { *tries += 1; if *tries > UNDO_TRIES { v.clear(); } });
     let writes: Vec<&Probe> = all.iter().flat_map(Probe::each).filter(|p| p.spec.kind == Kind::Write && p.skip.is_none()).collect();
-    let mut restored = vec![];
-    let mut failed = vec![];
-    for key in restore_order(&saved) {
-        // A setting with no step on these buds now is not restored: its saved value stays for the next link.
-        let Some(p) = writes.iter().find(|p| p.spec.key == key) else { failed.push(key.clone()); continue };
-        let want = &saved[&key];
-        let mut reads0 = None;
-        let mut sent = false;
-        let until = Instant::now() + if p.restarts { RESTART_CONFIRM } else { CONFIRM };
-        let mut paint = Instant::now();
-        loop {
-            let s = snapshot();
-            let linked = s.status == Status::On;
-            let late = Instant::now() >= until;
-            // A lost link ends the restore: nothing goes to a dead link, and the next link restores. High-quality audio
-            // restarts the buds: that one waits for the link.
-            if !linked && (!p.restarts || late) {
+    let mut restore = Restore::new(&saved);
+    let mut paint = Instant::now();
+    let (res, restored) = loop {
+        let s = snapshot();
+        let p = restore.key().and_then(|k| writes.iter().find(|p| p.spec.key == k));
+        if p.is_none() && restore.key().is_some() { restore.skip(now_ms()); continue; }
+        match restore.look(&p.map_or_else(Look::default, |p| look(p, &s, true))) {
+            RestoreAct::Wait => tick(&mut paint),
+            RestoreAct::Write(k, v) => {
+                crate::session::log("NOTE", Vec::new(), Some(format!("MODEL TEST: restore {k} to {}", show(&v))));
+                if let Some(p) = p { write_value(p, &v); }
+            }
+            RestoreAct::Back(k) => original_back(model, &k),
+            RestoreAct::Done { result, why, keys } => break (Res { result, why }, keys),
+            RestoreAct::LinkLost => {
                 crate::session::log("NOTE", Vec::new(), Some("MODEL TEST: restore cut off, the link is lost".into()));
                 save_results(entries, Res::new(BROKEN_S, "link lost, waits for the link"), vec![]);
                 test(|t| t.live = None);
                 changed();
                 return;
             }
-            // The sync engine drops a write to a setting it still writes.
-            let settled = linked && s.busy.is_empty();
-            if !sent && settled {
-                crate::session::log("NOTE", Vec::new(), Some(format!("MODEL TEST: restore {key} to {}", show(want))));
-                reads0 = p.reads.map(|f| f(&s));
-                link(|l| for c in (p.write)(&s, want) { l.send_cmd(c); });
-                sent = true;
-            } else if sent && settled && (p.read)(&s).as_ref() == Some(want) && p.reads.is_none_or(|f| Some(f(&s)) != reads0) {
-                original_back(model, &key);
-                restored.push(key.clone());
-                if p.restarts { std::thread::sleep(HANDSHAKE); }
-                break;
-            } else if late { failed.push(key.clone()); break; }
-            tick(&mut paint);
         }
-    }
-    let res = if failed.is_empty() { Res::new(WORKS_S, "") } else { Res::new(BROKEN_S, &format!("not confirmed: {}", failed.join(" "))) };
+    };
     crate::session::log("NOTE", Vec::new(), Some(format!("MODEL TEST: restore {} {} {}", res.result, restored.join(" "), res.why).trim_end().to_string()));
-    restored.extend(failed);
     save_results(entries, res, restored);
     test(|t| t.live = None);
     changed();
@@ -1387,46 +1305,6 @@ mod tests {
         assert_eq!(gesture_function(&s(vec![[1, 1, 2, 5], [1, 6, 2, 0x1D]]), 1, 2), Some(5));
         assert_eq!(gesture_function(&s(vec![[1, 2, 5, 7], [1, 3, 5, 0]]), 1, 5), None);
         assert_eq!(gesture_function(&s(vec![[1, 1, 2, 5]]), 2, 2), None);
-    }
-
-    #[test]
-    fn the_new_value_comes_from_the_options_and_differs() {
-        let v = |x: i64| Value::from(x);
-        assert_eq!(pick(&[json!("Off"), json!("Transparency")], Some(&json!("Transparency"))), Some(json!("Off")));
-        assert_eq!(pick(&[v(0), v(1)], Some(&v(0))), Some(v(1)));
-        assert_eq!(pick(&[v(0), v(1), v(2)], Some(&v(100))), Some(v(0)));
-        assert_eq!(pick(&[v(0), v(1)], None), None);
-        assert_eq!(pick(&[v(0)], Some(&v(0))), None);
-    }
-
-    #[test]
-    fn an_outcome_says_why_a_write_failed() {
-        let v = |x: i64| Value::from(x);
-        assert!(outcome(&v(1), Some(&v(0)), Some(&v(1)), false).ok);
-        assert_eq!(outcome(&v(1), Some(&v(0)), Some(&v(0)), true).why, "refused");
-        assert_eq!(outcome(&json!("ANC-Medium"), Some(&json!("Off")), Some(&json!("Off")), true).why, "refused");
-        assert_eq!(outcome(&v(1), Some(&v(0)), Some(&v(2)), false).why, "read back 2, wanted 1");
-        assert_eq!(outcome(&v(1), Some(&v(0)), Some(&v(0)), false).why, "no confirmed reply in 10 s");
-        assert_eq!(outcome(&json!("ANC-Deep"), Some(&json!("Off")), Some(&json!("Transparency")), false).why,
-            "read back Transparency, wanted ANC-Deep");
-    }
-
-    #[test]
-    fn a_write_works_only_when_the_change_and_the_restore_confirm() {
-        let ok = Outcome { ok: true, why: String::new() };
-        let bad = |w: &str| Outcome { ok: false, why: w.into() };
-        assert_eq!(result(&ok, Some(&ok)), Res::new(WORKS_S, ""));
-        assert_eq!(result(&bad("refused"), Some(&ok)), Res::new(BROKEN_S, "change: refused"));
-        assert_eq!(result(&ok, Some(&bad("x"))), Res::new(BROKEN_S, "restore: x"));
-        assert_eq!(result(&ok, None), Res::new(BROKEN_S, "restore: not sent"));
-        assert_eq!(read_result(false), Res::new(BROKEN_S, "no value"));
-    }
-
-    #[test]
-    fn high_quality_audio_goes_back_first_when_off_and_last_when_on() {
-        let saved = |hires: i64| BTreeMap::from([("anc".to_string(), json!("Off")), ("hires".to_string(), json!(hires)), ("spatial".to_string(), json!(1 - hires))]);
-        assert_eq!(restore_order(&saved(0)), ["hires", "anc", "spatial"]);
-        assert_eq!(restore_order(&saved(1)), ["anc", "spatial", "hires"]);
     }
 
     #[test]

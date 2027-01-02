@@ -1,7 +1,6 @@
 package com.spizganed.quickbuds.ui
 
 import com.spizganed.quickbuds.ui.ModelTestAuto.Kind
-import com.spizganed.quickbuds.ui.ModelTestAuto.Outcome
 import com.spizganed.quickbuds.ui.ModelTestAuto.Result
 import com.spizganed.quickbuds.ui.ModelTestAuto.Spec
 import org.json.JSONObject
@@ -37,44 +36,9 @@ class ModelTestAutoTest {
         assertEquals(ModelTest.BROKEN, ModelTestAuto.mark("find", mapOf("find" to Result(ModelTestAuto.BROKEN, "x")))?.first)
     }
 
-    @Test fun theNewValueComesFromTheOptionsAndDiffers() {
-        assertEquals("Off", ModelTestAuto.pick(listOf("Off", "Transparency"), "Transparency"))
-        assertEquals("Transparency", ModelTestAuto.pick(listOf("Off", "Transparency"), "Off"))
-        assertEquals(1, ModelTestAuto.pick(listOf(0, 1), 0))
-        // A custom EQ preset is not in the list: the first built-in one is the change, the custom one the restore.
-        assertEquals(0, ModelTestAuto.pick(listOf(0, 1, 2), 100))
-        assertNull(ModelTestAuto.pick(listOf(0, 1), null))
-        assertNull(ModelTestAuto.pick(listOf(0), 0))
-    }
-
-    @Test fun anOutcomeSaysWhyAWriteFailed() {
-        assertEquals(Outcome(true), ModelTestAuto.outcome(1, 0, 1, refused = false))
-        assertEquals("refused", ModelTestAuto.outcome(1, 0, 0, refused = true).why)
-        assertEquals("refused", ModelTestAuto.outcome("ANC-Medium", "Off", "Off", refused = true).why)
-        assertEquals("read back 2, wanted 1", ModelTestAuto.outcome(1, 0, 2, refused = false).why)
-        assertEquals("no confirmed reply in 10 s", ModelTestAuto.outcome(1, 0, 0, refused = false).why)
-        assertEquals("no confirmed reply in 10 s", ModelTestAuto.outcome(1, 0, null, refused = false).why)
-    }
-
-    @Test fun aWriteWorksOnlyWhenTheChangeAndTheRestoreConfirm() {
-        assertEquals(Result(ModelTestAuto.WORKS), ModelTestAuto.result(Outcome(true), Outcome(true)))
-        assertEquals(Result(ModelTestAuto.BROKEN, "change: refused"), ModelTestAuto.result(Outcome(false, "refused"), Outcome(true)))
-        assertEquals(Result(ModelTestAuto.BROKEN, "restore: x"), ModelTestAuto.result(Outcome(true), Outcome(false, "x")))
-        assertEquals(Result(ModelTestAuto.BROKEN, "restore: not sent"), ModelTestAuto.result(Outcome(true), null))
-    }
-
     @Test fun aReadWorksWhenAValueArrived() {
         assertEquals(ModelTestAuto.WORKS, ModelTestAuto.read("1.0.2").result)
         assertEquals(Result(ModelTestAuto.BROKEN, "no value"), ModelTestAuto.read(null))
-    }
-
-    @Test fun highQualityAudioGoesBackFirstWhenOffAndLastWhenOn() {
-        assertEquals(listOf("hires", "anc", "spatial"), ModelTestAuto.restoreOrder(mapOf("spatial" to 1, "hires" to 0, "anc" to "Off")))
-        assertEquals(listOf("anc", "spatial", "hires"), ModelTestAuto.restoreOrder(mapOf("hires" to 1, "spatial" to 0, "anc" to "Off")))
-    }
-
-    @Test fun theHearingProfileGoesBackBeforeItsSwitch() {
-        assertEquals(listOf(ModelTestAuto.PROFILE, "golden"), ModelTestAuto.restoreOrder(mapOf("golden" to 0, ModelTestAuto.PROFILE to 7)))
     }
 
     @Test fun anAutomaticResultNeverSaysWorks() {

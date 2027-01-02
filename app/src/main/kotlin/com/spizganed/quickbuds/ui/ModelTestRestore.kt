@@ -12,6 +12,7 @@ import com.spizganed.quickbuds.protocol.GoldenOps
 import com.spizganed.quickbuds.protocol.GoldenSound
 import com.spizganed.quickbuds.protocol.KeyFunctionParser
 import com.spizganed.quickbuds.protocol.Soundcore
+import com.spizganed.quickbuds.protocol.TestEngine
 import org.json.JSONObject
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -148,56 +149,37 @@ object ModelTestRestore {
         ModelTest.countRestore(app)
         val gen = ++generation
         setRunning(true)
-        val todo = ModelTestAuto.restoreOrder(saved)
-        val restored = mutableListOf<String>()
-        val failed = mutableListOf<String>()
+        val engine = TestEngine.restore(saved) ?: return setRunning(false)
+        var key: String? = null
 
-        fun step(i: Int) {
-            if (gen != generation) return
-            restarting = false
-            if (i > todo.lastIndex) {
-                val result = if (failed.isEmpty()) ModelTestAuto.Result(ModelTestAuto.WORKS)
-                    else ModelTestAuto.Result(ModelTestAuto.BROKEN, "not confirmed: " + failed.joinToString(" "))
-                finish(app, result, restored + failed)
-                return
-            }
-            val key = todo[i]
-            val one = io(app, m, key) ?: run { ModelTest.originalBack(app, key); return step(i + 1) }
-            val want = saved.getValue(key)
+        fun step() {
+            if (gen != generation) return engine.close()
+            val k = key
+            val one = k?.let { io(app, m, it) }
+            val now = SystemClock.elapsedRealtime()
+            val act = if (k != null && one == null) engine.skip(now)
+                else engine.look(now, m.isConnected(), one?.read?.invoke(), one?.reads?.invoke(), m.settingBusy)
+            key = act.next
             restarting = key == "hires"
-            val until = SystemClock.elapsedRealtime() + if (restarting) ModelTestAuto.RESTART_CONFIRM_MS else ModelTestAuto.CONFIRM_MS
-            val reads = one.reads?.invoke()
-            var sent = false
-            fun check() {
-                if (gen != generation) return
-                // The sync engine drops a write to a setting it still writes.
-                val settled = m.isConnected() && !m.settingBusy
-                if (!sent && settled) {
-                    sent = one.write(want)
-                    if (sent) {
-                        PacketLogger.log("MODEL TEST: restore $key to $want")
-                        main.postDelayed({ check() }, TICK_MS)
-                        return
-                    }
+            when (act.name) {
+                "write" -> {
+                    PacketLogger.log("MODEL TEST: restore ${act.key} to ${act.value}")
+                    if (io(app, m, act.key)?.write(act.value) != true) PacketLogger.log("MODEL TEST: restore ${act.key} not sent")
                 }
-                when {
-                    sent && settled && one.read() == want && (reads == null || one.reads.invoke() > reads) -> {
-                        restored += key
-                        ModelTest.originalBack(app, key)
-                        // After a restart the link still reads the buds' state.
-                        if (restarting) main.postDelayed({ step(i + 1) }, AFTER_RESTART_MS) else step(i + 1)
-                    }
-                    SystemClock.elapsedRealtime() >= until -> {
-                        if (!m.isConnected()) { restarting = false; return linkLost(app) }
-                        if (!sent) PacketLogger.log("MODEL TEST: restore $key to $want not sent")
-                        failed += key; step(i + 1)
-                    }
-                    else -> main.postDelayed({ check() }, TICK_MS)
+                "back" -> ModelTest.originalBack(app, act.key)
+                "done" -> {
+                    engine.close()
+                    return finish(app, ModelTestAuto.Result(act.result, act.why), act.keys)
+                }
+                "lost" -> {
+                    engine.close()
+                    restarting = false
+                    return linkLost(app)
                 }
             }
-            check()
+            main.postDelayed(::step, TICK_MS)
         }
-        step(0)
+        step()
     }
 
     /** The link dropped: the restore ends, and the saved values wait for the next ready link. */
@@ -229,8 +211,6 @@ object ModelTestRestore {
     private const val SOUNDCORE_AGAIN_MS = 1500L
     /** The buds take a profile in several writes. */
     private const val PROFILE_READ_MS = 2500L
-    /** The time the link needs to read the buds after a restart. */
-    private const val AFTER_RESTART_MS = 6000L
     /** The time between two checks of a confirmed value. */
     private const val TICK_MS = 100L
 }

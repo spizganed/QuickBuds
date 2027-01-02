@@ -142,7 +142,9 @@ when the system reports no link to them. The last mode is saved only from a mode
 Test my earbuds saves the value of each setting before it changes it, and forgets it when the buds confirm it again. The restore that sets them back belongs to the
 app, not to the test screen: `ModelTestRestore`, started by `BudsService` when a link is ready, and by the screen
 when a test ends. On the desktop, `modeltest.rs` runs it on the link's `Effect::Ready`, after the status reply. A lost link ends the
-restore, and the next link starts it again. An EQ preset that neither the built-in list nor the buds' custom list
+restore, and the next link starts it again. `core/src/modeltest.rs` decides both apps' next write, wait, refusal and
+restore (on Android through `TestEngine`). The app gives it a look at the buds every 100 ms and does what comes back. The
+step lists and the steps with the person are in each app. An EQ preset that neither the built-in list nor the buds' custom list
 has is never sent.
 
 ## Main flows
