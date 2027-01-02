@@ -567,7 +567,6 @@ class BudsConnectionManager(private val context: Context) {
      * Everything after a link is open: the core starts its init sequence, and the UI callbacks run.
      */
     private fun onLinkUp(audioDevice: BluetoothDevice?) {
-        isReady = true
         reconnectAttempts = 0
         connectedAt = System.currentTimeMillis()
         caseClosing = false
@@ -578,7 +577,7 @@ class BudsConnectionManager(private val context: Context) {
         rustEq = null
         if (audioDevice != null && audioAfterRestart) { audioAfterRestart = false; setPhoneAudio(audioDevice, on = true) }
         (audioDevice ?: lastDevice)?.let { audioCheck(it, connectGeneration) }
-        val r = rust ?: return
+        val r = rust ?: run { isReady = true; return }
         val device = audioDevice ?: lastDevice
         eqMac = device?.address
         rustLast = null
@@ -586,6 +585,8 @@ class BudsConnectionManager(private val context: Context) {
             savedCaseLevel(device?.address))
         log("Ready for commands. The core runs the init sequence.")
         r.connected(deviceName(device) ?: "", linkBrand)
+        // Only now: the core drops a command that comes before the link (the earbuds test lost high-quality audio like that).
+        isReady = true
         // The user's Soundcore pick: the driver uses it only for buds whose state names no model.
         if (linkBrand == Brand.SOUNDCORE) r.command("model", "id" to Soundcore.manual(context))
     }
