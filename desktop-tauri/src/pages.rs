@@ -275,7 +275,8 @@ pub fn commands(s: &Snapshot, cmd: &Value) -> Option<Vec<Cmd>> {
         "fit" => vec![Cmd::FitTest(on)],
         "pnc_query" => vec![Cmd::PncQuery],
         "pnc" => vec![Cmd::Pnc(v)],
-        "status_read" => vec![Cmd::StatusRead],
+        // The system can switch the codec after the connect: the high-quality switch follows it.
+        "status_read" => vec![Cmd::StatusRead, Cmd::CodecRead],
         "wind" => vec![Cmd::Features(vec![(FEATURE_WIND_NOISE, on)])],
         "dual_open" => vec![Cmd::DualReads(dual_has(s, "setPriorityDevice"))],
         "dev_toggle" => {

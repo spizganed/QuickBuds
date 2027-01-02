@@ -70,7 +70,9 @@ html[data-style="pixel"] .side{border-right-color:transparent;background:radial-
 .enter>*{animation:rise calc(320ms*var(--speed)) var(--rise) backwards;animation-delay:calc(var(--i,0) * 32ms * var(--speed))}
 @keyframes rise{from{opacity:0;transform:translateY(22px) scale(.97)}}
 .press{transition:transform calc(260ms*var(--speed)) cubic-bezier(.34,1.8,.64,1)}
-.press:active{transform:scale(.95);transition:transform calc(90ms*var(--speed)) var(--decel)}
+.btn:disabled{opacity:.4}
+/* Not with a pressed button inside: the row's shrink moved its Forget button from under the pointer, and the click went to the row (#97). */
+.press:active:not(:has(.press:active)){transform:scale(.95);transition:transform calc(90ms*var(--speed)) var(--decel)}
 
 /* ============ cards, groups, rows ============ */
 .card,.group{position:relative}

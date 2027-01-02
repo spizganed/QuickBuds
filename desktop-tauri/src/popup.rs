@@ -29,6 +29,9 @@ fn settings_pos_offset() -> (u64, i32) {
     (pos, offset)
 }
 
+/// A short message in the main window.
+pub fn toast(text: String) { if let Some(a) = APP.get() { let _ = a.emit("toast", text); } }
+
 /// Shows the popup, if the setting is on and the user is not in the main window. Called from the link thread.
 pub fn request() {
     let Some(app) = APP.get() else { return };
@@ -68,8 +71,8 @@ pub fn fit_popup(app: AppHandle, height: f64, dpr: Option<f64>) -> bool {
     let Some(p) = app.get_webview_window("popup") else { return false };
     let scale = p.scale_factor().unwrap_or(1.0);
     // WebView2 applies browser/text-size zoom in devicePixelRatio even when monitor scale_factor() stays 1.0.
-    let h_scale = dpr.filter(|d| d.is_finite() && *d > 0.0).unwrap_or(scale);
-    let size = tauri::PhysicalSize::new((WIDTH * scale).round() as u32, (height * h_scale).ceil() as u32);
+    let scale = dpr.filter(|d| d.is_finite() && *d > 0.0).unwrap_or(scale);
+    let size = tauri::PhysicalSize::new((WIDTH * scale).round() as u32, (height * scale).ceil() as u32);
     let _ = p.set_size(size);
     let (pos, offset) = settings_pos_offset();
     #[cfg(target_os = "linux")]

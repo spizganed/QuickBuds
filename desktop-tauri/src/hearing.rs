@@ -189,10 +189,11 @@ fn apply_record(r: Record) {
 fn request_curves() {
     let uid = st(|t| t.active);
     let Some(r) = records().into_iter().find(|r| r.uid == uid) else { return };
-    if st(|t| t.hearing.contains_key(&uid)) { return changed(); }
-    let mut frames = vec![cmd::golden_filter(r.uid, &r.values)];
-    if !r.scan.is_empty() { frames.push(cmd::golden_scan_filter(r.uid, &r.scan)); }
-    send(frames);
+    let (hearing, scan) = st(|t| (t.hearing.contains_key(&uid), t.scan.contains_key(&uid)));
+    let mut frames = vec![];
+    if !hearing { frames.push(cmd::golden_filter(r.uid, &r.values)); }
+    if !scan && !r.scan.is_empty() { frames.push(cmd::golden_scan_filter(r.uid, &r.scan)); }
+    if frames.is_empty() { changed(); } else { send(frames); }
 }
 
 fn event(e: HearingEv) {
@@ -231,7 +232,9 @@ fn event(e: HearingEv) {
         }
         HearingEv::ActiveScan(uid, data) => {
             let mut list = records();
-            if let Some(r) = list.iter_mut().find(|r| r.uid == uid && r.scan.is_empty()) { r.scan = data; save_records(&list); }
+            if let Some(r) = list.iter_mut().find(|r| r.uid == uid && r.scan.is_empty()) { r.scan = data; save_records(&list); } else { return; }
+            // It can come after the 600 ms: the radar needs its filters too.
+            if st(|t| t.active == uid) { request_curves(); }
         }
     }
 }

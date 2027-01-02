@@ -1151,6 +1151,8 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
     private fun hiresBestCodec() = ModelCatalog.hiresBestCodec(this, manager.codecs)
 
     private fun codecSheet() {
+        // The buds have not listed their codecs yet.
+        if (manager.codecs.isEmpty()) return
         val current = manager.codec
         // HeyMelody's order: LHDC V5, LHDC, LDAC, aptX Adaptive, aptX HD, aptX, AAC, SBC.
         val codecs = listOf(8, 7, 3, 6, 5, 4, 2, 1).filter { it in manager.codecs }

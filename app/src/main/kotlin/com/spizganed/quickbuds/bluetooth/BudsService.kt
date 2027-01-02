@@ -205,6 +205,8 @@ class BudsService : Service(), BudsConnectionManager.Listener {
         startForegroundService()
 
         manager = BudsConnectionManager(this).also { it.addListener(this) }
+        // Android ended the last service with the link open: the same Bluetooth connect had its popup.
+        connectPopupShown = WidgetStateStore.read(this).connected && BudsDevice.systemConnected(this)
 
         val filter = IntentFilter(ACTION_WIDGET_COMMAND).apply { addAction(ACTION_NOTIF_DISMISSED) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

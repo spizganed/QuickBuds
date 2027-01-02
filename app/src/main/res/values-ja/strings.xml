@@ -306,6 +306,13 @@
     <string name="panel_corner_tr">右上</string>
     <string name="panel_corner_bl">左下</string>
     <string name="panel_corner_br">右下</string>
+    <string name="popup_position_title">ポップアップの位置</string>
+    <string name="popup_position_sub">接続ポップアップを表示する場所</string>
+    <string name="popup_pos_bc">中央下</string>
+    <string name="popup_pos_tc">中央上</string>
+    <string name="popup_offset_title">ポップアップの余白</string>
+    <string name="panel_offset_title">パネルの余白</string>
+    <string name="edge_offset_sub">画面の端からの距離</string>
     <string name="qs_card_title">クイック設定の上に表示</string>
     <string name="qs_card_sub">Windows 11: クイック設定パネル (Win+A) の上に QuickBuds カードを表示</string>
     <string name="qs_native_title">Windows 11 スタイル</string>

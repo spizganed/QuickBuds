@@ -306,6 +306,13 @@
     <string name="panel_corner_tr">右上</string>
     <string name="panel_corner_bl">左下</string>
     <string name="panel_corner_br">右下</string>
+    <string name="popup_position_title">弹窗位置</string>
+    <string name="popup_position_sub">连接弹窗出现的位置</string>
+    <string name="popup_pos_bc">底部居中</string>
+    <string name="popup_pos_tc">顶部居中</string>
+    <string name="popup_offset_title">弹窗边距</string>
+    <string name="panel_offset_title">面板边距</string>
+    <string name="edge_offset_sub">与屏幕边缘的距离</string>
     <string name="qs_card_title">在快速设置上方显示</string>
     <string name="qs_card_sub">Windows 11：在快速设置面板 (Win+A) 上方显示 QuickBuds 卡片</string>
     <string name="qs_native_title">Windows 11 样式</string>

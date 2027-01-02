@@ -51,6 +51,10 @@ windows-sys = { version = "0.59", features = [
     "Win32_System_Com",
     "Win32_System_SystemInformation",
     "Win32_System_Console",
+    # The crash record (crash.rs).
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_Kernel",
+    "Win32_System_LibraryLoader",
     "Win32_UI_WindowsAndMessaging",
     # The Quick Settings card (qs_card.rs).
     "Win32_Graphics_Dwm",

@@ -367,6 +367,15 @@ impl Driver {
         true
     }
 
+    /// The name of the model: the one paired with the id, else the Bluetooth name when models share an id (P30i and
+    /// R50i NC, report 441), else the first.
+    fn model_name(&self, m: &Model) -> &'static str {
+        let id = self.common.model_id.as_deref().and_then(|id| id.get(1..));
+        m.ids.iter().position(|x| Some(*x) == id).filter(|_| m.names.len() == m.ids.len()).map(|i| m.names[i])
+            .or_else(|| m.names.iter().find(|n| n.eq_ignore_ascii_case(self.common.name.trim())).copied())
+            .unwrap_or(m.names[0])
+    }
+
     /// The full state packet: the serial number, else the Bluetooth name, picks the model.
     fn state(&mut self, b: &[u8]) -> bool {
         self.retry_at = None;
@@ -959,7 +968,7 @@ impl Driver {
         let Some(m) = self.model else { return json!({}) };
         let mut v = json!({
             "model": self.common.model_id,
-            "name": m.names[0],
+            "name": self.model_name(m),
             "serial": self.serial,
             "firmware": self.firmware,
         });
@@ -1243,6 +1252,14 @@ mod tests {
         assert!(driver_named(f.2, "Bose").model().is_none());
         let d = driver_named(f.2, "Soundcore Life Dot 2 NC");
         assert_eq!(d.common().model_id.as_deref(), Some("A3931"));
+    }
+
+    #[test]
+    fn models_that_share_an_id_take_the_bluetooth_name() {
+        let f = super::super::demo::FAKERS.iter().find(|f| f.0 == "a3959").unwrap();
+        for (bluetooth, name) in [("soundcore R50i NC", "Soundcore R50i NC"), ("soundcore P30i", "Soundcore P30i"), ("Bose", "Soundcore P30i")] {
+            assert_eq!(driver_named(f.2, bluetooth).state_json()["name"], name);
+        }
     }
 
     #[test]

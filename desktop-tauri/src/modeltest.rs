@@ -8,6 +8,7 @@ use crate::session::{Cmd, Snapshot, Status, Ui, LOG};
 use crate::row_rules;
 use crate::tr;
 use crate::types::*;
+use buds_core::feature_sync::ToastKind;
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::{Mutex, OnceLock};
@@ -329,6 +330,8 @@ pub fn apply(s: &Snapshot) {
             if soundcore().is_none() { after(EXTRA_READS, || { link(|l| { l.send_cmd(Cmd::EarbudReads); l.send_cmd(Cmd::DualReads(false)); }); }); }
             after(HANDSHAKE, move || { if test(|t| t.run == run && t.phase == Phase::Reading) { finish(); } });
         }
+        // The link dropped before the test began: with no link every step would fail.
+        Phase::Reading if s.status == Status::Off => fail(),
         _ => {}
     }
 }
@@ -386,7 +389,12 @@ fn diff_state(b: &Buds, st: &State) -> Diff {
     // The count comes first.
     if !asked.is_empty() { asked.remove(0); }
     let reply = (!s.features.is_empty()).then_some(s.features.as_slice());
-    diff(&asked, reply, &rows(s), &st.marks)
+    let mut d = diff(&asked, reply, &rows(s), &st.marks);
+    // The app asks some ids on every model: only an id the model lists is a missing answer.
+    if let Some(q) = buds_core::profile::Profile(s.model).status_query() {
+        d.missing.retain(|id| q.split_whitespace().any(|x| u8::from_str_radix(x, 16) == Ok(*id)));
+    }
+    d
 }
 
 fn json_line(b: &Buds, st: &State) -> String {
@@ -532,7 +540,10 @@ const TONE: Duration = Duration::from_secs(3);
 const NOT_HEARD: &str = "the person heard no sound";
 /// How often a step checks the buds' state.
 const TICK: Duration = Duration::from_millis(100);
-/// The pause between two steps.
+/// The time between two reads while Soundcore buds still report another value.
+const SOUNDCORE_AGAIN: Duration = Duration::from_millis(1500);
+/// The pause between two steps, and between a change and its restore: buds that still switch the noise mode refuse the
+/// next one (report 445, 78 ms).
 const STEP_GAP: Duration = Duration::from_millis(400);
 /// How often the page gets the step's timer while a step waits.
 const PAINT: Duration = Duration::from_millis(500);
@@ -766,8 +777,9 @@ fn gesture_slot(s: &Snapshot) -> Option<(u8, u8, Vec<u8>)> {
 fn int(v: &Value) -> u8 { v.as_u64().unwrap_or(0) as u8 }
 
 /// The steps these buds support. A write step needs a row the pages show, a value the buds reported, and the model's
-/// own option list (the phone's `ModelTestActivity.probes`).
-fn probes(s: &Snapshot) -> Vec<Probe> {
+/// own option list (the phone's `ModelTestActivity.probes`). `restore`: the steps that set saved values back. What the buds
+/// show now hides none of them: a test that turned the hearing profile off must still turn it on.
+fn probes(s: &Snapshot, restore: bool) -> Vec<Probe> {
     use crate::row_rules as r;
     if let Some((x, _)) = soundcore() {
         let mut out = soundcore_probes(&x);
@@ -775,7 +787,7 @@ fn probes(s: &Snapshot) -> Vec<Probe> {
         return out;
     }
     let rows = row_rules::of(s);
-    let row = |k: &str| rows.contains(k);
+    let row = |k: &str| restore || rows.contains(k);
     let mut out = vec![];
     out.push(Probe::plain("battery", Kind::Read, "Battery", tr("problem_cat_battery"),
         Box::new(|s| s.battery.iter().any(Option::is_some).then_some(Value::Bool(true)))));
@@ -788,7 +800,7 @@ fn probes(s: &Snapshot) -> Vec<Probe> {
         out.push(Probe { skip: (!seen).then_some("these earbuds sent none"),
             ..Probe::plain("wearReport", Kind::Read, "Wear report", tr("row_wear_title"), Box::new(|_| Some(Value::Bool(true)))) });
     }
-    let other_device = s.devices.iter().any(|d| d.connected && !d.this_device);
+    let other_device = !restore && s.devices.iter().any(|d| d.connected && !d.this_device);
     if row(r::DUAL) && other_device { out.push(Probe::skipped("dual", "Dual connection", tr("dual_title"), "another device is connected")); }
     let mut write = |key: String, english: &'static str, label: String, read: Read, options: Vec<Value>, busy: Option<u8>, write: Write| {
         out.push(Probe { spec: Spec { key, kind: Kind::Write, english }, label, read, write, options, busy,
@@ -814,7 +826,7 @@ fn probes(s: &Snapshot) -> Vec<Probe> {
                 s.eq_custom.iter().find(|p| p.id == id).cloned().map(Cmd::EqSave).into_iter().collect()
             }));
     }
-    if row(r::BASS_WAVE) && s.bass_on == Some(true) {
+    if row(r::BASS_WAVE) && (restore || s.bass_on == Some(true)) {
         write("bass".into(), "Bass boost level", tr("eq_basswave"), Box::new(|s| s.bass_level.map(Value::from)), ints(-5..=5), None,
             oppo(|_, v| vec![Cmd::BassLevel(v.as_i64().unwrap_or(0) as i8, 0)]));
     }
@@ -849,19 +861,25 @@ fn probes(s: &Snapshot) -> Vec<Probe> {
     }
     for &(id, key, english, title) in SWITCHES {
         let listed = s.features.iter().any(|f| f.0 == id);
-        if !listed || !row(key) { continue; }
+        if !(listed || restore) || !row(key) { continue; }
         write(switch_key(id), english, tr(title), feat(id), ints(0..=1), Some(id),
             oppo(move |s, v| crate::home_logic::feature_cmds(s, id, int(v) == 1)));
     }
     if let Some(p) = out.iter_mut().find(|p| p.spec.key == "anc") { p.refused_why = no_ear; }
-    if row(r::CONTROLS) {
+    let gesture = |side: u8, act: u8, options: Vec<Value>| Probe {
+        write: oppo(move |_, v| vec![Cmd::Gesture(side, act, int(v))]), options, reads: Some(|s| s.keyfn_reads),
+        ..Probe::plain(&format!("gesture_{side}_{act}"), Kind::Write, "Gestures", tr("gesture_title"),
+            Box::new(move |s| gesture_function(s, side, act).map(Value::from)))
+    };
+    if restore {
+        // The slot the test changed, not the one it would pick now.
+        out.extend(pending_restore().keys().filter_map(|k| {
+            let (side, act) = k.strip_prefix("gesture_")?.split_once('_')?;
+            Some(gesture(side.parse().ok()?, act.parse().ok()?, vec![]))
+        }));
+    } else if row(r::CONTROLS) {
         out.push(match gesture_slot(s) {
-            Some((side, act, options)) => Probe {
-                write: oppo(move |_, v| vec![Cmd::Gesture(side, act, int(v))]),
-                options: options.into_iter().map(Value::from).collect(), reads: Some(|s| s.keyfn_reads),
-                ..Probe::plain(&format!("gesture_{side}_{act}"), Kind::Write, "Gestures", tr("gesture_title"),
-                    Box::new(move |s| gesture_function(s, side, act).map(Value::from)))
-            },
+            Some((side, act, options)) => gesture(side, act, options.into_iter().map(Value::from).collect()),
             None => Probe::skipped("gesture_none", "Gestures", tr("gesture_title"), "no gesture to change"),
         });
     }
@@ -873,7 +891,7 @@ fn probes(s: &Snapshot) -> Vec<Probe> {
     if row(r::GOLDEN) {
         // On needs a profile on the buds: with it off and none on this computer, there is nothing to turn on.
         let on = s.features.contains(&(FEATURE_HEARING, 1));
-        out.push(if !on && crate::hearing_logic::records().is_empty() {
+        out.push(if !restore && !on && crate::hearing_logic::records().is_empty() {
             Probe::skipped("golden", "Hearing profile", tr("row_golden_title"), "no hearing profile")
         } else {
             Probe { refused_why: if on { |_| None } else { |_| Some("no hearing profile on the earbuds") },
@@ -882,7 +900,7 @@ fn probes(s: &Snapshot) -> Vec<Probe> {
     }
     // 3D audio and high-quality audio exclude each other on most models: then the step of the one that is on turns it off, the
     // other one runs inside it, and the first one comes back.
-    let exclusive = crate::home_logic::exclusive(s);
+    let exclusive = !restore && crate::home_logic::exclusive(s);
     let (hires_on, spatial_on) = (s.features.contains(&(FEATURE_HIRES, 1)), crate::home_logic::spatial_on(s));
     let spatial = || if crate::home_logic::spatial_by_type(s) {
         Probe {
@@ -894,7 +912,7 @@ fn probes(s: &Snapshot) -> Vec<Probe> {
     let hires = || Probe { restarts: true, ..feature("hires", "High-quality audio", tr("row_hires_title"), FEATURE_HIRES) };
     let hires_why = if crate::home_logic::codec_picker(s) { Some("it follows the codec picker") }
         // Buds with a codec list take the switch only while the computer plays LDAC or LHDC.
-        else if crate::home_logic::hires_locked(s) { Some("the computer plays no LDAC or LHDC") } else { None };
+        else if !restore && crate::home_logic::hires_locked(s) { Some("the computer plays no LDAC or LHDC") } else { None };
     let test_hires = row(r::HIRES) && hires_why.is_none();
     if let Some(w) = hires_why.filter(|_| row(r::HIRES)) { out.push(Probe::skipped("hires", "High-quality audio", tr("row_hires_title"), w)); }
     if row(r::SPATIAL) && test_hires && exclusive && hires_on { out.push(Probe { inner: Some(Box::new(spatial())), ..hires() }); }
@@ -908,11 +926,11 @@ fn probes(s: &Snapshot) -> Vec<Probe> {
     out
 }
 
-/// The person moves the buds, and the wear report shows it. None for buds that sent no wear report of both sides.
+/// The person moves the buds, and the wear report shows it. Skipped for buds that sent no wear report of both sides.
 fn wear_probes(s: &Snapshot) -> Vec<Probe> {
-    if s.wear[0].is_none() || s.wear[1].is_none() { return vec![]; }
+    let skip = (s.wear[0].is_none() || s.wear[1].is_none()).then_some("no wear report of both earbuds");
     [("wear_in", "Both buds in the ears"), ("wear_out", "One bud out"), ("case", "A bud in the case")]
-        .map(|(key, english)| Probe::plain(key, Kind::Person, english, tr("row_wear_title"), Box::new(|_| None))).into()
+        .map(|(key, english)| Probe { skip, ..Probe::plain(key, Kind::Person, english, tr("row_wear_title"), Box::new(|_| None)) }).into()
 }
 
 /// The steps of Soundcore buds. The driver's copy takes a write at once, so each write asks the buds for their state after it.
@@ -928,8 +946,16 @@ fn soundcore_probes(x: &Value) -> Vec<Probe> {
         out.push(Probe {
             options, reads: Some(|_| soundcore().map_or(0, |x| x.1 as u32)),
             write: Box::new(move |_, v| {
-                // The buds need a moment to take a write before they report it.
-                after(Duration::from_millis(400), || { link(|l| l.send_cmd(Ui::Json(json!({ "c": "scRead" })))); });
+                // The buds need a moment to take a write, and can still report the old value after it: read until they
+                // report the new one (reports 416, 430).
+                let (k, want, reads) = (k2.clone(), v.clone(), soundcore().map_or(0, |x| x.1));
+                let until = Instant::now() + CONFIRM;
+                after(Duration::from_millis(400), move || {
+                    while Instant::now() < until && !soundcore().is_some_and(|x| x.1 > reads && sc::read(&x.0, &k).as_ref() == Some(&want)) {
+                        link(|l| l.send_cmd(Ui::Json(json!({ "c": "scRead" }))));
+                        std::thread::sleep(SOUNDCORE_AGAIN);
+                    }
+                });
                 vec![Ui::Json(sc::write(&k2, v))]
             }),
             ..Probe::plain(&key, Kind::Write, st.english, st.title, Box::new(move |_| soundcore().and_then(|x| sc::read(&x.0, &k1))))
@@ -943,7 +969,9 @@ fn home_logic_game_id(s: &Snapshot) -> u8 { crate::home_logic::game_id(s) }
 /// The count of the buds' refusals of this step's setting: a new one during a write means the buds refused it.
 fn refusals(s: &Snapshot, p: &Probe) -> u64 {
     match p.busy {
-        Some(k) => s.notice.as_ref().filter(|n| n.key == k).map_or(0, |n| u64::from(n.seq) + 1),
+        // High-quality audio restarts the buds: the engine gives up before the link is back, which is no refusal.
+        Some(k) => s.notice.as_ref().filter(|n| n.key == k && !(p.restarts && matches!(n.kind, ToastKind::NoAnswer | ToastKind::NotChanged)))
+            .map_or(0, |n| u64::from(n.seq) + 1),
         None => u64::from(s.write_naks),
     }
 }
@@ -1054,6 +1082,7 @@ fn person_step(key: &str) -> Result<Res, Abort> {
         if answer(|_| false)? == Some(false) { return skipped(); }
         // The tone is loud: not with a bud in an ear.
         if !ear(&snapshot()) { break; }
+        crate::popup::toast(tr("test_take_both"));
     }
     if play_tone(ear)?.is_some_and(|status| status != 0) { return Ok(Res::new(BROKEN_S, "change: refused")); }
     ask("test_heard", "test_works", "test_broken");
@@ -1088,24 +1117,27 @@ fn run_step(p: &Probe, model: &str, snap: &BTreeMap<String, Value>, inside: &mut
         Kind::Person => person_step(&p.spec.key),
         Kind::Write => {
             let Some(original) = snap.get(&p.spec.key) else { return Ok(Res::new(SKIPPED_S, "no value read")) };
-            let Some(value) = pick(&p.options, Some(original)) else { return Ok(Res::new(SKIPPED_S, "one option only")) };
+            // An earlier step can have changed it: 3D audio on turns high-quality audio off on some firmware (report 417).
+            let start = if p.inner.is_none() { (p.read)(&snapshot()) } else { None }.unwrap_or_else(|| original.clone());
+            let Some(value) = pick(&p.options, Some(&start)) else { return Ok(Res::new(SKIPPED_S, "one option only")) };
             keep_original(model, &p.spec.key, original);
-            let (change, now) = write_once(p, &value, Some(original))?;
+            let (change, now) = write_once(p, &value, Some(&start))?;
             // Refused: the first value never left the buds. After no answer a write can still land: the restore writes it again.
             if change.why == "refused" && now.as_ref() == Some(original) { original_back(model, &p.spec.key); }
             if let Some(why) = (p.refused_why)(&snapshot()).filter(|_| change.why == "refused") { return Ok(Res::new(SKIPPED_S, why)); }
-            // The first value goes back even after a failed change: a wrong value can have stuck.
-            if !change.ok && now.as_ref() == Some(original) {
+            // The first value goes back even after a failed change: a wrong value can have stuck. Nothing to do when it is there.
+            if now.as_ref() == Some(original) {
+                if change.ok { original_back(model, &p.spec.key); }
                 return Ok(result(&change, Some(&Outcome { ok: true, why: String::new() })));
             }
             // After a restart the link still reads the buds' state: the next write waits for its end.
-            if p.restarts { std::thread::sleep(HANDSHAKE); }
+            std::thread::sleep(if p.restarts { HANDSHAKE } else { STEP_GAP });
             if let Some(q) = &p.inner {
                 let step_at = Instant::now();
                 let res = if change.ok { run_step(q, model, snap, inside)? } else { Res::new(SKIPPED_S, "the other setting did not turn off") };
                 crate::session::log("NOTE", Vec::new(), Some(format!("MODEL TEST: auto {} {} {}", q.spec.key, res.result, res.why).trim_end().to_string()));
                 inside.push(Entry { key: q.spec.key.clone(), english: q.spec.english, label: q.label.clone(), res, ms: step_at.elapsed().as_millis() });
-                if q.restarts { std::thread::sleep(HANDSHAKE); }
+                std::thread::sleep(if q.restarts { HANDSHAKE } else { STEP_GAP });
             }
             let (restore, _) = write_once(p, original, now.as_ref())?;
             if restore.ok { original_back(model, &p.spec.key); }
@@ -1151,7 +1183,7 @@ fn original_back(model: &str, key: &str) { edit_undo(model, |v, _| { v.remove(ke
 /// The automatic test: the snapshot, each step, then the restore.
 fn run_auto() {
     let s = snapshot();
-    let all = probes(&s);
+    let all = probes(&s, false);
     let read: BTreeMap<String, Value> = all.iter().flat_map(Probe::each).filter(|p| p.spec.kind == Kind::Write)
         .filter_map(|p| (p.read)(&s).map(|v| (p.spec.key.clone(), v))).collect();
     // A test cut off before its restore left the person's own values: they win over the values read now.
@@ -1177,6 +1209,11 @@ fn run_auto() {
             Ok(res) => {
                 crate::session::log("NOTE", Vec::new(), Some(format!("MODEL TEST: auto {} {}{}", p.spec.key, res.result,
                     if res.why.is_empty() { String::new() } else { format!(" ({})", res.why) })));
+                // Its setting did not go off, so the step inside it had no chance.
+                if let Some(q) = p.inner.as_ref().filter(|q| !entries.iter().any(|e| e.key == q.spec.key)) {
+                    entries.push(Entry { key: q.spec.key.clone(), english: q.spec.english, label: q.label.clone(),
+                        res: Res::new(SKIPPED_S, "the other setting did not turn off"), ms: 0 });
+                }
                 entries.push(Entry { key: p.spec.key.clone(), english: p.spec.english, label: p.label.clone(), res, ms: step_at.elapsed().as_millis() });
                 test(|t| if let Some(st) = t.state.as_mut() { st.auto = entries.clone(); });
                 changed();
@@ -1194,13 +1231,14 @@ fn run_auto() {
         }
     }
     if matches!(cut, Some(Abort::LinkLost)) {
-        // The restore waits for the link ([apply]).
-        save_results(entries, Res::new(BROKEN_S, "link lost, waits for the link"), vec![]);
+        // The restore waits for the link ([apply]), when a setting is left to restore.
+        let res = if undo().contains_key(&model) { Res::new(BROKEN_S, "link lost, waits for the link") } else { Res::new(WORKS_S, "") };
+        save_results(entries, res, vec![]);
         test(|t| { t.live = None; t.status = tr("test_link_lost"); });
         changed();
         return;
     }
-    restore_all(&all, &model, entries);
+    restore_all(&model, entries);
 }
 
 /// A test cut off earlier: its saved values go back, with the steps these buds have now.
@@ -1212,19 +1250,19 @@ fn resume_restore() {
     let s = loop {
         let s = snapshot();
         if s.status != Status::On { test(|t| t.live = None); changed(); return; }
-        if s.features_read || Instant::now() >= until { break s; }
+        if s.features_read || soundcore().is_some() || Instant::now() >= until { break s; }
         tick(&mut paint);
     };
     let done = test(|t| t.state.as_ref().map(|st| st.auto.clone()).unwrap_or_default());
-    restore_all(&probes(&s), &model_id(&s).unwrap_or_default(), done);
+    restore_all(&model_id(&s).unwrap_or_default(), done);
 }
 
 /// Writes each saved value, one at a time, and waits for each to confirm. The value now does not count: a write of the test
 /// can still be on its way.
-fn restore_all(all: &[Probe], model: &str, entries: Vec<Entry>) {
+fn restore_all(model: &str, entries: Vec<Entry>) {
     test(|t| { t.live = Some(Live::restoring()); t.stop = false; });
     changed();
-    let saved = pending_restore();
+    let (saved, all) = (pending_restore(), probes(&snapshot(), true));
     edit_undo(model, |v, tries| { *tries += 1; if *tries > UNDO_TRIES { v.clear(); } });
     let writes: Vec<&Probe> = all.iter().flat_map(Probe::each).filter(|p| p.spec.kind == Kind::Write && p.skip.is_none()).collect();
     let mut restored = vec![];

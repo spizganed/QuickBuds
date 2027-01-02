@@ -73,6 +73,10 @@ class ModelTestAutoTest {
         assertEquals(listOf("anc", "spatial", "hires"), ModelTestAuto.restoreOrder(mapOf("hires" to 1, "spatial" to 0, "anc" to "Off")))
     }
 
+    @Test fun theHearingProfileGoesBackBeforeItsSwitch() {
+        assertEquals(listOf(ModelTestAuto.PROFILE, "golden"), ModelTestAuto.restoreOrder(mapOf("golden" to 0, ModelTestAuto.PROFILE to 7)))
+    }
+
     @Test fun anAutomaticResultNeverSaysWorks() {
         val r = mapOf(
             "anc" to Result(ModelTestAuto.WORKS), "eq" to Result(ModelTestAuto.BROKEN, "change: refused"),

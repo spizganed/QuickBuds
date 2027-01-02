@@ -306,6 +306,13 @@
     <string name="panel_corner_tr">Dreapta sus</string>
     <string name="panel_corner_bl">Stânga jos</string>
     <string name="panel_corner_br">Dreapta jos</string>
+    <string name="popup_position_title">Poziția ferestrei</string>
+    <string name="popup_position_sub">Unde apare fereastra la conectare</string>
+    <string name="popup_pos_bc">Jos la centru</string>
+    <string name="popup_pos_tc">Sus la centru</string>
+    <string name="popup_offset_title">Marginea ferestrei</string>
+    <string name="panel_offset_title">Marginea panoului</string>
+    <string name="edge_offset_sub">Distanța față de marginea ecranului</string>
     <string name="qs_card_title">Afișează deasupra Setărilor rapide</string>
     <string name="qs_card_sub">Windows 11: un card QuickBuds deasupra panoului Setări rapide (Win+A)</string>
     <string name="qs_native_title">Stil Windows 11</string>

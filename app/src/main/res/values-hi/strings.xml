@@ -306,6 +306,13 @@
     <string name="panel_corner_tr">ऊपर दाएं</string>
     <string name="panel_corner_bl">नीचे बाएं</string>
     <string name="panel_corner_br">नीचे दाएं</string>
+    <string name="popup_position_title">पॉप-अप की जगह</string>
+    <string name="popup_position_sub">कनेक्शन पॉप-अप कहां दिखता है</string>
+    <string name="popup_pos_bc">नीचे बीच में</string>
+    <string name="popup_pos_tc">ऊपर बीच में</string>
+    <string name="popup_offset_title">पॉप-अप की किनारे से दूरी</string>
+    <string name="panel_offset_title">पैनल की किनारे से दूरी</string>
+    <string name="edge_offset_sub">स्क्रीन के किनारे से दूरी</string>
     <string name="qs_card_title">त्वरित सेटिंग्स के ऊपर दिखाएँ</string>
     <string name="qs_card_sub">Windows 11: त्वरित सेटिंग्स पैनल (Win+A) के ऊपर एक QuickBuds कार्ड</string>
     <string name="qs_native_title">Windows 11 स्टाइल</string>

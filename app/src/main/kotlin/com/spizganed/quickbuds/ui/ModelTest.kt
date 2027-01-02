@@ -164,18 +164,6 @@ object ModelTest {
         AncModes.of(c).slots().takeIf { it.isNotEmpty() }, s.marks
     )
 
-    /** The features whose effect the log shows by itself, with the line that proves it ([stepObserved]). */
-    private val EVIDENCE = mapOf(
-        "anc" to "ANC EVT:",
-        "wear" to "WEAR ",
-        "game" to "GAME EVT:",
-        "golden" to "GOLDEN STATUS:",
-        "eq" to "EQ: current=",
-    )
-
-    /** The features a step can mark `works` for ([autoMark]). */
-    val OBSERVABLE: Set<String> get() = EVIDENCE.keys
-
     /** A tour step: the screen where the feature is tried, and the instruction. */
     class Step(val screen: Class<*>, val hint: Int)
 
@@ -205,30 +193,8 @@ object ModelTest {
         "find" to Step(EarbudSettingsActivity::class.java, R.string.test_step_find),
     )
 
-    /** The log line for a step: `MODEL TEST: step <key> start`, or `end observed=<bool>` on the return. */
-    fun stepLine(key: String, end: Boolean, observed: Boolean): String =
-        "MODEL TEST: step $key " + if (end) "end observed=$observed" else "start"
-
-    /**
-     * True when the log shows [key]'s effect between its last `start` line and its `end` line. The log is the only
-     * evidence that survives: the home screen is `singleTask`, so opening it destroys this activity and no callback
-     * of this screen runs while the person tries the feature.
-     */
-    fun stepObserved(log: String, key: String): Boolean {
-        val marker = EVIDENCE[key] ?: return false
-        val lines = log.lines()
-        val start = lines.indexOfLast { "MODEL TEST: step $key start" in it }
-        if (start < 0) return false
-        for (i in start + 1 until lines.size) {
-            if ("MODEL TEST: step $key end" in lines[i]) return false
-            if (marker in lines[i]) return true
-        }
-        return false
-    }
-
-    /** The mark a returning step writes: `works` when the log shows the effect, null when it shows nothing. */
-    fun autoMark(key: String, observed: Boolean): String? =
-        if (observed && key in EVIDENCE) WORKS else null
+    /** The log line for a step: `MODEL TEST: step <key> start`, or `end` on the return. */
+    fun stepLine(key: String, end: Boolean): String = "MODEL TEST: step $key " + if (end) "end" else "start"
 
     /** The step the person has not returned from yet; it survives the home screen's `singleTask` clear. */
     fun pendingStep(c: Context): String? = prefs(c).getString(KEY_STEP, null)

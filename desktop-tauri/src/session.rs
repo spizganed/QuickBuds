@@ -13,7 +13,7 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 pub use buds_core::oppo::driver::{Cmd, Snapshot, Status};
-use buds_core::oppo::types::{is_known_name, HearingEv};
+use buds_core::oppo::types::{is_known_name, HearingEv, FEATURE_HIRES, FEATURE_POWER_SAVING};
 
 /// A monotonic clock for the driver: the desktop can go longer than 49 days.
 fn now_ms() -> u64 {
@@ -111,6 +111,13 @@ pub fn spawn(emit: impl Fn(Snapshot, Option<Value>) + Send + 'static) -> Sender<
     tx
 }
 
+/// Failed connect rounds before the window says so.
+const CONNECT_TRIES: u32 = 3;
+/// A link lost this soon after such a change is the restart, not the case or the user.
+const RESTART_DROP: Duration = Duration::from_secs(20);
+/// How long the system is asked for the audio of buds that restart.
+const RESTART_AUDIO: Duration = Duration::from_secs(40);
+
 enum End { Lost, UserDisconnect, Quit, Silent }
 
 /// Addresses that answered as buds before (`settings.json` "buds"), for systems that do not list the vendor service.
@@ -142,8 +149,16 @@ fn run(rx: Receiver<Ui>, emit: Emit) {
     let mut anc_done: HashSet<u64> = HashSet::new();
     // Buds the system had a link to when the app started: their first link is no connect, so no popup.
     let mut at_start: Option<HashSet<u64>> = None;
+    // Buds the user's own change restarted: they come back with no audio link, so the system is asked for it until then.
+    let mut restarted: Option<(u64, Instant)> = None;
+    // Connect rounds in a row with no open link, by buds the system has a link to.
+    let mut failed: HashMap<u64, u32> = HashMap::new();
     loop {
         if !paused {
+            if let Some((addr, until)) = restarted {
+                if Instant::now() >= until { restarted = None; }
+                else if bt::paired().iter().any(|d| d.addr == addr && !d.connected) { bt::bring_up(addr); }
+            }
             // Auto-connect follows audio: only buds the system has a link to. Buds are found by the brand's
             // control service or name (`Brand::detect`), or as the device that answered before; a known OPPO model
             // name is the last resort. A user Connect also tries any other connected device.
@@ -172,10 +187,17 @@ fn run(rx: Receiver<Ui>, emit: Emit) {
                         // One line per new error, not one per 5 s rescan.
                         let msg = format!("Connect to {} failed: {e}", d.name);
                         if msg != last_err { log("NOTE", Vec::new(), Some(msg.clone())); last_err = msg; }
+                        let tries = failed.entry(d.addr).or_default();
+                        *tries += 1;
+                        if *tries == CONNECT_TRIES && rank(&d) < 2 {
+                            crate::popup::toast(crate::tr("connect_gave_up").replace("%1$d", &tries.to_string()));
+                        }
                         continue;
                     }
                 };
                 last_err.clear();
+                failed.remove(&d.addr);
+                restarted = None;
                 log("NOTE", Vec::new(), Some(format!("Connected to {} ({})", d.name, brand.id())));
                 let driver = drivers.entry(brand).or_insert_with(|| brand.driver()).as_mut();
                 // The link closes at the end of this block.
@@ -183,8 +205,10 @@ fn run(rx: Receiver<Ui>, emit: Emit) {
                 let popup_due = new_connect && !at_start.remove(&d.addr);
                 let anc = if new_connect { AncOnConnect::Waiting } else { AncOnConnect::Done(String::new()) };
                 let (end, lid_closed) = {
-                    let mut c = Conn { link, addr: d.addr, driver: &mut *driver, emit: &emit, ready: false, silent: false, anc, popup_due, lid_closed: false };
-                    (c.serve(&rx, d.name), c.lid_closed)
+                    let mut c = Conn { link, addr: d.addr, driver: &mut *driver, emit: &emit, ready: false, silent: false, anc, popup_due, lid_closed: false, restarts: None };
+                    let end = c.serve(&rx, d.name);
+                    if c.restarts.is_some_and(|t| t.elapsed() < RESTART_DROP) && matches!(end, End::Lost) { restarted = Some((d.addr, Instant::now() + RESTART_AUDIO)); }
+                    (end, c.lid_closed)
                 };
                 let outs = driver.disconnected(now_ms());
                 effects(&emit, driver, d.addr, outs.into_iter().filter(|e| !matches!(e, Effect::Send(_))).collect());
@@ -269,6 +293,8 @@ struct Conn<'a> {
     popup_due: bool,
     /// Every wear value is 0: the buds are in the closed case (OPPO-PROTOCOL.md section 13). They can link like that.
     lid_closed: bool,
+    /// When the user last changed a setting on this link that restarts the buds ([restarts_buds]).
+    restarts: Option<Instant>,
 }
 
 /// Settings › Noise control on connect, once for each Bluetooth connect, and the last mode the buds reported.
@@ -277,6 +303,16 @@ enum AncOnConnect {
     Waiting,
     /// Decided. Holds the last mode the buds reported; a change is saved as `anc_last_mode`.
     Done(String),
+}
+
+/// A setting that restarts the buds: the link drops, and they come back without the computer's audio.
+fn restarts_buds(c: &Ui) -> bool {
+    match c {
+        Ui::Oppo(Cmd::Codec(..)) => true,
+        Ui::Oppo(Cmd::Features(f)) => f.iter().any(|(id, _)| matches!(*id, FEATURE_HIRES | FEATURE_POWER_SAVING)),
+        Ui::Json(v) => v["c"] == "hires",
+        _ => false,
+    }
 }
 
 /// The mode to send on connect: the setting, or the last mode for "last". None when it is "keep", unknown or not
@@ -365,7 +401,9 @@ impl Conn<'_> {
         let mut buf = [0u8; 1024];
         loop {
             loop {
-                let outs = match rx.try_recv() {
+                let cmd = rx.try_recv();
+                if cmd.as_ref().is_ok_and(restarts_buds) { self.restarts = Some(Instant::now()); }
+                let outs = match cmd {
                     Ok(Ui::Disconnect) => return Ok(End::UserDisconnect),
                     Ok(Ui::Connect) => continue,
                     // The OPPO pages' commands reach only an OPPO driver. A command can follow a settings change

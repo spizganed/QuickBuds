@@ -1280,7 +1280,14 @@ impl Driver {
             Cmd::CodecRead => if self.s.caps.supports(CMD_QUERY_CODEC) { vec![tx(cmd::codec_read())] } else { vec![] },
             Cmd::PreferredRead => if self.s.caps.supports(CMD_QUERY_PREFERRED) { vec![tx(cmd::preferred_read())] } else { vec![] },
             Cmd::HeadMotion(t) => self.write_read(Step::Write(cmd::head_gesture(t), Pending::Head(t)), 400, CMD_QUERY_HEAD_MOTION),
-            Cmd::ModelPicked => { self.pick_model(); vec![] }
+            Cmd::ModelPicked => {
+                let id = |d: &Self| d.s.model.and_then(|m| m["id"].as_str());
+                let was = id(self);
+                self.pick_model();
+                // The model names the switch ids, the hold types and the gesture query of the connect's reads: ask again.
+                if self.phase != Phase::Run || id(self) == was { return vec![]; }
+                self.init_reads().into_iter().filter(|s| !matches!(s, Step::Ready)).collect()
+            }
             Cmd::EarbudReads => {
                 let mut st = Vec::new();
                 for cmd in [CMD_QUERY_ALERT_VOLUME, CMD_QUERY_TAP_LEVEL, CMD_QUERY_GAME_SOUND, CMD_QUERY_HEAD_MOTION] {

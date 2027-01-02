@@ -1,5 +1,6 @@
 //! Crash records. The app writes each log line to `log.txt` while it runs. A panic writes its message to
-//! `crash.txt`; on Linux and macOS a fatal signal (SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT) writes its name there too.
+//! `crash.txt`; on Linux and macOS a fatal signal (SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT) writes its name there too, and
+//! on Windows an unhandled exception its code and place.
 //! At the next start a non-empty `crash.txt` and the old `log.txt` become `crash-<time>.txt`, and the main
 //! window offers to send it. All files are in the settings folder. Why: the log lives in memory, and a crash
 //! lost it (report #228). On macOS the record also gets the crashed thread from the system's crash report
@@ -67,6 +68,8 @@ pub fn start() {
     }));
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     signals::install();
+    #[cfg(windows)]
+    exceptions::install();
 }
 
 /// The crash record: the lines of `crash.txt`, the system's crash report, then the end of the old log.
@@ -184,6 +187,35 @@ pub fn has_pending() -> bool { PENDING.lock().unwrap().is_some() }
 
 /// The last run's crash, once: (text, path of the saved file).
 pub fn take_pending() -> Option<(String, String)> { PENDING.lock().unwrap().take() }
+
+/// An access violation in WinRT, WebView2 or the Win32 code ends the app with no panic.
+#[cfg(windows)]
+mod exceptions {
+    use std::io::Write;
+    use windows_sys::Win32::System::Diagnostics::Debug::{SetUnhandledExceptionFilter, EXCEPTION_POINTERS};
+    use windows_sys::Win32::System::LibraryLoader::{GetModuleFileNameW, GetModuleHandleExW, GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT};
+
+    // SAFETY: the filter has the type Windows calls.
+    pub fn install() { unsafe { SetUnhandledExceptionFilter(Some(on_exception)); } }
+
+    /// Writes the code and the module with the offset in it, then lets Windows end the app as usual.
+    unsafe extern "system" fn on_exception(info: *const EXCEPTION_POINTERS) -> i32 {
+        const CONTINUE_SEARCH: i32 = 0;
+        if info.is_null() || (*info).ExceptionRecord.is_null() { return CONTINUE_SEARCH; }
+        let (code, at) = ((*(*info).ExceptionRecord).ExceptionCode, (*(*info).ExceptionRecord).ExceptionAddress);
+        let mut module = std::ptr::null_mut();
+        let mut path = [0u16; 260];
+        let flags = GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT;
+        let n = if GetModuleHandleExW(flags, at as *const u16, &mut module) != 0 { GetModuleFileNameW(module, path.as_mut_ptr(), 260) as usize } else { 0 };
+        // The file name only: the path has the user's name.
+        let start = path[..n].iter().rposition(|&c| c == u16::from(b'\\')).map_or(0, |i| i + 1);
+        if let Some(mut f) = super::CRASH.get() {
+            let _ = writeln!(f, "QuickBuds {} crash: exception 0x{:08X} at {}+0x{:x}", env!("CARGO_PKG_VERSION"), code as u32,
+                String::from_utf16_lossy(&path[start..n]), (at as usize).wrapping_sub(module as usize));
+        }
+        CONTINUE_SEARCH
+    }
+}
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 mod signals {

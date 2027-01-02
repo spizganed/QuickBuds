@@ -972,6 +972,10 @@ class BudsConnectionManager(private val context: Context) {
     val gestures: List<KeyFunctionParser.Entry> get() = lastKeyFnTable?.entries.orEmpty()
     val gestureReads: Int get() = rustLast?.optInt("keyfnReads") ?: 0
 
+    /** The id of the hearing profile the buds last reported (0: none yet), and how many times they did. */
+    var goldenActive = 0 to 0
+        private set
+
     /**
      * The hold's ANC-cycle masks, as last read from `0x010C` `02 <type>` (`[CAPTURE]`,
      * OPPO-PROTOCOL.md §14), by noise type ([OpoProtocol.HOLD_TYPE_SHARED], or `_LEFT` / `_RIGHT`).
@@ -1373,6 +1377,7 @@ class BudsConnectionManager(private val context: Context) {
             fun floats(k: String) = event.optJSONArray(k)?.let { a -> FloatArray(a.length()) { a.getDouble(it).toFloat() } } ?: FloatArray(0)
             fun bytes() = com.spizganed.quickbuds.protocol.RustDriver.unhex(event.optString("hex"))
             handler.post {
+                if (event.optString("t") == "active") goldenActive = uid to goldenActive.second + 1
                 listeners.forEach { l ->
                     when (event.optString("t")) {
                         "status" -> l.onGoldenStatus(event.optInt("kind"), event.optInt("status"))

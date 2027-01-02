@@ -306,6 +306,13 @@
     <string name="panel_corner_tr">오른쪽 위</string>
     <string name="panel_corner_bl">왼쪽 아래</string>
     <string name="panel_corner_br">오른쪽 아래</string>
+    <string name="popup_position_title">팝업 위치</string>
+    <string name="popup_position_sub">연결 팝업이 나타나는 위치</string>
+    <string name="popup_pos_bc">가운데 아래</string>
+    <string name="popup_pos_tc">가운데 위</string>
+    <string name="popup_offset_title">팝업 여백</string>
+    <string name="panel_offset_title">패널 여백</string>
+    <string name="edge_offset_sub">화면 가장자리와의 거리</string>
     <string name="qs_card_title">빠른 설정 위에 표시</string>
     <string name="qs_card_sub">Windows 11: 빠른 설정 패널(Win+A) 위에 QuickBuds 카드 표시</string>
     <string name="qs_native_title">Windows 11 스타일</string>

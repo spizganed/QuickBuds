@@ -480,15 +480,16 @@ function buildWindow(){
       <div class="row" id="qsRow" hidden>${ic('tray')}<div class="txt"><div class="t">${$t('qs_card_title')} ${$t('experimental_tag')}</div><div class="s">${$t('qs_card_sub')}</div></div>${sw('qs')}</div>
       <div class="row" id="qsStyleRow" hidden>${ic('tray')}<div class="txt"><div class="t">${$t('qs_native_title')}</div><div class="s">${$t('qs_native_sub')}</div></div>${sw('qsWin')}</div>
       ${swRow('tray',$t('settings_connect_popup_title')+' '+$t('experimental_tag'),$t('settings_connect_popup_sub'),'popup')}
-      <div class="row" id="popupPosRow" hidden>${ic('tray')}<div class="txt"><div class="t">${$t('popup_position_title','Popup position')}</div><div class="s">${$t('popup_position_sub','Where the connection popup appears')}</div></div><button class="btn press" data-act="popupprev" id="popupPrevBtn">${$t('popup_preview','Preview')}</button><button class="sel press pick" data-act="popupposdlg" id="popupPosBtn" style="width:180px">${$t('popup_pos_bc','Bottom centre')}</button></div>
-      <div class="row" id="popupOffRow" hidden>${ic('tray')}<div class="txt"><div class="t">${$t('popup_offset_title','Popup edge offset')}</div><div class="s">${$t('popup_offset_sub','Extra distance from the screen edge')}</div></div><span class="v" id="popupOffV" style="min-width:42px;text-align:right">0 px</span><input type="range" class="range short" id="popupOffR" min="0" max="120" step="1" value="0" aria-label="${$t('popup_offset_title','Popup edge offset')}"></div>
-      <div class="row" id="cornerRow">${ic('tray')}<div class="txt"><div class="t">${$t('panel_corner_title')}</div><div class="s">${$t('panel_corner_sub')}</div></div><button class="btn press" data-act="panelprev" id="panelPrevBtn">${$t('popup_preview','Preview')}</button><button class="sel press pick" data-act="cornerdlg" id="cornerBtn" style="width:180px">${$t('panel_corner_auto')}</button></div>
-      <div class="row" id="panelOffRow">${ic('tray')}<div class="txt"><div class="t">${$t('panel_offset_title','Panel edge offset')}</div><div class="s">${$t('panel_offset_sub','Distance from the screen edge')}</div></div><span class="v" id="panelOffV" style="min-width:42px;text-align:right">12 px</span><input type="range" class="range short" id="panelOffR" min="0" max="120" step="1" value="12" aria-label="${$t('panel_offset_title','Panel edge offset')}"></div>
+      <div class="row" id="popupPosRow" hidden>${ic('tray')}<div class="txt"><div class="t">${$t('popup_position_title')}</div><div class="s">${$t('popup_position_sub')}</div></div><button class="btn press" data-act="popupprev" id="popupPrevBtn">${$t('preset_preview')}</button><button class="sel press pick" data-act="popupposdlg" id="popupPosBtn" style="width:180px">${$t('popup_pos_bc')}</button></div>
+      <div class="row" id="popupOffRow" hidden>${ic('tray')}<div class="txt"><div class="t">${$t('popup_offset_title')}</div><div class="s">${$t('edge_offset_sub')}</div></div><span class="v" id="popupOffV" style="min-width:42px;text-align:right">0 px</span><input type="range" class="range short" id="popupOffR" min="0" max="120" step="1" value="0" aria-label="${$t('popup_offset_title')}"></div>
+      <div class="row" id="cornerRow">${ic('tray')}<div class="txt"><div class="t">${$t('panel_corner_title')}</div><div class="s">${$t('panel_corner_sub')}</div></div><button class="btn press" data-act="panelprev" id="panelPrevBtn">${$t('preset_preview')}</button><button class="sel press pick" data-act="cornerdlg" id="cornerBtn" style="width:180px">${$t('panel_corner_auto')}</button></div>
+      <div class="row" id="panelOffRow">${ic('tray')}<div class="txt"><div class="t">${$t('panel_offset_title')}</div><div class="s">${$t('edge_offset_sub')}</div></div><span class="v" id="panelOffV" style="min-width:42px;text-align:right">12 px</span><input type="range" class="range short" id="panelOffR" min="0" max="120" step="1" value="12" aria-label="${$t('panel_offset_title')}"></div>
       <div class="row">${ic('connectMode')}<div class="txt"><div class="t">${$t('settings_anc_connect_title','Noise control on connect')}</div><div class="s">${$t('settings_anc_connect_sub','Choose what mode to apply when earbuds connect')}</div></div><button class="sel press pick" data-act="ancconndlg" id="ancConnBtn" style="width:200px">${$t('anc_connect_keep',"Keep earbuds' mode")}</button></div>
       ${swRow('anc',$t('settings_anc_pick_title'),$t('settings_anc_pick_sub'),'ancPick')}
       ${swRow('battery',$t('settings_clear_battery_title'),$t('settings_clear_battery_sub'),'hide')}
       ${swRow('dev',$t('settings_devtools_title'),$t('desktop_devtools_sub','Show Dev tools in the menu on the left'),'devtools')}
       <button class="row press" data-act="known">${ic('warn')}<div class="txt"><div class="t">${$t('settings_issues_title')}</div><div class="s">${$t('settings_issues_sub')}</div></div>${ic('chev','ch')}</button>
+      <button class="row press" data-act="quitapp">${ic('power')}<div class="txt"><div class="t">${$t('tray_quit')}</div></div></button>
     </div>
   </section>
 
@@ -1098,13 +1099,15 @@ if(window.__TAURI__){
       <div class="s" style="text-align:center;margin:0;min-height:1em">${g.holdMin===1?esc($t('gesture_hold_rule')):''}</div>
       <div class="acts two"><button class="btn press" data-close>${esc($t('dialog_cancel'))}</button><button class="btn pri press" id="nzGo">${esc($t('eq_save'))}</button></div>`,
     (d,close)=>{d.classList.add('pk');
+      // Too few modes (the buds can report less than the minimum): nothing to save yet.
+      const save=d.querySelector('#nzGo'),few=()=>{save.disabled=working.length<g.holdMin;};few();
       d.addEventListener('click',e=>{const b=e.target.closest('.pkopt');if(!b)return;const a=+b.dataset.o,on=working.includes(a);
         // Never below the model's minimum.
-        if(on){if(working.length>g.holdMin)working=working.filter(x=>x!==a);}else working.push(a);
+        if(on){if(working.length>g.holdMin)working=working.filter(x=>x!==a);}else working.push(a);few();
         d.querySelectorAll('.pkopt').forEach(x=>{const on=working.includes(+x.dataset.o),c=x.querySelector('.ch');x.setAttribute('aria-pressed',String(on));if(on&&!c)x.insertAdjacentHTML('beforeend',ic('check','ch'));if(!on&&c)c.remove();});});
-      d.querySelector('#nzGo').addEventListener('click',()=>{
+      save.addEventListener('click',()=>{
         // In the list's order, so the cycle matches what was shown.
-        if(working.length>=g.holdMin)send({t:'gesture',g:r.g,side,actions:r.options.filter(x=>working.includes(x))});close();});});}
+        send({t:'gesture',g:r.g,side,actions:r.options.filter(x=>working.includes(x))});close();});});}
   QBLIVE.gestureDialog=function(gi,side){
     const g=this.gest,r=g.rows.find(x=>x.g===gi),cur=r.cur[side-1];
     if(r.hold){
@@ -1506,15 +1509,21 @@ if(window.__TAURI__){
     byId('dualW')&&byId('dualW').classList.toggle('off',!S.dual);};
   QBLIVE.takeMore=takeMore;
   T.event.listen('hearing',e=>{if(!QBLIVE.hear)return;QBLIVE.hear.state=e.payload;renderHearingLive();QBLIVE.onHear&&QBLIVE.onHear();});
+  T.event.listen('toast',e=>toast(e.payload));
   T.event.listen('reload',()=>location.reload());
 
   // ---- app settings, update, feedback, test, about ----
   let AS=null;   // get_settings
   const CORNERS=()=>['panel_corner_auto','panel_corner_tl','panel_corner_tr','panel_corner_bl','panel_corner_br'].map((k,i)=>[i,$t(k)]);
-  const POPUP_POS=()=>[[0,$t('popup_pos_bc','Bottom centre')],[1,$t('panel_corner_tl')],[2,$t('popup_pos_tc','Top centre')],[3,$t('panel_corner_tr')],[4,$t('panel_corner_bl')],[5,$t('panel_corner_br')]];
+  const POPUP_POS=()=>[[0,$t('popup_pos_bc')],[1,$t('panel_corner_tl')],[2,$t('popup_pos_tc')],[3,$t('panel_corner_tr')],[4,$t('panel_corner_bl')],[5,$t('panel_corner_br')]];
   const setRange=(r,vEl,val)=>{if(!r)return;r.value=val;r.style.setProperty('--p',(val/+r.max*100)+'%');if(vEl)vEl.textContent=val+' px';};
   const showPopupRows=on=>{['popupPosRow','popupOffRow'].forEach(id=>{const r=byId(id);if(r)r.hidden=!on;});};
   const ANC_CONN_OPTS=()=>[['',$t('anc_connect_keep',"Keep earbuds' mode")],['last',$t('anc_connect_last','Restore last mode')],['Off',$t('anc_seg_off')],['Transparency',$t('anc_seg_trans')],['ANC-Light',$t('widget_mode_anc_low')],['ANC-Medium',$t('widget_mode_anc_medium')],['ANC-Deep',$t('widget_mode_anc_high')],['ANC-Smart',$t('widget_mode_anc_smart')],['Adaptive',$t('anc_seg_adapt')]];
+  // Only the modes the buds have; one level is plain noise cancelling, as on the phone (#74). No buds yet: every mode.
+  const ancConnOpts=()=>{const all=ANC_CONN_OPTS(),h=snap&&snap.status==='on'&&snap.has;if(!h)return all;
+    const lv=snap.levels||[],one=h.anc&&lv.length<2?[[lv[0]||'ANC',$t('anc_seg_anc')]]:[];
+    const has={'':1,last:1,Off:h.off,Transparency:h.transparency,Adaptive:h.adaptive};
+    return all.flatMap(o=>o[0].startsWith('ANC-')?(lv.length>1&&lv.includes(o[0])?[o]:o[0]==='ANC-Light'?one:[]):has[o[0]]?[o]:[]);};
   // A reply of the developer, until the user closes it. The daily ping can store one while the app runs: focus looks again.
   let replyOpen=false;
   const showReply=st=>{if(!st.reply||replyOpen)return;replyOpen=true;
@@ -1529,7 +1538,7 @@ if(window.__TAURI__){
     const pb=byId('popupPosBtn');if(pb)pb.textContent=POPUP_POS()[st.popup_position||0][1];
     setRange(byId('panelOffR'),byId('panelOffV'),st.panel_offset??12);
     setRange(byId('popupOffR'),byId('popupOffV'),st.popup_offset??0);
-    const acb=byId('ancConnBtn');if(acb){const o=ANC_CONN_OPTS().find(x=>x[0]===(st.anc_on_connect||''));acb.textContent=o?o[1]:st.anc_on_connect;}
+    const acb=byId('ancConnBtn');if(acb){const v=st.anc_on_connect||'',o=ancConnOpts().concat(ANC_CONN_OPTS()).find(x=>x[0]===v);acb.textContent=o?o[1]:st.anc_on_connect;}
     const ab=byId('aboutVer');if(ab)ab.textContent=$t('about_version').replace('%1$s',st.version);
     showReply(st);
     apply();});
@@ -1549,12 +1558,12 @@ if(window.__TAURI__){
   QBLIVE.setting=(k,on)=>{if(SETKEY[k])T.core.invoke('set_setting',{key:SETKEY[k],value:on}).then(()=>{if(k==='beta'&&!upd.dl&&(S.upd||S.page==='update'))updCheck();});if(k==='popup')showPopupRows(on);if(k==='svc')T.core.invoke('set_autostart',{on});if(k==='qs')T.core.invoke('set_qs_card',{on});};
   QBLIVE.cornerDialog=()=>pickDialog($t('panel_corner_title'),CORNERS(),AS?AS.panel_corner:0,v=>T.core.invoke('set_panel_corner',{index:+v}).then(loadSettings));
   QBLIVE.panelPreview=()=>T.core.invoke('preview_panel');
-  QBLIVE.popupPosDialog=()=>pickDialog($t('popup_position_title','Popup position'),POPUP_POS(),AS?AS.popup_position:0,v=>T.core.invoke('set_popup_position',{index:+v}).then(loadSettings));
+  QBLIVE.popupPosDialog=()=>pickDialog($t('popup_position_title'),POPUP_POS(),AS?AS.popup_position:0,v=>T.core.invoke('set_popup_position',{index:+v}).then(loadSettings));
   QBLIVE.popupPreview=()=>T.core.invoke('preview_popup');
   // Smooth `.range` sliders switch to `step="any"` while dragging, so use `stepped()` to avoid sending floats to Rust `u64`.
   document.addEventListener('input',e=>{if(e.target.id==='panelOffR'){paintRange(e.target);const v=byId('panelOffV');if(v)v.textContent=stepped(e.target)+' px';}if(e.target.id==='popupOffR'){paintRange(e.target);const v=byId('popupOffV');if(v)v.textContent=stepped(e.target)+' px';}});
   document.addEventListener('change',e=>{if(e.target.id==='panelOffR')T.core.invoke('set_panel_offset',{offset:stepped(e.target)}).then(loadSettings);if(e.target.id==='popupOffR')T.core.invoke('set_popup_offset',{offset:stepped(e.target)}).then(loadSettings);});
-  QBLIVE.ancConnDialog=()=>pickDialog($t('settings_anc_connect_title','Noise control on connect'),ANC_CONN_OPTS(),AS?AS.anc_on_connect||'':'',v=>T.core.invoke('set_setting',{key:'anc_on_connect',value:v}).then(loadSettings),'scroll');
+  QBLIVE.ancConnDialog=()=>pickDialog($t('settings_anc_connect_title','Noise control on connect'),ancConnOpts(),AS?AS.anc_on_connect||'':'',v=>T.core.invoke('set_setting',{key:'anc_on_connect',value:v}).then(loadSettings),'scroll');
   QBLIVE.langDialog=()=>pickDialog($t('settings_language_title'),LANGS.map((l,i)=>[i,i===0?$t('language_system'):l]),AS?AS.language:0,v=>T.core.invoke('set_language',{index:+v}),'scroll');
   QBLIVE.issuesDialog=function(){const list=(this.ex&&this.ex.issues)||[];
     dialog(`<h3>${esc($t('settings_issues_title'))}</h3>${list.length?`<div class="group">${list.map(i=>`<div class="row" style="align-items:flex-start;padding-block:12px">${ic('warn')}<div class="txt"><div class="t">${esc(i.title)}</div><div class="s">${esc(i.body)}</div></div></div>`).join('')}</div>`:`<div class="s" style="text-align:center;margin:0">${esc($t('issues_none'))}</div>`}<div class="acts"><button class="btn press" data-close>${esc($t('dialog_close'))}</button></div>`);};
@@ -1661,7 +1670,7 @@ if(document.documentElement.classList.contains('native')&&window.__TAURI__){
     // The Quick Settings card: the tray view in the card layout. Rust places the window at the flyout.
     setView('tray');
     const tray=document.getElementById('tray');
-    let lastH=0;const fitQs=()=>{const h=Math.ceil(tray.scrollHeight);if(h===lastH)return;lastH=h;window.__TAURI__.core.invoke('fit_qs',{height:h});};
+    let lastH='';const fitQs=()=>{const h=Math.ceil(tray.scrollHeight),dpr=window.devicePixelRatio||1,k=h+'@'+dpr;if(k===lastH)return;lastH=k;window.__TAURI__.core.invoke('fit_qs',{height:h,dpr});};
     fitQs();new ResizeObserver(fitQs).observe(tray);
     // The look (App settings › Windows 11 style) and, for the Windows 11 look, the shell's theme and accent from Rust.
     const look=p=>{window.__TAURI__.core.invoke('get_settings').then(st=>{root.dataset.qs=st.qs_native===false?'app':'win';});

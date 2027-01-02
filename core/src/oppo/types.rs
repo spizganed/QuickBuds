@@ -255,14 +255,21 @@ pub fn soundcore_models() -> &'static [Value] {
     })
 }
 
-/// `ModelCatalog.find`: the product id (unique in the list), else the device name (a renamed device has none).
+/// `ModelCatalog.find`: the product id (unique in the list), else the device name (a renamed device has none), else the
+/// one model whose name differs only in case, spaces and punctuation.
 pub fn find_model(id: Option<&str>, name: Option<&str>) -> Option<&'static Value> {
     let m = models();
     let by_name = |x: &&Value| name.is_some() && x["name"].as_str() == name;
     let by_id = |x: &&Value| id.is_some_and(|id| x["id"].as_str().is_some_and(|i| i.eq_ignore_ascii_case(id)));
     // HeyMelody's order (OPPO-PROTOCOL.md section 6): name and id, then name, then id.
-    m.iter().find(|x| by_name(x) && by_id(x)).or_else(|| m.iter().find(by_name)).or_else(|| m.iter().find(by_id))
+    m.iter().find(|x| by_name(x) && by_id(x)).or_else(|| m.iter().find(by_name)).or_else(|| m.iter().find(by_id)).or_else(|| {
+        let name = squash(name?);
+        let mut close = m.iter().filter(|x| x["name"].as_str().is_some_and(|n| squash(n) == name));
+        close.next().filter(|_| !name.is_empty() && close.next().is_none())
+    })
 }
+
+fn squash(s: &str) -> String { s.to_lowercase().chars().filter(|c| c.is_alphanumeric()).collect() }
 
 pub fn is_known_name(name: &str) -> bool { models().iter().any(|m| m["name"].as_str() == Some(name)) }
 

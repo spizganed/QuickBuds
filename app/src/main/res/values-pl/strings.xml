@@ -306,6 +306,13 @@
     <string name="panel_corner_tr">Prawy górny</string>
     <string name="panel_corner_bl">Lewy dolny</string>
     <string name="panel_corner_br">Prawy dolny</string>
+    <string name="popup_position_title">Pozycja okna połączenia</string>
+    <string name="popup_position_sub">Gdzie pojawia się okno połączenia</string>
+    <string name="popup_pos_bc">Środek na dole</string>
+    <string name="popup_pos_tc">Środek na górze</string>
+    <string name="popup_offset_title">Odstęp okna połączenia</string>
+    <string name="panel_offset_title">Odstęp panelu</string>
+    <string name="edge_offset_sub">Odległość od krawędzi ekranu</string>
     <string name="qs_card_title">Pokaż nad Szybkimi ustawieniami</string>
     <string name="qs_card_sub">Windows 11: karta QuickBuds nad panelem Szybkie ustawienia (Win+A)</string>
     <string name="qs_native_title">Styl Windows 11</string>

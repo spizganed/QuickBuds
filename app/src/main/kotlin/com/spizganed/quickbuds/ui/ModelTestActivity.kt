@@ -212,29 +212,17 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
         if (key != null) finishStep(key) else paintRestore()
     }
 
-    /**
-     * Logs the step's end and marks `works` when the log shows the effect. The evidence is in the log because the home
-     * screen is `singleTask`: opening it destroys this activity, so no callback here runs while the person tries the
-     * feature. The person's own mark always wins.
-     */
+    /** Logs the step's end. The person marks the feature. */
     private fun finishStep(key: String) {
         ModelTest.clearStep(this)
-        val observed = ModelTest.stepObserved(ModelTest.log(), key)
-        PacketLogger.log(ModelTest.stepLine(key, end = true, observed = observed))
-        val s = state ?: ModelTest.load(this)
-        val mark = ModelTest.autoMark(key, observed)
-        // What the person did and the log shows counts more than the automatic test's own mark.
-        if (s != null && mark != null && s.marks[key] != ModelTest.BROKEN) {
-            s.marks[key] = mark
-            ModelTest.save(this, s)
-        }
+        PacketLogger.log(ModelTest.stepLine(key, end = true))
         render()
     }
 
     /** Opens the screen where [f] is tried; the return ends the step ([finishStep]). */
     private fun openStep(f: ModelTest.Feature) {
         val st = ModelTest.step(f.key) ?: return
-        PacketLogger.log(ModelTest.stepLine(f.key, end = false, observed = false))
+        PacketLogger.log(ModelTest.stepLine(f.key, end = false))
         ModelTest.saveStep(this, f.key)
         startActivity(Intent(this, ModelTest.screen(this, f.key) ?: st.screen))
     }
@@ -334,6 +322,7 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
 
     override fun onGoldenActive(uid: Int, name: String, values: IntArray) {
         profile = uid
+        run?.let { if (it.made == 0 && uid == it.profileBefore) ModelTest.originalBack(this, ModelTestAuto.PROFILE) }
         // A profile only the buds have is saved: the hearing test replaces it there, and it goes back after.
         if (GoldenSound.records(this).none { it.uid == uid }) GoldenSound.put(this, GoldenSound.Record(uid, name, values, ByteArray(0), 0))
     }
@@ -361,13 +350,14 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
 
     /**
      * The buds refused the write sent at [since]: the core's refusal notice came, or the write ended with no change
-     * (its busy mark came and went).
+     * (its busy mark came and went). High-quality audio [restarts] the buds: the core's mark ends before the link is back,
+     * which is no refusal.
      */
-    private fun refusedSince(key: Int?, since: Long, now: Long): Boolean {
+    private fun refusedSince(key: Int?, since: Long, now: Long, restarts: Boolean): Boolean {
         if (nakAt >= since) return true
         if (key == null) return false
         val notice = refusedAt[key]
-        return (notice != null && notice >= since) || busyRefused(key, since, now)
+        return (notice != null && notice >= since) || (!restarts && busyRefused(key, since, now))
     }
 
     private fun busyRefused(key: Int, since: Long, now: Long): Boolean {
@@ -655,6 +645,7 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
         var tone = false
         var toneStatus: Int? = null
         var asked = false
+        var played = false
         /** The profile the hearing test made, and the one before it (0: none). */
         var made = 0
         var profileBefore = 0
@@ -671,6 +662,8 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
         val current: Probe? get() = outer?.first?.inner ?: steps.getOrNull(index)
 
         fun next() {
+            // A drop during high-quality audio's step ends no test at once: the buds did not come back.
+            if (!m.isConnected()) return linkLost()
             index++
             start(current ?: return finishRun())
         }
@@ -678,7 +671,7 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
         private fun start(probe: Probe) {
             stepAt = SystemClock.elapsedRealtime()
             ended = false
-            target = null; change = null; asked = false; toneStatus = null
+            target = null; change = null; asked = false; played = false; toneStatus = null
             paintRun()
             if (probe.skip != null) return end(ModelTestAuto.Result(ModelTestAuto.SKIPPED, probe.skip))
             when (probe.spec.kind) {
@@ -728,9 +721,11 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
 
         /** Plays the buds' locator tone for [TONE_MS]. It is loud: not with a bud in an ear. */
         private fun play() {
-            if (tone || inEar()) return
+            if (tone) return
+            if (inEar()) return android.widget.Toast.makeText(this@ModelTestActivity, R.string.test_take_both, android.widget.Toast.LENGTH_SHORT).show()
             readsBefore = m.findAnswer.second
             tone = true
+            played = true
             toneStatus = null
             m.setFindTone(true)
             main.postDelayed({ stopTone() }, TONE_MS)
@@ -744,6 +739,7 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
                 ModelTest.keepOriginal(this@ModelTestActivity, "golden", snapshot["golden"] ?: m.featureStates[Feature.GOLDEN_SOUND] ?: 0)
                 profileBefore = profile
                 made = r.uid
+                if (profileBefore != 0 && profileBefore != made) ModelTest.keepOriginal(this@ModelTestActivity, ModelTestAuto.PROFILE, profileBefore)
                 deadline = SystemClock.elapsedRealtime() + PROFILE_MS
                 applyProfile(r)
                 paintRun()
@@ -782,8 +778,9 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
                     if (ModelTestAuto.moved(probe.spec.key, wear[0], wear[1])) return end(ModelTestAuto.Result(ModelTestAuto.WORKS))
                     // The first answer is the one to the start of the tone; the question comes after the stop went out.
                     m.findAnswer.let { (status, count) -> if (tone && toneStatus == null && count > readsBefore) toneStatus = status }
-                    if (!tone && !asked && toneStatus != null) {
-                        if (toneStatus != 0) return end(ModelTestAuto.Result(ModelTestAuto.BROKEN, "change: refused"))
+                    // No answer from the buds: the person still says if it was heard.
+                    if (!tone && !asked && played) {
+                        if ((toneStatus ?: 0) != 0) return end(ModelTestAuto.Result(ModelTestAuto.BROKEN, "change: refused"))
                         asked = true
                         paintRun()
                     }
@@ -803,8 +800,9 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
                     val value = probe.read()
                     // The buds refused it, or the write ended with no change: the busy mark went off and no value came.
                     val reported = probe.reads == null || probe.reads.invoke() > readsBefore
-                    val refused = refusedSince(probe.busyKey, writeAt, now) || (now >= deadline && probe.reads != null && reported && value == before)
+                    val refused = refusedSince(probe.busyKey, writeAt, now, probe.restarts) || (now >= deadline && probe.reads != null && reported && value == before)
                     val linked = !probe.restarts || m.isConnected()
+                    if (!linked && (refused || now >= deadline)) return linkLost()
                     // The value can show before the sync engine ends the write (a read-confirmed key), and the engine
                     // drops a write to a busy key: the next write waits for the end.
                     if ((value == want && reported && linked && probe.busyKey.let { it == null || it !in busyKeys }) || refused || now >= deadline) {
@@ -899,7 +897,8 @@ class ModelTestActivity : Activity(), BudsConnectionManager.Listener {
         r.skipRest("link lost")
         run = null
         ModelTestRestore.testActive = false
-        saveResults(r.results, ModelTestAuto.Result(ModelTestAuto.BROKEN, "link lost, waits for the link"))
+        saveResults(r.results, if (ModelTest.pendingRestore(this).isEmpty()) ModelTestAuto.Result(ModelTestAuto.WORKS)
+            else ModelTestAuto.Result(ModelTestAuto.BROKEN, "link lost, waits for the link"))
         runBox.visibility = View.GONE
         showStatus(R.string.test_link_lost)
         setStartEnabled(true)

@@ -79,6 +79,9 @@ object BudsDevice {
         d.javaClass.getMethod("isConnected").invoke(d) as Boolean
     } catch (_: Exception) { false }
 
+    /** The phone has a Bluetooth link to paired earbuds. */
+    fun systemConnected(context: Context): Boolean = candidates(context).any { connected(it) }
+
     /** The paired devices that look like OPPO, OnePlus, realme or Soundcore earbuds, for the setup guide's picker. */
     fun candidates(context: Context): List<BluetoothDevice> = runCatching {
         context.getSystemService(BluetoothManager::class.java)?.adapter?.bondedDevices.orEmpty().filter { isBuds(context, it) }

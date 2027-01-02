@@ -149,11 +149,11 @@ pub fn set_qs_card(app: AppHandle, on: bool) {
 
 /// The Quick Settings card page has drawn or changed its height, in CSS px.
 #[tauri::command]
-pub fn fit_qs(height: f64) {
+pub fn fit_qs(height: f64, dpr: Option<f64>) {
     #[cfg(windows)]
-    crate::qs_card::fit(height);
+    crate::qs_card::fit(height, dpr);
     #[cfg(not(windows))]
-    let _ = height;
+    let _ = (height, dpr);
 }
 
 /// Saves the language and tells every window to load its strings again.

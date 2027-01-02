@@ -124,3 +124,21 @@ fn the_empty_gesture_table_is_still_a_table() {
     let e = d.command(end + 2, Cmd::Gesture(2, 3, 0x06));
     assert_eq!(payloads(&e, 0x0401), [vec![1, 2, 1, 3, 0x06]]);
 }
+
+/// A model picked by hand names other switch ids: the connect's reads run again, and only on a real change.
+#[test]
+fn a_model_pick_reads_the_buds_again() {
+    let (mut d, mut now, _) = air_pro();
+    d.set_settings(Settings { model_manual: Some("064812".into()), ..Default::default() });
+    let mut run = |d: &mut Driver| {
+        let mut all = d.command(now, Cmd::ModelPicked);
+        let end = now + 20_000;
+        while let Some(t) = d.next_wake().filter(|t| *t <= end) { now = t.max(now + 1); all.extend(d.tick(now)); }
+        all
+    };
+    let sent = run(&mut d);
+    let status = payloads(&sent, 0x010D);
+    assert!(status.first().is_some_and(|p| p.contains(&0x18)), "{status:?}");
+    assert!(!sent.iter().any(|e| matches!(e, Effect::Ready)));
+    assert!(payloads(&run(&mut d), 0x0108).is_empty());
+}

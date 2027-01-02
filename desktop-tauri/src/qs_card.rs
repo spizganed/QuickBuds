@@ -1,5 +1,6 @@
 //! Windows 11: the Quick Settings card. The "qs" window shows the QuickBuds controls next to the Quick Settings
-//! flyout (Win+A). It sits on the side of the flyout away from the taskbar, with the same x and width.
+//! flyout (Win+A). It sits on the side of the flyout away from the taskbar, with the same x and width. With too little
+//! room there (a large scale, the media card open) it sits beside the flyout.
 //! It follows the flyout when the flyout moves or changes height, and it hides when the flyout closes.
 //! Windows 10 and Windows 11 21H2 have no DWMSBT_TRANSIENTWINDOW backdrop: below build 22621 this module does nothing.
 //!
@@ -32,7 +33,7 @@ use windows_sys::Win32::Graphics::Dwm::{
 };
 use windows_sys::Win32::UI::Controls::MARGINS;
 use windows_sys::Win32::Graphics::Gdi::{CreateRectRgn, DeleteObject, GetRgnBox, GetWindowRgn, GetMonitorInfoW, MonitorFromPoint, MONITOR_DEFAULTTOPRIMARY, SIMPLEREGION, COMPLEXREGION, MonitorFromRect, MONITORINFO, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTONULL};
-use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_BINARY, RRF_RT_REG_DWORD, RRF_RT_REG_SZ};
+use windows_sys::Win32::System::Registry::{RegGetValueW, RegNotifyChangeKeyValue, RegOpenKeyExW, KEY_NOTIFY, REG_NOTIFY_CHANGE_LAST_SET, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_BINARY, RRF_RT_REG_DWORD, RRF_RT_REG_SZ};
 use windows_sys::Win32::System::Threading::{GetCurrentThreadId, GetThreadDescription, OpenProcess, OpenThread, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION, THREAD_QUERY_LIMITED_INFORMATION};
 use windows_sys::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
 use windows_sys::Win32::UI::HiDpi::GetDpiForWindow;
@@ -113,10 +114,15 @@ pub fn set(app: &AppHandle, on: bool) {
 }
 
 /// The page has drawn or changed its height (`app::fit_qs`). A shown card takes the new height at once.
-pub fn fit(height: f64) {
-    HEIGHT.store(height.ceil().max(0.0) as u32, SeqCst);
-    // The page has drawn, so DWM has the backdrop by now: the active hint sent at creation came before it.
+///
+/// Windows' text size makes the page larger than the monitor's scale: `dpr` has both, so the height takes the rest here.
+pub fn fit(height: f64, dpr: Option<f64>) {
     let card = CARD.load(SeqCst) as HWND;
+    // SAFETY: no pointers; a window that is gone gives 0.
+    let dpi = if card.is_null() { 0 } else { unsafe { GetDpiForWindow(card) } };
+    let text = dpr.filter(|d| d.is_finite() && *d > 0.0 && dpi != 0).map_or(1.0, |d| d * 96.0 / f64::from(dpi));
+    HEIGHT.store((height * text).ceil().max(0.0) as u32, SeqCst);
+    // The page has drawn, so DWM has the backdrop by now: the active hint sent at creation came before it.
     if !card.is_null() { acrylic(card, shell_light()); }
     let f = FLYOUT.load(SeqCst);
     if f != 0 { update(f as HWND); }
@@ -450,20 +456,20 @@ fn place(flyout: HWND, r: RECT) {
             let mut mi: MONITORINFO = std::mem::zeroed();
             mi.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
             GetMonitorInfoW(MonitorFromRect(&r, MONITOR_DEFAULTTONEAREST), &mut mi);
-            let (y, above) = card_top(&r, &mi.rcWork, h, gap);
+            let (x, y, above) = card_place(&r, &mi.rcWork, h, gap);
             let flags = SWP_NOACTIVATE | SWP_SHOWWINDOW;
             // On a monitor with another DPI the first move changes the card's DPI, and the window resizes itself for it.
             // The second move then sets the exact size. On first open, move to the parked Y so it does not flash on screen.
             if GetDpiForWindow(card) != dpi {
                 let py = if first { park_y(above, h) } else { y };
-                SetWindowPos(card, below_taskbar(), r.left, py, w, h, if first { SWP_NOACTIVATE } else { flags });
+                SetWindowPos(card, below_taskbar(), x, py, w, h, if first { SWP_NOACTIVATE } else { flags });
             }
             // The window shadow adds an invisible frame (7 px at 100 %, not at the top): the window grows by it, so the
-            // visible card has the flyout's x and width.
+            // visible card has its place and the flyout's width.
             let f = frame(card);
             let light = shell_light();
             if first { acrylic(card, light); }
-            let win = RECT { left: r.left - f.left, top: y - f.top, right: r.right + f.right, bottom: y + h + f.bottom };
+            let win = RECT { left: x - f.left, top: y - f.top, right: x + w + f.right, bottom: y + h + f.bottom };
             *TARGET.lock().unwrap() = Some((win, above));
             if first { slide(1); }
             else if MOTION.load(SeqCst) == 0 { SetWindowPos(card, below_taskbar(), win.left, win.top, win.right - win.left, win.bottom - win.top, flags | SWP_ASYNCWINDOWPOS); }
@@ -471,7 +477,7 @@ fn place(flyout: HWND, r: RECT) {
             if first {
                 let w_ = mi.rcWork;
                 crate::session::log("NOTE", Vec::new(), Some(format!(
-                    "QS card: flyout {} {},{},{},{}; work {},{},{},{}; dpi {dpi}; card y {y} h {h}",
+                    "QS card: flyout {} {},{},{},{}; work {},{},{},{}; dpi {dpi}; card x {x} y {y} h {h}",
                     window_name(flyout), r.left, r.top, r.right, r.bottom, w_.left, w_.top, w_.right, w_.bottom)));
             }
         }
@@ -488,13 +494,24 @@ fn place(flyout: HWND, r: RECT) {
 }
 
 /// Settings › Personalization › Colors › "Choose your default Windows mode" is Light. The flyout follows it.
-fn shell_light() -> bool {
+pub(crate) fn shell_light() -> bool {
     let key = wide(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
     let name = wide("SystemUsesLightTheme");
     let (mut v, mut size) = (0u32, 4u32);
     // SAFETY: a 4-byte buffer and its size.
     let r = unsafe { RegGetValueW(HKEY_CURRENT_USER, key.as_ptr(), name.as_ptr(), RRF_RT_REG_DWORD, std::ptr::null_mut(), (&mut v as *mut u32).cast(), &mut size) };
     r == 0 && v != 0
+}
+
+/// Runs [f] each time the user changes the colours or the Windows mode. Blocks: for a thread of its own.
+pub fn on_theme_change(f: impl Fn()) {
+    let path = wide(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+    let mut key = std::ptr::null_mut();
+    // SAFETY: a valid path and out pointer; the key stays open for the thread's life. The call waits for the next change.
+    unsafe {
+        if RegOpenKeyExW(HKEY_CURRENT_USER, path.as_ptr(), 0, KEY_NOTIFY, &mut key) != 0 { return; }
+        while RegNotifyChangeKeyValue(key, 0, REG_NOTIFY_CHANGE_LAST_SET, std::ptr::null_mut(), 0) == 0 { f(); }
+    }
 }
 
 /// The flyout's Acrylic on the card: the system backdrop (DWMSBT_TRANSIENTWINDOW), the material the flyout uses. It
@@ -557,12 +574,18 @@ fn follow(flyout: HWND) {
     });
 }
 
-/// The card's top edge and whether it sits above the flyout (`true` with the taskbar at the bottom, `false` with the
-/// taskbar at the top). With little room on both sides, the side with more room.
-fn card_top(flyout: &RECT, work: &RECT, h: i32, gap: i32) -> (i32, bool) {
+/// The card's left and top edge, and whether it slides in from the bottom (`true` with the taskbar at the bottom, `false`
+/// with the taskbar at the top). It sits above or below the flyout. When it fits on neither side, it sits beside the
+/// flyout, on the taskbar's end and inside the work area: its top went off the screen at 125 % with the media card open.
+fn card_place(flyout: &RECT, work: &RECT, h: i32, gap: i32) -> (i32, i32, bool) {
     let above = flyout.top - work.top;
     let below = work.bottom - flyout.bottom;
-    if above >= h + gap || above >= below { (flyout.top - gap - h, true) } else { (flyout.bottom + gap, false) }
+    if above >= h + gap { return (flyout.left, flyout.top - gap - h, true); }
+    if below >= h + gap { return (flyout.left, flyout.bottom + gap, false); }
+    let (w, up) = (flyout.right - flyout.left, above >= below);
+    let y = if up { (flyout.bottom - h).max(work.top) } else { flyout.top.min(work.bottom - h).max(work.top) };
+    let x = if flyout.left - gap - w >= work.left { flyout.left - gap - w } else { (flyout.right + gap).min(work.right - w) };
+    (x, y, up)
 }
 
 /// A Y coordinate beyond the virtual screen (below when the card sits above the flyout, above otherwise),
@@ -714,7 +737,7 @@ fn text(buf: &[u16]) -> String { String::from_utf16_lossy(&buf[..buf.iter().posi
 
 #[cfg(test)]
 mod tests {
-    use super::{card_top, offset_at, IN_CURVE, OUT_CURVE, RECT};
+    use super::{card_place, offset_at, IN_CURVE, OUT_CURVE, RECT};
 
     #[test]
     fn the_slide_follows_the_filmed_points() {
@@ -732,13 +755,23 @@ mod tests {
     #[test]
     fn the_card_goes_above_with_the_taskbar_at_the_bottom() {
         // 1080p, taskbar 48 px at the bottom, flyout 500 px tall 12 px above it.
-        assert_eq!(card_top(&rect(1500, 520, 1860, 1020), &rect(0, 0, 1920, 1032), 200, 12), (308, true));
+        assert_eq!(card_place(&rect(1500, 520, 1860, 1020), &rect(0, 0, 1920, 1032), 200, 12), (1500, 308, true));
         // Tall 4K screen: card is still above the flyout even though its top is in the lower half of the work area.
-        assert_eq!(card_top(&rect(3400, 1600, 3760, 2100), &rect(0, 0, 3840, 2112), 200, 12), (1388, true));
+        assert_eq!(card_place(&rect(3400, 1600, 3760, 2100), &rect(0, 0, 3840, 2112), 200, 12), (3400, 1388, true));
     }
 
     #[test]
     fn the_card_goes_below_with_the_taskbar_at_the_top() {
-        assert_eq!(card_top(&rect(1500, 60, 1860, 560), &rect(0, 48, 1920, 1080), 200, 12), (572, false));
+        assert_eq!(card_place(&rect(1500, 60, 1860, 560), &rect(0, 48, 1920, 1080), 200, 12), (1500, 572, false));
+    }
+
+    #[test]
+    fn a_card_that_fits_on_neither_side_goes_beside_the_flyout() {
+        // 1080p at 125 %, the media card open: 283 px above the flyout, the card needs 450.
+        assert_eq!(card_place(&rect(1455, 283, 1905, 1005), &rect(0, 0, 1920, 1020), 450, 15), (990, 555, true));
+        // The taskbar at the top, and a flyout at the left edge.
+        assert_eq!(card_place(&rect(15, 75, 465, 797), &rect(0, 60, 1920, 1080), 450, 15), (480, 75, false));
+        // Taller than the work area: the top stays on the screen.
+        assert_eq!(card_place(&rect(1455, 283, 1905, 1005), &rect(0, 0, 1920, 1020), 1100, 15).1, 0);
     }
 }

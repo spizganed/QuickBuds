@@ -157,7 +157,6 @@ class UpdateActivity : Activity() {
     private fun setAction(textRes: Int, enabled: Boolean = true) {
         action.setText(textRes)
         action.isEnabled = enabled
-        action.alpha = if (enabled) 1f else 0.35f
     }
 
     private fun onAction() {

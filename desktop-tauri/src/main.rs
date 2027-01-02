@@ -478,6 +478,18 @@ fn open_main(app: AppHandle) {
     });
 }
 
+/// The tray icon is white. Windows draws it as it is, so a light taskbar gets it in black.
+#[cfg(any(windows, target_os = "macos"))]
+fn tray_icon() -> tauri::image::Image<'static> {
+    let img = tauri::image::Image::from_bytes(include_bytes!("../icons/tray.png")).expect("tray icon");
+    #[cfg(windows)]
+    if qs_card::shell_light() {
+        let rgba = img.rgba().chunks_exact(4).flat_map(|p| [0, 0, 0, p[3]]).collect();
+        return tauri::image::Image::new_owned(rgba, img.width(), img.height());
+    }
+    img
+}
+
 #[tauri::command]
 fn quit(app: AppHandle) { app.exit(0); }
 
@@ -531,8 +543,8 @@ fn fit_window(p: &WebviewWindow, height: f64, dpr: Option<f64>) {
     // Whole physical pixels, rounded up: a logical size that rounds down at 125 % or 150 % scale leaves the content 1 px too tall for the window.
     // WebView2 applies browser/text-size zoom in devicePixelRatio even when the monitor scale_factor() stays 1.0 (e.g. Windows Accessibility Text size > 100 %).
     let scale = p.scale_factor().unwrap_or(1.0);
-    let h_scale = dpr.filter(|d| d.is_finite() && *d > 0.0).unwrap_or(scale);
-    let _ = p.set_size(tauri::PhysicalSize::new((350.0 * scale).round() as u32, (height * h_scale).ceil() as u32));
+    let scale = dpr.filter(|d| d.is_finite() && *d > 0.0).unwrap_or(scale);
+    let _ = p.set_size(tauri::PhysicalSize::new((350.0 * scale).round() as u32, (height * scale).ceil() as u32));
     // A layer-shell surface takes its size from the size request.
     #[cfg(target_os = "linux")]
     {
@@ -610,8 +622,8 @@ fn main() {
                     &MenuItem::with_id(app, "quit", tr("tray_quit"), true, None::<&str>)?,
                 ])?;
                 tauri::tray::TrayIconBuilder::with_id("tray")
-                    .icon(tauri::image::Image::from_bytes(include_bytes!("../icons/tray.png")).expect("tray icon"))
-                    // macOS colours the icon for a light or dark menu bar (report 395). Windows ignores it.
+                    .icon(tray_icon())
+                    // macOS colours the icon for a light or dark menu bar (report 395). Windows ignores it ([tray_icon]).
                     .icon_as_template(true)
                     .tooltip("QuickBuds")
                     .menu(&menu)
@@ -631,6 +643,11 @@ fn main() {
                         _ => {}
                     })
                     .build(app)?;
+            }
+            #[cfg(windows)]
+            {
+                let app = app.handle().clone();
+                std::thread::spawn(move || qs_card::on_theme_change(|| { if let Some(t) = app.tray_by_id("tray") { let _ = t.set_icon(Some(tray_icon())); } }));
             }
             #[cfg(target_os = "linux")]
             tray::start(app.handle());

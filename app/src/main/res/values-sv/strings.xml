@@ -306,6 +306,13 @@
     <string name="panel_corner_tr">Uppe till höger</string>
     <string name="panel_corner_bl">Nere till vänster</string>
     <string name="panel_corner_br">Nere till höger</string>
+    <string name="popup_position_title">Popupens position</string>
+    <string name="popup_position_sub">Var anslutningspopupen visas</string>
+    <string name="popup_pos_bc">Nere i mitten</string>
+    <string name="popup_pos_tc">Uppe i mitten</string>
+    <string name="popup_offset_title">Popupens marginal</string>
+    <string name="panel_offset_title">Panelens marginal</string>
+    <string name="edge_offset_sub">Avstånd från skärmkanten</string>
     <string name="qs_card_title">Visa ovanför Snabbinställningar</string>
     <string name="qs_card_sub">Windows 11: ett QuickBuds-kort ovanför Snabbinställningar (Win+A)</string>
     <string name="qs_native_title">Windows 11-stil</string>

@@ -306,6 +306,13 @@
     <string name="panel_corner_tr">Oben rechts</string>
     <string name="panel_corner_bl">Unten links</string>
     <string name="panel_corner_br">Unten rechts</string>
+    <string name="popup_position_title">Popup-Position</string>
+    <string name="popup_position_sub">Wo das Verbindungs-Popup erscheint</string>
+    <string name="popup_pos_bc">Unten Mitte</string>
+    <string name="popup_pos_tc">Oben Mitte</string>
+    <string name="popup_offset_title">Popup-Randabstand</string>
+    <string name="panel_offset_title">Panel-Randabstand</string>
+    <string name="edge_offset_sub">Abstand zum Bildschirmrand</string>
     <string name="qs_card_title">Über den Schnelleinstellungen anzeigen</string>
     <string name="qs_card_sub">Windows 11: eine QuickBuds-Karte über den Schnelleinstellungen (Win+A)</string>
     <string name="qs_native_title">Windows 11-Stil</string>

@@ -48,12 +48,46 @@ pub fn start(app: &AppHandle) {
     use ksni::blocking::TrayMethods;
     // The tray icon is the logo cropped to its edges: the window icon has wide margins and looks small in a tray.
     let Ok(img) = tauri::image::Image::from_bytes(include_bytes!("../icons/tray.png")) else { return };
-    let mut data = Vec::with_capacity(img.rgba().len());
-    for px in img.rgba().chunks_exact(4) { data.extend_from_slice(&[px[3], px[0], px[1], px[2]]); }
-    let tray = Tray { app: app.clone(), icon: ksni::Icon { width: img.width() as i32, height: img.height() as i32, data }, last_activate: None };
+    let (data, side) = outlined(img.rgba(), img.width() as usize);
+    let tray = Tray { app: app.clone(), icon: ksni::Icon { width: side as i32, height: side as i32, data }, last_activate: None };
     match tray.spawn() {
         // The handle keeps the icon alive for as long as the app runs.
         Ok(handle) => std::mem::forget(handle),
         Err(e) => eprintln!("tray: {e}"),
+    }
+}
+
+/// The white icon (RGBA, `n` x `n`) with a dark outline, as ARGB, and its new side. A Linux app cannot ask for the panel's
+/// colour: the white shows on a dark panel, the outline on a light one.
+fn outlined(rgba: &[u8], n: usize) -> (Vec<u8>, usize) {
+    // About 1 px in a 24 px tray.
+    let r = (n / 24).max(1);
+    let side = n + 2 * r;
+    let alpha = |x: usize, y: usize| if x >= r && y >= r && x < n + r && y < n + r { rgba[((y - r) * n + x - r) * 4 + 3] } else { 0 };
+    let round: Vec<(usize, usize)> = (0..=2 * r).flat_map(|y| (0..=2 * r).map(move |x| (x, y)))
+        .filter(|&(x, y)| x.abs_diff(r).pow(2) + y.abs_diff(r).pow(2) <= r * r).collect();
+    let mut out = Vec::with_capacity(side * side * 4);
+    for y in 0..side {
+        for x in 0..side {
+            let top = alpha(x, y) as u32;
+            let edge = round.iter().filter(|&&(dx, dy)| x + dx >= r && y + dy >= r).map(|&(dx, dy)| alpha(x + dx - r, y + dy - r)).max().unwrap_or(0) as u32;
+            let a = top + edge * (255 - top) / 255;
+            let white = if a == 0 { 0 } else { (top * 255 / a) as u8 };
+            out.extend_from_slice(&[a as u8, white, white, white]);
+        }
+    }
+    (out, side)
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_icon_gets_a_dark_edge() {
+        // One white dot in the middle of 3 x 3.
+        let mut dot = vec![0u8; 36];
+        dot[16..20].copy_from_slice(&[255; 4]);
+        let (px, side) = super::outlined(&dot, 3);
+        let at = |x: usize, y: usize| &px[(y * side + x) * 4..][..4];
+        assert_eq!((side, at(2, 2), at(1, 2), at(1, 1)), (5, &[255; 4][..], &[255, 0, 0, 0][..], &[0; 4][..]));
     }
 }

@@ -306,6 +306,13 @@
     <string name="panel_corner_tr">Trên phải</string>
     <string name="panel_corner_bl">Dưới trái</string>
     <string name="panel_corner_br">Dưới phải</string>
+    <string name="popup_position_title">Vị trí cửa sổ</string>
+    <string name="popup_position_sub">Nơi cửa sổ kết nối xuất hiện</string>
+    <string name="popup_pos_bc">Dưới giữa</string>
+    <string name="popup_pos_tc">Trên giữa</string>
+    <string name="popup_offset_title">Khoảng cách lề cửa sổ</string>
+    <string name="panel_offset_title">Khoảng cách lề bảng</string>
+    <string name="edge_offset_sub">Khoảng cách tới mép màn hình</string>
     <string name="qs_card_title">Hiện phía trên Cài đặt nhanh</string>
     <string name="qs_card_sub">Windows 11: thẻ QuickBuds phía trên bảng Cài đặt nhanh (Win+A)</string>
     <string name="qs_native_title">Kiểu Windows 11</string>

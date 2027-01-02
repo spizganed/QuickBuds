@@ -8,6 +8,8 @@ import com.spizganed.quickbuds.bluetooth.BudsConnectionManager
 import com.spizganed.quickbuds.bluetooth.PacketLogger
 import com.spizganed.quickbuds.protocol.Capabilities
 import com.spizganed.quickbuds.protocol.Feature
+import com.spizganed.quickbuds.protocol.GoldenOps
+import com.spizganed.quickbuds.protocol.GoldenSound
 import com.spizganed.quickbuds.protocol.KeyFunctionParser
 import com.spizganed.quickbuds.protocol.Soundcore
 import org.json.JSONObject
@@ -61,6 +63,14 @@ object ModelTestRestore {
                 else switch(Feature.SPATIAL_SOUND)
             "dual" -> switch(Feature.DUAL_DEVICE) { m.setDualDevice(it) }
             "golden" -> switch(Feature.GOLDEN_SOUND)
+            ModelTestAuto.PROFILE -> Io({ m.goldenActive.first }, { m.goldenActive.second }) { v ->
+                val r = GoldenSound.records(c).firstOrNull { it.uid == v }
+                if (r != null) {
+                    m.golden(GoldenOps.apply(r.uid, r.name, r.values, r.scan, r.descId))
+                    main.postDelayed({ m.golden(GoldenOps.readActive()) }, PROFILE_READ_MS)
+                }
+                r != null
+            }
             "hires" -> switch(Feature.HIRES_CODEC)
             "alert" -> int({ m.alertVolume }) { m.setAlertVolume(it) }
             "tap" -> int({ m.tapLevel }) { m.setTapLevel(it) }
@@ -217,6 +227,8 @@ object ModelTestRestore {
     private const val SOUNDCORE_READ_MS = 400L
     /** The time between two reads while the buds still report another value. */
     private const val SOUNDCORE_AGAIN_MS = 1500L
+    /** The buds take a profile in several writes. */
+    private const val PROFILE_READ_MS = 2500L
     /** The time the link needs to read the buds after a restart. */
     private const val AFTER_RESTART_MS = 6000L
     /** The time between two checks of a confirmed value. */

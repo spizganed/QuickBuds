@@ -306,6 +306,13 @@
     <string name="panel_corner_tr">En haut à droite</string>
     <string name="panel_corner_bl">En bas à gauche</string>
     <string name="panel_corner_br">En bas à droite</string>
+    <string name="popup_position_title">Position de la fenêtre</string>
+    <string name="popup_position_sub">Où apparaît la fenêtre de connexion</string>
+    <string name="popup_pos_bc">En bas au centre</string>
+    <string name="popup_pos_tc">En haut au centre</string>
+    <string name="popup_offset_title">Marge de la fenêtre</string>
+    <string name="panel_offset_title">Marge du panneau</string>
+    <string name="edge_offset_sub">Distance au bord de l\'écran</string>
     <string name="qs_card_title">Afficher au-dessus des Paramètres rapides</string>
     <string name="qs_card_sub">Windows 11 : une carte QuickBuds au-dessus des Paramètres rapides (Win+A)</string>
     <string name="qs_native_title">Style Windows 11</string>

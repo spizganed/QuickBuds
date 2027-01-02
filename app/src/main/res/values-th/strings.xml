@@ -306,6 +306,13 @@
     <string name="panel_corner_tr">บนขวา</string>
     <string name="panel_corner_bl">ล่างซ้าย</string>
     <string name="panel_corner_br">ล่างขวา</string>
+    <string name="popup_position_title">ตำแหน่งป๊อปอัป</string>
+    <string name="popup_position_sub">ตำแหน่งที่ป๊อปอัปการเชื่อมต่อปรากฏ</string>
+    <string name="popup_pos_bc">ล่างกลาง</string>
+    <string name="popup_pos_tc">บนกลาง</string>
+    <string name="popup_offset_title">ระยะขอบของป๊อปอัป</string>
+    <string name="panel_offset_title">ระยะขอบของแผง</string>
+    <string name="edge_offset_sub">ระยะห่างจากขอบหน้าจอ</string>
     <string name="qs_card_title">แสดงเหนือการตั้งค่าด่วน</string>
     <string name="qs_card_sub">Windows 11: การ์ด QuickBuds เหนือแผงการตั้งค่าด่วน (Win+A)</string>
     <string name="qs_native_title">สไตล์ Windows 11</string>

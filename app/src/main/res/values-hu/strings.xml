@@ -306,6 +306,13 @@
     <string name="panel_corner_tr">Jobb felső</string>
     <string name="panel_corner_bl">Bal alsó</string>
     <string name="panel_corner_br">Jobb alsó</string>
+    <string name="popup_position_title">Felugró helye</string>
+    <string name="popup_position_sub">Hol jelenik meg a csatlakozási felugró</string>
+    <string name="popup_pos_bc">Alul középen</string>
+    <string name="popup_pos_tc">Felül középen</string>
+    <string name="popup_offset_title">Felugró margója</string>
+    <string name="panel_offset_title">Panel margója</string>
+    <string name="edge_offset_sub">Távolság a képernyő szélétől</string>
     <string name="qs_card_title">Megjelenítés a Gyorsbeállítások felett</string>
     <string name="qs_card_sub">Windows 11: QuickBuds-kártya a Gyorsbeállítások panel (Win+A) felett</string>
     <string name="qs_native_title">Windows 11 stílus</string>
